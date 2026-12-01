@@ -196,13 +196,26 @@ function collectDrafts(input: WorkThreadInput): Draft[] {
   return [...drafts.values()]
 }
 
+const PROMPT_END = /[$%#>❯]$/
+const PERCENT_DONE = /\d%$/
+
+/** Whether a line is only a shell prompt: it ends in a prompt sign, and "50%" is progress, not a prompt. */
+export function isShellPrompt(line: string): boolean {
+  const text = line.trimEnd()
+  return PROMPT_END.test(text) && !PERCENT_DONE.test(text)
+}
+
+const AT_THE_PROMPT = 'at the prompt'
+
 /** What the sessions are doing: the question one is asking, else what one is printing; empty when neither. */
 export function sessionLineOf(sessions: readonly SessionFacts[]): string {
   const asking = sessions.find((s) => s.state === 'awaiting-input')
   if (asking) {
     return `Asking: ${asking.choicePrompt?.question ?? asking.askMessage ?? asking.latestLine}`
   }
-  return sessions.find((s) => s.state === 'working' && s.latestLine !== '')?.latestLine ?? ''
+  const printing = sessions.find((s) => s.state === 'working' && s.latestLine !== '')?.latestLine
+  if (printing === undefined) return ''
+  return isShellPrompt(printing) ? AT_THE_PROMPT : printing
 }
 
 function nowLineOf(draft: Draft): string {

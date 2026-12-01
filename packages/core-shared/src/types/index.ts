@@ -116,6 +116,8 @@ export interface TerminalSession {
   agentTurn?: boolean
   /** Epoch ms of when the agent's last turn ended, from its Stop hook (renderer-side view state). */
   agentTurnEndedAt?: number
+  /** Epoch ms of when the bell or a screen choice began to ask, until neither remains (renderer-side view state). */
+  askedAt?: number
 }
 
 /** One option in a numbered-choice prompt, numbered as on screen. */

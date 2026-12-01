@@ -298,6 +298,37 @@ describe('buildSessionFacts — carries an agent ask from the session', () => {
   })
 })
 
+describe('buildSessionFacts — when the session started asking', () => {
+  it('takes the time the agent reported, over the time core guessed', () => {
+    const agentAsk = { message: 'Allow Bash?', since: '2026-10-18T10:00:00.000Z' }
+    const [facts] = buildSessionFacts({
+      ...empty,
+      sessions: [{ ...session, agentAsk, askedAt: 7 }],
+    })
+    expect(facts.askedAt).toBe(Date.parse('2026-10-18T10:00:00.000Z'))
+  })
+
+  it('takes the time core guessed when the agent reported none, and null when neither', () => {
+    const [guessed, quiet] = buildSessionFacts({
+      ...empty,
+      sessions: [
+        { ...session, askedAt: 7 },
+        { ...session, id: 'quiet' },
+      ],
+    })
+    expect(guessed.askedAt).toBe(7)
+    expect(quiet.askedAt).toBeNull()
+  })
+
+  it('has no time for a closed record', () => {
+    const [facts] = buildSessionFacts({
+      ...empty,
+      records: [record({ closedAt: '2026-09-15T11:00:00.000Z' })],
+    })
+    expect(facts.askedAt).toBeNull()
+  })
+})
+
 describe('buildSessionFacts — carries the conversation from the record', () => {
   it('carries the conversation that ran in the session, and whether it can come back', () => {
     const conversation = {

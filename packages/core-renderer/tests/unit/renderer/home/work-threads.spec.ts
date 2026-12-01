@@ -3,6 +3,8 @@ import {
   allWorkThreads,
   buildWorkThreads,
   groupThreads,
+  isShellPrompt,
+  sessionLineOf,
   latestResumableSession,
   type WorkThreadInput,
 } from '../../../../src/home/work-threads'
@@ -600,5 +602,42 @@ describe('buildWorkThreads: a stored task over work already under way', () => {
     const [thread] = buildWorkThreads(input({ facts: [idle], tasks: [later] }))
     expect(thread.taskId).toBe(later.id)
     expect(thread.lastActivity).toBe(hoursBeforeNow(30))
+  })
+})
+
+describe('isShellPrompt', () => {
+  it.each([
+    'e2e$',
+    'bash-3.2$',
+    'andrew@mac ~/repo %',
+    'mac%',
+    '❯',
+    '~/repo ❯',
+    'root@box:/#',
+    '>',
+  ])('reads %j as a prompt', (line) => {
+    expect(isShellPrompt(line)).toBe(true)
+  })
+
+  it.each([
+    '50%',
+    'Building 50%',
+    '14 passed, 2 failed',
+    'Do you want to create BoardScreen.tsx?',
+    '',
+  ])('reads %j as output', (line) => {
+    expect(isShellPrompt(line)).toBe(false)
+  })
+})
+
+describe('sessionLineOf: a working session at a shell prompt', () => {
+  it('says it is at the prompt in place of the prompt line', () => {
+    const working = fact({ state: 'working', latestLine: 'bash-3.2$' })
+    expect(sessionLineOf([working])).toBe('at the prompt')
+  })
+
+  it('keeps a line that is output', () => {
+    const working = fact({ state: 'working', latestLine: '14 passed, 2 failed' })
+    expect(sessionLineOf([working])).toBe('14 passed, 2 failed')
   })
 })
