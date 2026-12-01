@@ -1,5 +1,5 @@
 import { access, readFile, realpath, stat } from 'fs/promises'
-import { dirname, join } from 'path'
+import { dirname, join, resolve } from 'path'
 import type { Branch, WorktreeInfo } from '../../../core-shared/src/types/index.js'
 import type { ChangeStats } from '../../../core-shared/src/schemas/git.schema.js'
 import { runTextCommand } from '../shell/command-runner.js'
@@ -123,6 +123,11 @@ export async function isGitRepo(dirPath: string): Promise<boolean> {
 
 export async function getGitRoot(dirPath: string): Promise<string> {
   return git(['rev-parse', '--show-toplevel'], dirPath)
+}
+
+/** The folder that holds the repository's shared git data, the same for a checkout and its worktrees. */
+export async function getGitCommonDir(dirPath: string): Promise<string> {
+  return realpath(resolve(dirPath, await git(['rev-parse', '--git-common-dir'], dirPath)))
 }
 
 export async function getCurrentBranch(dirPath: string): Promise<string> {

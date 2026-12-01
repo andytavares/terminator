@@ -30,6 +30,7 @@ describe('conversationOfTab', () => {
       sessionId: 's1',
       transcriptPath: expect.stringMatching(/\.claude\/projects\/-code\/s1\.jsonl$/),
       cwd: '/code',
+      branch: null,
       capturedAt: '2026-10-26T00:00:00Z',
     })
   })

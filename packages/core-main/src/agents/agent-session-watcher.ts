@@ -3,6 +3,7 @@ import * as path from 'node:path'
 import type { AgentConversation, SessionSnapshot } from '../../../core-shared/src/types/index.js'
 import { parseHookReport } from '../../../core-shared/src/agent-sessions/report.js'
 import { setAgent } from '../sessions/session-record-store.js'
+import { getCurrentBranch, getGitCommonDir } from '../git/git-service.js'
 import { reportDirectory } from './claude-hook.js'
 import { makeLogger } from '../logger.js'
 
@@ -16,19 +17,44 @@ import { makeLogger } from '../logger.js'
 export interface WatcherOptions {
   /** Where the named terminal lives, or null when this process does not know it. */
   snapshotFor: (sessionId: string) => SessionSnapshot | null
+  /** The folder a project's terminals start in, or null when this process does not know it. */
+  folderOf?: (projectId: string) => string | null
 }
 
 const logger = makeLogger('agent-session-watcher')
 
-function conversationOf(
-  report: NonNullable<ReturnType<typeof parseHookReport>>
-): AgentConversation {
+type HookReport = NonNullable<ReturnType<typeof parseHookReport>>
+
+/** The branch the agent's folder is on, or null when git cannot say, the folder is detached, or it
+ * is a checkout of another repository than the project's. */
+async function branchOf(
+  report: HookReport,
+  snapshot: SessionSnapshot,
+  options: WatcherOptions
+): Promise<string | null> {
+  const folder = options.folderOf?.(snapshot.projectId) ?? null
+  if (folder === null) return null
+  try {
+    const [agentRepository, projectRepository] = await Promise.all([
+      getGitCommonDir(report.cwd),
+      getGitCommonDir(folder),
+    ])
+    if (agentRepository !== projectRepository) return null
+    const branch = await getCurrentBranch(report.cwd)
+    return branch === 'HEAD' ? null : branch
+  } catch {
+    return null
+  }
+}
+
+function conversationOf(report: HookReport, branch: string | null): AgentConversation {
   return {
     agentId: report.provider,
     transport: 'tui',
     sessionId: report.sessionId,
     transcriptPath: report.transcriptPath,
     cwd: report.cwd,
+    branch,
     capturedAt: report.at,
   }
 }
@@ -36,7 +62,7 @@ function conversationOf(
 /** Folds one report in and deletes it, so each is handled once however many events announce it;
  * one for a terminal this process cannot place is stale and deleted too. Renamed before it is read,
  * so a report the hook writes meanwhile lands as a new file instead of being deleted unread. */
-function consume(file: string, options: WatcherOptions): void {
+async function consume(file: string, options: WatcherOptions): Promise<void> {
   const claimed = `${file}.claimed`
   try {
     fs.renameSync(file, claimed)
@@ -46,7 +72,10 @@ function consume(file: string, options: WatcherOptions): void {
   try {
     const report = parseHookReport(JSON.parse(fs.readFileSync(claimed, 'utf8')))
     const snapshot = report && options.snapshotFor(report.terminal)
-    if (report && snapshot) void setAgent(snapshot, conversationOf(report))
+    if (report && snapshot) {
+      const branch = await branchOf(report, snapshot, options)
+      await setAgent(snapshot, conversationOf(report, branch))
+    }
   } catch {
     // Not a report, or unreadable: nothing to record.
   } finally {
@@ -62,7 +91,7 @@ function consumeDirectory(directory: string, options: WatcherOptions): void {
     return
   }
   for (const name of names) {
-    if (name.endsWith('.json')) consume(path.join(directory, name), options)
+    if (name.endsWith('.json')) void consume(path.join(directory, name), options)
   }
 }
 
@@ -103,7 +132,7 @@ export function startAgentSessionWatcher(options: WatcherOptions): () => void {
       stopProbing()
       consumeDirectory(directory, options)
     } else if (name === null) consumeDirectory(directory, options)
-    else if (name.endsWith('.json')) consume(path.join(directory, name), options)
+    else if (name.endsWith('.json')) void consume(path.join(directory, name), options)
   })
   watcher.on('error', (error) =>
     logger.error('agent session report watch failed', { error: String(error) })

@@ -30,6 +30,13 @@ export function projectPlace(projectId: string | undefined): ProjectPlace {
   }
 }
 
+/** The folder a project's terminals start in: its worktree, else its workspace's folder. */
+export function projectFolder(projectId: string): string | null {
+  const project = getProjectById(projectId)
+  const workspace = listWorkspaces().find((w) => w.id === project?.workspaceId)
+  return project?.worktreePath ?? workspace?.folderPath ?? null
+}
+
 /** The snapshot of a terminal that is still running, from the registry and the workspace store. */
 function liveSnapshot(sessionId: string, info: SessionInfo): SessionSnapshot {
   return {

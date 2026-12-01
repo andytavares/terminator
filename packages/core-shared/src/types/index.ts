@@ -290,6 +290,8 @@ export interface AgentConversation {
   sessionId: string
   transcriptPath: string | null
   cwd: string
+  /** The branch the agent's folder was on when it reported; null when unknown or in another repository. */
+  branch: string | null
   capturedAt: string
 }
 

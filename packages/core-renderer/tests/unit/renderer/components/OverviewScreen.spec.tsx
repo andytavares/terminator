@@ -338,6 +338,7 @@ describe('OverviewScreen — starting and resuming from the wall — resumes a s
         sessionId: 'conv-1',
         transcriptPath: '/t/c.jsonl',
         cwd: '/code/repo',
+        branch: null,
         capturedAt: '2026-09-15T18:00:00.000Z',
       },
       resumable: true,

@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { once } from 'node:events'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
+import { execFileSync } from 'node:child_process'
 import type { SessionRecord } from '../../../../core-shared/src/types/index'
 import { makeTempDir } from '../../../../test-support/src/temp-dir'
 import { eventually } from '../../../../test-support/src/eventually'
@@ -21,6 +22,9 @@ vi.mock('node:fs', async (importOriginal) => {
 let userData: string
 
 vi.mock('electron', () => ({ app: { getPath: () => userData } }))
+vi.mock('electron-store', async () =>
+  (await import('../../../../test-support/src/stores')).inMemoryElectronStore()
+)
 
 /** Every record the real store announced, in order. */
 let recorded: SessionRecord[]
@@ -48,12 +52,12 @@ const snapshot = (sessionId: string) => ({
   startedAt: '2026-09-15T10:00:00.000Z',
 })
 
-const report = (terminal: string, sessionId: string) => ({
+const report = (terminal: string, sessionId: string, cwd = '/code/repo') => ({
   terminal,
   provider: 'claude',
   sessionId,
   transcriptPath: '/transcripts/x.jsonl',
-  cwd: '/code/repo',
+  cwd,
   source: 'startup',
   at: '2026-09-15T18:00:00.000Z',
 })
@@ -69,9 +73,12 @@ beforeEach(() => {
 
 afterEach(() => stop?.())
 
-async function write(terminal: string, sessionId: string): Promise<void> {
+async function write(terminal: string, sessionId: string, cwd?: string): Promise<void> {
   fs.mkdirSync(dir, { recursive: true })
-  fs.writeFileSync(path.join(dir, `${terminal}.json`), JSON.stringify(report(terminal, sessionId)))
+  fs.writeFileSync(
+    path.join(dir, `${terminal}.json`),
+    JSON.stringify(report(terminal, sessionId, cwd))
+  )
 }
 
 /** Waits for the watcher to have folded something in, rather than for a fixed time. */
@@ -245,5 +252,37 @@ describe('the agent session watcher — startup and other files', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+/** A repository with one commit on `main`, made by real git. */
+function repositoryWithACommit(): string {
+  const repo = fs.realpathSync(makeTempDir('agent-branch-'))
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, stdio: 'ignore' })
+  git('init', '-q', '-b', 'main')
+  git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'Start')
+  return repo
+}
+
+describe('the agent session watcher — the branch the agent works on', () => {
+  it('records the branch of a worktree of the same repository', async () => {
+    const repo = repositoryWithACommit()
+    const worktree = path.join(repo, '.worktrees', 'pr-42')
+    execFileSync('git', ['worktree', 'add', '-q', '-b', 'pr-42', worktree], { cwd: repo })
+    const mod = await load()
+    stop = mod.startAgentSessionWatcher({ snapshotFor: snapshot, folderOf: () => repo })
+    await write('sess-1', 'conv-1', worktree)
+    await folded()
+    expect(recorded[0]?.agent?.branch).toBe('pr-42')
+  })
+
+  it('records no branch for a folder in another repository', async () => {
+    const other = repositoryWithACommit()
+    const project = repositoryWithACommit()
+    const mod = await load()
+    stop = mod.startAgentSessionWatcher({ snapshotFor: snapshot, folderOf: () => project })
+    await write('sess-1', 'conv-1', other)
+    await folded()
+    expect(recorded[0]?.agent).toMatchObject({ sessionId: 'conv-1', branch: null })
   })
 })

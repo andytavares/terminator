@@ -85,6 +85,7 @@ const acp = (): SessionRecord =>
       sessionId: 'acp-1',
       transcriptPath: null,
       cwd: '/',
+      branch: null,
       capturedAt: '2026-10-06T10:00:00.000Z',
     },
   })

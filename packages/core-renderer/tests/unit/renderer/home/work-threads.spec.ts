@@ -81,6 +81,38 @@ describe('joining: tickets', () => {
   })
 })
 
+describe('joining: a ticket key in the branch name', () => {
+  it('puts a session on a branch named for an issue in that issue thread', () => {
+    const threads = buildWorkThreads(
+      input({
+        facts: [working({ branch: 'andrewtavares/cicdm-759-move' })],
+        issues: [issue('CICDM-759', 'Move it')],
+      })
+    )
+    expect(threads.map((t) => t.key)).toEqual(['linear:CICDM-759'])
+  })
+
+  it('keeps a session whose branch only looks like a key on its own branch thread', () => {
+    const threads = buildWorkThreads(
+      input({
+        facts: [working({ branch: 'fix/utf-8' })],
+        issues: [issue('CICDM-759', 'Move it')],
+      })
+    )
+    expect(threads.map((t) => t.key)).toEqual(['/repos/terminator#fix/utf-8'])
+  })
+
+  it('lets the work item link win over the key in the branch name', () => {
+    const threads = buildWorkThreads(
+      input({
+        facts: [working({ branch: 'cicdm-759-move', workItem: ticket('TAV-31', 'session') })],
+        issues: [issue('CICDM-759', 'Move it'), issue('TAV-31', 'Rate limit')],
+      })
+    )
+    expect(threads.map((t) => t.key)).toEqual(['linear:TAV-31'])
+  })
+})
+
 describe('joining: facets without a session', () => {
   it('gives a pull request with no ticket a branch thread', () => {
     const [thread] = buildWorkThreads(input({ facets: [facet()] }))
@@ -112,6 +144,17 @@ describe('joining: facets without a session', () => {
   })
 })
 
+/** The Claude conversation an ended session can be resumed from. */
+const conversation = {
+  agentId: 'claude',
+  transport: 'tui' as const,
+  sessionId: 'conv-1',
+  transcriptPath: '/t/conv-1.jsonl',
+  cwd: '/repos/terminator',
+  capturedAt: '2026-10-18T09:00:00.000Z',
+  branch: null,
+}
+
 /** A session that has ended: its record keeps the project only in the snapshot. */
 const ended = (patch: Partial<SessionFacts> = {}) =>
   fact({
@@ -119,18 +162,25 @@ const ended = (patch: Partial<SessionFacts> = {}) =>
     state: 'exited',
     projectId: null,
     resumable: true,
+    agent: conversation,
     branch: 'tav-31',
     lastActivityAt: hoursBeforeNow(1),
     ...patch,
   })
 
 describe('joining: sessions that have ended', () => {
-  it('leaves a closed session out of the rows, beside the open ones on its branch', () => {
+  it('keeps a resumable closed session on a row that is still live, after the open ones', () => {
     const [thread] = buildWorkThreads(
       input({ facts: [ended({ sessionId: 'old' }), working({ sessionId: 'live' })] })
     )
+    expect(thread.sessions.map((s) => s.sessionId)).toEqual(['live', 'old'])
+    expect(thread.lanes.flatMap((l) => l.sessionIds)).toEqual(['live', 'old'])
+  })
+
+  it('leaves a closed session that cannot be resumed out of a live row', () => {
+    const gone = ended({ sessionId: 'old', resumable: false })
+    const [thread] = buildWorkThreads(input({ facts: [gone, working({ sessionId: 'live' })] }))
     expect(thread.sessions.map((s) => s.sessionId)).toEqual(['live'])
-    expect(thread.lanes.flatMap((l) => l.sessionIds)).toEqual(['live'])
   })
 
   it('shows no row for work whose only sessions have closed', () => {
@@ -138,11 +188,13 @@ describe('joining: sessions that have ended', () => {
     expect(buildWorkThreads(input({ facts: [ended({ resumable: false })] }))).toEqual([])
   })
 
-  it('keeps the row of an open pull request, without its closed session', () => {
+  it('keeps the row of an open pull request, with its resumable closed session', () => {
     const merged = facet({ stage: 'shipped', closedAt: '2026-10-18T10:00:00.000Z' })
     expect(buildWorkThreads(input({ facts: [ended()], facets: [merged] }))).toEqual([])
-    const [thread] = buildWorkThreads(input({ facts: [ended()], facets: [facet()] }))
-    expect(thread.sessions).toEqual([])
+    const [thread] = buildWorkThreads(
+      input({ facts: [ended({ sessionId: 'old' })], facets: [facet()] })
+    )
+    expect(thread.sessions.map((s) => s.sessionId)).toEqual(['old'])
   })
 
   it('still joins a closed session into every thread, so Dismiss can delete it', () => {
@@ -247,6 +299,7 @@ describe('latestResumableSession', () => {
     transport: 'tui' as const,
     sessionId: 'conv-1',
     cwd: '/repos/terminator',
+    branch: null,
     transcriptPath: '/repos/terminator/conv-1.jsonl',
     capturedAt: '2026-10-18T09:00:00.000Z',
   }
