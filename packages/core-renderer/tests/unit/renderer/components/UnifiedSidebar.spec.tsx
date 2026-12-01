@@ -66,6 +66,7 @@ vi.mock('../../../../src/components/integrations/IssueDrawer', () => ({
 const mockUseSessionFacts = vi.fn((): SessionFacts[] => [])
 vi.mock('../../../../src/components/session/useSessionFacts', () => ({
   useSessionFacts: () => mockUseSessionFacts(),
+  useIssueTitles: () => new Map<string, string>(),
 }))
 vi.mock('../../../../src/components/session/SessionLinkDialog', () => ({
   SessionLinkDialog: ({

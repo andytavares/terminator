@@ -101,38 +101,44 @@ test('an Inbox card dragged onto an agent tab attaches its terminal as context',
   await expect(page.locator('.agent-context-chip')).toContainText('terminal output')
 })
 
-test("the Inbox's Git and Foundry buttons open the repo's tabs, asking which repo under All repos", async () => {
+test("the Inbox's Filter menu opens the repo's Git and Foundry tabs, asking which repo under All repos", async () => {
   const { page } = handle
   await createWorkspace(page, 'quicknote', gitFolder())
   await showInbox(page)
   const controls = page.locator('.inbox__controls')
-  await controls.getByRole('button', { name: 'Git', exact: true }).click()
+  const filter = controls.getByRole('button', { name: 'Filter' })
+  await filter.click()
+  await page.getByRole('menu', { name: 'Filter' }).getByRole('menuitem', { name: 'Git' }).click()
   await page
     .getByRole('menu', { name: 'Open Git for' })
     .getByRole('menuitem', { name: 'quicknote' })
     .click()
   const reviews = await gitView(handle, 'code-reviews')
   await expect(reviews.locator('body')).toBeVisible()
-  await controls.getByRole('combobox', { name: 'Repo' }).selectOption({ label: 'quicknote' })
-  await expect(controls.getByRole('button', { name: 'Git: quicknote' })).toHaveAttribute(
-    'aria-pressed',
-    'true'
-  )
-  await controls.getByRole('button', { name: 'Foundry: quicknote' }).click()
+  await filter.click()
+  await page
+    .getByRole('menu', { name: 'Filter' })
+    .getByRole('menuitem', { name: 'quicknote' })
+    .click()
+  await filter.click()
+  await expect(
+    page.getByRole('menuitem', { name: 'Git: quicknote' }).getByRole('img', { name: 'Open' })
+  ).toBeVisible()
+  await page.getByRole('menuitem', { name: 'Foundry: quicknote' }).click()
   await expect(page.locator('[data-extension-panel="terminator.foundry"]')).toBeVisible()
-  await expect(controls.getByRole('button', { name: 'Git: quicknote' })).toHaveAttribute(
-    'aria-pressed',
-    'false'
-  )
+  await filter.click()
+  await expect(
+    page.getByRole('menuitem', { name: 'Git: quicknote' }).getByRole('img', { name: 'Open' })
+  ).toHaveCount(0)
 })
 
-test('the Inbox search has a row of its own above the repo picker and buttons', async () => {
+test('the Inbox search has a row of its own above the Filter and Start work buttons', async () => {
   const { page } = handle
   await createWorkspace(page, 'quicknote', gitFolder())
   await showInbox(page)
   const controls = page.locator('.inbox__controls')
   const search = controls.locator('.sidebar-search')
-  const repoPicker = controls.getByRole('combobox', { name: 'Repo' })
+  const filter = controls.getByRole('button', { name: 'Filter' })
 
   await expect
     .poll(async () => {
@@ -144,8 +150,8 @@ test('the Inbox search has a row of its own above the repo picker and buttons', 
     })
     .toBe(0)
   const searchBox = (await search.boundingBox())!
-  const pickerBox = (await repoPicker.boundingBox())!
-  expect(pickerBox.y).toBeGreaterThanOrEqual(searchBox.y + searchBox.height)
+  const filterBox = (await filter.boundingBox())!
+  expect(filterBox.y).toBeGreaterThanOrEqual(searchBox.y + searchBox.height)
 })
 
 // Reported: a card for a pull request opened Home, though its agent's terminal was running. The

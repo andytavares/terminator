@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   asksHiddenByRepo,
+  countLineOf,
   filterInbox,
   inboxSections,
 } from '../../../../../src/components/sidebar/inbox'
@@ -41,29 +42,58 @@ const noMarks: WorkMarks = { settled: {}, pinned: {}, snoozed: {}, restored: {} 
 const keysOf = (threads: readonly WorkThread[]) => threads.map((t) => t.key)
 
 describe('inboxSections — order', () => {
-  it('puts Needs you first, then pinned, then the rest, and settled last', () => {
+  it('splits into Needs you, Running, Other work (pinned first) and settled', () => {
     const threads = [
-      threadOf('plain', { startedAt: 3 }),
-      threadOf('pinned', { startedAt: 1 }),
+      threadOf('plain-waiting', { state: 'waiting', startedAt: 5 }),
+      threadOf('running', { startedAt: 3 }),
+      threadOf('pinned-running', { startedAt: 1 }),
       threadOf('asking', { state: 'needs-you', startedAt: 2 }),
+      threadOf('pinned-asking', { state: 'needs-you', startedAt: 6 }),
       threadOf('settled', { startedAt: 4 }),
     ]
-    const marks = { ...noMarks, pinned: { pinned: 1 }, settled: { settled: 1 } }
-    const { cards, settled } = inboxSections(threads, marks, NOW)
-    expect(keysOf(cards)).toEqual(['asking', 'pinned', 'plain'])
+    const marks = {
+      ...noMarks,
+      pinned: { 'pinned-running': 1, 'pinned-asking': 1 },
+      settled: { settled: 1 },
+    }
+    const { needsYou, running, other, settled } = inboxSections(threads, marks, NOW)
+    expect(keysOf(needsYou).sort()).toEqual(['asking', 'pinned-asking'])
+    expect(keysOf(running)).toEqual(['running'])
+    expect(keysOf(other)).toEqual(['pinned-running', 'plain-waiting'])
     expect(keysOf(settled)).toEqual(['settled'])
   })
+})
 
-  it('keeps a pinned thread at the top even when it has been quiet for days', () => {
+describe('inboxSections — pinned and snoozed', () => {
+  it('keeps a pinned thread in Other work even when it has been quiet for days', () => {
     const quiet = threadOf('quiet', { lastActivity: NOW - 3 * AUTO_SETTLE_AFTER_MS })
-    const { cards } = inboxSections([quiet], { ...noMarks, pinned: { quiet: 1 } }, NOW)
-    expect(keysOf(cards)).toEqual(['quiet'])
+    const { other } = inboxSections([quiet], { ...noMarks, pinned: { quiet: 1 } }, NOW)
+    expect(keysOf(other)).toEqual(['quiet'])
   })
 
-  it('lists a snoozed thread as settled until its time, then back on top', () => {
+  it('lists a snoozed thread as settled until its time, then back in Running', () => {
     const marks = { ...noMarks, snoozed: { later: NOW + 1000 } }
     expect(keysOf(inboxSections([threadOf('later')], marks, NOW).settled)).toEqual(['later'])
-    expect(keysOf(inboxSections([threadOf('later')], marks, NOW + 1000).cards)).toEqual(['later'])
+    expect(keysOf(inboxSections([threadOf('later')], marks, NOW + 1000).running)).toEqual(['later'])
+  })
+})
+
+describe('countLineOf', () => {
+  it('counts needs you, running and waiting by state, pinned work included', () => {
+    const threads = [
+      threadOf('a', { state: 'needs-you' }),
+      threadOf('b'),
+      threadOf('c'),
+      threadOf('d', { state: 'waiting' }),
+      threadOf('e', { state: 'quiet' }),
+    ]
+    const sections = inboxSections(threads, { ...noMarks, pinned: { c: 1 } }, NOW)
+    expect(countLineOf(sections)).toBe('1 needs you · 2 running · 1 waiting')
+  })
+
+  it('leaves out a zero count', () => {
+    const sections = inboxSections([threadOf('a', { state: 'waiting' })], noMarks, NOW)
+    expect(countLineOf(sections)).toBe('1 waiting')
   })
 })
 
@@ -71,19 +101,19 @@ describe('inboxSections — auto-settle', () => {
   it('settles a thread after 24 hours with no activity, not a minute before', () => {
     const almost = threadOf('almost', { lastActivity: NOW - AUTO_SETTLE_AFTER_MS + 60_000 })
     const stale = threadOf('stale', { lastActivity: NOW - AUTO_SETTLE_AFTER_MS })
-    const { cards, settled } = inboxSections([almost, stale], noMarks, NOW)
-    expect(keysOf(cards)).toEqual(['almost'])
+    const { running, settled } = inboxSections([almost, stale], noMarks, NOW)
+    expect(keysOf(running)).toEqual(['almost'])
     expect(keysOf(settled)).toEqual(['stale'])
   })
 
   it('never settles an unanswered ask on its own', () => {
     const asking = threadOf('asking', { state: 'needs-you', lastActivity: 0 })
-    expect(keysOf(inboxSections([asking], noMarks, NOW).cards)).toEqual(['asking'])
+    expect(keysOf(inboxSections([asking], noMarks, NOW).needsYou)).toEqual(['asking'])
   })
 
   it('brings an auto-settled thread back when it does something', () => {
     const woke = threadOf('woke', { lastActivity: NOW - 1000 })
-    expect(keysOf(inboxSections([woke], noMarks, NOW).cards)).toEqual(['woke'])
+    expect(keysOf(inboxSections([woke], noMarks, NOW).running)).toEqual(['woke'])
   })
 })
 

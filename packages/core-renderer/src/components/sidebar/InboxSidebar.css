@@ -5,32 +5,91 @@
   min-height: 0;
 }
 
-/* Search and the repo filter: the same band the tree's header draws. Search takes the first
- * row; the repo filter and the buttons share the second. */
+/* Search takes the first row; Filter and Start work share the second. */
 .inbox__controls {
   flex-shrink: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px 5px;
-  padding: 14px 10px 13px;
-  border-bottom: 1px solid var(--tm-border);
+  padding: 14px 10px 8px;
 }
 
 .inbox__controls > .sidebar-search {
   flex-basis: 100%;
 }
 
-.inbox__repo {
-  height: var(--tm-control-height);
-  max-width: 40%;
-  padding: 0 6px;
-  border: 1px solid var(--tm-border);
-  border-radius: 5px;
-  background: var(--tm-bg-elevated);
-  color: var(--tm-text-secondary);
-  font: inherit;
+/* Anchors the Filter menu and the "Open … for" menu. */
+.inbox__anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.inbox__menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.inbox__menu-item svg {
+  width: 14px;
+  height: 14px;
+}
+
+.inbox__menu-separator {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--tm-border);
+}
+
+/* The count line, and the repo chip when a repo is picked. */
+.inbox__summary {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 10px;
+  border-bottom: 1px solid var(--tm-border);
+  color: var(--tm-text-muted);
   font-size: var(--tm-font-size-xs);
+}
+
+.inbox__keys {
+  flex-shrink: 0;
+  padding: 8px 12px;
+  border-top: 1px solid var(--tm-border);
+  color: var(--tm-text-faint);
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-font-size-xs);
+}
+
+.inbox__heading-row {
+  list-style: none;
+}
+
+.inbox__heading {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 4px 2px;
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.inbox__heading span {
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.inbox__heading--ask {
+  color: var(--tm-warning);
 }
 
 .inbox__scroll {
@@ -127,39 +186,69 @@
   height: 11px;
 }
 
-.inbox-card__where,
-.inbox-card__ask,
-.inbox-card__term {
+.inbox-card__line {
   grid-column: 2;
   overflow: hidden;
+  color: var(--tm-text-muted);
   font-size: var(--tm-font-size-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.inbox-card__where {
-  color: var(--tm-text-muted);
+/* An ask card: the open button holds the question; the choices wrap under it. */
+.inbox-ask {
+  flex-wrap: wrap;
+  border-color: color-mix(in srgb, var(--tm-warning) 30%, transparent);
+  background: linear-gradient(var(--tm-warning-dim), var(--tm-warning-dim)), var(--tm-bg-card);
 }
 
-.inbox-card__ask {
-  color: var(--tm-text-secondary);
+.inbox-ask .inbox-card__open {
+  grid-template-columns: 16px minmax(0, 1fr);
 }
 
-.inbox-card__term {
+.inbox-ask__top,
+.inbox-ask__question,
+.inbox-ask__task {
+  grid-column: 2;
+}
+
+.inbox-ask__top {
   display: flex;
-  align-items: center;
-  gap: 4px;
+  gap: 8px;
   color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-xs);
 }
 
-.inbox-card__term svg {
-  flex-shrink: 0;
-  width: 11px;
-  height: 11px;
+.inbox-ask__lane {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--tm-text-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.inbox-card__term--none {
-  color: var(--tm-text-faint);
+.inbox-ask__question {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--tm-font-size-sm);
+  font-weight: 500;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.inbox-ask__task {
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-xs);
+}
+
+.inbox-ask__actions {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 8px 8px 30px;
 }
 
 .inbox-card__end {
@@ -237,10 +326,4 @@
 
 .inbox__chevron--open {
   transform: rotate(90deg);
-}
-
-/* Anchors a repo tab button's "Open … for" menu. */
-.inbox__tab {
-  position: relative;
-  display: inline-flex;
 }
