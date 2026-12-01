@@ -217,6 +217,15 @@ describe('thread fields: state', () => {
     expect(stateFor([working({ state: 'idle' })], [facet({ whoseMove: 'others' })])).toBe('waiting')
   })
 
+  it("leaves a pull request's own move out of the Inbox's state, and keeps an agent's ask in it", () => {
+    const threadOf = (facts: WorkThreadInput['facts']) =>
+      buildWorkThreads(input({ facts, facets: [facet({ whoseMove: 'you' })] }))[0]
+    const idle = threadOf([working({ state: 'idle' })])
+    expect(idle).toMatchObject({ state: 'needs-you', inboxState: 'waiting' })
+    expect(threadOf([working()]).inboxState).toBe('running')
+    expect(threadOf([working({ state: 'awaiting-input' })]).inboxState).toBe('needs-you')
+  })
+
   it('marks the thread inferred when the ask comes from a bell alone', () => {
     const bell = working({ state: 'awaiting-input', askInferred: true, askSignal: 'bell' })
     const [thread] = buildWorkThreads(input({ facts: [bell] }))

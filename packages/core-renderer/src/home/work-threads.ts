@@ -46,6 +46,9 @@ export interface WorkThread {
   /** Where the thread's results are, from every facet, one per address. */
   links: ThreadLink[]
   state: TaskState
+  /** The state with no pull request counted as your move; the Inbox's own, where a pull request
+   *  needs you only through an ask, such as its failing check. */
+  inboxState: TaskState
   /** The state is needs-you from a bell or a screen choice alone; draw it hollow. */
   inferred: boolean
   focus: boolean
@@ -330,11 +333,22 @@ function identityOf(draft: Draft, lanes: readonly LaneDraft[], input: WorkThread
 }
 
 /** What is happening on it and what state it is in. */
+/** A pull request that is your move counts as waiting: the Inbox leaves that move to Home. */
+function withoutPullRequestMoves(lanes: readonly LaneFacts[]): LaneFacts[] {
+  return lanes.map((lane) => ({
+    ...lane,
+    facets: lane.facets.map((f) =>
+      f.kind === 'pull-request' && f.whoseMove === 'you' ? { ...f, whoseMove: 'others' } : f
+    ),
+  }))
+}
+
 function statusOf(draft: Draft, laneFacts: readonly LaneFacts[]) {
   const pr = draft.facets.find((f) => f.kind === 'pull-request')
   const doneAt = draft.task?.doneAt ?? null
   return {
     state: taskStateOf(laneFacts, doneAt),
+    inboxState: taskStateOf(withoutPullRequestMoves(laneFacts), doneAt),
     inferred: needsYouInferred(laneFacts),
     focus: draft.task?.focus ?? false,
     doneAt,

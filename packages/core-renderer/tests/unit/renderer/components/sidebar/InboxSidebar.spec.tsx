@@ -78,11 +78,12 @@ function lanesOf(key: string, fixture: Fixture): WorkThread['lanes'] {
 }
 
 function threadOf(key: string, fixture: Fixture = {}): WorkThread {
-  const { sessions = [], title = `Work ${key}` } = fixture
+  const { sessions = [], title = `Work ${key}`, state = 'running' } = fixture
   return {
     key,
     title,
-    state: fixture.state ?? 'running',
+    state,
+    inboxState: state,
     inferred: false,
     lastActivity: fixture.lastActivity ?? NOW,
     startedAt: fixture.startedAt ?? 0,

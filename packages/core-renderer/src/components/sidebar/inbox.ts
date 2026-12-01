@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { focusFirst, type WorkThread } from '../../home/work-threads'
-import { isSettled, type WorkMarks } from '../../home/settle'
+import { isKeptAside, isSettled, type WorkMarks } from '../../home/settle'
 import { threadMatches } from '../home/desk-search'
 import { threadOfAsk } from '../../home/ask-threads'
 import type { DeskAsk } from '../../home/core-asks'
@@ -79,6 +79,20 @@ export function firstAskByThread(
     if (thread && !byThread.has(thread.key)) byThread.set(thread.key, ask)
   }
   return byThread
+}
+
+/** The work the Inbox lists, in its own state; kept-aside work is left out. Work that is only a pull
+ *  request shows while an ask is open on it, as its failing check is; a pull request alone never
+ *  makes work Needs you. */
+export function inboxView(threads: readonly WorkThread[], asks: readonly DeskAsk[]): WorkThread[] {
+  const asked = firstAskByThread(asks, threads)
+  return threads.flatMap((thread) => {
+    const isAsked = asked.has(thread.key)
+    if (isKeptAside(thread)) return []
+    if (thread.sessions.length === 0 && thread.taskId === null && !isAsked) return []
+    const state = isAsked ? 'needs-you' : thread.inboxState
+    return [state === thread.state ? thread : { ...thread, state }]
+  })
 }
 
 /** The threads that match the search text and sit in the chosen repo. */

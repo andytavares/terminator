@@ -4,7 +4,9 @@ import {
   countLineOf,
   filterInbox,
   inboxSections,
+  inboxView,
 } from '../../../../../src/components/sidebar/inbox'
+import type { DeskAsk } from '../../../../../src/home/core-asks'
 import { AUTO_SETTLE_AFTER_MS, type WorkMarks } from '../../../../../src/home/settle'
 import type { WorkThread } from '../../../../../src/home/work-threads'
 import type { TaskState } from '../../../../../src/home/task-state'
@@ -31,6 +33,7 @@ function threadOf(key: string, fixture: ThreadFixture = {}): WorkThread {
     key,
     title: `Title ${key}`,
     state,
+    inboxState: state,
     lastActivity,
     startedAt,
     focus: false,
@@ -166,5 +169,41 @@ describe('asksHiddenByRepo', () => {
     const threads = [asking('login', '/repos/web', 'web'), asking('dark', '/repos/web', 'web')]
     const hidden = asksHiddenByRepo(threads, { text: 'login', repoRoot: '/repos/api' })
     expect(hidden).toEqual({ count: 1, repoNames: ['web'] })
+  })
+})
+
+/** Work that is only a pull request of yours: no terminal and no stored task. */
+const pullRequestOnly = (key: string) =>
+  ({
+    ...threadOf(key, { state: 'needs-you' }),
+    inboxState: 'waiting',
+    sessions: [],
+    taskId: null,
+    facets: [{ kind: 'pull-request', whoseMove: 'you', workKey: { tracker: 'linear', key } }],
+  }) as unknown as WorkThread
+
+/** The ask Git sends for a pull request whose checks fail. */
+const failingCheckAsk = (key: string) =>
+  ({ id: `fix:${key}`, kind: 'fix', workKey: { tracker: 'linear', key } }) as DeskAsk
+
+describe('inboxView — pull requests reach the Inbox only when one fails', () => {
+  it('leaves out work that is only an approved pull request', () => {
+    expect(keysOf(inboxView([pullRequestOnly('approved')], []))).toEqual([])
+  })
+
+  it('keeps a pull request whose checks fail, as Needs you', () => {
+    const [shown] = inboxView([pullRequestOnly('failing')], [failingCheckAsk('failing')])
+    expect(shown.key).toBe('failing')
+    expect(shown.state).toBe('needs-you')
+  })
+
+  it('keeps work with a terminal, in the state that leaves its pull request out', () => {
+    const thread = {
+      ...pullRequestOnly('mixed'),
+      inboxState: 'running',
+      sessions: [{ sessionId: 's1', state: 'working', isClosed: false }],
+    } as unknown as WorkThread
+    const [shown] = inboxView([thread], [])
+    expect(shown.state).toBe('running')
   })
 })

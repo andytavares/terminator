@@ -23,13 +23,14 @@ import { useWorkMarks } from '../../home/work-marks'
 import { askingLaneOf } from '../../home/ask-threads'
 import { runAskAction } from '../home/desk-actions'
 import type { DeskAsk } from '../../home/core-asks'
-import { isKeptAside, isSettled, type WorkMarks } from '../../home/settle'
+import { isSettled, type WorkMarks } from '../../home/settle'
 import {
   asksHiddenByRepo,
   countLineOf,
   filterInbox,
   firstAskByThread,
   inboxSections,
+  inboxView,
   useInboxFilter,
   type InboxFilter,
   type InboxSections,
@@ -82,14 +83,13 @@ interface InboxListProps {
   onSelectWorkspaceTab: SelectWorkspaceTab
 }
 
-/** Search and the filter, the count line, the sections, then the settled section; kept-aside work
- * is left out.
+/** Search and the filter, the count line, the sections, then the settled section.
  * @internal */
 export function InboxList(props: InboxListProps): React.JSX.Element {
   const { threads: all, asks, now } = props
   const { filter, setFilter } = useInboxFilter()
   const marks = useWorkMarks()
-  const threads = all.filter((t) => !isKeptAside(t))
+  const threads = inboxView(all, asks)
   const sections = inboxSections(filterInbox(threads, filter), marks, now)
   const askOf = firstAskByThread(asks, threads)
   const active = sections.needsYou.length + sections.running.length + sections.other.length
