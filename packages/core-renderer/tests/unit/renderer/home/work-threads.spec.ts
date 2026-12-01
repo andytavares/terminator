@@ -294,16 +294,7 @@ describe('thread fields: scratch title', () => {
 })
 
 describe('latestResumableSession', () => {
-  const agent = {
-    agentId: 'claude',
-    transport: 'tui' as const,
-    sessionId: 'conv-1',
-    cwd: '/repos/terminator',
-    branch: null,
-    transcriptPath: '/repos/terminator/conv-1.jsonl',
-    capturedAt: '2026-10-18T09:00:00.000Z',
-  }
-  const resumable = (patch: Partial<SessionFacts>) => ended({ agent, ...patch })
+  const resumable = (patch: Partial<SessionFacts>) => ended(patch)
 
   it('picks the conversation that ended most recently', () => {
     const threads = allWorkThreads(
