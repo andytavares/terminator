@@ -234,7 +234,7 @@ function answerWithKey(event: React.KeyboardEvent, askOf: ReadonlyMap<string, De
   const card = event.target as HTMLElement
   if (!card.matches(`.inbox-ask > ${CARD}`) || !CHOICE_KEY.test(event.key)) return
   const ask = askOf.get(card.dataset.threadKey ?? '')
-  if (!visibleChoices(ask).some((choice) => choice.number === Number(event.key))) return
+  if (!ask || !visibleChoices(ask).some((choice) => choice.number === Number(event.key))) return
   event.preventDefault()
   void runAskAction(ask, `choice-${event.key}`)
 }

@@ -112,7 +112,9 @@ describe('askingLaneOf', () => {
   it('returns undefined for a work item with no lane', () => {
     expect(askingLaneOf(threadOf('task:1', { lanes: [] }))).toBeUndefined()
   })
+})
 
+describe("askingLaneOf — the ask's own lane", () => {
   it("takes the lane of the ask's own session when two lanes ask", () => {
     const thread = threadOf('task:1', {
       lanes: [

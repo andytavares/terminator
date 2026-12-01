@@ -338,6 +338,13 @@ describe('SettledTasks', () => {
     await footerButtonLeaves(/^Settled/)
     expect(groupHeadings()).toContain('Quiet · 3')
   })
+})
+
+describe('SettledTasks — after its last row is restored', () => {
+  const dismissedTask = task({
+    title: 'Flaky probe',
+    lanes: [{ repoRoot: REPO_ROOT, branch: 'probe' }],
+  })
 
   it('stays closed when work settles again after its last row was restored', async () => {
     const user = userEvent.setup()

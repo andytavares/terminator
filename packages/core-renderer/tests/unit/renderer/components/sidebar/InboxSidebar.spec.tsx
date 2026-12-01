@@ -809,6 +809,11 @@ describe('InboxList — number keys answer the focused ask card', () => {
     await user.keyboard('3')
     expect(runAskAction).not.toHaveBeenCalled()
   })
+})
+
+describe('InboxList — number keys leave alone what the card does not offer', () => {
+  const asking = () =>
+    threadOf('a', { state: 'needs-you', sessions: [askingSession], laneSessionIds: [['s1']] })
 
   it('does not answer by key on a card that shows only Open, past four choices', async () => {
     const user = userEvent.setup()

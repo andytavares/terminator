@@ -1324,6 +1324,10 @@ describe('useSessionStore — when a bell started an ask', () => {
     useSessionStore.getState().clearInferredAsk('sess-1')
     expect(askedAtOf()).toBeUndefined()
   })
+})
+
+describe('useSessionStore — when a shown tab cleared its bell', () => {
+  setUpAskedAt()
 
   it('counts a bell after the tab was shown from that bell, not from the earlier one', () => {
     const projectId = useSessionStore.getState().sessions.get('sess-1')!.projectId
