@@ -128,7 +128,8 @@
 }
 
 .inbox-card__where,
-.inbox-card__ask {
+.inbox-card__ask,
+.inbox-card__term {
   grid-column: 2;
   overflow: hidden;
   font-size: var(--tm-font-size-xs);
@@ -142,6 +143,23 @@
 
 .inbox-card__ask {
   color: var(--tm-text-secondary);
+}
+
+.inbox-card__term {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--tm-text-muted);
+}
+
+.inbox-card__term svg {
+  flex-shrink: 0;
+  width: 11px;
+  height: 11px;
+}
+
+.inbox-card__term--none {
+  color: var(--tm-text-faint);
 }
 
 .inbox-card__end {

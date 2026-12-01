@@ -36,7 +36,7 @@ import {
 import { closeSessionsOfDeletedProjects } from './terminal/project-sessions.js'
 import { installUserHooks } from './agents/claude-hook.js'
 import { startAgentSessionWatcher } from './agents/agent-session-watcher.js'
-import { makeSnapshotFor } from './sessions/session-snapshot.js'
+import { agentWorktreeBranch, makeSnapshotFor } from './sessions/session-snapshot.js'
 import { registerSessionRecordsHandlers } from './ipc/session-records.ipc.js'
 import { registerAgentAskHandlers } from './ipc/agent-ask.ipc.js'
 import { registerAgentTurnHandlers } from './ipc/agent-turn.ipc.js'
@@ -423,7 +423,12 @@ function startIntegrationsAndRecords(): void {
   startPurging()
   void loadRecords()
     .then(sweepOpenRecords)
-    .then(() => startAgentSessionWatcher({ snapshotFor: makeSnapshotFor(ptyManager) }))
+    .then(() =>
+      startAgentSessionWatcher({
+        snapshotFor: makeSnapshotFor(ptyManager),
+        branchOf: agentWorktreeBranch,
+      })
+    )
     .catch((error) =>
       logger.error('agent session capture failed to start', { error: String(error) })
     )

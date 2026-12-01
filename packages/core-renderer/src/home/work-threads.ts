@@ -5,6 +5,7 @@ import type {
 } from '../../../core-shared/src/schemas/home-feed.schema'
 import type { ChangeStats } from '../../../core-shared/src/schemas/git.schema'
 import type { IssueSummary } from '../../../core-shared/src/types/index'
+import { parseTicketKey } from '@terminator/extension-sdk/plain'
 import type { Task } from '../../../core-shared/src/schemas/tasks.schema'
 import type { SessionFacts } from '../sidebar/session-facts'
 import { planResume } from '../sidebar/resume'
@@ -105,18 +106,30 @@ function projectIdOf(f: SessionFacts): string | null {
   return f.snapshot.projectId || null
 }
 
-/** Which ticket each repo branch belongs to, as the sessions on it say; project links win. */
+/** The work key of the issue whose key the branch name holds, or undefined when none of them does. */
+function issueKeyInBranch(branch: string, issues: readonly IssueSummary[]): string | undefined {
+  const key = parseTicketKey(branch)
+  const issue = key && issues.find((i) => i.key.toUpperCase() === key)
+  return issue ? workKeyId(issue) : undefined
+}
+
+/** Which ticket each repo branch belongs to: the one a session or project links, else the one the branch name holds. */
 function branchTickets(input: WorkThreadInput): Map<string, string> {
   const byBranch = new Map<string, string>()
   const ranked = [...input.facts].sort(
     (a, b) => Number(a.workItem?.source === 'project') - Number(b.workItem?.source === 'project')
   )
-  for (const f of ranked) {
+  const branchFacts = ranked.flatMap((f) => {
     const projectId = projectIdOf(f)
     const root = projectId ? input.repoRoots.get(projectId) : undefined
-    if (f.workItem && root && f.branch) {
-      byBranch.set(laneKeyOf(root, f.branch), workKeyId(f.workItem.ref))
-    }
+    return root && f.branch ? [{ f, lane: laneKeyOf(root, f.branch), branch: f.branch }] : []
+  })
+  for (const { lane, branch } of branchFacts) {
+    const named = issueKeyInBranch(branch, input.issues)
+    if (named) byBranch.set(lane, named)
+  }
+  for (const { f, lane } of branchFacts) {
+    if (f.workItem) byBranch.set(lane, workKeyId(f.workItem.ref))
   }
   return byBranch
 }
@@ -365,12 +378,21 @@ export function latestResumableSession(threads: readonly WorkThread[]): SessionF
 
 /**
  * The threads worth showing: work with an open session or a facet still open.
- * A closed session leaves Home at once; its record waits only for resume and the purge.
+ * A closed session alone never keeps a row; on a row still shown, the closed ones that can be
+ * resumed stay, so the row can offer Resume (ADR 159).
  */
 export function buildWorkThreads(input: WorkThreadInput): WorkThread[] {
-  const open = { ...input, facts: input.facts.filter((f) => !f.isClosed) }
-  return allWorkThreads(open).filter((t) => !t.closed || t.taskId !== null)
+  const resumable = { ...input, facts: input.facts.filter(isOpenOrResumable) }
+  return allWorkThreads(resumable).filter(isShown)
 }
+
+const isOpenOrResumable = (f: SessionFacts): boolean => !f.isClosed || planResume(f) !== null
+
+/** A stored task, or work with an open session or a facet still open. */
+const isShown = (t: WorkThread): boolean =>
+  t.taskId !== null ||
+  t.sessions.some((s) => !s.isClosed) ||
+  t.facets.some((f) => f.closedAt === null)
 
 /** The focused task first, then newest work first; a row never moves because its terminal printed. */
 export function focusFirst(a: WorkThread, b: WorkThread): number {

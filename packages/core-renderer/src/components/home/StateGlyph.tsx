@@ -6,6 +6,8 @@ interface StateGlyphProps {
   state: TaskState
   /** The state is needs-you from a bell or a screen choice alone: drawn hollow and dashed. */
   inferred?: boolean
+  /** Why the task is in this state; shown after the state's name in the tooltip. */
+  reason?: string
 }
 
 const STROKE = { fill: 'none', stroke: 'currentColor', strokeLinecap: 'round' } as const
@@ -59,12 +61,18 @@ function shapeOf(state: TaskState, inferred: boolean): React.JSX.Element {
 }
 
 /** A task's state as a glyph with its own shape, so the five read apart without colour. */
-export function StateGlyph({ state, inferred = false }: StateGlyphProps): React.JSX.Element {
+export function StateGlyph({
+  state,
+  inferred = false,
+  reason,
+}: StateGlyphProps): React.JSX.Element {
   const hollow = state === 'needs-you' && inferred
+  const label = hollow ? `${STATE_LABELS[state]}, inferred` : STATE_LABELS[state]
   return (
     <svg
       role="img"
-      aria-label={hollow ? `${STATE_LABELS[state]}, inferred` : STATE_LABELS[state]}
+      aria-label={label}
+      data-tooltip={reason ? `${label}: ${reason}` : label}
       className={`state-glyph state-glyph--${state}`}
       viewBox="0 0 16 16"
     >

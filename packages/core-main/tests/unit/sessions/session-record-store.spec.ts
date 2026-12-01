@@ -331,6 +331,7 @@ const CONVERSATION = {
   sessionId: 'b610a882-41f3-4833-a6a3-dc3a33aea060',
   transcriptPath: '/transcripts/b610a882.jsonl',
   cwd: '/code/northwind-api',
+  branch: null,
   capturedAt: '2026-09-15T18:00:00.000Z',
 }
 
@@ -439,6 +440,26 @@ describe('session-record-store — conversations stored by an earlier version', 
     expect(await storedAgent({ ...tab, transcriptPath: '/t.jsonl' })).toMatchObject({
       transcriptPath: '/t.jsonl',
     })
+  })
+})
+
+describe('session-record-store — the branch of a stored conversation', () => {
+  it('reads a conversation stored before branches were kept as having no branch', async () => {
+    const { branch: _none, ...before } = CONVERSATION
+    expect(await storedAgent(before)).toMatchObject({
+      sessionId: CONVERSATION.sessionId,
+      branch: null,
+    })
+  })
+
+  it('keeps a stored branch', async () => {
+    expect(await storedAgent({ ...CONVERSATION, branch: 'pr-42' })).toMatchObject({
+      branch: 'pr-42',
+    })
+  })
+
+  it('reads an empty stored branch as no branch', async () => {
+    expect(await storedAgent({ ...CONVERSATION, branch: '' })).toMatchObject({ branch: null })
   })
 })
 

@@ -1,25 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { parseTicketKey, workKeyOf } from '../../src/home/work-key'
+import { workKeyOf } from '../../src/home/work-key'
 import type { TicketIndex } from '../../src/home/work-key'
 import { dashboardPrFixture } from './support/dashboard-pr'
-
-describe('parseTicketKey', () => {
-  it.each([
-    ['tav-20-pr-overview', 'TAV-20'],
-    ['feat/TAV-20-pr-overview', 'TAV-20'],
-    ['Fix the cache (ENG-1234)', 'ENG-1234'],
-    ['a2b-7 follow-up', 'A2B-7'],
-  ])('finds the key in %s', (text, key) => {
-    expect(parseTicketKey(text)).toBe(key)
-  })
-
-  it.each(['fix/login-redirect', 'no ticket here', 'T-5 too short', ''])(
-    'finds no key in %j',
-    (text) => {
-      expect(parseTicketKey(text)).toBeNull()
-    }
-  )
-})
 
 const MY_ISSUES: TicketIndex = new Map([
   ['TAV-20', 'linear'],

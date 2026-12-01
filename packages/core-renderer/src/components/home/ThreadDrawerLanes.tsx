@@ -6,7 +6,12 @@ import { SessionLinkDialog } from '../session/SessionLinkDialog'
 import { useChangeStatsStore } from '../../stores/change-stats.store'
 import { StateGlyph } from './StateGlyph'
 import { AddLaneControls } from './ThreadDrawerAddLane'
-import { leadSessionOf, toggleArchived } from './thread-actions'
+import {
+  leadSessionOf,
+  openNewTerminalOnLane,
+  resumableSessionOf,
+  toggleArchived,
+} from './thread-actions'
 import { openAllLanes, renameThread, toggleDone } from './task-actions'
 import { laneNowLineOf, pullRequestLineOf, sessionsOfLane, type ThreadLane } from './lane-details'
 import type { WorkThread } from '../../home/work-threads'
@@ -72,8 +77,30 @@ function LaneDetails({
   )
 }
 
+/** Open or Answer for a live session; else Resume a stopped one; else a New terminal on the lane. */
+function LaneTerminalButton({
+  thread,
+  lane,
+}: {
+  thread: WorkThread
+  lane: ThreadLane
+}): React.JSX.Element {
+  const sessions = sessionsOfLane(thread, lane)
+  const open = leadSessionOf({ ...thread, sessions })
+  const resumable = resumableSessionOf(sessions)
+  const [label, run]: [string, () => void] = open
+    ? [lane.state === 'needs-you' ? 'Answer' : 'Open', () => SESSION_ACTIONS.onOpen(open.sessionId)]
+    : resumable
+      ? ['Resume', () => SESSION_ACTIONS.onResume?.(resumable)]
+      : ['New terminal', () => void openNewTerminalOnLane(lane)]
+  return (
+    <Button size="sm" variant="ghost" onClick={run}>
+      {label}
+    </Button>
+  )
+}
+
 function LaneRow({ thread, lane }: { thread: WorkThread; lane: ThreadLane }): React.JSX.Element {
-  const open = leadSessionOf({ ...thread, sessions: sessionsOfLane(thread, lane) })
   return (
     <li className="task-lane-row" aria-label={`${lane.branch} lane`}>
       <StateGlyph state={lane.state} />
@@ -87,11 +114,7 @@ function LaneRow({ thread, lane }: { thread: WorkThread; lane: ThreadLane }): Re
         </div>
         <LaneDetails thread={thread} lane={lane} />
       </div>
-      {open && (
-        <Button size="sm" variant="ghost" onClick={() => SESSION_ACTIONS.onOpen(open.sessionId)}>
-          {lane.state === 'needs-you' ? 'Answer' : 'Open'}
-        </Button>
-      )}
+      <LaneTerminalButton thread={thread} lane={lane} />
     </li>
   )
 }

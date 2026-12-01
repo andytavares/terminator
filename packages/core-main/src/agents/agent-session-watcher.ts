@@ -2,7 +2,7 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import type { AgentConversation, SessionSnapshot } from '../../../core-shared/src/types/index.js'
 import { parseHookReport } from '../../../core-shared/src/agent-sessions/report.js'
-import { setAgent } from '../sessions/session-record-store.js'
+import { listRecords, setAgent } from '../sessions/session-record-store.js'
 import { reportDirectory } from './claude-hook.js'
 import { makeLogger } from '../logger.js'
 
@@ -16,19 +16,37 @@ import { makeLogger } from '../logger.js'
 export interface WatcherOptions {
   /** Where the named terminal lives, or null when this process does not know it. */
   snapshotFor: (sessionId: string) => SessionSnapshot | null
+  /** The branch of the worktree an agent runs in, or null when it is not a worktree of the
+   * project's repository. Absent: no branch is recorded. */
+  branchOf?: (cwd: string, projectId: string) => Promise<string | null>
 }
 
 const logger = makeLogger('agent-session-watcher')
 
-function conversationOf(
-  report: NonNullable<ReturnType<typeof parseHookReport>>
-): AgentConversation {
+type HookReport = NonNullable<ReturnType<typeof parseHookReport>>
+
+/** Adds the worktree's branch to a conversation already recorded, once git answers. It writes only
+ * while the record still holds this conversation and its terminal is open. */
+async function addBranch(
+  snapshot: SessionSnapshot,
+  conversation: AgentConversation,
+  options: WatcherOptions
+): Promise<void> {
+  const branch = (await options.branchOf?.(conversation.cwd, snapshot.projectId)) ?? null
+  if (branch === null) return
+  const record = listRecords().find((r) => r.sessionId === snapshot.sessionId)
+  if (record?.closedAt !== undefined || record?.agent?.sessionId !== conversation.sessionId) return
+  await setAgent(snapshot, { ...conversation, branch }).catch(() => undefined)
+}
+
+function conversationOf(report: HookReport, branch: string | null): AgentConversation {
   return {
     agentId: report.provider,
     transport: 'tui',
     sessionId: report.sessionId,
     transcriptPath: report.transcriptPath,
     cwd: report.cwd,
+    branch,
     capturedAt: report.at,
   }
 }
@@ -46,7 +64,10 @@ function consume(file: string, options: WatcherOptions): void {
   try {
     const report = parseHookReport(JSON.parse(fs.readFileSync(claimed, 'utf8')))
     const snapshot = report && options.snapshotFor(report.terminal)
-    if (report && snapshot) void setAgent(snapshot, conversationOf(report))
+    if (report && snapshot) {
+      const conversation = conversationOf(report, null)
+      void setAgent(snapshot, conversation).then(() => addBranch(snapshot, conversation, options))
+    }
   } catch {
     // Not a report, or unreadable: nothing to record.
   } finally {

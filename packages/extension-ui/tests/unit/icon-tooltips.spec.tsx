@@ -14,7 +14,10 @@ beforeEach(() => {
     <button id="archive" title="Archive task" aria-label="Archive"><svg></svg></button>
     <button id="save">Save</button>
     <button id="describe" aria-label="Save description">Save description</button>
-    <button id="inbox" aria-label="Inbox"><svg></svg><span>3</span></button>`
+    <button id="inbox" aria-label="Inbox"><svg></svg><span>3</span></button>
+    <button id="card" title="Fix login bug">
+      <svg id="glyph" data-tooltip="Needs you: checks failing"></svg>
+    </button>`
   removeTooltips = installIconTooltips(document)
 })
 
@@ -54,6 +57,16 @@ describe('installIconTooltips — pointer', () => {
     control.dispatchEvent(new PointerEvent('pointerout', { bubbles: true }))
     expect(tooltip()).toBeNull()
     expect(control.getAttribute('title')).toBe('Archive task')
+  })
+})
+
+describe('installIconTooltips — data-tooltip', () => {
+  it('names the element under the pointer, not the titled button around it', () => {
+    document
+      .getElementById('glyph')!
+      .dispatchEvent(new PointerEvent('pointerover', { bubbles: true }))
+    vi.advanceTimersByTime(TOOLTIP_DELAY_MS)
+    expect(tooltip()?.textContent).toBe('Needs you: checks failing')
   })
 })
 
