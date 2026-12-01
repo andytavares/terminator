@@ -39,7 +39,7 @@ const COUNTS: CountSpec[] = [
 ]
 
 /** Minutes agents sat waiting on the operator since midnight; null until the main process answers. */
-export function useWaitedOnYouToday(now: number): number | null {
+function useWaitedOnYouToday(now: number): number | null {
   const [minutes, setMinutes] = useState<number | null>(null)
   useEffect(() => {
     const midnight = new Date(now).setHours(0, 0, 0, 0)

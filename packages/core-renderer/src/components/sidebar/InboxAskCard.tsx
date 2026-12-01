@@ -12,7 +12,7 @@ const MAX_CHOICES = 4
 const ASKING_PREFIX = /^Asking: /
 
 /** The numbered choices the card offers; past four the card shows only Open. */
-export function visibleChoices(ask: DeskAsk | undefined): NonNullable<DeskAsk['choices']> {
+function visibleChoices(ask: DeskAsk | undefined): NonNullable<DeskAsk['choices']> {
   const choices = ask?.choices ?? []
   return choices.length > MAX_CHOICES ? [] : choices
 }

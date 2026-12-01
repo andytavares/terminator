@@ -75,7 +75,7 @@ export function QueueKeyHints(): React.JSX.Element {
   )
 }
 
-export function KeyHints({ expanded }: { expanded: boolean }): React.JSX.Element {
+function KeyHints({ expanded }: { expanded: boolean }): React.JSX.Element {
   if (expanded) {
     return (
       <span className="move__hint">
