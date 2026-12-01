@@ -75,7 +75,7 @@ export function TaskList(): React.JSX.Element {
   const now = useNow(MINUTE_MS)
   const { text, count, taskState } = useDeskFilter()
   const shown = filterThreads(threads, { text, count, taskState })
-  const groups = taskGroups(shown, groupBy)
+  const groups = taskGroups(shown, groupBy, { queueShown: !taskState })
   return (
     <section aria-label="Tasks" className="task-list">
       <div className="task-list__head">

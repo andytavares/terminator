@@ -1,12 +1,13 @@
 import React from 'react'
 import { MessageCircleQuestion, CircleCheck } from 'lucide-react'
-import { AskRow, KeyHints } from './YourMove'
+import { AskRow, QueueKeyHints } from './YourMove'
+import { threadOfAsk } from '../../home/ask-threads'
 import type { AskHandlers, DeskCursor } from './use-desk-controller'
 import type { DeskState } from './useDeskModel'
 import './YourMove.css'
 
 export interface NeedsYouProps {
-  desk: Pick<DeskState, 'asks' | 'now' | 'counts'>
+  desk: Pick<DeskState, 'asks' | 'now' | 'counts' | 'threads'>
   cursor: DeskCursor
   handlers: AskHandlers
 }
@@ -40,11 +41,19 @@ export function NeedsYou({ desk, cursor, handlers }: NeedsYouProps): React.JSX.E
       <header className="move__header">
         <MessageCircleQuestion aria-hidden="true" className="move__header-icon" />
         <h2 className="move__title">Needs you · {desk.asks.length}</h2>
-        <KeyHints expanded={shown.expandedId !== null} />
+        <QueueKeyHints />
       </header>
       <ul className="move__list">
         {desk.asks.map((ask) => (
-          <AskRow key={ask.id} ask={ask} now={desk.now} cursor={shown} handlers={handlers} glyphs />
+          <AskRow
+            key={ask.id}
+            ask={ask}
+            now={desk.now}
+            cursor={shown}
+            handlers={handlers}
+            glyphs
+            workTitle={threadOfAsk(ask, desk.threads)?.title}
+          />
         ))}
       </ul>
     </section>

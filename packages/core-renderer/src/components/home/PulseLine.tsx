@@ -2,6 +2,8 @@ import React from 'react'
 import { TASK_STATES, type TaskState } from '../../home/task-state'
 import { useDeskFilter } from './desk-filter'
 import { StateGlyph } from './StateGlyph'
+import { PlanStrip } from './PlanStrip'
+import { useWaitedOnYouToday } from './SummaryLine'
 import type { DeskState } from './useDeskModel'
 
 const WORDS: Record<TaskState, string> = {
@@ -21,11 +23,18 @@ function pulseCounts(desk: Pick<DeskState, 'asks' | 'threads'>): Record<TaskStat
   return { ...counts, 'needs-you': desk.asks.length }
 }
 
-/** The five states as counts, the empty ones left out; each count narrows Home to its state. */
+function WaitedOnYou({ now }: { now: number }): React.JSX.Element | null {
+  const minutes = useWaitedOnYouToday(now)
+  if (minutes === null || Math.round(minutes) === 0) return null
+  return <span className="pulse__fact">agents waited {Math.round(minutes)} min on you today</span>
+}
+
+/** The status line: the five states as counts, the empty ones left out, each narrowing Home to its
+ *  state; then the wait of the day and the plan's buttons. */
 export function PulseLine({
   desk,
 }: {
-  desk: Pick<DeskState, 'asks' | 'threads'>
+  desk: Pick<DeskState, 'asks' | 'threads' | 'now'>
 }): React.JSX.Element {
   const pressed = useDeskFilter((s) => s.taskState)
   const setTaskState = useDeskFilter((s) => s.setTaskState)
@@ -46,6 +55,8 @@ export function PulseLine({
           <b>{counts[state]}</b> {WORDS[state]}
         </button>
       ))}
+      <WaitedOnYou now={desk.now} />
+      <PlanStrip now={desk.now} />
     </div>
   )
 }

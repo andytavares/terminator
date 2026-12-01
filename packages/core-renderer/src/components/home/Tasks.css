@@ -219,8 +219,3 @@
   gap: 12px;
   padding: 4px 0;
 }
-.archived-tasks__empty {
-  margin: 0;
-  color: var(--tm-text-muted);
-  font-size: var(--tm-font-size-sm);
-}

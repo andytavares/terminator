@@ -37,7 +37,6 @@ vi.mock('../../../../../src/components/home/InsightsBar', () => ({
 }))
 vi.mock('../../../../../src/components/home/TaskList', () => ({
   TaskList: () => <section aria-label="Tasks">Task rows</section>,
-  ArchivedTasks: () => <button type="button">Archived tasks (0)</button>,
 }))
 vi.mock('../../../../../src/components/home/StateGlyph', () => ({
   StateGlyph: (props: { state: string; inferred?: boolean }) => (
@@ -204,6 +203,64 @@ describe('Home — Needs you', () => {
   })
 })
 
+describe('Home — Needs you leads with the question', () => {
+  const work = {
+    ...thread('rate-limits', 'needs-you', 'awaiting-input'),
+    title: 'Rate limits across services',
+    sessions: [{ sessionId: 'a', state: 'awaiting-input' }],
+  }
+
+  it('shows the question in bold, then the work item, the lane and the guess', () => {
+    state.threads = [work]
+    state.facts = [asking({ askInferred: true, askSignal: 'choice' })]
+    render(<HomeScreen />)
+    const queue = screen.getByRole('region', { name: 'Needs you' })
+    expect(within(queue).getByText('Run the migration against staging?').tagName).toBe('B')
+    expect(
+      within(queue).getByText(
+        'Rate limits across services · Personal · main · guessed: a numbered choice is on screen'
+      )
+    ).toBeTruthy()
+    expect(within(queue).queryByText('Agent is asking')).toBeNull()
+  })
+
+  it('keeps Agent is asking in the Classic layout', () => {
+    useLayout('classic')
+    state.facts = [asking()]
+    render(<HomeScreen />)
+    expect(
+      within(screen.getByRole('region', { name: 'Your move' })).getByText('Agent is asking')
+    ).toBeTruthy()
+  })
+})
+
+describe('Home — Needs you, a finished agent and the key hints', () => {
+  it('says Finished before the line of a finished agent', () => {
+    state.facts = [
+      fact({
+        sessionId: 'f',
+        state: 'idle',
+        agent: { agentId: 'claude' } as never,
+        turnEndedAt: NOW - 60_000,
+        lastActivityAt: NOW - 60_000,
+        description: 'Add the rate limiter',
+      }),
+    ]
+    render(<HomeScreen />)
+    const queue = screen.getByRole('region', { name: 'Needs you' })
+    expect(within(queue).getByText('Finished · Add the rate limiter').tagName).toBe('B')
+  })
+
+  it('lists the keys that act on the queue in its header', () => {
+    state.facts = [asking()]
+    render(<HomeScreen />)
+    const queue = screen.getByRole('region', { name: 'Needs you' })
+    expect(within(queue).getByText(/answer/).textContent).toBe(
+      '1–9 answer · R reply · T terminal · H snooze'
+    )
+  })
+})
+
 describe('Home — Needs you, the reasons and the calm line', () => {
   it('says the terminal rang its bell for an ask that came from a bell', () => {
     state.facts = [asking({ askInferred: true, askSignal: 'bell' })]
@@ -238,13 +295,37 @@ describe('Home — Needs you, the reasons and the calm line', () => {
 })
 
 describe('Home — the plan', () => {
-  it('shows the plan strip, and Skip today takes it away', async () => {
+  it('shows Plan today in the tooltip of its button, and Skip today takes it away', async () => {
     const user = userEvent.setup()
     render(<HomeScreen />)
-    expect(screen.getByText(/pick up to 3 to focus on/)).not.toBeNull()
+    expect(screen.getByRole('button', { name: /^Plan today/ }).title).toMatch(
+      /pick up to 3 to focus on/
+    )
     expect(screen.queryByText(/0 tasks carried over/)).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Skip today' }))
-    expect(screen.queryByText(/pick up to 3 to focus on/)).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Plan today/ })).toBeNull()
+  })
+})
+
+describe('Home — one status line', () => {
+  it('puts the counts, the wait of the day and the plan buttons in one row', async () => {
+    installElectronApi({
+      attention: {
+        measures: vi.fn().mockResolvedValue({ data: { waitedOnYouToday: 7 } }),
+      } as never,
+    })
+    state.threads = [thread('a', 'running', 'working')]
+    render(<HomeScreen />)
+    await screen.findByText(/agents waited 7 min on you today/)
+    const row = screen.getByRole('group', { name: 'Task states' })
+    expect(within(row).getByRole('button', { name: '1 running' })).toBeTruthy()
+    expect(within(row).getByRole('button', { name: /^Plan today/ })).toBeTruthy()
+    expect(within(row).getByRole('button', { name: 'Skip today' })).toBeTruthy()
+  })
+
+  it('leaves the wait of the day out when nothing waited', () => {
+    render(<HomeScreen />)
+    expect(screen.queryByText(/agents waited/)).toBeNull()
   })
 })
 
@@ -265,7 +346,7 @@ describe('Home — the plan sheet', () => {
   it('opens the plan sheet from the Plan button', async () => {
     const user = userEvent.setup()
     render(<HomeScreen />)
-    await user.click(screen.getByRole('button', { name: /^Plan/ }))
+    await user.click(screen.getByRole('button', { name: /^Plan today/ }))
     expect(await screen.findByRole('dialog', { name: 'Plan today' })).toBeTruthy()
   })
 })
@@ -352,10 +433,15 @@ describe('Home — the plan sheet, continued', () => {
 })
 
 describe('Home — the footer', () => {
-  it('links to Insights and offers the archived tasks', async () => {
+  it('hides Settled and Archived tasks while they hold nothing', () => {
+    render(<HomeScreen />)
+    expect(screen.queryByRole('button', { name: /^Settled/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Archived tasks/ })).toBeNull()
+  })
+
+  it('links to Insights', async () => {
     const user = userEvent.setup()
     render(<HomeScreen />)
-    expect(screen.getByRole('button', { name: 'Archived tasks (0)' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: /Open Insights/ }))
     expect(useHomeView.getState().view).toBe('insights')
   })
