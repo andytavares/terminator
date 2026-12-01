@@ -8,7 +8,13 @@ import { recordUse } from '../../usage/record'
 import { useDeskSelection } from './desk-selection'
 import { useWorkThreads } from './useWorkThreads'
 import { pullRequestOf, stateCaption } from './thread-format'
-import { leadSessionOf, openLinkExternally, startAgentOnBranch } from './thread-actions'
+import {
+  leadSessionOf,
+  openLinkExternally,
+  openNewTerminalOnLane,
+  resumableSessionOf,
+  startAgentOnBranch,
+} from './thread-actions'
 import {
   AgentsSection,
   PullRequestSection,
@@ -49,19 +55,29 @@ function LinkButtons({ thread }: { thread: WorkThread }): React.JSX.Element {
   )
 }
 
+/** Open the live terminal; else resume a stopped session; else start a new terminal on the first lane. */
+function PrimaryTerminalButton({ thread }: { thread: WorkThread }): React.JSX.Element {
+  const lead = leadSessionOf(thread)
+  const resumable = resumableSessionOf(thread.sessions)
+  const lane = thread.lanes[0]
+  const [label, run]: [string, () => void] = lead
+    ? ['Open terminal', () => SESSION_ACTIONS.onOpen(lead.sessionId)]
+    : resumable
+      ? ['Resume session', () => SESSION_ACTIONS.onResume?.(resumable)]
+      : ['New terminal', () => lane && void openNewTerminalOnLane(lane)]
+  return (
+    <Button size="sm" variant="primary" disabled={!lead && !resumable && !lane} onClick={run}>
+      {label}
+    </Button>
+  )
+}
+
 function DrawerActions({ thread }: { thread: WorkThread }): React.JSX.Element {
   const lead = leadSessionOf(thread)
   const openInApp = useOpenInApp(thread)
   return (
     <div className="desk-dr-h__acts">
-      <Button
-        size="sm"
-        variant="primary"
-        disabled={!lead}
-        onClick={() => lead && SESSION_ACTIONS.onOpen(lead.sessionId)}
-      >
-        Open terminal
-      </Button>
+      <PrimaryTerminalButton thread={thread} />
       <Button size="sm" disabled={!lead?.projectId} onClick={() => void startAgentOnBranch(thread)}>
         New agent on this branch
       </Button>

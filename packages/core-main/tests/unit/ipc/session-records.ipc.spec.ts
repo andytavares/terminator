@@ -56,6 +56,7 @@ const conversation = (transcriptPath: string) => ({
   sessionId: 'conv-1',
   transcriptPath,
   cwd: '/code/repo',
+  branch: null,
   capturedAt: SNAP.startedAt,
 })
 

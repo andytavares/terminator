@@ -99,7 +99,7 @@ export const GlobalSettingsSchema = z.object({
         .default(2 * 60 * 60 * 1000),
     })
     .default({ staleAfterMs: 2 * 60 * 60 * 1000 }),
-  // A closed session leaves Home at once; its record stays this long only so it can be resumed.
+  // A closed session stays on Home only on a row still shown (ADR 159); its record stays this long so it can be resumed.
   sessions: z
     .object({
       deleteClosedAfterHours: z.number().int().min(1).max(720).default(24),

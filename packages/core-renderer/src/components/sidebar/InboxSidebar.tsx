@@ -1,18 +1,28 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { AlarmClock, Check, ChevronRight, Paperclip, Pin, Plus, RotateCcw } from 'lucide-react'
+import {
+  AlarmClock,
+  Check,
+  ChevronRight,
+  Paperclip,
+  Pin,
+  Plus,
+  RotateCcw,
+  SquareTerminal,
+} from 'lucide-react'
 import { IconButton, Menu, MenuItem } from '@terminator/extension-ui'
 import { useWorkspaceStore } from '../../stores/workspace.store'
 import { useSessionStore } from '../../stores/session.store'
 import { attachSessions } from '../../stores/attached-context.store'
 import { useExtensionRegistry, type WorkspaceTabRegistration } from '../../extensions/registry'
 import { revealSession } from '../../terminal/navigate-to-session'
+import { resumeSession } from '../../terminal/start-session'
 import { useNow } from '../session/useNow'
 import { useWorkThreads } from '../home/useWorkThreads'
 import { useDeskSelection } from '../home/desk-selection'
 import { useStartWorkStore } from '../home/start-work'
-import { leadSessionOf } from '../home/thread-actions'
+import { leadSessionOf, resumableSessionOf } from '../home/thread-actions'
 import { openInExtension, untilLabel } from '../home/desk-actions'
-import { tabIconOf, useOpenInApp } from '../home/open-in-app'
+import { tabIconOf, useOpenInApp, type OpenInApp } from '../home/open-in-app'
 import { compactAge } from '../home/thread-format'
 import { StateGlyph } from '../home/StateGlyph'
 import { SnoozeMenu } from '../home/SnoozeMenu'
@@ -282,10 +292,13 @@ function useWorkspaceTabOpen(tabId: string, repo: Repo | null): boolean {
   return repo !== null && activeTabId === tabId && activeWorkspaceId === repo.id
 }
 
-/** Shows the thread's most recent session, else its extension's view, else its drawer on Home. */
+/** Shows the thread's most recent session, else resumes a stopped one, else its extension's view,
+ * else its drawer on Home. */
 function openThread(thread: WorkThread): void {
   const lead = leadSessionOf(thread)
   if (lead) return revealSession(lead.sessionId)
+  const resumable = resumableSessionOf(thread.sessions)
+  if (resumable) return void resumeSession(resumable)
   if (thread.opensIn !== null) return void openInExtension(thread.opensIn.source, thread.opensIn)
   useExtensionRegistry.getState().setActiveGlobalTab('core.home')
   useDeskSelection.getState().openThread(thread.key)
@@ -309,27 +322,78 @@ function whereOf(thread: WorkThread): string | null {
   return lane.branch === thread.title ? lane.repoName : `${lane.repoName} · ${lane.branch}`
 }
 
+interface TerminalLine {
+  /** What a click does with a terminal: show an open one, bring back a stopped one, or neither. */
+  kind: 'open' | 'resume' | 'none'
+  text: string
+  /** The session a click acts on; empty when there is none. */
+  name: string
+}
+
+/** The terminal a click on the card reaches, as the card's terminal line shows it. */
+function terminalLineOf(thread: WorkThread): TerminalLine {
+  const lead = leadSessionOf(thread)
+  if (lead) {
+    const others = thread.sessions.filter((s) => !s.isClosed).length - 1
+    return {
+      kind: 'open',
+      text: others > 0 ? `${lead.name} +${others}` : lead.name,
+      name: lead.name,
+    }
+  }
+  const resumable = resumableSessionOf(thread.sessions)
+  if (resumable) return { kind: 'resume', text: `Resume ${resumable.name}`, name: resumable.name }
+  return { kind: 'none', text: 'No terminal', name: '' }
+}
+
+/** The title and where a click on the card goes. */
+function openTitleOf(thread: WorkThread, line: TerminalLine, openInApp: OpenInApp | null): string {
+  if (line.kind === 'open') return `${thread.title}. Opens ${line.name}.`
+  if (line.kind === 'resume') return `${thread.title}. Resumes ${line.name}.`
+  if (openInApp) return `${thread.title}. ${openInApp.label.replace(/^Open /, 'Opens ')}.`
+  return `${thread.title}. Opens details on Home.`
+}
+
+/** The glyph, the title, where the work is and what it asks; the part a click opens. */
+function CardBody({ thread, line }: { thread: WorkThread; line: TerminalLine }): React.JSX.Element {
+  const where = whereOf(thread)
+  return (
+    <>
+      <StateGlyph
+        state={thread.state}
+        inferred={thread.inferred}
+        reason={thread.nowLine || undefined}
+      />
+      <span className="inbox-card__title">{thread.title}</span>
+      {where && <span className="inbox-card__where">{where}</span>}
+      {thread.state === 'needs-you' && thread.nowLine && (
+        <span className="inbox-card__ask">{thread.nowLine}</span>
+      )}
+      <span className={`inbox-card__term inbox-card__term--${line.kind}`}>
+        <SquareTerminal aria-hidden="true" />
+        {line.text}
+      </span>
+    </>
+  )
+}
+
 function InboxCard({ thread, now, pinned, settled = false }: CardProps): React.JSX.Element {
   const held = useDraggedThread((s) => s.thread?.key === thread.key)
-  const where = whereOf(thread)
+  const openInApp = useOpenInApp(thread)
+  const line = terminalLineOf(thread)
   return (
     <li className={cardClass(pinned, held)} aria-label={thread.title}>
       <button
         type="button"
         className="inbox-card__open"
         data-inbox-card
-        title={thread.title}
+        title={openTitleOf(thread, line, openInApp)}
         draggable
         onDragStart={(event) => carryThread(event, thread)}
         onDragEnd={() => useDraggedThread.setState({ thread: null })}
         onClick={() => openThread(thread)}
       >
-        <StateGlyph state={thread.state} inferred={thread.inferred} />
-        <span className="inbox-card__title">{thread.title}</span>
-        {where && <span className="inbox-card__where">{where}</span>}
-        {thread.state === 'needs-you' && thread.nowLine && (
-          <span className="inbox-card__ask">{thread.nowLine}</span>
-        )}
+        <CardBody thread={thread} line={line} />
       </button>
       <div className="inbox-card__end">
         <CardAge thread={thread} now={now} pinned={pinned} />
@@ -345,8 +409,13 @@ function CardAge({ thread, now, pinned }: Omit<CardProps, 'settled'>): React.JSX
   const snoozed = until !== undefined && until > now
   return (
     <span className="inbox-card__age">
-      {pinned && <Pin aria-label="Pinned" />}
-      {snoozed && <AlarmClock aria-label="Snoozed until" />}
+      {pinned && <Pin aria-label="Pinned" data-tooltip="Pinned" />}
+      {snoozed && (
+        <AlarmClock
+          aria-label="Snoozed until"
+          data-tooltip={`Snoozed until ${untilLabel(until)}`}
+        />
+      )}
       {snoozed ? untilLabel(until) : compactAge(now - thread.lastActivity)}
     </span>
   )

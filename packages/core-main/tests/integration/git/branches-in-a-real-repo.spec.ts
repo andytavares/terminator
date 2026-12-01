@@ -11,6 +11,7 @@ import {
   getCurrentBranch,
   listBranches,
   listWorktrees,
+  worktreeBranch,
 } from '../../../src/git/git-service'
 
 // The sidebar's branch cards, against real git: the unit specs fake git's output, so only a real
@@ -88,5 +89,23 @@ describe('git-service against a real repository — listing and making branches'
       expect.objectContaining({ path: worktreePath, branch: 'feature/busy-state' })
     )
     await expect(getCurrentBranch(worktreePath)).resolves.toBe('feature/busy-state')
+  })
+})
+
+describe('worktreeBranch, against real git', () => {
+  it('names the branch of a worktree of the same repository', async () => {
+    const repo = repository()
+    const worktree = join(makeTempDir('branches-wt-'), 'pr-42')
+    git(repo, 'worktree', 'add', '-q', '-b', 'pr-42', worktree)
+    expect(await worktreeBranch(worktree, repo)).toBe('pr-42')
+  })
+
+  it("names no branch for the project's own checkout, whose branch can change", async () => {
+    const repo = repository()
+    expect(await worktreeBranch(repo, repo)).toBeNull()
+  })
+
+  it('names no branch for a checkout of another repository', async () => {
+    expect(await worktreeBranch(repository(), repository())).toBeNull()
   })
 })

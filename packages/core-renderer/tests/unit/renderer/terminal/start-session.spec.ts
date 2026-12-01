@@ -192,6 +192,7 @@ const conversation = {
   sessionId: 'conv-1',
   transcriptPath: '/t/conv-1.jsonl',
   cwd: '/code/repo-wt',
+  branch: null,
   capturedAt: '2026-09-15T18:00:00.000Z',
 }
 
@@ -444,6 +445,7 @@ const tabConversation = {
   sessionId: 'acp-1',
   transcriptPath: null,
   cwd: '/code/repo-wt',
+  branch: null,
   capturedAt: '2026-09-15T18:00:00.000Z',
 }
 const stoppedTab = () =>

@@ -107,6 +107,10 @@ function transportOf(a: Partial<AgentConversation>): AgentConversation['transpor
   return transport === 'tui' || transport === 'acp' ? transport : null
 }
 
+function branchOf(a: Partial<AgentConversation>): string | null {
+  return typeof a.branch === 'string' && a.branch !== '' ? a.branch : null
+}
+
 function agentOf(value: unknown): AgentConversation | null {
   if (typeof value !== 'object' || value === null) return null
   const a = value as Partial<AgentConversation>
@@ -123,6 +127,7 @@ function agentOf(value: unknown): AgentConversation | null {
     sessionId: a.sessionId as string,
     transcriptPath,
     cwd: a.cwd as string,
+    branch: branchOf(a),
     capturedAt: typeof a.capturedAt === 'string' ? a.capturedAt : new Date().toISOString(),
   }
 }

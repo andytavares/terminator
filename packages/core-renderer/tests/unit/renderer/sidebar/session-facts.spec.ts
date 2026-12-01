@@ -306,6 +306,7 @@ describe('buildSessionFacts — carries the conversation from the record', () =>
       sessionId: 'conv-1',
       transcriptPath: '/t/conv-1.jsonl',
       cwd: '/code/northwind-api',
+      branch: null,
       capturedAt: '2026-09-15T10:30:00.000Z',
     }
     const [facts] = buildSessionFacts({
@@ -332,6 +333,7 @@ describe('buildSessionFacts — has no conversation for a session nothing report
       sessionId: 'conv-2',
       transcriptPath: '/t/conv-2.jsonl',
       cwd: '/code/northwind-api',
+      branch: null,
       capturedAt: '2026-09-15T10:30:00.000Z',
     }
     const [facts] = buildSessionFacts({
@@ -355,6 +357,7 @@ describe('buildSessionFacts — leaves Closed once its record has moved to the s
       sessionId: 'conv-3',
       transcriptPath: '/t/conv-3.jsonl',
       cwd: '/code/northwind-api',
+      branch: null,
       capturedAt: '2026-09-15T10:30:00.000Z',
     }
     const facts = buildSessionFacts({
@@ -380,5 +383,48 @@ describe('buildSessionFacts — told or guessed', () => {
     expect(build({ busy: true }).runningFrom).toBe('output')
     expect(build({ agentTurn: false, busy: true }).runningFrom).toBeNull()
     expect(build({}).runningFrom).toBeNull()
+  })
+})
+
+const conversationOn = (branch: string | null) => ({
+  agentId: 'claude',
+  transport: 'tui' as const,
+  sessionId: 'conv-1',
+  transcriptPath: null,
+  cwd: '/code/northwind-api-worktree',
+  branch,
+  capturedAt: '2026-09-15T10:30:00.000Z',
+})
+
+describe("buildSessionFacts — prefers an open session's agent branch to the project's", () => {
+  const build = (branch: string | null) =>
+    buildSessionFacts({
+      ...empty,
+      sessions: [session],
+      records: [record({ agent: conversationOn(branch) })],
+    })[0]
+
+  it('shows the session on the branch its agent reports', () => {
+    expect(build('feature-x').branch).toBe('feature-x')
+  })
+
+  it("keeps the project's branch when the agent reports none", () => {
+    expect(build(null).branch).toBe('nw-88-rate-limits')
+  })
+})
+
+describe("buildSessionFacts — prefers a closed session's agent branch to the record's", () => {
+  const build = (branch: string | null) =>
+    buildSessionFacts({
+      ...empty,
+      records: [record({ closedAt: '2026-09-15T11:00:00.000Z', agent: conversationOn(branch) })],
+    })[0]
+
+  it('shows the session on the branch its agent reported', () => {
+    expect(build('feature-x').branch).toBe('feature-x')
+  })
+
+  it("keeps the record's branch when the agent reported none", () => {
+    expect(build(null).branch).toBe('main')
   })
 })

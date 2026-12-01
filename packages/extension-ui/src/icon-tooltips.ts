@@ -7,14 +7,22 @@ export const TOOLTIP_DELAY_MS = 500
 const CONTROL = 'button, a[href], [role="button"]'
 const GAP_PX = 6
 
-/** A control whose visible content does not say its name, and that name; null for anything else.
- * An icon with a badge count is one: the count is not the name. */
-function namedIcon(target: EventTarget | null): { control: HTMLElement; text: string } | null {
-  if (!(target instanceof Element)) return null
+/** A control whose title or aria-label names it, unless its visible text already says so.
+ * An icon with a badge count is named: the count is not the name. */
+function namedControl(target: Element): { control: HTMLElement; text: string } | null {
   const control = target.closest<HTMLElement>(CONTROL)
   const text = control?.getAttribute('title') ?? control?.getAttribute('aria-label')
   if (!control || !text || control.textContent?.includes(text)) return null
   return { control, text }
+}
+
+/** The nearest data-tooltip element names itself, so a glyph inside a button shows its own text,
+ * not the button's; otherwise the control around the target. Null for anything else. */
+function namedIcon(target: EventTarget | null): { control: HTMLElement; text: string } | null {
+  if (!(target instanceof Element)) return null
+  const marked = target.closest<HTMLElement>('[data-tooltip]')
+  if (marked) return { control: marked, text: marked.dataset.tooltip ?? '' }
+  return namedControl(target)
 }
 
 /** Below the control, or above it when there is no room below; never past the window's sides. */
@@ -142,7 +150,7 @@ function focusListeners(tips: Tips): Listeners {
   ]
 }
 
-/** Names each icon-only control on hover or focus, from its title or aria-label; drawn, because no
+/** Names each icon-only control on hover or focus, from its title or aria-label, and any data-tooltip element from that attribute; drawn, because no
  * native tooltip appeared in an extension's overlaid view. Returns the uninstaller. */
 export function installIconTooltips(doc: Document = document): () => void {
   const tips = tooltipController(doc)

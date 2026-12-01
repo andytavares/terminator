@@ -21,6 +21,11 @@ import type { TaskState } from '../../../../../src/home/task-state'
 const revealSession = vi.hoisted(() => vi.fn())
 vi.mock('../../../../../src/terminal/navigate-to-session', () => ({ revealSession }))
 vi.mock('../../../../../src/usage/record', () => ({ recordUse: vi.fn() }))
+const resumeSession = vi.hoisted(() => vi.fn(async () => {}))
+vi.mock('../../../../../src/terminal/start-session', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  resumeSession,
+}))
 const attachSessions = vi.hoisted(() => vi.fn(async () => {}))
 vi.mock('../../../../../src/stores/attached-context.store', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -36,7 +41,7 @@ interface Fixture {
   startedAt?: number
   repoRoot?: string
   repoName?: string
-  sessions?: Array<{ sessionId: string; lastActivityAt: number }>
+  sessions?: Array<Record<string, unknown> & { sessionId: string; lastActivityAt: number }>
   nowLine?: string
   opensIn?: WorkThread['opensIn']
   title?: string
@@ -65,7 +70,7 @@ function threadOf(key: string, fixture: Fixture = {}): WorkThread {
     archived: false,
     nowLine: fixture.nowLine ?? '',
     lanes: lanesOf(key, fixture),
-    sessions: sessions.map((s) => ({ ...s, isClosed: false })),
+    sessions: sessions.map((s) => ({ isClosed: false, ...s })),
     opensIn: fixture.opensIn ?? null,
     ticketKey: fixture.ticketKey,
     links: fixture.links ?? [],
@@ -206,6 +211,56 @@ describe('InboxList — opening a card', () => {
     await user.click(within(cardFor('Work a')).getByText('Work a'))
     expect(revealSession).toHaveBeenCalledWith('s1')
     expect(executeCommand).not.toHaveBeenCalled()
+  })
+})
+
+/** A stopped session whose conversation `planResume` accepts. */
+const resumableSession = (sessionId: string, name: string, lastActivityAt: number) => ({
+  sessionId,
+  name,
+  lastActivityAt,
+  isClosed: true,
+  state: 'exited',
+  resumable: true,
+  agent: { transport: 'acp', agentId: 'claude', sessionId: 'conv-1', cwd: '/repos/api' },
+  snapshot: { projectId: 'p1' },
+})
+
+describe('InboxList — the terminal line says where a click goes', () => {
+  it('names the newest open terminal and counts the others', () => {
+    const sessions = [
+      { sessionId: 's1', name: 'Terminal 1', lastActivityAt: 3 },
+      { sessionId: 's2', name: 'Terminal 2', lastActivityAt: 2 },
+      { sessionId: 's3', name: 'Terminal 3', lastActivityAt: 1 },
+    ]
+    renderInbox([threadOf('a', { sessions })])
+    expect(within(cardFor('Work a')).getByText('Terminal 1 +2')).toBeTruthy()
+    expect(openButtonOf('Work a').getAttribute('title')).toBe('Work a. Opens Terminal 1.')
+  })
+
+  it('offers to resume the stopped session when none is open, and a click resumes it', async () => {
+    const user = userEvent.setup()
+    const sessions = [resumableSession('s1', 'Terminal 1', 1)]
+    renderInbox([threadOf('a', { sessions })])
+    expect(within(cardFor('Work a')).getByText('Resume Terminal 1')).toBeTruthy()
+    expect(openButtonOf('Work a').getAttribute('title')).toBe('Work a. Resumes Terminal 1.')
+    await user.click(within(cardFor('Work a')).getByText('Work a'))
+    expect(resumeSession).toHaveBeenCalledWith(expect.objectContaining({ sessionId: 's1' }))
+    expect(revealSession).not.toHaveBeenCalled()
+  })
+})
+
+describe('InboxList — the terminal line on a card with no terminal', () => {
+  it('says No terminal, and that the click opens details on Home', () => {
+    renderInbox([threadOf('a')])
+    expect(within(cardFor('Work a')).getByText('No terminal')).toBeTruthy()
+    expect(openButtonOf('Work a').getAttribute('title')).toBe('Work a. Opens details on Home.')
+  })
+
+  it('says the click opens the extension view when the card has no terminal', () => {
+    renderInbox([threadOf('a', { opensIn: FOUNDRY })])
+    expect(within(cardFor('Work a')).getByText('No terminal')).toBeTruthy()
+    expect(openButtonOf('Work a').getAttribute('title')).toBe('Work a. Opens in Foundry.')
   })
 })
 
@@ -413,7 +468,7 @@ describe('InboxList — the card names its work', () => {
   it('carries the full title as a tooltip, and drops the branch when it is the title', () => {
     renderInbox([threadOf('a', { title: 'a-branch' })])
     const open = openButtonOf('a-branch')
-    expect(open.getAttribute('title')).toBe('a-branch')
+    expect(open.getAttribute('title')).toBe('a-branch. Opens details on Home.')
     expect(within(open).getByText('api')).toBeTruthy()
     expect(within(open).queryByText('api · a-branch')).toBeNull()
   })

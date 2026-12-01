@@ -4,6 +4,7 @@ import {
   createIpcRegistrar,
   dispatchChannel,
   HOME_MEASURES,
+  parseTicketKey,
   plural,
   validationError,
   type ChannelSpec,
@@ -19,6 +20,24 @@ describe('plural', () => {
   it('uses the plural it is given', () => {
     expect(plural(3, 'entry', 'entries')).toBe('entries')
   })
+})
+
+describe('parseTicketKey', () => {
+  it.each([
+    ['tav-20-pr-overview', 'TAV-20'],
+    ['feat/TAV-20-pr-overview', 'TAV-20'],
+    ['Fix the cache (ENG-1234)', 'ENG-1234'],
+    ['a2b-7 follow-up', 'A2B-7'],
+  ])('finds the key in %s', (text, key) => {
+    expect(parseTicketKey(text)).toBe(key)
+  })
+
+  it.each(['fix/login-redirect', 'no ticket here', 'T-5 too short', ''])(
+    'finds no key in %j',
+    (text) => {
+      expect(parseTicketKey(text)).toBeNull()
+    }
+  )
 })
 
 describe('validationError', () => {

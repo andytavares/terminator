@@ -6,6 +6,7 @@ Minor: additive.
 
 ### Added
 
+- `parseTicketKey(text)`: the first ticket key in a branch name or title ("tav-20-pr-overview" gives "TAV-20"), or null.
 - `ThreadFacet.open`: the command of the extension that shows the work in its own view. Home offers it as "Open in <extension name>".
 - `CommandContribution.destructive`: a command that closes, clears or deletes something. The Terminator MCP server runs it only through `run_destructive_extension_command`, which asks first. `extension.getCommands` carries it to views.
 

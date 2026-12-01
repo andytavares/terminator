@@ -21,6 +21,9 @@ vi.mock('node:fs', async (importOriginal) => {
 let userData: string
 
 vi.mock('electron', () => ({ app: { getPath: () => userData } }))
+vi.mock('electron-store', async () =>
+  (await import('../../../../test-support/src/stores')).inMemoryElectronStore()
+)
 
 /** Every record the real store announced, in order. */
 let recorded: SessionRecord[]
@@ -48,12 +51,12 @@ const snapshot = (sessionId: string) => ({
   startedAt: '2026-09-15T10:00:00.000Z',
 })
 
-const report = (terminal: string, sessionId: string) => ({
+const report = (terminal: string, sessionId: string, cwd = '/code/repo') => ({
   terminal,
   provider: 'claude',
   sessionId,
   transcriptPath: '/transcripts/x.jsonl',
-  cwd: '/code/repo',
+  cwd,
   source: 'startup',
   at: '2026-09-15T18:00:00.000Z',
 })
@@ -69,9 +72,12 @@ beforeEach(() => {
 
 afterEach(() => stop?.())
 
-async function write(terminal: string, sessionId: string): Promise<void> {
+async function write(terminal: string, sessionId: string, cwd?: string): Promise<void> {
   fs.mkdirSync(dir, { recursive: true })
-  fs.writeFileSync(path.join(dir, `${terminal}.json`), JSON.stringify(report(terminal, sessionId)))
+  fs.writeFileSync(
+    path.join(dir, `${terminal}.json`),
+    JSON.stringify(report(terminal, sessionId, cwd))
+  )
 }
 
 /** Waits for the watcher to have folded something in, rather than for a fixed time. */
@@ -245,5 +251,27 @@ describe('the agent session watcher — startup and other files', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('the agent session watcher — the branch the agent works on', () => {
+  it('records the conversation first, then the branch of the worktree it runs in', async () => {
+    const mod = await load()
+    const branchOf = async (cwd: string) => (cwd === '/code/pr-42' ? 'pr-42' : null)
+    stop = mod.startAgentSessionWatcher({ snapshotFor: snapshot, branchOf })
+    await write('sess-1', 'conv-1', '/code/pr-42')
+    await folded(2)
+    expect(recorded.map((r) => r.agent?.branch)).toEqual([null, 'pr-42'])
+  })
+
+  it('records no branch when the folder is not a worktree of the project', async () => {
+    const mod = await load()
+    stop = mod.startAgentSessionWatcher({ snapshotFor: snapshot, branchOf: async () => null })
+    await write('sess-1', 'conv-1')
+    await folded()
+    await drained()
+    expect(recorded.filter((r) => r.sessionId === 'sess-1').map((r) => r.agent?.branch)).toEqual([
+      null,
+    ])
   })
 })
