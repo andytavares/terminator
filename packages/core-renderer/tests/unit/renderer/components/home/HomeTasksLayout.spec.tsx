@@ -316,8 +316,8 @@ describe('Home — one status line', () => {
     })
     state.threads = [thread('a', 'running', 'working')]
     render(<HomeScreen />)
-    await screen.findByText(/agents waited 7 min on you today/)
     const row = screen.getByRole('group', { name: 'Task states' })
+    expect(await within(row).findByText('7 min')).toBeTruthy()
     expect(within(row).getByRole('button', { name: '1 running' })).toBeTruthy()
     expect(within(row).getByRole('button', { name: /^Plan today/ })).toBeTruthy()
     expect(within(row).getByRole('button', { name: 'Skip today' })).toBeTruthy()
@@ -325,7 +325,7 @@ describe('Home — one status line', () => {
 
   it('leaves the wait of the day out when nothing waited', () => {
     render(<HomeScreen />)
-    expect(screen.queryByText(/agents waited/)).toBeNull()
+    expect(screen.queryByText(/Agents waited on you/)).toBeNull()
   })
 })
 

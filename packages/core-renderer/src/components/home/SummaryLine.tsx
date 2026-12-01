@@ -94,11 +94,12 @@ function FocusProgress({ desk }: Pick<SummaryLineProps, 'desk'>): React.JSX.Elem
   )
 }
 
-function WaitedOnYou({ now }: { now: number }): React.JSX.Element | null {
-  const minutes = useWaitedOnYouToday(now)
+/** "Agents waited on you N min today", or nothing until it is known and above zero. */
+export function WaitedOnYou(props: { now: number; className?: string }): React.JSX.Element | null {
+  const minutes = useWaitedOnYouToday(props.now)
   if (minutes === null || Math.round(minutes) === 0) return null
   return (
-    <span className="strip__fact">
+    <span className={props.className ?? 'strip__fact'}>
       Agents waited on you <b>{Math.round(minutes)} min</b> today
     </span>
   )
