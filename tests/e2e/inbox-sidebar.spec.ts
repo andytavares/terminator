@@ -75,7 +75,9 @@ test('a terminal opened on a dismissed branch shows in the Inbox', { tag: '@mac'
 /** Opens an agent tab on the repo's own checkout through Start work. Home's task list is never
  * used, so nothing here depends on whether a terminal is printing or idle. */
 async function openAgentTab(page: Page): Promise<void> {
-  await page.keyboard.press('ControlOrMeta+n')
+  // The button, not Cmd+N: a key goes to the focused terminal on Linux, which keeps it.
+  await openHome(page)
+  await page.getByRole('button', { name: /^Start work/ }).click()
   const launcher = page.getByRole('dialog', { name: 'Start work' })
   await launcher.getByRole('tab', { name: 'Prompt' }).click()
   await launcher.getByRole('checkbox', { name: 'Use the repo folder' }).check()
@@ -93,8 +95,9 @@ test('an Inbox card dragged onto an agent tab attaches its terminal as context',
   await expect(terminalTabs(page)).toHaveCount(1)
   await openAgentTab(page)
   await showInbox(page)
-  const terminalCard = inboxCards(page).filter({ hasText: 'Terminal 1' })
-  await terminalCard.locator('.inbox-card__open').dragTo(page.locator('.agent-composer'))
+  // The card is named by its branch. Its terminal line names whichever session printed last.
+  const mainCard = page.getByRole('list', { name: 'Inbox' }).getByRole('listitem', { name: 'main' })
+  await mainCard.locator('.inbox-card__open').dragTo(page.locator('.agent-composer'))
   await expect(page.locator('.agent-context-chip')).toContainText('terminal output')
 })
 
