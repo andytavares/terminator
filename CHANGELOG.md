@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- **An Inbox card says which terminal a click opens** (ADR 159). A terminal line names the tab, offers **Resume** for an ended conversation, or says **No terminal**. The state glyph, the pin and the snooze mark name themselves on hover, and the glyph says why the work needs you. The Home drawer offers **Resume session** or **New terminal** when the work has no open terminal. The design system tooltip also shows for any element with `data-tooltip`, and `parseTicketKey` moves to `@terminator/extension-sdk`.
+
+### Fixed
+
+- **A terminal in a worktree shows on its work.** An agent's session records the branch its folder is on. A pull request's card now holds the terminal of the agent that works on it, and a click opens that terminal, not Home.
+
 - **Report a bug from anywhere** (ADR 156). Help › Report a Bug… (`Cmd+Shift+B`), the **Report a bug** quick action, a **Report** button on error toasts and the phone remote open one report. It becomes a public issue on github.com/andytavares/terminator, with a window capture, images and videos up to 10 MB each, and optional app details shown before they are sent. Terminator posts it through the GitHub CLI; without `gh` it opens GitHub's bug report form filled in and shows the files in Finder.
 - **A Foundry research order ends in a Claude artifact** (ADR 119). The author publishes its document as a Claude artifact during an unattended run, with no prompt and no browser tab. Foundry checks the link against the author's own session. The verifier reads the document it passes. The finished order is `shipped`. The ticket moves to In Review, with the link as a comment. The link opens from the order list, the open order (**Open artifact**, **Open local copy**, **Copy link**), the gate cards, the factory hall and the factory site. Home's thread drawer shows **Open artifact** through a new `links` field on thread facets (`@terminator/extension-sdk` 5.1.0)
 - **Home is the Desk** (ADR 117). The app opens on a screen that shows what waits on you, what is in flight and today.
