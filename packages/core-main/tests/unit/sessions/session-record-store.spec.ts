@@ -447,7 +447,8 @@ describe('session-record-store — the branch of a stored conversation', () => {
   const stored = { ...CONVERSATION }
 
   it('reads a conversation stored before branches were kept as having no branch', async () => {
-    expect(await storedAgent(stored)).toMatchObject({ sessionId: stored.sessionId, branch: null })
+    const { branch: _none, ...before } = stored
+    expect(await storedAgent(before)).toMatchObject({ sessionId: stored.sessionId, branch: null })
   })
 
   it('keeps a stored branch', async () => {

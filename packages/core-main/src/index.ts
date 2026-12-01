@@ -36,7 +36,7 @@ import {
 import { closeSessionsOfDeletedProjects } from './terminal/project-sessions.js'
 import { installUserHooks } from './agents/claude-hook.js'
 import { startAgentSessionWatcher } from './agents/agent-session-watcher.js'
-import { makeSnapshotFor, projectFolder } from './sessions/session-snapshot.js'
+import { agentWorktreeBranch, makeSnapshotFor } from './sessions/session-snapshot.js'
 import { registerSessionRecordsHandlers } from './ipc/session-records.ipc.js'
 import { registerAgentAskHandlers } from './ipc/agent-ask.ipc.js'
 import { registerAgentTurnHandlers } from './ipc/agent-turn.ipc.js'
@@ -426,7 +426,7 @@ function startIntegrationsAndRecords(): void {
     .then(() =>
       startAgentSessionWatcher({
         snapshotFor: makeSnapshotFor(ptyManager),
-        folderOf: projectFolder,
+        branchOf: agentWorktreeBranch,
       })
     )
     .catch((error) =>

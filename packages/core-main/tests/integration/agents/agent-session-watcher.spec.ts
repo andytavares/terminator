@@ -2,7 +2,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { once } from 'node:events'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { execFileSync } from 'node:child_process'
 import type { SessionRecord } from '../../../../core-shared/src/types/index'
 import { makeTempDir } from '../../../../test-support/src/temp-dir'
 import { eventually } from '../../../../test-support/src/eventually'
@@ -255,34 +254,24 @@ describe('the agent session watcher — startup and other files', () => {
   })
 })
 
-/** A repository with one commit on `main`, made by real git. */
-function repositoryWithACommit(): string {
-  const repo = fs.realpathSync(makeTempDir('agent-branch-'))
-  const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, stdio: 'ignore' })
-  git('init', '-q', '-b', 'main')
-  git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'Start')
-  return repo
-}
-
 describe('the agent session watcher — the branch the agent works on', () => {
-  it('records the branch of a worktree of the same repository', async () => {
-    const repo = repositoryWithACommit()
-    const worktree = path.join(repo, '.worktrees', 'pr-42')
-    execFileSync('git', ['worktree', 'add', '-q', '-b', 'pr-42', worktree], { cwd: repo })
+  it('records the conversation first, then the branch of the worktree it runs in', async () => {
     const mod = await load()
-    stop = mod.startAgentSessionWatcher({ snapshotFor: snapshot, folderOf: () => repo })
-    await write('sess-1', 'conv-1', worktree)
-    await folded()
-    expect(recorded[0]?.agent?.branch).toBe('pr-42')
+    const branchOf = async (cwd: string) => (cwd === '/code/pr-42' ? 'pr-42' : null)
+    stop = mod.startAgentSessionWatcher({ snapshotFor: snapshot, branchOf })
+    await write('sess-1', 'conv-1', '/code/pr-42')
+    await folded(2)
+    expect(recorded.map((r) => r.agent?.branch)).toEqual([null, 'pr-42'])
   })
 
-  it('records no branch for a folder in another repository', async () => {
-    const other = repositoryWithACommit()
-    const project = repositoryWithACommit()
+  it('records no branch when the folder is not a worktree of the project', async () => {
     const mod = await load()
-    stop = mod.startAgentSessionWatcher({ snapshotFor: snapshot, folderOf: () => project })
-    await write('sess-1', 'conv-1', other)
+    stop = mod.startAgentSessionWatcher({ snapshotFor: snapshot, branchOf: async () => null })
+    await write('sess-1', 'conv-1')
     await folded()
-    expect(recorded[0]?.agent).toMatchObject({ sessionId: 'conv-1', branch: null })
+    await drained()
+    expect(recorded.filter((r) => r.sessionId === 'sess-1').map((r) => r.agent?.branch)).toEqual([
+      null,
+    ])
   })
 })

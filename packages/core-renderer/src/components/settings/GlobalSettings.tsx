@@ -138,7 +138,8 @@ function DeleteClosedSessionsField({ hours }: { hours: number }): React.JSX.Elem
         }}
       />
       <span className="settings-section__hint">
-        A closed session leaves Home at once. Its record stays this long so you can resume it.
+        A closed session stays on Home only on work that is still active. Its record stays this long
+        so you can resume it.
       </span>
     </div>
   )

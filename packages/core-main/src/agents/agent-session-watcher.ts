@@ -2,8 +2,7 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import type { AgentConversation, SessionSnapshot } from '../../../core-shared/src/types/index.js'
 import { parseHookReport } from '../../../core-shared/src/agent-sessions/report.js'
-import { setAgent } from '../sessions/session-record-store.js'
-import { getCurrentBranch, getGitCommonDir } from '../git/git-service.js'
+import { listRecords, setAgent } from '../sessions/session-record-store.js'
 import { reportDirectory } from './claude-hook.js'
 import { makeLogger } from '../logger.js'
 
@@ -17,34 +16,27 @@ import { makeLogger } from '../logger.js'
 export interface WatcherOptions {
   /** Where the named terminal lives, or null when this process does not know it. */
   snapshotFor: (sessionId: string) => SessionSnapshot | null
-  /** The folder a project's terminals start in, or null when this process does not know it. */
-  folderOf?: (projectId: string) => string | null
+  /** The branch of the worktree an agent runs in, or null when it is not a worktree of the
+   * project's repository. Absent: no branch is recorded. */
+  branchOf?: (cwd: string, projectId: string) => Promise<string | null>
 }
 
 const logger = makeLogger('agent-session-watcher')
 
 type HookReport = NonNullable<ReturnType<typeof parseHookReport>>
 
-/** The branch the agent's folder is on, or null when git cannot say, the folder is detached, or it
- * is a checkout of another repository than the project's. */
-async function branchOf(
-  report: HookReport,
+/** Adds the worktree's branch to a conversation already recorded, once git answers. It writes only
+ * while the record still holds this conversation and its terminal is open. */
+async function addBranch(
   snapshot: SessionSnapshot,
+  conversation: AgentConversation,
   options: WatcherOptions
-): Promise<string | null> {
-  const folder = options.folderOf?.(snapshot.projectId) ?? null
-  if (folder === null) return null
-  try {
-    const [agentRepository, projectRepository] = await Promise.all([
-      getGitCommonDir(report.cwd),
-      getGitCommonDir(folder),
-    ])
-    if (agentRepository !== projectRepository) return null
-    const branch = await getCurrentBranch(report.cwd)
-    return branch === 'HEAD' ? null : branch
-  } catch {
-    return null
-  }
+): Promise<void> {
+  const branch = (await options.branchOf?.(conversation.cwd, snapshot.projectId)) ?? null
+  if (branch === null) return
+  const record = listRecords().find((r) => r.sessionId === snapshot.sessionId)
+  if (record?.closedAt !== undefined || record?.agent?.sessionId !== conversation.sessionId) return
+  await setAgent(snapshot, { ...conversation, branch }).catch(() => undefined)
 }
 
 function conversationOf(report: HookReport, branch: string | null): AgentConversation {
@@ -62,7 +54,7 @@ function conversationOf(report: HookReport, branch: string | null): AgentConvers
 /** Folds one report in and deletes it, so each is handled once however many events announce it;
  * one for a terminal this process cannot place is stale and deleted too. Renamed before it is read,
  * so a report the hook writes meanwhile lands as a new file instead of being deleted unread. */
-async function consume(file: string, options: WatcherOptions): Promise<void> {
+function consume(file: string, options: WatcherOptions): void {
   const claimed = `${file}.claimed`
   try {
     fs.renameSync(file, claimed)
@@ -73,8 +65,8 @@ async function consume(file: string, options: WatcherOptions): Promise<void> {
     const report = parseHookReport(JSON.parse(fs.readFileSync(claimed, 'utf8')))
     const snapshot = report && options.snapshotFor(report.terminal)
     if (report && snapshot) {
-      const branch = await branchOf(report, snapshot, options)
-      await setAgent(snapshot, conversationOf(report, branch))
+      const conversation = conversationOf(report, null)
+      void setAgent(snapshot, conversation).then(() => addBranch(snapshot, conversation, options))
     }
   } catch {
     // Not a report, or unreadable: nothing to record.
@@ -91,7 +83,7 @@ function consumeDirectory(directory: string, options: WatcherOptions): void {
     return
   }
   for (const name of names) {
-    if (name.endsWith('.json')) void consume(path.join(directory, name), options)
+    if (name.endsWith('.json')) consume(path.join(directory, name), options)
   }
 }
 
@@ -132,7 +124,7 @@ export function startAgentSessionWatcher(options: WatcherOptions): () => void {
       stopProbing()
       consumeDirectory(directory, options)
     } else if (name === null) consumeDirectory(directory, options)
-    else if (name.endsWith('.json')) void consume(path.join(directory, name), options)
+    else if (name.endsWith('.json')) consume(path.join(directory, name), options)
   })
   watcher.on('error', (error) =>
     logger.error('agent session report watch failed', { error: String(error) })
