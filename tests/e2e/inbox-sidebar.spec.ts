@@ -72,20 +72,29 @@ test('a terminal opened on a dismissed branch shows in the Inbox', { tag: '@mac'
   await expect(inboxCards(page)).toContainText('main')
 })
 
+/** Opens an agent tab on the repo's own checkout through Start work. Home's task list is never
+ * used, so nothing here depends on whether a terminal is printing or idle. */
+async function openAgentTab(page: Page): Promise<void> {
+  await page.keyboard.press('ControlOrMeta+n')
+  const launcher = page.getByRole('dialog', { name: 'Start work' })
+  await launcher.getByRole('tab', { name: 'Prompt' }).click()
+  await launcher.getByRole('checkbox', { name: 'Use the repo folder' }).check()
+  await launcher.getByLabel('What should it do?').fill('Read the attached terminal')
+  await launcher.getByRole('radio', { name: /in an agent tab$/ }).click()
+  await launcher.getByRole('button', { name: /^Start ↵/ }).click()
+  await expect(launcher).toBeHidden()
+  await expect(page.locator('.agent-composer')).toBeVisible()
+}
+
 test('an Inbox card dragged onto an agent tab attaches its terminal as context', async () => {
   const { page } = handle
   await createWorkspace(page, 'quicknote', gitFolder())
   await projectGroup(page, 'main').click()
   await expect(terminalTabs(page)).toHaveCount(1)
-  await openHome(page)
-  await page.locator('.task-row__name', { hasText: 'main' }).first().click()
-  await page.getByRole('button', { name: 'New agent on this branch' }).click()
-  await expect(page.locator('.agent-composer')).toBeVisible()
+  await openAgentTab(page)
   await showInbox(page)
-  await inboxCards(page)
-    .first()
-    .locator('.inbox-card__open')
-    .dragTo(page.locator('.agent-composer'))
+  const terminalCard = inboxCards(page).filter({ hasText: 'Terminal 1' })
+  await terminalCard.locator('.inbox-card__open').dragTo(page.locator('.agent-composer'))
   await expect(page.locator('.agent-context-chip')).toContainText('terminal output')
 })
 
