@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
+import { join } from 'node:path'
 import {
   launchApp,
   closeApp,
@@ -10,7 +11,7 @@ import {
   closeSettingsPanel,
 } from './helpers'
 import type { AppHandle } from './helpers'
-import { openHome } from './session-views'
+import { describeAndLearnId, openHome, reportConversation } from './session-views'
 import { gitView } from './git-harness'
 
 // Reported: the Inbox stayed blank with three terminals open, and opening one more changed
@@ -133,4 +134,23 @@ test('the Inbox search has a row of its own above the repo picker and buttons', 
   const searchBox = (await search.boundingBox())!
   const pickerBox = (await repoPicker.boundingBox())!
   expect(pickerBox.y).toBeGreaterThanOrEqual(searchBox.y + searchBox.height)
+})
+
+// Reported: a card for a pull request opened Home, though its agent's terminal was running. The
+// agent worked in a worktree on the pull request's branch, and the terminal was filed under main.
+test("a terminal whose agent works in a worktree shows on that branch's card", async () => {
+  const { page } = handle
+  const folder = gitFolder()
+  const worktree = join(e2eTempDir('inbox-wt-'), 'pr-branch')
+  execFileSync('git', ['worktree', 'add', '-q', '-b', 'pr-branch', worktree], { cwd: folder })
+  await createWorkspace(page, 'quicknote', folder)
+  await projectGroup(page, 'main').click()
+  await expect(terminalTabs(page)).toHaveCount(1)
+  const terminal = await describeAndLearnId(page, { index: 0, text: 'agent on the pull request' })
+  const transcriptPath = join(worktree, 'conv.jsonl')
+  reportConversation(handle.userDataDir, terminal, { conversationId: 'conv-1', transcriptPath })
+  await showInbox(page)
+  const card = inboxCards(page).filter({ hasText: 'pr-branch' })
+  await expect(card).toContainText('Terminal 1')
+  await expect(inboxCards(page).filter({ hasText: /^main/ })).toHaveCount(0)
 })
