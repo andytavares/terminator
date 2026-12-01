@@ -243,12 +243,13 @@ describe('buildSessionFacts — gives a scratch terminal no location and no colo
 })
 
 describe('buildSessionFacts — has no lastAttendedAt for a closed record', () => {
-  it('has no lastAttendedAt for a closed record', () => {
+  it('has no lastAttendedAt and no ask time for a closed record', () => {
     const [facts] = buildSessionFacts({
       ...empty,
       records: [record({ closedAt: '2026-09-15T11:00:00.000Z' })],
     })
     expect(facts.lastAttendedAt).toBeNull()
+    expect(facts.askedAt).toBeNull()
   })
 
   it('leaves the shell out when it is not known', () => {
@@ -318,14 +319,6 @@ describe('buildSessionFacts — when the session started asking', () => {
     })
     expect(guessed.askedAt).toBe(7)
     expect(quiet.askedAt).toBeNull()
-  })
-
-  it('has no time for a closed record', () => {
-    const [facts] = buildSessionFacts({
-      ...empty,
-      records: [record({ closedAt: '2026-09-15T11:00:00.000Z' })],
-    })
-    expect(facts.askedAt).toBeNull()
   })
 })
 
