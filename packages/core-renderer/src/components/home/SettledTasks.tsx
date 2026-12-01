@@ -35,11 +35,15 @@ function SettledPanel({ rows, onDismiss }: { rows: WorkThread[]; onDismiss: () =
   )
 }
 
-/** The Home footer's "Settled (N)" button: the rows the Inbox settles, each with Restore. */
+/** The Home footer's "Settled (N)" button: the rows the Inbox settles, each with Restore. Shown
+ *  only while it holds a row, so its panel starts closed each time it comes back. */
 export function SettledTasks(): React.JSX.Element | null {
   const rows = useWorkThreads().settledThreads
+  return rows.length === 0 ? null : <SettledButton rows={rows} />
+}
+
+function SettledButton({ rows }: { rows: WorkThread[] }): React.JSX.Element {
   const [open, setOpen] = useState(false)
-  if (rows.length === 0) return null
   return (
     <span className="archived-tasks">
       <Button

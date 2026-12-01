@@ -39,12 +39,15 @@ function ArchivedPanel({ kept, onDismiss }: { kept: WorkThread[]; onDismiss: () 
   )
 }
 
-/** The Home footer's "Archived tasks (N)" button and the list it opens. */
+/** The Home footer's "Archived tasks (N)" button and the list it opens. Shown only while it holds
+ *  a task, so its list starts closed each time it comes back. */
 export function ArchivedTasks(): React.JSX.Element | null {
-  const { threads } = useWorkThreads()
+  const kept = useWorkThreads().threads.filter(isKeptAside)
+  return kept.length === 0 ? null : <ArchivedButton kept={kept} />
+}
+
+function ArchivedButton({ kept }: { kept: WorkThread[] }): React.JSX.Element {
   const [open, setOpen] = useState(false)
-  const kept = threads.filter(isKeptAside)
-  if (kept.length === 0) return null
   return (
     <span className="archived-tasks">
       <Button

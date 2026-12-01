@@ -1324,6 +1324,16 @@ describe('useSessionStore — when a bell started an ask', () => {
     useSessionStore.getState().clearInferredAsk('sess-1')
     expect(askedAtOf()).toBeUndefined()
   })
+
+  it('counts a bell after the tab was shown from that bell, not from the earlier one', () => {
+    const projectId = useSessionStore.getState().sessions.get('sess-1')!.projectId
+    vi.setSystemTime(1000)
+    useSessionStore.getState().incrementBellCount('sess-1')
+    useSessionStore.getState().setActiveSessionForProject(projectId, 'sess-1', 2000)
+    vi.setSystemTime(9000)
+    useSessionStore.getState().incrementBellCount('sess-1')
+    expect(askedAtOf()).toBe(9000)
+  })
 })
 
 describe('useSessionStore — when a screen choice started an ask', () => {

@@ -112,4 +112,23 @@ describe('askingLaneOf', () => {
   it('returns undefined for a work item with no lane', () => {
     expect(askingLaneOf(threadOf('task:1', { lanes: [] }))).toBeUndefined()
   })
+
+  it("takes the lane of the ask's own session when two lanes ask", () => {
+    const thread = threadOf('task:1', {
+      lanes: [
+        { branch: 'a', state: 'needs-you', sessionIds: ['s1'] },
+        { branch: 'b', state: 'needs-you', sessionIds: ['s2'] },
+      ],
+      sessions: ['s1', 's2'],
+    })
+    expect(askingLaneOf(thread, askOf({ sessionId: 's2' }))).toBe(thread.lanes[1])
+  })
+
+  it("takes the lane of the ask's branch when the ask has no session", () => {
+    const thread = threadOf('task:1', {
+      lanes: [{ branch: 'a', state: 'needs-you' }, { branch: 'b' }],
+    })
+    const ask = askOf({ workKey: { repoRoot: '/repos/api', branch: 'b' } })
+    expect(askingLaneOf(thread, ask)).toBe(thread.lanes[1])
+  })
 })

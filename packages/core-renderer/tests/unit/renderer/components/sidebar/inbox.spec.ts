@@ -191,6 +191,17 @@ describe('inboxView — pull requests reach the Inbox only when one fails', () =
     expect(keysOf(inboxView([pullRequestOnly('approved')], []))).toEqual([])
   })
 
+  it('keeps work that is only a Foundry order', () => {
+    const order = {
+      ...pullRequestOnly('order'),
+      inboxState: 'quiet',
+      facets: [
+        { kind: 'order', whoseMove: 'others', workKey: { tracker: 'foundry', key: 'order' } },
+      ],
+    } as unknown as WorkThread
+    expect(keysOf(inboxView([order], []))).toEqual(['order'])
+  })
+
   it('keeps a pull request whose checks fail, as Needs you', () => {
     const [shown] = inboxView([pullRequestOnly('failing')], [failingCheckAsk('failing')])
     expect(shown.key).toBe('failing')

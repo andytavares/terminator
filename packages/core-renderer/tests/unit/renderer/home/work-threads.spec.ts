@@ -631,6 +631,10 @@ describe('isShellPrompt', () => {
   it.each([
     '50%',
     'Building 50%',
+    'build 100 %',
+    'compiling -->',
+    'step 3 ->',
+    'item #',
     '14 passed, 2 failed',
     'Do you want to create BoardScreen.tsx?',
     '',

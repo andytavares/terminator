@@ -481,10 +481,12 @@ function activatedSession(
     // An exited terminal stays closed whichever tab is shown.
     const status =
       session.status === 'closed' ? session.status : isActive ? 'active' : 'backgrounded'
+    const bellCount = isActive ? undefined : session.bellCount
     sessions.set(id, {
       ...session,
       status,
-      bellCount: isActive ? undefined : session.bellCount,
+      bellCount,
+      askedAt: askedAtAfter(session, { bellCount, choicePrompt: session.choicePrompt }),
       ...(isActive ? { lastAttendedAt: now } : {}),
     })
   }

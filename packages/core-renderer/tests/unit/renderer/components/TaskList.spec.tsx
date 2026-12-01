@@ -338,6 +338,20 @@ describe('SettledTasks', () => {
     await footerButtonLeaves(/^Settled/)
     expect(groupHeadings()).toContain('Quiet · 3')
   })
+
+  it('stays closed when work settles again after its last row was restored', async () => {
+    const user = userEvent.setup()
+    useWritableTasks([dismissedTask])
+    const key = taskKeyOf(dismissedTask.id)
+    useWorkMarks.getState().settle(key, Date.now())
+    render(<SettledTasks />)
+    await user.click(screen.getByRole('button', { name: 'Settled (1)' }))
+    await user.click(screen.getByRole('button', { name: 'Restore Flaky probe' }))
+    await footerButtonLeaves(/^Settled/)
+    act(() => useWorkMarks.getState().settle(key, Date.now() + 1))
+    await screen.findByRole('button', { name: 'Settled (1)' })
+    expect(screen.queryByRole('button', { name: 'Restore Flaky probe' })).toBeNull()
+  })
 })
 
 describe('ArchivedTasks — done tasks', () => {

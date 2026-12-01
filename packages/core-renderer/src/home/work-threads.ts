@@ -199,13 +199,18 @@ function collectDrafts(input: WorkThreadInput): Draft[] {
   return [...drafts.values()]
 }
 
-const PROMPT_END = /[$%#>❯]$/
-const PERCENT_DONE = /\d%$/
+/** A prompt sign alone, or right after a name, a path, a bracket or a colon: `bash-3.2$`, `root@box:/#`. */
+const SIGN_ON_A_WORD = /(^|[\w~/\])}:])[$%#>❯]$/
+/** A prompt sign after a space, when the word before it is a path or a user@host: `andrew@mac ~/repo %`. */
+const SIGN_AFTER_A_PATH = /(^|\s)\S*[~/@]\S*\s[$%#>❯]$/
+/** Progress and arrows end like a prompt: `50%`, `build 100 %`, `compiling -->`. */
+const OUTPUT_END = /(\d\s?%|-+>)$/
 
-/** Whether a line is only a shell prompt: it ends in a prompt sign, and "50%" is progress, not a prompt. */
+/** Whether a line is only a shell prompt, not output that ends in one of the prompt signs. */
 export function isShellPrompt(line: string): boolean {
-  const text = line.trimEnd()
-  return PROMPT_END.test(text) && !PERCENT_DONE.test(text)
+  const text = line.trim()
+  if (text === '' || OUTPUT_END.test(text)) return false
+  return SIGN_ON_A_WORD.test(text) || SIGN_AFTER_A_PATH.test(text)
 }
 
 const AT_THE_PROMPT = 'at the prompt'

@@ -95,6 +95,7 @@ function threadOf(key: string, fixture: Fixture = {}): WorkThread {
     opensIn: fixture.opensIn ?? null,
     ticketKey: fixture.ticketKey,
     links: fixture.links ?? [],
+    facets: [],
   } as unknown as WorkThread
 }
 
@@ -809,6 +810,25 @@ describe('InboxList — number keys answer the focused ask card', () => {
     expect(runAskAction).not.toHaveBeenCalled()
   })
 
+  it('does not answer by key on a card that shows only Open, past four choices', async () => {
+    const user = userEvent.setup()
+    const picks = ['One', 'Two', 'Three', 'Four', 'Five']
+    renderInbox([asking()], NOW, [askOf('s1', { picks })])
+    openButtonOf('Work a').focus()
+    await user.keyboard('2')
+    expect(runAskAction).not.toHaveBeenCalled()
+  })
+
+  it('does not answer by key on a settled card', async () => {
+    const user = userEvent.setup()
+    useWorkMarks.setState({ settled: { a: 1 } })
+    renderInbox([asking()], NOW, [askOf('s1', { picks: ['Yes', 'No'] })])
+    await user.click(screen.getByRole('button', { name: /settled/ }))
+    openButtonOf('Work a').focus()
+    await user.keyboard('2')
+    expect(runAskAction).not.toHaveBeenCalled()
+  })
+
   it('leaves a number typed into the search field alone', async () => {
     const user = userEvent.setup()
     renderInbox([asking()], NOW, [askOf('s1', { picks: ['Yes', 'No'] })])
@@ -838,6 +858,16 @@ describe('InboxList — the asking lane', () => {
     expect(within(cardFor('Work a')).getByText('web · web-branch')).toBeTruthy()
     await user.click(within(cardFor('Work a')).getByText('Work a'))
     expect(revealSession).toHaveBeenCalledWith('s2')
+  })
+
+  it("names and opens the lane of the card's own ask when another lane also needs you", async () => {
+    const user = userEvent.setup()
+    const twoAsking = askingLanes.map((lane) => ({ ...lane, state: 'needs-you' as const }))
+    const ask = askOf('s3')
+    renderInbox([threadOf('a', { state: 'needs-you', lanes: twoAsking, sessions })], NOW, [ask])
+    expect(within(cardFor('Work a')).getByText(/^docs · /)).toBeTruthy()
+    await user.click(within(cardFor('Work a')).getByText('Run the migration on staging first?'))
+    expect(openAsk).toHaveBeenCalledWith(ask)
   })
 })
 

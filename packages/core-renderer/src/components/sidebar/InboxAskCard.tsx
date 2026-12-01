@@ -12,7 +12,7 @@ const MAX_CHOICES = 4
 const ASKING_PREFIX = /^Asking: /
 
 /** The numbered choices the card offers; past four the card shows only Open. */
-function visibleChoices(ask: DeskAsk | undefined): NonNullable<DeskAsk['choices']> {
+export function visibleChoices(ask: DeskAsk | undefined): NonNullable<DeskAsk['choices']> {
   const choices = ask?.choices ?? []
   return choices.length > MAX_CHOICES ? [] : choices
 }
@@ -36,7 +36,7 @@ interface AskBodyProps {
 
 /** The glyph, the asking lane and the wait, the full question and the work item; what a click opens. */
 export function AskBody({ thread, ask, now }: AskBodyProps): React.JSX.Element {
-  const lane = askingLaneOf(thread)
+  const lane = askingLaneOf(thread, ask)
   const since = ask ? Date.parse(ask.since) : thread.lastActivity
   return (
     <>

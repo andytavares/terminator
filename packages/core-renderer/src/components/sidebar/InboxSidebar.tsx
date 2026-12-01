@@ -11,7 +11,7 @@ import { useNow } from '../session/useNow'
 import { useWorkThreads } from '../home/useWorkThreads'
 import { useDeskSelection } from '../home/desk-selection'
 import { leadSessionOf, resumableSessionOf } from '../home/thread-actions'
-import { openInExtension, untilLabel } from '../home/desk-actions'
+import { openAsk, openInExtension, untilLabel } from '../home/desk-actions'
 import { useOpenInApp, type OpenInApp } from '../home/open-in-app'
 import { useDeskModel } from '../home/useDeskModel'
 import { compactAge } from '../home/thread-format'
@@ -35,7 +35,7 @@ import {
   type InboxFilter,
   type InboxSections,
 } from './inbox'
-import { AskActions, AskBody } from './InboxAskCard'
+import { AskActions, AskBody, visibleChoices } from './InboxAskCard'
 import { InboxControls, type Repo, type SelectWorkspaceTab } from './InboxControls'
 import type { WorkThread } from '../../home/work-threads'
 import './InboxSidebar.css'
@@ -228,12 +228,13 @@ function HiddenAsksLine({ threads }: { threads: readonly WorkThread[] }) {
 
 const CHOICE_KEY = /^[1-9]$/
 
-/** A number key on an ask card answers that choice of its ask. */
+/** A number key on an ask card answers that choice, when the card shows it. Settled and other
+ *  cards are not ask cards, so a key there does nothing. */
 function answerWithKey(event: React.KeyboardEvent, askOf: ReadonlyMap<string, DeskAsk>): void {
-  const card = (event.target as HTMLElement).closest<HTMLElement>(CARD)
-  if (!card || (event.target as HTMLElement) !== card || !CHOICE_KEY.test(event.key)) return
+  const card = event.target as HTMLElement
+  if (!card.matches(`.inbox-ask > ${CARD}`) || !CHOICE_KEY.test(event.key)) return
   const ask = askOf.get(card.dataset.threadKey ?? '')
-  if (!ask?.choices?.some((choice) => choice.number === Number(event.key))) return
+  if (!visibleChoices(ask).some((choice) => choice.number === Number(event.key))) return
   event.preventDefault()
   void runAskAction(ask, `choice-${event.key}`)
 }
@@ -347,12 +348,14 @@ function CardBody({ thread, line }: { thread: WorkThread; line: TerminalLine }):
 
 interface OpenButtonProps {
   thread: WorkThread
+  /** The ask the card shows; a click then opens where the ask came from, as Open does. */
+  ask?: DeskAsk
   title: string
   children: React.ReactNode
 }
 
 /** The card's open button: a click shows the work, and a drag carries it to an agent tab. */
-function OpenButton({ thread, title, children }: OpenButtonProps): React.JSX.Element {
+function OpenButton({ thread, ask, title, children }: OpenButtonProps): React.JSX.Element {
   return (
     <button
       type="button"
@@ -363,7 +366,7 @@ function OpenButton({ thread, title, children }: OpenButtonProps): React.JSX.Ele
       draggable
       onDragStart={(event) => carryThread(event, thread)}
       onDragEnd={() => useDraggedThread.setState({ thread: null })}
-      onClick={() => openThread(thread)}
+      onClick={() => (ask ? void openAsk(ask) : openThread(thread))}
     >
       {children}
     </button>
@@ -401,7 +404,7 @@ function AskCard({ thread, ask, now }: AskCardProps): React.JSX.Element {
   const pinned = useWorkMarks((s) => thread.key in s.pinned)
   return (
     <li className={cardClass(pinned, held, true)} aria-label={thread.title}>
-      <OpenButton thread={thread} title={`${thread.title}. Opens the asking terminal.`}>
+      <OpenButton thread={thread} ask={ask} title={`${thread.title}. Opens the asking terminal.`}>
         <AskBody thread={thread} ask={ask} now={now} />
       </OpenButton>
       <div className="inbox-card__end">

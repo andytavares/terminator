@@ -81,6 +81,16 @@ export function firstAskByThread(
   return byThread
 }
 
+/** No terminal, no stored task, and every facet a pull request. */
+function isOnlyPullRequests(thread: WorkThread): boolean {
+  return (
+    thread.sessions.length === 0 &&
+    !thread.taskId &&
+    thread.facets.length > 0 &&
+    thread.facets.every((facet) => facet.kind === 'pull-request')
+  )
+}
+
 /** The work the Inbox lists, in its own state; kept-aside work is left out. Work that is only a pull
  *  request shows while an ask is open on it, as its failing check is; a pull request alone never
  *  makes work Needs you. */
@@ -89,7 +99,7 @@ export function inboxView(threads: readonly WorkThread[], asks: readonly DeskAsk
   return threads.flatMap((thread) => {
     const isAsked = asked.has(thread.key)
     if (isKeptAside(thread)) return []
-    if (thread.sessions.length === 0 && thread.taskId === null && !isAsked) return []
+    if (isOnlyPullRequests(thread) && !isAsked) return []
     const state = isAsked ? 'needs-you' : thread.inboxState
     return [state === thread.state ? thread : { ...thread, state }]
   })
