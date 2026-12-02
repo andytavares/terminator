@@ -15,7 +15,7 @@ export interface WorkspaceMenuHandlers {
 }
 
 /** What a workspace's New branch, Edit, Remove and Open in editor do, for the tree and the Inbox. */
-export function workspaceHandlers(
+export function workspaceDialogActions(
   workspace: Workspace,
   openDialog: (dialog: SidebarDialog) => void
 ) {

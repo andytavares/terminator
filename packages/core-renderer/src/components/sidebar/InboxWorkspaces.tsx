@@ -12,7 +12,7 @@ import { filterInbox, useInboxFilter } from './inbox'
 import type { Repo, SelectWorkspaceTab } from './InboxControls'
 import { afterClosing, useRowMenu } from './row-events'
 import type { SidebarDialog } from './SidebarDialogs'
-import { useEditorName, workspaceHandlers, workspaceMenuItems } from './workspace-menu'
+import { useEditorName, workspaceDialogActions, workspaceMenuItems } from './workspace-menu'
 
 const FOLD_KEY = 'terminator.sidebar.inbox-workspaces-open'
 
@@ -191,7 +191,7 @@ function rowMenuItems(
 ): ContextMenuItem[] {
   const workspace = useWorkspaceStore.getState().workspaces.find((w) => w.id === repo.id)
   if (!workspace) return []
-  const handlers = workspaceHandlers(workspace, openDialog)
+  const handlers = workspaceDialogActions(workspace, openDialog)
   const { open, manage } = workspaceMenuItems({ ...handlers, editorName }, closeMenu)
   const tabs = [...useExtensionRegistry.getState().workspaceTabs.values()].map((tab) => ({
     label: tab.label,

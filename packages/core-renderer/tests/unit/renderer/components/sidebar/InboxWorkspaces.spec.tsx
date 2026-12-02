@@ -2,7 +2,7 @@ import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { InboxList, useRepos } from '../../../../../src/components/sidebar/InboxSidebar'
+import { InboxList, useInboxRepos } from '../../../../../src/components/sidebar/InboxSidebar'
 import { InboxWorkspaces } from '../../../../../src/components/sidebar/InboxWorkspaces'
 import { useInboxFilter } from '../../../../../src/components/sidebar/inbox'
 import { useExtensionRegistry } from '../../../../../src/extensions/registry'
@@ -309,17 +309,17 @@ describe('InboxList — before the workspace list loads', () => {
   })
 })
 
-describe('useRepos — a removed workspace', () => {
+describe('useInboxRepos — a removed workspace', () => {
   it('clears the filter that pointed at it', () => {
     useInboxFilter.setState({ filter: { text: 'fix', repoRoot: '/repos/web' } })
-    renderHook(() => useRepos())
+    renderHook(() => useInboxRepos())
     act(() => useWorkspaceStore.setState({ workspaces: [workspaces[0]] }))
     expect(useInboxFilter.getState().filter).toEqual({ text: 'fix', repoRoot: null })
   })
 
   it('keeps the filter while its workspace is still there', () => {
     useInboxFilter.setState({ filter: { text: '', repoRoot: '/repos/web' } })
-    renderHook(() => useRepos())
+    renderHook(() => useInboxRepos())
     act(() => useWorkspaceStore.setState({ workspaces: [workspaces[1]] }))
     expect(useInboxFilter.getState().filter.repoRoot).toBe('/repos/web')
   })

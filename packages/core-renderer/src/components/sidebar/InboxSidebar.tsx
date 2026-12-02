@@ -54,7 +54,7 @@ interface InboxSidebarProps {
 
 /** The workspaces as the Inbox lists them. A removed workspace must not stay the filter: it would
  *  hide every card and draw no chip. */
-export function useRepos(): Repo[] {
+export function useInboxRepos(): Repo[] {
   const workspaces = useWorkspaceStore((s) => s.workspaces)
   const repos = useMemo(
     () => workspaces.map((w) => ({ id: w.id, root: w.folderPath, name: w.name, color: w.color })),
@@ -71,6 +71,13 @@ export function useRepos(): Repo[] {
   return repos
 }
 
+/** Drops the settle, pin and snooze marks of work that no longer exists. */
+function useForgetGoneMarks(allThreads: readonly WorkThread[]): void {
+  useEffect(() => {
+    useWorkMarks.getState().forgetGone(new Set(allThreads.map((t) => t.key)), Date.now())
+  }, [allThreads])
+}
+
 /** The Inbox sidebar: Home's work threads as cards, joined from the live stores. */
 export function InboxSidebar({
   now,
@@ -80,12 +87,10 @@ export function InboxSidebar({
   const { threads, settledThreads, allThreads } = useWorkThreads()
   const { asks } = useDeskModel()
   const clock = useNow(MINUTE_MS)
-  const repos = useRepos()
+  const repos = useInboxRepos()
   // The Inbox draws its own settled section, so it takes the settled threads back.
   const shown = useMemo(() => [...threads, ...settledThreads], [threads, settledThreads])
-  useEffect(() => {
-    useWorkMarks.getState().forgetGone(new Set(allThreads.map((t) => t.key)), Date.now())
-  }, [allThreads])
+  useForgetGoneMarks(allThreads)
   return (
     <InboxList
       threads={shown}

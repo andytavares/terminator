@@ -33,7 +33,7 @@ import { openInAppLabel } from '../home/open-in-app'
 import { openInExtension } from '../home/desk-actions'
 import type { WorkThread } from '../../home/work-threads'
 import { RepoHeader } from './RepoHeader'
-import { workspaceHandlers } from './workspace-menu'
+import { workspaceDialogActions } from './workspace-menu'
 import { BranchRow, type BranchRowProps } from './BranchRow'
 import { TerminalRow } from './TerminalRow'
 import { useShownInMain } from './useShownInMain'
@@ -157,7 +157,7 @@ function RepoSection({ group, drag, ctx }: RepoSectionProps): React.JSX.Element 
 /** What a repo header offers once there is a workspace behind it. */
 function repoActions(workspace: Workspace, active: boolean, ctx: RowContext) {
   return {
-    ...workspaceHandlers(workspace, ctx.openDialog),
+    ...workspaceDialogActions(workspace, ctx.openDialog),
     workspaceTabs: ctx.workspaceTabs,
     activeWorkspaceTabId: active ? ctx.activeWorkspaceTabId : null,
     onSelectWorkspaceTab: (tabId: string) => ctx.onSelectWorkspaceTab(workspace.id, tabId),
