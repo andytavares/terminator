@@ -30,6 +30,7 @@ import {
 } from './fold-updates'
 import { CitationChip, Composer, SessionChip } from './Composer'
 import { CiteLayer } from './cite'
+import { JumpToLatest, useFollowLatest } from './follow-latest'
 import { splitAttachedContext } from './attached-context'
 import {
   FindBar,
@@ -326,6 +327,8 @@ function useScrollToCurrentMatch(log: React.RefObject<HTMLDivElement | null>, fi
   }, [log, find])
 }
 
+const logRole = { role: 'log', 'aria-live': 'polite', 'aria-label': 'Agent transcript' } as const
+
 function TranscriptLog(props: {
   transcript: Transcript
   cwd: string
@@ -334,6 +337,7 @@ function TranscriptLog(props: {
 }): React.JSX.Element {
   const { transcript, cwd, log } = props
   useScrollToCurrentMatch(log, props.marks.find)
+  const follow = useFollowLatest(log, transcript)
   const marks = {
     ...props.marks,
     firstMatch: firstMatches(transcript.entries, props.marks.find.query),
@@ -342,17 +346,14 @@ function TranscriptLog(props: {
   // Entries before the first prompt are not a turn, so numbering starts after them.
   const firstNumber = isPrompt(transcript.entries[0]) ? 1 : 0
   return (
-    <div
-      ref={log}
-      role="log"
-      aria-live="polite"
-      aria-label="Agent transcript"
-      className="agent-view__log"
-    >
-      {splitTurns(transcript.entries).map((turn, i) => (
-        <TurnView key={i} turn={turn} number={i + firstNumber} cwd={cwd} marks={marks} />
-      ))}
-      {transcript.plan && <PlanStep plan={transcript.plan} />}
+    <div className="agent-view__log-frame">
+      <div ref={log} {...logRole} className="agent-view__log" onScroll={follow.onScroll}>
+        {splitTurns(transcript.entries).map((turn, i) => (
+          <TurnView key={i} turn={turn} number={i + firstNumber} cwd={cwd} marks={marks} />
+        ))}
+        {transcript.plan && <PlanStep plan={transcript.plan} />}
+      </div>
+      {!follow.following && <JumpToLatest onJump={follow.jumpToLatest} />}
     </div>
   )
 }
