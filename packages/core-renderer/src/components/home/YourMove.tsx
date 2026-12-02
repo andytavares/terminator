@@ -166,15 +166,21 @@ interface AskSummaryProps {
 }
 
 /** The Tasks layout's lead: the question itself; a finished turn is not one, so it says Finished. */
+/** Core's own asks have a stock title ("Agent is asking"); the question or the line says more. */
+const hasStockTitle = (ask: DeskAsk): boolean =>
+  ask.source === 'core' && (ask.kind === 'answer' || ask.kind === 'finished')
+
 function leadOf(ask: DeskAsk): string {
-  if (ask.kind === 'finished' && ask.source === 'core') return `Finished · ${ask.detail}`
-  return ask.detail
+  if (!hasStockTitle(ask)) return ask.title
+  return ask.kind === 'finished' ? `Finished · ${ask.detail}` : ask.detail
 }
 
-/** Under the Tasks layout's lead: the work item, where it runs, and why core only guesses it asks. */
+/** Under the Tasks layout's lead: an extension's detail, the work item, where it runs, and why core
+ *  only guesses it asks. */
 function detailLineOf({ ask, workTitle }: AskSummaryProps): string {
   const guess = ask.inferred && ask.askSignal ? `guessed: ${ASK_SIGNAL_REASONS[ask.askSignal]}` : ''
-  return [workTitle, ask.where ?? workLabel(ask.workKey), guess].filter(Boolean).join(' · ')
+  const detail = hasStockTitle(ask) ? '' : ask.detail
+  return [detail, workTitle, ask.where ?? workLabel(ask.workKey), guess].filter(Boolean).join(' · ')
 }
 
 /** The kind's icon, then what the ask says, led by the question in the Tasks layout. */

@@ -203,6 +203,30 @@ describe('Home — Needs you', () => {
   })
 })
 
+/** An alert Claude raised through the MCP server: its title is what it says. */
+const mcpAlert = {
+  id: 'alert-1',
+  source: 'core.mcp',
+  kind: 'task',
+  title: 'pants-mono#4 is ready to merge',
+  detail: 'All checks passed',
+  facts: [],
+  workKey: null,
+  since: new Date(NOW - 60_000).toISOString(),
+  actions: [],
+  open: { command: 'core:open-url', args: { url: 'https://example.com' } },
+}
+
+describe("Home — Needs you keeps an extension's title", () => {
+  it("keeps an extension's own title in front of its detail", () => {
+    useHomeFeedStore.setState({ asks: [mcpAlert] } as never)
+    render(<HomeScreen />)
+    const queue = screen.getByRole('region', { name: 'Needs you' })
+    expect(within(queue).getByText('pants-mono#4 is ready to merge').tagName).toBe('B')
+    expect(within(queue).getByText(/All checks passed/)).toBeTruthy()
+  })
+})
+
 describe('Home — Needs you leads with the question', () => {
   const work = {
     ...thread('rate-limits', 'needs-you', 'awaiting-input'),
