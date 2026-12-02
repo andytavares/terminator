@@ -743,6 +743,32 @@ describe('InboxList — an ask card', () => {
   })
 })
 
+describe('InboxList — a finished turn', () => {
+  const finishedAsk = {
+    id: 'core:finished:s1:1',
+    kind: 'finished',
+    source: 'core',
+    sessionId: 's1',
+    workKey: null,
+    title: 'Agent finished',
+    detail: 'Last output: Done',
+    since: new Date(NOW).toISOString(),
+    actions: [],
+    open: { command: 'core:reveal-session', args: { sessionId: 's1' } },
+  } as unknown as DeskAsk
+
+  it('keeps work whose agent only ended its turn out of Needs you', () => {
+    const quiet = threadOf('a', {
+      state: 'quiet',
+      sessions: [askingSession],
+      laneSessionIds: [['s1']],
+    })
+    renderInbox([quiet], NOW, [finishedAsk])
+    expect(screen.queryByRole('heading', { name: /^Needs you/ })).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Other work 1' })).toBeTruthy()
+  })
+})
+
 describe('InboxList — an ask card answers and opens', () => {
   const asking = askingThread
 

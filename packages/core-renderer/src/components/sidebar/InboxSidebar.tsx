@@ -29,6 +29,7 @@ import {
   countLineOf,
   filterInbox,
   firstAskByThread,
+  inboxAsks,
   inboxSections,
   inboxView,
   useInboxFilter,
@@ -116,7 +117,8 @@ interface InboxListProps {
 /** Search and the filter, the count line, the sections, then the settled section.
  * @internal */
 export function InboxList(props: InboxListProps): React.JSX.Element {
-  const { threads: all, asks, now } = props
+  const { threads: all, now } = props
+  const asks = inboxAsks(props.asks)
   const { filter, setFilter } = useInboxFilter()
   const marks = useWorkMarks()
   const threads = inboxView(all, asks)

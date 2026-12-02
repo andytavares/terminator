@@ -220,6 +220,27 @@ describe('inboxView — pull requests reach the Inbox only when one fails', () =
   })
 })
 
+/** Work with one terminal, `s1`, whose agent is in the given live state. */
+const terminalWork = (key: string, inboxState: TaskState) =>
+  ({
+    ...threadOf(key, { state: inboxState }),
+    sessions: [{ sessionId: 's1', state: 'working', isClosed: false }],
+    taskId: null,
+    facets: [],
+  }) as unknown as WorkThread
+
+const coreAsk = (kind: DeskAsk['kind']) =>
+  ({ id: `core:${kind}:s1`, kind, source: 'core', sessionId: 's1', workKey: null }) as DeskAsk
+
+describe('inboxView — only a question makes work Needs you', () => {
+  it('moves running work that asks into Needs you, and lists it once', () => {
+    const shown = inboxView([terminalWork('api', 'running')], [coreAsk('answer')])
+    const sections = inboxSections(shown, noMarks, NOW)
+    expect(keysOf(sections.needsYou)).toEqual(['api'])
+    expect(keysOf([...sections.running, ...sections.other])).toEqual([])
+  })
+})
+
 describe('withKnownRepo', () => {
   const roots = ['/repos/api', '/repos/web']
 

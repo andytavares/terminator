@@ -91,6 +91,12 @@ function isOnlyPullRequests(thread: WorkThread): boolean {
   )
 }
 
+/** The asks the Inbox shows: an agent that only ended its turn is not asking anything, so it
+ *  stays out of Needs you. Home still lists it as finished. */
+export function inboxAsks(asks: readonly DeskAsk[]): DeskAsk[] {
+  return asks.filter((ask) => ask.kind !== 'finished')
+}
+
 /** The work the Inbox lists, in its own state; kept-aside work is left out. Work that is only a pull
  *  request shows while an ask is open on it, as its failing check is; a pull request alone never
  *  makes work Needs you. */
