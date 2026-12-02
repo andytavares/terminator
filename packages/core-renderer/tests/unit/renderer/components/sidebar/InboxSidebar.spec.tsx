@@ -723,7 +723,7 @@ describe('InboxList — an ask card', () => {
     renderInbox([asking()], NOW, [askOf('s1', { picks: ['Yes', 'No'] })])
     const card = within(cardFor('Rate limits'))
     expect(card.getByText('api · a-branch')).toBeTruthy()
-    expect(card.getByText('waiting 4 m')).toBeTruthy()
+    expect(card.getByText('waiting 4 min')).toBeTruthy()
     expect(card.getByText('Run the migration on staging first?')).toBeTruthy()
     expect(card.getByText('Rate limits', { selector: '.inbox-ask__task' })).toBeTruthy()
   })

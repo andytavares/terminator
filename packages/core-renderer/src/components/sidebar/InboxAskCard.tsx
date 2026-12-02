@@ -4,7 +4,7 @@ import { ASK_SIGNAL_REASONS, type DeskAsk } from '../../home/core-asks'
 import { askingLaneOf } from '../../home/ask-threads'
 import type { WorkThread } from '../../home/work-threads'
 import { openAsk, runAskAction } from '../home/desk-actions'
-import { compactAge } from '../home/thread-format'
+import { ageLabel } from '../../home/desk-order'
 import { StateGlyph } from '../home/StateGlyph'
 import { laneLabel } from './inbox'
 
@@ -37,13 +37,13 @@ interface AskBodyProps {
 /** The glyph, the asking lane and the wait, the full question and the work item; what a click opens. */
 export function AskBody({ thread, ask, now }: AskBodyProps): React.JSX.Element {
   const lane = askingLaneOf(thread, ask)
-  const since = ask ? Date.parse(ask.since) : thread.lastActivity
+  const since = ask ? ask.since : new Date(thread.lastActivity).toISOString()
   return (
     <>
       <StateGlyph state={thread.state} inferred={thread.inferred} />
       <span className="inbox-ask__top">
         <span className="inbox-ask__lane">{lane ? laneLabel(lane) : thread.title}</span>
-        <span>{`waiting ${compactAge(now - since)}`}</span>
+        <span>{`waiting ${ageLabel(since, now)}`}</span>
       </span>
       <span className="inbox-ask__question">{questionOf(thread, ask)}</span>
       <span className="inbox-ask__task">{taskLineOf(thread, ask)}</span>
