@@ -100,8 +100,8 @@ function threadOf(key: string, fixture: Fixture = {}): WorkThread {
 }
 
 const repos = [
-  { id: 'ws-api', root: '/repos/api', name: 'api' },
-  { id: 'ws-web', root: '/repos/web', name: 'web' },
+  { id: 'ws-api', root: '/repos/api', name: 'api', color: '#111111' },
+  { id: 'ws-web', root: '/repos/web', name: 'web', color: '#222222' },
 ]
 
 const onSelectWorkspaceTab = vi.fn()
@@ -113,6 +113,7 @@ const renderInbox = (threads: WorkThread[], now = NOW, asks: DeskAsk[] = []) =>
       asks={asks}
       now={now}
       repos={repos}
+      openDialog={vi.fn()}
       onSelectWorkspaceTab={onSelectWorkspaceTab}
     />
   )
@@ -331,12 +332,11 @@ describe('InboxList — the terminal line says where a click goes', () => {
 })
 
 describe('InboxList — the second line of a compact row', () => {
-  it('starts with the lane, then the now line, and keeps the terminal in the tooltip', () => {
+  it('starts with the lane, then the terminal, then the now line', () => {
     const sessions = [{ sessionId: 's1', name: 'Terminal 1', lastActivityAt: 1 }]
     renderInbox([threadOf('a', { sessions, nowLine: 'Running tests' })])
     const open = openButtonOf('Work a')
-    expect(within(open).getByText('api · a-branch · Running tests')).toBeTruthy()
-    expect(within(open).queryByText('Terminal 1')).toBeNull()
+    expect(within(open).getByText('api · a-branch · Terminal 1 · Running tests')).toBeTruthy()
     expect(open.getAttribute('title')).toBe('Work a. Opens Terminal 1.')
   })
 
@@ -495,7 +495,7 @@ describe('InboxList — asks the repo filter hides', () => {
       threadOf('a', { state: 'needs-you', repoRoot: '/repos/web', repoName: 'web' }),
       threadOf('b', { state: 'needs-you', repoRoot: '/repos/docs', repoName: 'docs' }),
     ])
-    expect(screen.getByText('2 needs you in other repos')).toBeTruthy()
+    expect(screen.getByText('2 needs you in other workspaces')).toBeTruthy()
   })
 
   it('leaves out an ask settled by hand in another repo, which Show would not bring to the cards', () => {
@@ -612,7 +612,7 @@ describe('InboxList — the toolbar', () => {
     const user = userEvent.setup()
     renderInbox([threadOf('a'), threadOf('b', { repoRoot: '/repos/web', repoName: 'web' })])
     const menu = await openFilter(user)
-    expect(within(menu).getByRole('menuitem', { name: /^All repos/ })).toBeTruthy()
+    expect(within(menu).getByRole('menuitem', { name: /^All workspaces/ })).toBeTruthy()
     await user.click(within(menu).getByRole('menuitem', { name: 'web' }))
     expect(screen.queryByRole('menu', { name: 'Filter' })).toBeNull()
     expect(cardTitles()).toEqual(['Work b'])
@@ -621,7 +621,7 @@ describe('InboxList — the toolbar', () => {
     const picked = within(reopened).getByRole('menuitem', { name: /^web/ })
     expect(within(picked).getByRole('img', { name: 'Selected' })).toBeTruthy()
     await user.keyboard('{Escape}')
-    await user.click(screen.getByRole('button', { name: 'Clear repo filter' }))
+    await user.click(screen.getByRole('button', { name: 'Clear workspace filter' }))
     expect(cardTitles()).toEqual(['Work a', 'Work b'])
   })
 })
@@ -728,6 +728,16 @@ describe('InboxList — an ask card', () => {
     expect(card.getByText('Rate limits', { selector: '.inbox-ask__task' })).toBeTruthy()
   })
 
+  it('names the terminal that asks, so it reads apart from other work in the workspace', () => {
+    renderInbox([asking()], NOW, [askOf('s1')])
+    expect(within(cardFor('Rate limits')).getByText('Terminal 1')).toBeTruthy()
+  })
+
+  it('leaves out the work line when it only repeats the branch', () => {
+    renderInbox([asking({ title: 'a-branch' })], NOW, [askOf('s1')])
+    expect(within(cardFor('a-branch')).getAllByText('a-branch', { exact: false })).toHaveLength(1)
+  })
+
   it('falls back to the now line without "Asking: " when no ask matches', () => {
     renderInbox([asking({ nowLine: 'Asking: Which branch?' })])
     expect(within(cardFor('Rate limits')).getByText('Which branch?')).toBeTruthy()
@@ -739,6 +749,32 @@ describe('InboxList — an ask card', () => {
     expect(
       within(cardFor('Rate limits')).getByText(/guessed: a numbered choice is on screen/)
     ).toBeTruthy()
+  })
+})
+
+describe('InboxList — a finished turn', () => {
+  const finishedAsk = {
+    id: 'core:finished:s1:1',
+    kind: 'finished',
+    source: 'core',
+    sessionId: 's1',
+    workKey: null,
+    title: 'Agent finished',
+    detail: 'Last output: Done',
+    since: new Date(NOW).toISOString(),
+    actions: [],
+    open: { command: 'core:reveal-session', args: { sessionId: 's1' } },
+  } as unknown as DeskAsk
+
+  it('keeps work whose agent only ended its turn out of Needs you', () => {
+    const quiet = threadOf('a', {
+      state: 'quiet',
+      sessions: [askingSession],
+      laneSessionIds: [['s1']],
+    })
+    renderInbox([quiet], NOW, [finishedAsk])
+    expect(screen.queryByRole('heading', { name: /^Needs you/ })).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Other work 1' })).toBeTruthy()
   })
 })
 

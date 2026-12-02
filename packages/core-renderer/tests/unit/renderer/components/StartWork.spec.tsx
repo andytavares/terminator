@@ -194,7 +194,7 @@ const open = async (onClose = vi.fn()) => {
 }
 const goToTab = (user: UserEvent, name: string) => user.click(screen.getByRole('tab', { name }))
 const useRepoFolder = (user: UserEvent) =>
-  user.click(screen.getByRole('checkbox', { name: 'Use the repo folder' }))
+  user.click(screen.getByRole('checkbox', { name: 'Use the workspace folder' }))
 /** Puts the cursor in the field the person types in, checks it is there, and presses `keys`. */
 const pressInBox = async (user: UserEvent, keys: string) => {
   await user.click(searchBox())
@@ -929,13 +929,13 @@ describe('StartWork — the branch summary of a prompt', () => {
 })
 
 describe('StartWork — the branch summary of a prompt — the repo folder', () => {
-  it('keeps the repo folder, and asks for no name, when "Use the repo folder" is checked', async () => {
+  it('keeps the repo folder, and asks for no name, when "Use the workspace folder" is checked', async () => {
     const user = userEvent.setup()
     await open()
     await typePrompt(user, 'tidy the readme')
     await useRepoFolder(user)
     const summary = screen.getByRole('group', { name: 'Where it runs' })
-    expect(within(summary).getByText('the repo folder')).toBeTruthy()
+    expect(within(summary).getByText('the workspace folder')).toBeTruthy()
     await pressInBox(user, '{Enter}')
     await waitFor(() => expect(launched.agentInBranch).toHaveBeenCalled())
     expect(nameBranch).not.toHaveBeenCalled()
@@ -947,7 +947,7 @@ describe('StartWork — the branch summary of a prompt — the repo folder', () 
     await open()
     await typePrompt(user, 'tidy the readme')
     await pressInBox(user, '{Tab}{Tab}')
-    expect(screen.queryByRole('checkbox', { name: 'Use the repo folder' })).toBeNull()
+    expect(screen.queryByRole('checkbox', { name: 'Use the workspace folder' })).toBeNull()
   })
 })
 
@@ -1309,7 +1309,7 @@ describe('StartWork — Global chosen', () => {
     expect(screen.getByRole('radio', { checked: true, name: /agent tab/ })).toBeTruthy()
     const where = screen.getByRole('group', { name: 'Where it runs' })
     expect(where.textContent).toBe('Runs in~ (your home folder)Shows inScratch')
-    expect(screen.queryByRole('checkbox', { name: 'Use the repo folder' })).toBeNull()
+    expect(screen.queryByRole('checkbox', { name: 'Use the workspace folder' })).toBeNull()
   })
 
   it('goes back to the suggested workspace on another tab', async () => {

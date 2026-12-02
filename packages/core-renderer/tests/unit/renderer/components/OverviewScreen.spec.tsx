@@ -364,7 +364,7 @@ describe('OverviewScreen — ordered by task', () => {
     render(<OverviewScreen />)
     await user.selectOptions(screen.getByRole('combobox', { name: 'Then by' }), 'Task')
     const band = screen.getByRole('heading', { name: /Login rework/ })
-    expect(band.textContent).toContain('1 repo · 1 terminal')
+    expect(band.textContent).toContain('1 workspace · 1 terminal')
     expect(screen.getByRole('heading', { name: /Not in a task/ })).toBeTruthy()
     expect(Number(band.style.order)).toBeLessThan(Number(overviewTileOf('zsh').style.order))
   })

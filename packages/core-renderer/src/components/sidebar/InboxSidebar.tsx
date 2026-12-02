@@ -29,12 +29,16 @@ import {
   countLineOf,
   filterInbox,
   firstAskByThread,
+  inboxAsks,
   inboxSections,
   inboxView,
   useInboxFilter,
+  withKnownRepo,
   type InboxFilter,
   type InboxSections,
 } from './inbox'
+import { InboxWorkspaces } from './InboxWorkspaces'
+import type { SidebarDialog } from './SidebarDialogs'
 import { AskActions, AskBody, visibleChoices } from './InboxAskCard'
 import { InboxControls, type Repo, type SelectWorkspaceTab } from './InboxControls'
 import type { WorkThread } from '../../home/work-threads'
@@ -45,30 +49,56 @@ const CARD = '[data-inbox-card]'
 
 interface InboxSidebarProps {
   now?: number
+  openDialog: (dialog: SidebarDialog) => void
   onSelectWorkspaceTab: SelectWorkspaceTab
 }
 
-/** The Inbox sidebar: Home's work threads as cards, joined from the live stores. */
-export function InboxSidebar({ now, onSelectWorkspaceTab }: InboxSidebarProps): React.JSX.Element {
-  const { threads, settledThreads, allThreads } = useWorkThreads()
-  const { asks } = useDeskModel()
-  const clock = useNow(MINUTE_MS)
+/** The workspaces as the Inbox lists them. A removed workspace must not stay the filter: it would
+ *  hide every card and draw no chip. */
+export function useInboxRepos(): Repo[] {
   const workspaces = useWorkspaceStore((s) => s.workspaces)
   const repos = useMemo(
-    () => workspaces.map((w) => ({ id: w.id, root: w.folderPath, name: w.name })),
+    () => workspaces.map((w) => ({ id: w.id, root: w.folderPath, name: w.name, color: w.color })),
     [workspaces]
   )
-  // The Inbox draws its own settled section, so it takes the settled threads back.
-  const shown = useMemo(() => [...threads, ...settledThreads], [threads, settledThreads])
+  useEffect(() => {
+    const { filter, setFilter } = useInboxFilter.getState()
+    const known = withKnownRepo(
+      filter,
+      repos.map((r) => r.root)
+    )
+    if (known !== filter) setFilter(known)
+  }, [repos])
+  return repos
+}
+
+/** Drops the settle, pin and snooze marks of work that no longer exists. */
+function useForgetGoneMarks(allThreads: readonly WorkThread[]): void {
   useEffect(() => {
     useWorkMarks.getState().forgetGone(new Set(allThreads.map((t) => t.key)), Date.now())
   }, [allThreads])
+}
+
+/** The Inbox sidebar: Home's work threads as cards, joined from the live stores. */
+export function InboxSidebar({
+  now,
+  openDialog,
+  onSelectWorkspaceTab,
+}: InboxSidebarProps): React.JSX.Element {
+  const { threads, settledThreads, allThreads } = useWorkThreads()
+  const { asks } = useDeskModel()
+  const clock = useNow(MINUTE_MS)
+  const repos = useInboxRepos()
+  // The Inbox draws its own settled section, so it takes the settled threads back.
+  const shown = useMemo(() => [...threads, ...settledThreads], [threads, settledThreads])
+  useForgetGoneMarks(allThreads)
   return (
     <InboxList
       threads={shown}
       asks={asks}
       now={now ?? clock}
       repos={repos}
+      openDialog={openDialog}
       onSelectWorkspaceTab={onSelectWorkspaceTab}
     />
   )
@@ -80,35 +110,35 @@ interface InboxListProps {
   asks: readonly DeskAsk[]
   now: number
   repos: readonly Repo[]
+  openDialog: (dialog: SidebarDialog) => void
   onSelectWorkspaceTab: SelectWorkspaceTab
 }
 
 /** Search and the filter, the count line, the sections, then the settled section.
  * @internal */
 export function InboxList(props: InboxListProps): React.JSX.Element {
-  const { threads: all, asks, now } = props
+  const { threads: all, now } = props
   const { filter, setFilter } = useInboxFilter()
   const marks = useWorkMarks()
+  const asks = inboxAsks(props.asks)
   const threads = inboxView(all, asks)
   const sections = inboxSections(filterInbox(threads, filter), marks, now)
   const askOf = firstAskByThread(asks, threads)
   const active = [...sections.needsYou, ...sections.running, ...sections.other]
+  const searching = filter.text !== ''
+  const unsettled = threads.filter((t) => !isSettled(t, marks, now))
   return (
     <div className="inbox" onKeyDown={(event) => onInboxKey(event, { askOf, active })}>
       <InboxControls filter={filter} onChange={setFilter} {...props} />
       <InboxSummary sections={sections} filter={filter} repos={props.repos} onChange={setFilter} />
       <div className="inbox__scroll">
-        <HiddenAsksLine threads={threads.filter((t) => !isSettled(t, marks, now))} />
+        <HiddenAsksLine threads={unsettled} />
         <InboxCards sections={sections} askOf={askOf} marks={marks} now={now} />
-        {active.length === 0 && (
-          <div className="inbox__empty">{emptyText(filter, sections.settled.length > 0)}</div>
-        )}
-        <SettledSection
-          threads={sections.settled}
-          marks={marks}
-          now={now}
-          searching={filter.text !== ''}
-        />
+        <EmptyLine shown={active.length === 0 && props.repos.length > 0}>
+          {emptyText(filter, sections.settled.length > 0)}
+        </EmptyLine>
+        <SettledSection threads={sections.settled} marks={marks} now={now} searching={searching} />
+        <InboxWorkspaces {...props} threads={unsettled} />
       </div>
       <div className="inbox__keys">↑↓ move · ↵ open · 1–9 answer · E settle</div>
     </div>
@@ -192,13 +222,18 @@ function InboxSummary({ sections, filter, repos, onChange }: SummaryProps) {
           <IconButton
             size="sm"
             icon={X}
-            label="Clear repo filter"
+            label="Clear workspace filter"
             onClick={() => onChange({ ...filter, repoRoot: null })}
           />
         </Chip>
       )}
     </div>
   )
+}
+
+/** The line under the cards when none match. With no workspace the Workspaces section speaks. */
+function EmptyLine({ shown, children }: { shown: boolean; children: string }) {
+  return shown ? <div className="inbox__empty">{children}</div> : null
 }
 
 function emptyText(filter: InboxFilter, settledMatch: boolean): string {
@@ -211,7 +246,7 @@ function HiddenAsksLine({ threads }: { threads: readonly WorkThread[] }) {
   const { filter, setFilter } = useInboxFilter()
   const { count, repoNames } = asksHiddenByRepo(threads, filter)
   if (count === 0) return null
-  const where = repoNames.length === 1 ? repoNames[0] : 'other repos'
+  const where = repoNames.length === 1 ? repoNames[0] : 'other workspaces'
   return (
     <div className="inbox__hidden-asks">
       <span>{`${count} needs you in ${where}`}</span>
@@ -345,9 +380,10 @@ function openTitleOf(thread: WorkThread, line: TerminalLine, openInApp: OpenInAp
   return `${thread.title}. Opens details on Home.`
 }
 
-/** The glyph and title; under them the lane, then what the work does now, else its terminal. */
+/** The glyph and title; under them the lane, its terminal, then what the work does now. The
+ *  terminal stays so two cards in one workspace never read as the same work. */
 function CardBody({ thread, line }: { thread: WorkThread; line: TerminalLine }): React.JSX.Element {
-  const second = [cardWhereOf(thread), thread.nowLine || line.text].filter(Boolean).join(' · ')
+  const second = [cardWhereOf(thread), line.text, thread.nowLine].filter(Boolean).join(' · ')
   return (
     <>
       <StateGlyph

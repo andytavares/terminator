@@ -87,7 +87,7 @@ async function openAgentTab(page: Page): Promise<void> {
   await page.getByRole('button', { name: /^Start work/ }).click()
   const launcher = page.getByRole('dialog', { name: 'Start work' })
   await launcher.getByRole('tab', { name: 'Prompt' }).click()
-  await launcher.getByRole('checkbox', { name: 'Use the repo folder' }).check()
+  await launcher.getByRole('checkbox', { name: 'Use the workspace folder' }).check()
   await launcher.getByLabel('What should it do?').fill('Read the attached terminal')
   await launcher.getByRole('radio', { name: /in an agent tab$/ }).click()
   await launcher.getByRole('button', { name: /^Start ↵/ }).click()
@@ -110,7 +110,7 @@ test('an Inbox card dragged onto an agent tab attaches its terminal as context',
 
 // The Open mark on a tab item is a unit test: on main too, any sidebar click while a repo tab shows
 // closes that tab, so opening the menu again here would close Git first.
-test("the Inbox's Filter menu opens the repo's Git and Foundry tabs, asking which repo under All repos", async () => {
+test("the Inbox's Filter menu opens the repo's Git and Foundry tabs, asking which workspace under All workspaces", async () => {
   const { page } = handle
   await createWorkspace(page, 'quicknote', gitFolder())
   await showInbox(page)
@@ -186,9 +186,9 @@ async function startTaskAcrossRepos(page: Page): Promise<void> {
   await openHome(page)
   await page.getByRole('button', { name: /^Start work/ }).click()
   const launcher = page.getByRole('dialog', { name: 'Start work' })
-  await launcher.getByRole('tab', { name: 'Across repos' }).click()
+  await launcher.getByRole('tab', { name: 'Across workspaces' }).click()
   await launcher.getByRole('textbox', { name: 'Task title' }).fill(TASK)
-  await launcher.getByRole('textbox', { name: 'Branch in every repo' }).fill('rate-limits')
+  await launcher.getByRole('textbox', { name: 'Branch in every workspace' }).fill('rate-limits')
   await launcher.getByRole('radio', { name: 'Terminal only' }).click()
   await launcher.getByRole('button', { name: 'Start 3 lanes' }).click()
   await expect(launcher).toBeHidden()
@@ -221,4 +221,27 @@ test('an ask card names the lane that asks, and its number key answers in that t
   await expect
     .poll(async () => (await readTerminalRowsIn(visibleTerminalScreen(page))).join('\n'))
     .toMatch(/\$ 1\s*$/m)
+})
+
+test('the Inbox adds, renames and removes a workspace', { tag: '@mac' }, async () => {
+  const { page } = handle
+  await showInbox(page)
+  const emptyLine = page.getByText('No workspaces yet. Add a folder to start work in it.')
+  await expect(emptyLine).toBeVisible()
+  await page.getByRole('button', { name: 'Add workspace' }).click()
+  await page.getByPlaceholder('My Workspace').fill('quicknote')
+  await page.getByPlaceholder('/path/to/folder').fill(gitFolder())
+  await page.click('.tmui-dialog__actions .tmui-button--primary')
+  await page.getByRole('button', { name: /^Workspaces/ }).click()
+  const workspaces = page.getByRole('list', { name: 'Workspaces' })
+  await expect(workspaces.getByRole('listitem', { name: 'quicknote' })).toBeVisible()
+  await page.getByRole('button', { name: 'Actions for quicknote' }).click()
+  await page.getByRole('menuitem', { name: 'Edit workspace' }).click()
+  await page.getByRole('dialog').getByRole('textbox').first().fill('notes')
+  await page.click('.tmui-dialog__actions .tmui-button--primary')
+  await expect(workspaces.getByRole('listitem', { name: 'notes' })).toBeVisible()
+  await page.getByRole('button', { name: 'Actions for notes' }).click()
+  await page.getByRole('menuitem', { name: 'Remove workspace' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click()
+  await expect(emptyLine).toBeVisible()
 })

@@ -157,7 +157,9 @@ describe('CreateProjectDialog — shows duplicate project name error on blur', (
     await user.type(nameInput, 'My App')
     await user.click(nameInput)
     await user.tab()
-    expect(screen.getByText('A branch with this name already exists in this repo')).toBeTruthy()
+    expect(
+      screen.getByText('A branch with this name already exists in this workspace')
+    ).toBeTruthy()
   })
 
   it('asks for no name in a repo — the branch is the name (ADR-034)', async () => {
@@ -288,7 +290,7 @@ describe('CreateProjectDialog — submit guard shows error when branchMode is ex
     })
     rerender(<CreateProjectDialog workspaceId="ws-1" onClose={vi.fn()} />)
     await user.click(screen.getByText('Create'))
-    await screen.findByText('A branch-based entry already exists in this repo')
+    await screen.findByText('A branch-based entry already exists in this workspace')
   })
 })
 
@@ -860,7 +862,7 @@ describe('CreateProjectDialog — a refused branch in a repo', () => {
     const user = userEvent.setup()
     projectCreate.mockResolvedValue({ error: 'DUPLICATE_NAME' })
     await submit(user)
-    await screen.findByText('This repo already has that branch')
+    await screen.findByText('This workspace already has that branch')
   })
 
   it.each([

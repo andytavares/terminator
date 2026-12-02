@@ -6,6 +6,8 @@ import { useToastStore } from './toast.store'
 
 interface WorkspaceState {
   workspaces: Workspace[]
+  /** False until the first list arrives, so an empty list is not read as "no workspaces". */
+  workspacesLoaded: boolean
   activeWorkspaceId: string | null
   activeProjectId: string | null
   projectsByWorkspaceId: Map<string, Project[]>
@@ -235,7 +237,7 @@ function workspaceSlice(
   return {
     loadWorkspaces: async () => {
       const result = await window.electronAPI.workspace.list()
-      set({ workspaces: result.workspaces })
+      set({ workspaces: result.workspaces, workspacesLoaded: true })
     },
     createWorkspace: (input) => saveNewWorkspace(set, input),
     updateWorkspace: (input) => saveWorkspaceEdit(set, input),
@@ -320,6 +322,7 @@ function activeCwdOf(s: WorkspaceState): string {
 // One store built from slices: https://zustand.docs.pmnd.rs/guides/slices-pattern
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   workspaces: [],
+  workspacesLoaded: false,
   activeWorkspaceId: null,
   activeProjectId: null,
   projectsByWorkspaceId: new Map(),

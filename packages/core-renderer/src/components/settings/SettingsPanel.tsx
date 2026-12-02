@@ -6,18 +6,27 @@ import { WorkspaceSettings } from './WorkspaceSettings'
 import { ExtensionsSection } from './ExtensionsSection'
 import { useWorkspaceStore } from '../../stores/workspace.store'
 import { recordUse } from '../../usage/record'
+import type { SettingsSection as Section } from '../../stores/settings-panel.store'
 import '@terminator/extension-ui/settings-fields.css'
 import './SettingsPanel.css'
 
-type Section = 'global' | 'workspace' | 'integrations' | 'extensions'
-
 interface Props {
   onClose: () => void
+  /** The page to open on. Workspace Settings falls back to the first page with no workspace. */
+  initialSection?: Section
+  /** The workspace Workspace Settings shows. Without it, the active workspace. */
+  workspaceId?: string | null
 }
 
-export function SettingsPanel({ onClose }: Props): React.JSX.Element {
-  const [section, setSection] = useState<Section>('global')
-  const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId)
+export function SettingsPanel({
+  onClose,
+  initialSection = 'global',
+  workspaceId,
+}: Props): React.JSX.Element {
+  const activeWorkspaceId = useShownWorkspaceId(workspaceId)
+  const [section, setSection] = useState<Section>(
+    initialSection === 'workspace' && !activeWorkspaceId ? 'global' : initialSection
+  )
   useEffect(() => {
     const label = SECTIONS.find((s) => s.section === section)?.label ?? section
     recordUse(`core.settings.${section}`, 'shown', {
@@ -39,6 +48,12 @@ export function SettingsPanel({ onClose }: Props): React.JSX.Element {
       </div>
     </ModalShell>
   )
+}
+
+/** The workspace Workspace Settings shows: the one asked for, else the active one. */
+function useShownWorkspaceId(asked: string | null | undefined): string | null {
+  const activeId = useWorkspaceStore((s) => s.activeWorkspaceId)
+  return asked ?? activeId
 }
 
 const SECTIONS: Array<{ section: Section; label: string }> = [

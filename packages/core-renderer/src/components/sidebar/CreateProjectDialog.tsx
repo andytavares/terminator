@@ -235,7 +235,7 @@ async function create({ target, repo, fields }: FormCore): Promise<boolean> {
   }
   fields.setError('')
   if (fields.draft.branchMode === 'existing' && target.hasNonWorktreeProject) {
-    return refuseWith(fields.setError, 'A branch-based entry already exists in this repo')
+    return refuseWith(fields.setError, 'A branch-based entry already exists in this workspace')
   }
   const outcome = await createFromDraft({
     workspaceId: target.workspaceId,
@@ -338,7 +338,7 @@ function ModeSwitch({ form }: { form: Form }): JSX.Element {
           className={`${segment(branchMode === 'existing')}${locked ? ' dialog__segment-btn--disabled' : ''}`}
           onClick={() => !locked && form.fields.update({ branchMode: 'existing' })}
           disabled={locked}
-          title={locked ? 'A branch-based entry already exists in this repo' : undefined}
+          title={locked ? 'A branch-based entry already exists in this workspace' : undefined}
         >
           Branch
         </button>

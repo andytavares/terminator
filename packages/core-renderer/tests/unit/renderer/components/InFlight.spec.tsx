@@ -159,7 +159,7 @@ describe('In flight rows — grouping', () => {
     const user = userEvent.setup()
     render(<InFlight />)
     await user.click(screen.getByRole('button', { name: 'Group: state' }))
-    await user.click(screen.getByRole('menuitemradio', { name: 'repo' }))
+    await user.click(screen.getByRole('menuitemradio', { name: 'workspace' }))
     expect(screen.getByText('terminator · 3')).toBeTruthy()
     expect(screen.queryByText(/Running · /)).toBeNull()
   })

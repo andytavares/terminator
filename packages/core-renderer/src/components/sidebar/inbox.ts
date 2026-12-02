@@ -91,6 +91,12 @@ function isOnlyPullRequests(thread: WorkThread): boolean {
   )
 }
 
+/** The asks the Inbox shows: an agent that only ended its turn is not asking anything, so it
+ *  stays out of Needs you. Home still lists it as finished. */
+export function inboxAsks(asks: readonly DeskAsk[]): DeskAsk[] {
+  return asks.filter((ask) => ask.kind !== 'finished')
+}
+
 /** The work the Inbox lists, in its own state; kept-aside work is left out. Work that is only a pull
  *  request shows while an ask is open on it, as its failing check is; a pull request alone never
  *  makes work Needs you. */
@@ -112,6 +118,13 @@ export function filterInbox(threads: readonly WorkThread[], filter: InboxFilter)
       threadMatches(t, filter.text) &&
       (filter.repoRoot === null || t.lanes.some((lane) => lane.repoRoot === filter.repoRoot))
   )
+}
+
+/** The filter, with a repo that is no longer a workspace dropped, so a removed workspace cannot
+ *  leave the Inbox hiding every card. */
+export function withKnownRepo(filter: InboxFilter, roots: readonly string[]): InboxFilter {
+  if (filter.repoRoot === null || roots.includes(filter.repoRoot)) return filter
+  return { ...filter, repoRoot: null }
 }
 
 export interface HiddenAsks {

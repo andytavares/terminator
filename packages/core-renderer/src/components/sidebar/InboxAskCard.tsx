@@ -21,9 +21,18 @@ function questionOf(thread: WorkThread, ask: DeskAsk | undefined): string {
   return ask?.detail || thread.nowLine.replace(ASKING_PREFIX, '')
 }
 
-/** "Rate limits", then "guessed: a numbered choice is on screen" when core only inferred the ask. */
+/** The name of the terminal that asks: the ask's own session, else the lane's open one. */
+function askingTerminalOf(thread: WorkThread, ask: DeskAsk | undefined): string | undefined {
+  const ids = ask?.sessionId ? [ask.sessionId] : (askingLaneOf(thread, ask)?.sessionIds ?? [])
+  return thread.sessions.find((s) => !s.isClosed && ids.includes(s.sessionId))?.name
+}
+
+/** "Rate limits", then "guessed: a numbered choice is on screen" when core only inferred the ask;
+ *  empty when the title is only the branch the top line already names. */
 function taskLineOf(thread: WorkThread, ask: DeskAsk | undefined): string {
-  if (!(ask?.inferred ?? thread.inferred)) return thread.title
+  const inferred = ask?.inferred ?? thread.inferred
+  if (!inferred && thread.title === askingLaneOf(thread, ask)?.branch) return ''
+  if (!inferred) return thread.title
   const reason = ask?.askSignal ? `: ${ASK_SIGNAL_REASONS[ask.askSignal]}` : ''
   return `${thread.title} · guessed${reason}`
 }
@@ -38,15 +47,18 @@ interface AskBodyProps {
 export function AskBody({ thread, ask, now }: AskBodyProps): React.JSX.Element {
   const lane = askingLaneOf(thread, ask)
   const since = ask ? ask.since : new Date(thread.lastActivity).toISOString()
+  const terminal = askingTerminalOf(thread, ask)
+  const task = taskLineOf(thread, ask)
   return (
     <>
       <StateGlyph state={thread.state} inferred={thread.inferred} />
       <span className="inbox-ask__top">
         <span className="inbox-ask__lane">{lane ? laneLabel(lane) : thread.title}</span>
+        {terminal && <span className="inbox-ask__terminal">{terminal}</span>}
         <span>{`waiting ${ageLabel(since, now)}`}</span>
       </span>
       <span className="inbox-ask__question">{questionOf(thread, ask)}</span>
-      <span className="inbox-ask__task">{taskLineOf(thread, ask)}</span>
+      {task && <span className="inbox-ask__task">{task}</span>}
     </>
   )
 }

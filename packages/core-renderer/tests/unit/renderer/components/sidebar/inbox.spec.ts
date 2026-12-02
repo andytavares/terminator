@@ -5,6 +5,7 @@ import {
   filterInbox,
   inboxSections,
   inboxView,
+  withKnownRepo,
 } from '../../../../../src/components/sidebar/inbox'
 import type { DeskAsk } from '../../../../../src/home/core-asks'
 import { AUTO_SETTLE_AFTER_MS, type WorkMarks } from '../../../../../src/home/settle'
@@ -216,5 +217,47 @@ describe('inboxView — pull requests reach the Inbox only when one fails', () =
     } as unknown as WorkThread
     const [shown] = inboxView([thread], [])
     expect(shown.state).toBe('running')
+  })
+})
+
+/** Work with one terminal, `s1`, whose agent is in the given live state. */
+const terminalWork = (key: string, inboxState: TaskState) =>
+  ({
+    ...threadOf(key, { state: inboxState }),
+    sessions: [{ sessionId: 's1', state: 'working', isClosed: false }],
+    taskId: null,
+    facets: [],
+  }) as unknown as WorkThread
+
+const coreAsk = (kind: DeskAsk['kind']) =>
+  ({ id: `core:${kind}:s1`, kind, source: 'core', sessionId: 's1', workKey: null }) as DeskAsk
+
+describe('inboxView — only a question makes work Needs you', () => {
+  it('moves running work that asks into Needs you, and lists it once', () => {
+    const shown = inboxView([terminalWork('api', 'running')], [coreAsk('answer')])
+    const sections = inboxSections(shown, noMarks, NOW)
+    expect(keysOf(sections.needsYou)).toEqual(['api'])
+    expect(keysOf([...sections.running, ...sections.other])).toEqual([])
+  })
+})
+
+describe('withKnownRepo', () => {
+  const roots = ['/repos/api', '/repos/web']
+
+  it('clears a repo root that is not one of the workspaces', () => {
+    expect(withKnownRepo({ text: 'login', repoRoot: '/repos/gone' }, roots)).toEqual({
+      text: 'login',
+      repoRoot: null,
+    })
+  })
+
+  it('returns the same filter when its repo root is a workspace', () => {
+    const filter = { text: '', repoRoot: '/repos/web' }
+    expect(withKnownRepo(filter, roots)).toBe(filter)
+  })
+
+  it('returns the same filter when it keeps every repo', () => {
+    const filter = { text: 'login', repoRoot: null }
+    expect(withKnownRepo(filter, roots)).toBe(filter)
   })
 })

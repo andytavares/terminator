@@ -4,7 +4,8 @@ import type { WorkspaceTabRegistration } from '../../extensions/registry'
 import type { DragItemProps } from '../../hooks/useDragReorder'
 import type { RepoGroup } from '../../sidebar/branch-rows'
 import { ContextMenu, type ContextMenuItem } from '../ContextMenu'
-import { activateOnKey, afterClosing, clickOnly, useRowMenu } from './row-events'
+import { activateOnKey, clickOnly, useRowMenu } from './row-events'
+import { workspaceMenuItems } from './workspace-menu'
 import './RepoHeader.css'
 
 export interface RepoHeaderProps {
@@ -182,17 +183,13 @@ function WorkspaceTabButton({ tab, on, onSelect }: WorkspaceTabButtonProps): Rea
   )
 }
 
-/** Open in the editor (closing the menu first), then Edit and Remove workspace. */
-function repoMenuItems(
-  { onOpenInEditor, editorName, onEdit, onRemove }: RepoHeaderProps,
-  closeMenu: () => void
-): ContextMenuItem[] {
-  const items: ContextMenuItem[] = []
-  if (onOpenInEditor) {
-    const label = editorName ? `Open in ${editorName}` : 'Open in editor'
-    items.push({ label, onSelect: afterClosing(closeMenu, onOpenInEditor) })
-  }
-  if (onEdit) items.push({ label: 'Edit workspace', separatorBefore: true, onSelect: onEdit })
-  if (onRemove) items.push({ label: 'Remove workspace', danger: true, onSelect: onRemove })
-  return items
+/** The workspace items, with Edit and Remove set apart from Open in the editor. */
+function repoMenuItems(props: RepoHeaderProps, closeMenu: () => void): ContextMenuItem[] {
+  const { open, manage } = workspaceMenuItems(props, closeMenu)
+  return [
+    ...open,
+    ...manage.map((item, i) =>
+      i === 0 && props.onEdit ? { ...item, separatorBefore: true } : item
+    ),
+  ]
 }

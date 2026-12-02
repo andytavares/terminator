@@ -94,6 +94,25 @@ describe('SettingsPanel — the workspace section and closing', () => {
   })
 })
 
+describe('SettingsPanel — opening on a section', () => {
+  it('opens on Workspace Settings when asked to and a workspace is active', () => {
+    seedStore(useWorkspaceStore, { activeWorkspaceId: 'ws-1' })
+    render(<SettingsPanel onClose={vi.fn()} initialSection="workspace" />)
+    expect(screen.getByTestId('workspace-settings').textContent).toContain('ws-1')
+  })
+
+  it('opens on Appearance & Terminal when Workspace Settings is asked for with no workspace', () => {
+    render(<SettingsPanel onClose={vi.fn()} initialSection="workspace" />)
+    expect(screen.getByTestId('global-settings')).toBeTruthy()
+  })
+
+  it('shows the workspace it is given, not the active one', () => {
+    seedStore(useWorkspaceStore, { activeWorkspaceId: 'ws-1' })
+    render(<SettingsPanel onClose={vi.fn()} initialSection="workspace" workspaceId="ws-2" />)
+    expect(screen.getByTestId('workspace-settings').textContent).toContain('ws-2')
+  })
+})
+
 describe('SettingsPanel — calls onClose on Escape key', () => {
   it('calls onClose on Escape key', async () => {
     const user = userEvent.setup()
