@@ -580,7 +580,7 @@ Each edit shows as a diff, open, with the path relative to the worktree. A **Cha
 
 #### Find and images
 
-**Cmd+F** in an agent tab opens a find bar over the transcript: **Enter** and **Shift+Enter** move, **Esc** closes. Paste or drop an image into the text box, or use the paperclip. PNG, JPEG, GIF and WebP up to 5 MB each are sent with your next message, to agents that read images.
+An agent tab stays at the newest message while the agent writes. Scroll up and it stays where you are; **Jump to latest** at the bottom of the transcript takes you back to the end. **Cmd+F** in an agent tab opens a find bar over the transcript: **Enter** and **Shift+Enter** move, **Esc** closes. Paste or drop an image into the text box, or use the paperclip. PNG, JPEG, GIF and WebP up to 5 MB each are sent with your next message, to agents that read images.
 
 #### Attach sessions and cite replies
 
