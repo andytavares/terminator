@@ -124,7 +124,7 @@ interface CardsProps {
 
 /** The one labeled list of every unsettled work item, in section order. */
 function InboxCards({ sections, askOf, marks, now }: CardsProps): React.JSX.Element {
-  const compact = (thread: WorkThread) => (
+  const rowOf = (thread: WorkThread) => (
     <InboxCard key={thread.key} thread={thread} now={now} marks={marks} />
   )
   return (
@@ -135,10 +135,10 @@ function InboxCards({ sections, askOf, marks, now }: CardsProps): React.JSX.Elem
         )}
       </InboxSection>
       <InboxSection title="Running" threads={sections.running}>
-        {compact}
+        {rowOf}
       </InboxSection>
       <InboxSection title="Other work" threads={sections.other}>
-        {compact}
+        {rowOf}
       </InboxSection>
     </ul>
   )
@@ -282,7 +282,7 @@ function askingSessionOf(thread: WorkThread): string | undefined {
 
 /** Shows the asking lane's session when the work needs you, else the thread's most recent session,
  * else resumes a stopped one, else its extension's view, else its drawer on Home. */
-function openThread(thread: WorkThread): void {
+function openWorkItem(thread: WorkThread): void {
   const asking = thread.state === 'needs-you' ? askingSessionOf(thread) : undefined
   if (asking) return revealSession(asking)
   const lead = leadSessionOf(thread)
@@ -307,7 +307,7 @@ function cardClass(pinned: boolean, held: boolean, ask: boolean): string {
 }
 
 /** The repo, then ` · branch` unless the branch is already the title; the asking lane's. */
-function whereOf(thread: WorkThread): string | null {
+function cardWhereOf(thread: WorkThread): string | null {
   const lane = askingLaneOf(thread)
   if (!lane) return null
   return lane.branch === thread.title ? lane.repoName : `${lane.repoName} · ${lane.branch}`
@@ -347,7 +347,7 @@ function openTitleOf(thread: WorkThread, line: TerminalLine, openInApp: OpenInAp
 
 /** The glyph and title; under them the lane, then what the work does now, else its terminal. */
 function CardBody({ thread, line }: { thread: WorkThread; line: TerminalLine }): React.JSX.Element {
-  const second = [whereOf(thread), thread.nowLine || line.text].filter(Boolean).join(' · ')
+  const second = [cardWhereOf(thread), thread.nowLine || line.text].filter(Boolean).join(' · ')
   return (
     <>
       <StateGlyph
@@ -381,7 +381,7 @@ function OpenButton({ thread, ask, title, children }: OpenButtonProps): React.JS
       draggable
       onDragStart={(event) => carryThread(event, thread)}
       onDragEnd={() => useDraggedThread.setState({ thread: null })}
-      onClick={() => (ask ? void openAsk(ask) : openThread(thread))}
+      onClick={() => (ask ? void openAsk(ask) : openWorkItem(thread))}
     >
       {children}
     </button>
@@ -425,7 +425,7 @@ function AskCard({ thread, ask, now }: AskCardProps): React.JSX.Element {
       <div className="inbox-card__end">
         <CardActions thread={thread} now={now} pinned={pinned} settled={false} />
       </div>
-      <AskActions ask={ask} onOpenThread={() => openThread(thread)} />
+      <AskActions ask={ask} onOpenThread={() => openWorkItem(thread)} />
     </li>
   )
 }
