@@ -18,7 +18,7 @@ export interface DeskGroup {
 
 export const DESK_GROUP_OPTIONS: ReadonlyArray<readonly [DeskGroupBy, string]> = [
   ['move', 'state'],
-  ['repo', 'repo'],
+  ['repo', 'workspace'],
   ['none', 'none'],
 ]
 

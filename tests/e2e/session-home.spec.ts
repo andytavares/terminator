@@ -103,9 +103,9 @@ async function groupMenuOpensInsideTheWindow(page: Page): Promise<void> {
   expect(box.x).toBeGreaterThanOrEqual(0)
   expect(box.x + box.width).toBeLessThanOrEqual(view.width)
   expect(box.y + box.height).toBeLessThanOrEqual(view.height)
-  await menu.getByRole('menuitemradio', { name: 'repo' }).click()
+  await menu.getByRole('menuitemradio', { name: 'workspace' }).click()
   await expect(menu).toBeHidden()
-  await expect(tasks(page).getByRole('button', { name: 'Group: repo' })).toBeVisible()
+  await expect(tasks(page).getByRole('button', { name: 'Group: workspace' })).toBeVisible()
 }
 
 /** The names of the Tasks rows, top to bottom. */

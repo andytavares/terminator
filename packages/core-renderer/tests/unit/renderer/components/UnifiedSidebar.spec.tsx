@@ -651,7 +651,7 @@ describe('UnifiedSidebar — shell behaviour preserved', () => {
   it('opens the create-workspace dialog from the header', async () => {
     const user = userEvent.setup()
     renderSidebar()
-    await user.click(screen.getByRole('button', { name: 'New repo' }))
+    await user.click(screen.getByRole('button', { name: 'New workspace' }))
     expect(screen.getByTestId('create-workspace-dialog')).toBeTruthy()
   })
 
@@ -759,7 +759,7 @@ describe('UnifiedSidebar — shell behaviour preserved — closes the create-wor
   it('closes the create-workspace dialog when it asks to close', async () => {
     const user = userEvent.setup()
     renderSidebar()
-    await user.click(screen.getByRole('button', { name: 'New repo' }))
+    await user.click(screen.getByRole('button', { name: 'New workspace' }))
     await user.click(screen.getByText('close-workspace'))
     expect(screen.queryByTestId('create-workspace-dialog')).toBeNull()
   })

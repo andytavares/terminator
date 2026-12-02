@@ -96,9 +96,9 @@ beforeEach(() => {
 
 async function openAcrossRepos(user: UserEvent, onClose = vi.fn()) {
   render(<StartWork onClose={onClose} />)
-  await user.click(screen.getByRole('tab', { name: 'Across repos' }))
+  await user.click(screen.getByRole('tab', { name: 'Across workspaces' }))
   await user.type(screen.getByRole('textbox', { name: 'Task title' }), 'Rate limits')
-  const branch = screen.getByRole('textbox', { name: 'Branch in every repo' })
+  const branch = screen.getByRole('textbox', { name: 'Branch in every workspace' })
   await user.clear(branch)
   await user.type(branch, 'rate-limits')
   await screen.findAllByText('from main')
@@ -125,12 +125,12 @@ describe('Start work, Across repos — the branch name', () => {
   it('suggests a branch name from the title', async () => {
     const user = userEvent.setup()
     render(<StartWork onClose={vi.fn()} />)
-    await user.click(screen.getByRole('tab', { name: 'Across repos' }))
+    await user.click(screen.getByRole('tab', { name: 'Across workspaces' }))
     await user.type(
       screen.getByRole('textbox', { name: 'Task title' }),
       'Rate limits across services'
     )
-    const branch = screen.getByRole('textbox', { name: 'Branch in every repo' })
+    const branch = screen.getByRole('textbox', { name: 'Branch in every workspace' })
     expect((branch as HTMLInputElement).value).toBe('rate-limits-across-services')
   })
 })

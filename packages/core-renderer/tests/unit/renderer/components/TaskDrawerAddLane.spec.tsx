@@ -119,7 +119,7 @@ describe('the task drawer — Add a branch I already have', () => {
 
 describe('the task drawer — Add a repo', () => {
   it('makes a worktree on the task’s branch in that repo, opens a terminal and adds the lane', async () => {
-    await userEvent.click(screen.getByRole('button', { name: '+ Add a repo' }))
+    await userEvent.click(screen.getByRole('button', { name: '+ Add a workspace' }))
     await userEvent.click(screen.getByRole('button', { name: 'api-gateway' }))
     // The first lane is on tav-20 too.
     await waitFor(() =>
@@ -140,7 +140,7 @@ describe('the task drawer — Add a repo', () => {
 
   it('says why in plain words when the worktree cannot be made, and adds nothing', async () => {
     launched.createFromDraft.mockResolvedValue({ field: 'form', message: 'Worktree error: raw' })
-    await userEvent.click(screen.getByRole('button', { name: '+ Add a repo' }))
+    await userEvent.click(screen.getByRole('button', { name: '+ Add a workspace' }))
     await userEvent.click(screen.getByRole('button', { name: 'api-gateway' }))
     expect((await screen.findByRole('alert')).textContent).toMatch(
       /Could not set up tav-20 in api-gateway/

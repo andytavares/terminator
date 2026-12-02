@@ -45,7 +45,7 @@ const TABS: Array<{ id: LauncherTab; label: string }> = [
   { id: 'tickets', label: 'My tickets' },
   { id: 'prompt', label: 'Prompt' },
   { id: 'branch', label: 'Branch' },
-  { id: 'across', label: 'Across repos' },
+  { id: 'across', label: 'Across workspaces' },
   { id: 'terminal', label: 'Terminal' },
   { id: 'scratch', label: 'Scratch terminal' },
 ]
@@ -581,7 +581,7 @@ function RepoFolderChoice({ view, actions }: PartProps): React.JSX.Element {
         checked={view.useRepoFolder}
         onChange={(e) => actions.setUseRepoFolder(e.target.checked)}
       />
-      Use the repo folder
+      Use the workspace folder
     </label>
   )
 }
@@ -598,7 +598,7 @@ function summaryOf(view: Launcher['view']): { branch: string; worktree: string }
   }
   if (selected?.kind === 'branch')
     return { branch: selected.name, worktree: worktreeFolder(selected.name) }
-  return { branch: view.git.base ?? '', worktree: 'the repo folder' }
+  return { branch: view.git.base ?? '', worktree: 'the workspace folder' }
 }
 
 function Summary({ view }: PartProps): React.JSX.Element {

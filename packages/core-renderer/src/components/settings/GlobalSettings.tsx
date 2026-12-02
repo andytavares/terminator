@@ -291,7 +291,7 @@ function SidebarModeField(): React.JSX.Element {
         <option value="inbox">Inbox</option>
       </select>
       <span className="settings-section__hint">
-        Inbox lists your work as cards, what needs you first. Tree lists repos and branches.
+        Inbox lists your work as cards, what needs you first. Tree lists workspaces and branches.
       </span>
     </div>
   )
