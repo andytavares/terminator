@@ -54,7 +54,7 @@ interface InboxSidebarProps {
 
 /** The workspaces as the Inbox lists them. A removed workspace must not stay the filter: it would
  *  hide every card and draw no chip. */
-function useRepos(): Repo[] {
+export function useRepos(): Repo[] {
   const workspaces = useWorkspaceStore((s) => s.workspaces)
   const repos = useMemo(
     () => workspaces.map((w) => ({ id: w.id, root: w.folderPath, name: w.name, color: w.color })),

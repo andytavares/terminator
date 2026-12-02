@@ -29,7 +29,8 @@ interface WorkspacesProps {
 export function InboxWorkspaces(props: WorkspacesProps): React.JSX.Element {
   const { repos, openDialog } = props
   const [open, setOpen] = useState(() => readStoredJson(FOLD_KEY, false))
-  if (repos.length === 0) return <NoWorkspaces openDialog={openDialog} />
+  const loaded = useWorkspaceStore((s) => s.workspacesLoaded)
+  if (repos.length === 0) return loaded ? <NoWorkspaces openDialog={openDialog} /> : <></>
   const toggle = (): void => {
     writeStoredJson(FOLD_KEY, !open)
     setOpen(!open)
@@ -198,10 +199,7 @@ function rowMenuItems(
   }))
   const settings = {
     label: 'Workspace settings',
-    onSelect: () => {
-      useWorkspaceStore.getState().setActiveWorkspace(workspace.id)
-      useSettingsPanel.getState().open('workspace')
-    },
+    onSelect: () => useSettingsPanel.getState().open('workspace', workspace.id),
   }
   return [
     { label: filtered ? 'Show all workspaces' : `Filter to ${repo.name}`, onSelect: toggleFilter },

@@ -1,8 +1,8 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { InboxList } from '../../../../../src/components/sidebar/InboxSidebar'
+import { InboxList, useRepos } from '../../../../../src/components/sidebar/InboxSidebar'
 import { InboxWorkspaces } from '../../../../../src/components/sidebar/InboxWorkspaces'
 import { useInboxFilter } from '../../../../../src/components/sidebar/inbox'
 import { useExtensionRegistry } from '../../../../../src/extensions/registry'
@@ -95,8 +95,13 @@ beforeEach(() => {
       ['terminator.foundry', { id: 'terminator.foundry', label: 'Foundry', component: () => null }],
     ]),
   })
-  useWorkspaceStore.setState({ workspaces, reorderWorkspaces, setActiveWorkspace })
-  useSettingsPanel.setState({ section: null })
+  useWorkspaceStore.setState({
+    workspaces,
+    workspacesLoaded: true,
+    reorderWorkspaces,
+    setActiveWorkspace,
+  })
+  useSettingsPanel.setState({ section: null, workspaceId: null })
   useInboxFilter.setState({ filter: { text: '', repoRoot: null } })
   useWorkMarks.setState({ settled: {}, pinned: {}, snoozed: {}, restored: {} })
 })
@@ -233,12 +238,15 @@ describe('InboxWorkspaces — the row menu dialogs and tabs', () => {
     expect(onSelectWorkspaceTab).toHaveBeenCalledWith('ws-web', 'terminator.foundry')
   })
 
-  it('makes the workspace active, then opens Settings on Workspace', async () => {
+  it('opens Settings on that workspace and leaves the open branch selected', async () => {
     const user = userEvent.setup()
     await openMenuOf(user, 'web')
     await user.click(screen.getByRole('menuitem', { name: 'Workspace settings' }))
-    expect(setActiveWorkspace).toHaveBeenCalledWith('ws-web')
-    expect(useSettingsPanel.getState().section).toBe('workspace')
+    expect(useSettingsPanel.getState()).toMatchObject({
+      section: 'workspace',
+      workspaceId: 'ws-web',
+    })
+    expect(setActiveWorkspace).not.toHaveBeenCalled()
   })
 })
 
@@ -263,19 +271,19 @@ describe('InboxWorkspaces — the row menu filter and editor', () => {
   })
 })
 
-describe('InboxList — the Workspaces section', () => {
-  const renderList = (threads: WorkThread[], now = NOW, repoList = repos) =>
-    render(
-      <InboxList
-        threads={threads}
-        asks={[]}
-        now={now}
-        repos={repoList}
-        openDialog={openDialog}
-        onSelectWorkspaceTab={onSelectWorkspaceTab}
-      />
-    )
+const renderList = (threads: WorkThread[], now = NOW, repoList = repos) =>
+  render(
+    <InboxList
+      threads={threads}
+      asks={[]}
+      now={now}
+      repos={repoList}
+      openDialog={openDialog}
+      onSelectWorkspaceTab={onSelectWorkspaceTab}
+    />
+  )
 
+describe('InboxList — the Workspaces section', () => {
   it('leaves settled work out of a workspace count', async () => {
     useWorkMarks.setState({ settled: { a2: 1 } })
     renderList([threadIn('a1', '/repos/api'), threadIn('a2', '/repos/api')])
@@ -289,5 +297,30 @@ describe('InboxList — the Workspaces section', () => {
     expect(screen.queryByRole('button', { name: /^Workspaces/ })).toBeNull()
     await userEvent.setup().click(screen.getByRole('button', { name: 'Add workspace' }))
     expect(openDialog).toHaveBeenCalledWith({ kind: 'create-workspace' })
+  })
+})
+
+describe('InboxList — before the workspace list loads', () => {
+  it('says nothing about workspaces before the list has loaded', () => {
+    useWorkspaceStore.setState({ workspacesLoaded: false })
+    renderList([], NOW, [])
+    expect(screen.queryByText('No workspaces yet. Add a folder to start work in it.')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Add workspace' })).toBeNull()
+  })
+})
+
+describe('useRepos — a removed workspace', () => {
+  it('clears the filter that pointed at it', () => {
+    useInboxFilter.setState({ filter: { text: 'fix', repoRoot: '/repos/web' } })
+    renderHook(() => useRepos())
+    act(() => useWorkspaceStore.setState({ workspaces: [workspaces[0]] }))
+    expect(useInboxFilter.getState().filter).toEqual({ text: 'fix', repoRoot: null })
+  })
+
+  it('keeps the filter while its workspace is still there', () => {
+    useInboxFilter.setState({ filter: { text: '', repoRoot: '/repos/web' } })
+    renderHook(() => useRepos())
+    act(() => useWorkspaceStore.setState({ workspaces: [workspaces[1]] }))
+    expect(useInboxFilter.getState().filter.repoRoot).toBe('/repos/web')
   })
 })

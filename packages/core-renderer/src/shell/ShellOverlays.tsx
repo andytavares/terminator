@@ -32,6 +32,7 @@ const SettingsPanel = lazy(() =>
 export interface ShellOverlayState {
   /** The page Settings is open on, or null while it is closed. */
   settingsSection: SettingsSection | null
+  settingsWorkspaceId: string | null
   closeSettings: () => void
   aboutOpen: boolean
   closeAbout: () => void
@@ -70,7 +71,11 @@ function ShellDialogs(state: ShellOverlayState): React.JSX.Element {
     <>
       {state.settingsSection && (
         <Suspense fallback={null}>
-          <SettingsPanel onClose={state.closeSettings} initialSection={state.settingsSection} />
+          <SettingsPanel
+            onClose={state.closeSettings}
+            initialSection={state.settingsSection}
+            workspaceId={state.settingsWorkspaceId}
+          />
         </Suspense>
       )}
       {state.aboutOpen && <AboutDialog onClose={state.closeAbout} />}

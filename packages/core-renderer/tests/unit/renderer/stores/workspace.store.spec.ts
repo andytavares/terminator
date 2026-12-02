@@ -83,6 +83,7 @@ const proj2: Project = {
 function resetStore() {
   useWorkspaceStore.setState({
     workspaces: [],
+    workspacesLoaded: false,
     activeWorkspaceId: null,
     activeProjectId: null,
     projectsByWorkspaceId: new Map(),
@@ -123,6 +124,17 @@ describe('useWorkspaceStore', () => {
       await useWorkspaceStore.getState().createWorkspace({ name: 'Dup' })
       expect(useWorkspaceStore.getState().workspaces).toEqual([ws1])
     })
+  })
+})
+
+describe('useWorkspaceStore — workspacesLoaded', () => {
+  setUpUseWorkspaceStore()
+
+  it('says the list is loaded only once the first load returns', async () => {
+    mockElectronAPI.workspace.list.mockResolvedValue({ workspaces: [] })
+    expect(useWorkspaceStore.getState().workspacesLoaded).toBe(false)
+    await useWorkspaceStore.getState().loadWorkspaces()
+    expect(useWorkspaceStore.getState().workspacesLoaded).toBe(true)
   })
 })
 

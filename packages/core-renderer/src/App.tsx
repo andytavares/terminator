@@ -95,6 +95,7 @@ function useMetricsBar(): boolean {
 /** Which of the shell's windows are open: Settings, About, the log, a link dialog, the sidebar. */
 function useShellWindows() {
   const settingsSection = useSettingsPanel((s) => s.section)
+  const settingsWorkspaceId = useSettingsPanel((s) => s.workspaceId)
   const [aboutOpen, setAboutOpen] = useState(false)
   const { sidebarVisible, toggleSidebar } = useSidebarVisibility()
   const [linkSessionId, setLinkSessionId] = useState<string | null>(null)
@@ -102,6 +103,7 @@ function useShellWindows() {
   const showLog = useCallback((open: boolean) => setLogOpen(open), [])
   return {
     settingsSection,
+    settingsWorkspaceId,
     aboutOpen,
     sidebarVisible,
     linkSessionId,

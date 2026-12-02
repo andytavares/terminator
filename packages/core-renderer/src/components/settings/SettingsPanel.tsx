@@ -14,10 +14,16 @@ interface Props {
   onClose: () => void
   /** The page to open on. Workspace Settings falls back to the first page with no workspace. */
   initialSection?: Section
+  /** The workspace Workspace Settings shows. Without it, the active workspace. */
+  workspaceId?: string | null
 }
 
-export function SettingsPanel({ onClose, initialSection = 'global' }: Props): React.JSX.Element {
-  const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId)
+export function SettingsPanel({
+  onClose,
+  initialSection = 'global',
+  workspaceId,
+}: Props): React.JSX.Element {
+  const activeWorkspaceId = useShownWorkspaceId(workspaceId)
   const [section, setSection] = useState<Section>(
     initialSection === 'workspace' && !activeWorkspaceId ? 'global' : initialSection
   )
@@ -42,6 +48,12 @@ export function SettingsPanel({ onClose, initialSection = 'global' }: Props): Re
       </div>
     </ModalShell>
   )
+}
+
+/** The workspace Workspace Settings shows: the one asked for, else the active one. */
+function useShownWorkspaceId(asked: string | null | undefined): string | null {
+  const activeId = useWorkspaceStore((s) => s.activeWorkspaceId)
+  return asked ?? activeId
 }
 
 const SECTIONS: Array<{ section: Section; label: string }> = [
