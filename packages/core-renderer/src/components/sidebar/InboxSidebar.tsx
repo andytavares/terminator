@@ -92,15 +92,15 @@ export function InboxList(props: InboxListProps): React.JSX.Element {
   const threads = inboxView(all, asks)
   const sections = inboxSections(filterInbox(threads, filter), marks, now)
   const askOf = firstAskByThread(asks, threads)
-  const active = sections.needsYou.length + sections.running.length + sections.other.length
+  const active = [...sections.needsYou, ...sections.running, ...sections.other]
   return (
-    <div className="inbox" onKeyDown={(event) => onInboxKey(event, askOf)}>
+    <div className="inbox" onKeyDown={(event) => onInboxKey(event, { askOf, active })}>
       <InboxControls filter={filter} onChange={setFilter} {...props} />
       <InboxSummary sections={sections} filter={filter} repos={props.repos} onChange={setFilter} />
       <div className="inbox__scroll">
         <HiddenAsksLine threads={threads.filter((t) => !isSettled(t, marks, now))} />
         <InboxCards sections={sections} askOf={askOf} marks={marks} now={now} />
-        {active === 0 && (
+        {active.length === 0 && (
           <div className="inbox__empty">{emptyText(filter, sections.settled.length > 0)}</div>
         )}
         <SettledSection
@@ -110,7 +110,7 @@ export function InboxList(props: InboxListProps): React.JSX.Element {
           searching={filter.text !== ''}
         />
       </div>
-      <div className="inbox__keys">↑↓ move · ↵ open · 1–9 answer</div>
+      <div className="inbox__keys">↑↓ move · ↵ open · 1–9 answer · E settle</div>
     </div>
   )
 }
@@ -239,13 +239,28 @@ function answerWithKey(event: React.KeyboardEvent, askOf: ReadonlyMap<string, De
   void runAskAction(ask, `choice-${event.key}`)
 }
 
-/** Arrow keys move between cards, and from the search field onto the first one. Keys from
- * anything else (a menu, a Snooze menu) are theirs. Number keys answer the focused ask card. */
-function onInboxKey(
-  event: React.KeyboardEvent<HTMLDivElement>,
+interface KeyContext {
   askOf: ReadonlyMap<string, DeskAsk>
-): void {
-  answerWithKey(event, askOf)
+  /** The unsettled work items, which E can settle. */
+  active: readonly WorkThread[]
+}
+
+/** E on an unsettled card settles it, with Undo in the toast, as the Settle button does. */
+function settleWithKey(event: React.KeyboardEvent, active: readonly WorkThread[]): void {
+  const card = event.target as HTMLElement
+  if (event.key !== 'e' || !card.matches(CARD)) return
+  const thread = active.find((t) => t.key === card.dataset.threadKey)
+  if (!thread) return
+  event.preventDefault()
+  settleWithUndo(thread)
+}
+
+/** Arrow keys move between cards, and from the search field onto the first one. Keys from
+ * anything else (a menu, a Snooze menu) are theirs. Number keys answer the focused ask card, and E
+ * settles the focused card. */
+function onInboxKey(event: React.KeyboardEvent<HTMLDivElement>, keys: KeyContext): void {
+  answerWithKey(event, keys.askOf)
+  settleWithKey(event, keys.active)
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
   const from = event.target as HTMLElement
   if (!from.matches(`${CARD}, input[type="search"], input[aria-label="Search"]`)) return

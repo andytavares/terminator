@@ -654,6 +654,15 @@ describe("InboxList — a repo's extension tabs open it", () => {
 describe("InboxList — a repo's extension tabs show their state", () => {
   useTwoRepoTabs()
 
+  it('leaves an open repo tab alone when the Filter menu opens', async () => {
+    const user = userEvent.setup()
+    useWorkspaceStore.setState({ activeWorkspaceId: 'ws-web' })
+    useExtensionRegistry.setState({ activeWorkspaceTabId: 'terminator.git' })
+    renderInbox([threadOf('a')])
+    await openFilter(user)
+    expect(onSelectWorkspaceTab).not.toHaveBeenCalled()
+  })
+
   it('marks the tab open on the filtered repo', async () => {
     const user = userEvent.setup()
     useInboxFilter.setState({ filter: { text: '', repoRoot: '/repos/web' } })
@@ -678,7 +687,23 @@ describe("InboxList — a repo's extension tabs show their state", () => {
 describe('InboxList — the key hint', () => {
   it('shows the keys under the list', () => {
     renderInbox([threadOf('a')])
-    expect(screen.getByText('↑↓ move · ↵ open · 1–9 answer')).toBeTruthy()
+    expect(screen.getByText('↑↓ move · ↵ open · 1–9 answer · E settle')).toBeTruthy()
+  })
+
+  it('settles the focused card with E, and Undo is offered', async () => {
+    const user = userEvent.setup()
+    renderInbox([threadOf('a'), threadOf('b')])
+    openButtonOf('Work b').focus()
+    await user.keyboard('e')
+    expect(Object.keys(useWorkMarks.getState().settled)).toEqual(['b'])
+    expect(useToastStore.getState().toasts[0].action?.label).toBe('Undo')
+  })
+
+  it('leaves an e typed into the search field alone', async () => {
+    const user = userEvent.setup()
+    renderInbox([threadOf('a')])
+    await user.type(screen.getByRole('textbox', { name: 'Search' }), 'e')
+    expect(useWorkMarks.getState().settled).toEqual({})
   })
 })
 
