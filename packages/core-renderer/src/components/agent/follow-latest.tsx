@@ -21,8 +21,7 @@ export function useFollowLatest(log: React.RefObject<HTMLDivElement | null>, con
   const onScroll = (): void => {
     if (log.current) setFollowing(isAtEnd(log.current))
   }
-  const jumpToLatest = (): void => setFollowing(true)
-  return { following, onScroll, jumpToLatest }
+  return { following, onScroll, jumpToLatest: (): void => setFollowing(true) }
 }
 
 export function JumpToLatest({ onJump }: { onJump: () => void }): React.JSX.Element {
