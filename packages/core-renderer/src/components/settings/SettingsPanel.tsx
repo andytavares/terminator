@@ -6,18 +6,21 @@ import { WorkspaceSettings } from './WorkspaceSettings'
 import { ExtensionsSection } from './ExtensionsSection'
 import { useWorkspaceStore } from '../../stores/workspace.store'
 import { recordUse } from '../../usage/record'
+import type { SettingsSection as Section } from '../../stores/settings-panel.store'
 import '@terminator/extension-ui/settings-fields.css'
 import './SettingsPanel.css'
 
-type Section = 'global' | 'workspace' | 'integrations' | 'extensions'
-
 interface Props {
   onClose: () => void
+  /** The page to open on. Workspace Settings falls back to the first page with no workspace. */
+  initialSection?: Section
 }
 
-export function SettingsPanel({ onClose }: Props): React.JSX.Element {
-  const [section, setSection] = useState<Section>('global')
+export function SettingsPanel({ onClose, initialSection = 'global' }: Props): React.JSX.Element {
   const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId)
+  const [section, setSection] = useState<Section>(
+    initialSection === 'workspace' && !activeWorkspaceId ? 'global' : initialSection
+  )
   useEffect(() => {
     const label = SECTIONS.find((s) => s.section === section)?.label ?? section
     recordUse(`core.settings.${section}`, 'shown', {

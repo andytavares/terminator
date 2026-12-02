@@ -7,6 +7,7 @@ import { GlobalMetricsBar } from './components/AppShellParts'
 import type { ShellCommands } from './quick-actions/use-core-quick-actions'
 import { useWorkspaceStore } from './stores/workspace.store'
 import { useSettingsStore } from './stores/settings.store'
+import { useSettingsPanel } from './stores/settings-panel.store'
 import { useSessionStore } from './stores/session.store'
 import { useNotificationStore } from './stores/notification.store'
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
@@ -93,21 +94,21 @@ function useMetricsBar(): boolean {
 
 /** Which of the shell's windows are open: Settings, About, the log, a link dialog, the sidebar. */
 function useShellWindows() {
-  const [settingsOpen, setSettingsOpen] = useState(false)
+  const settingsSection = useSettingsPanel((s) => s.section)
   const [aboutOpen, setAboutOpen] = useState(false)
   const { sidebarVisible, toggleSidebar } = useSidebarVisibility()
   const [linkSessionId, setLinkSessionId] = useState<string | null>(null)
   const [logOpen, setLogOpen] = useState(false)
   const showLog = useCallback((open: boolean) => setLogOpen(open), [])
   return {
-    settingsOpen,
+    settingsSection,
     aboutOpen,
     sidebarVisible,
     linkSessionId,
     logOpen,
     setLinkSessionId,
-    openSettings: useCallback(() => setSettingsOpen(true), []),
-    closeSettings: useCallback(() => setSettingsOpen(false), []),
+    openSettings: useCallback(() => useSettingsPanel.getState().open(), []),
+    closeSettings: useCallback(() => useSettingsPanel.getState().close(), []),
     openAbout: useCallback(() => setAboutOpen(true), []),
     closeAbout: useCallback(() => setAboutOpen(false), []),
     toggleSidebar,
