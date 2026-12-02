@@ -332,12 +332,11 @@ describe('InboxList — the terminal line says where a click goes', () => {
 })
 
 describe('InboxList — the second line of a compact row', () => {
-  it('starts with the lane, then the now line, and keeps the terminal in the tooltip', () => {
+  it('starts with the lane, then the terminal, then the now line', () => {
     const sessions = [{ sessionId: 's1', name: 'Terminal 1', lastActivityAt: 1 }]
     renderInbox([threadOf('a', { sessions, nowLine: 'Running tests' })])
     const open = openButtonOf('Work a')
-    expect(within(open).getByText('api · a-branch · Running tests')).toBeTruthy()
-    expect(within(open).queryByText('Terminal 1')).toBeNull()
+    expect(within(open).getByText('api · a-branch · Terminal 1 · Running tests')).toBeTruthy()
     expect(open.getAttribute('title')).toBe('Work a. Opens Terminal 1.')
   })
 
@@ -727,6 +726,16 @@ describe('InboxList — an ask card', () => {
     expect(card.getByText('waiting 4 min')).toBeTruthy()
     expect(card.getByText('Run the migration on staging first?')).toBeTruthy()
     expect(card.getByText('Rate limits', { selector: '.inbox-ask__task' })).toBeTruthy()
+  })
+
+  it('names the terminal that asks, so it reads apart from other work in the workspace', () => {
+    renderInbox([asking()], NOW, [askOf('s1')])
+    expect(within(cardFor('Rate limits')).getByText('Terminal 1')).toBeTruthy()
+  })
+
+  it('leaves out the work line when it only repeats the branch', () => {
+    renderInbox([asking({ title: 'a-branch' })], NOW, [askOf('s1')])
+    expect(within(cardFor('a-branch')).getAllByText('a-branch', { exact: false })).toHaveLength(1)
   })
 
   it('falls back to the now line without "Asking: " when no ask matches', () => {

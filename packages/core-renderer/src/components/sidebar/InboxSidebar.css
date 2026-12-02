@@ -228,6 +228,13 @@
   white-space: nowrap;
 }
 
+/* The terminal that asks, between the lane and the wait; the lane gives way first. */
+.inbox-ask__terminal {
+  flex-shrink: 0;
+  color: var(--tm-text-primary);
+  white-space: nowrap;
+}
+
 .inbox-ask__question {
   display: -webkit-box;
   overflow: hidden;

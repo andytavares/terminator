@@ -118,9 +118,9 @@ interface InboxListProps {
  * @internal */
 export function InboxList(props: InboxListProps): React.JSX.Element {
   const { threads: all, now } = props
-  const asks = inboxAsks(props.asks)
   const { filter, setFilter } = useInboxFilter()
   const marks = useWorkMarks()
+  const asks = inboxAsks(props.asks)
   const threads = inboxView(all, asks)
   const sections = inboxSections(filterInbox(threads, filter), marks, now)
   const askOf = firstAskByThread(asks, threads)
@@ -380,9 +380,10 @@ function openTitleOf(thread: WorkThread, line: TerminalLine, openInApp: OpenInAp
   return `${thread.title}. Opens details on Home.`
 }
 
-/** The glyph and title; under them the lane, then what the work does now, else its terminal. */
+/** The glyph and title; under them the lane, its terminal, then what the work does now. The
+ *  terminal stays so two cards in one workspace never read as the same work. */
 function CardBody({ thread, line }: { thread: WorkThread; line: TerminalLine }): React.JSX.Element {
-  const second = [cardWhereOf(thread), thread.nowLine || line.text].filter(Boolean).join(' · ')
+  const second = [cardWhereOf(thread), line.text, thread.nowLine].filter(Boolean).join(' · ')
   return (
     <>
       <StateGlyph
