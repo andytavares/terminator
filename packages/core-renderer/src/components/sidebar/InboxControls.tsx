@@ -12,6 +12,8 @@ export interface Repo {
   id: string
   root: string
   name: string
+  /** The workspace's swatch colour. */
+  color: string
 }
 
 export type SelectWorkspaceTab = (workspaceId: string, tabId: string) => void
@@ -125,7 +127,7 @@ function RepoItems({
   return (
     <>
       <ChoiceItem selected={filter.repoRoot === null} onSelect={choose(null)}>
-        All repos
+        All workspaces
       </ChoiceItem>
       {repos.map((repo) => (
         <ChoiceItem

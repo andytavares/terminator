@@ -5,6 +5,7 @@ import {
   filterInbox,
   inboxSections,
   inboxView,
+  withKnownRepo,
 } from '../../../../../src/components/sidebar/inbox'
 import type { DeskAsk } from '../../../../../src/home/core-asks'
 import { AUTO_SETTLE_AFTER_MS, type WorkMarks } from '../../../../../src/home/settle'
@@ -216,5 +217,26 @@ describe('inboxView — pull requests reach the Inbox only when one fails', () =
     } as unknown as WorkThread
     const [shown] = inboxView([thread], [])
     expect(shown.state).toBe('running')
+  })
+})
+
+describe('withKnownRepo', () => {
+  const roots = ['/repos/api', '/repos/web']
+
+  it('clears a repo root that is not one of the workspaces', () => {
+    expect(withKnownRepo({ text: 'login', repoRoot: '/repos/gone' }, roots)).toEqual({
+      text: 'login',
+      repoRoot: null,
+    })
+  })
+
+  it('returns the same filter when its repo root is a workspace', () => {
+    const filter = { text: '', repoRoot: '/repos/web' }
+    expect(withKnownRepo(filter, roots)).toBe(filter)
+  })
+
+  it('returns the same filter when it keeps every repo', () => {
+    const filter = { text: 'login', repoRoot: null }
+    expect(withKnownRepo(filter, roots)).toBe(filter)
   })
 })

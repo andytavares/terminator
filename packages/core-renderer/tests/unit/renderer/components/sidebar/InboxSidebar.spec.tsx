@@ -100,8 +100,8 @@ function threadOf(key: string, fixture: Fixture = {}): WorkThread {
 }
 
 const repos = [
-  { id: 'ws-api', root: '/repos/api', name: 'api' },
-  { id: 'ws-web', root: '/repos/web', name: 'web' },
+  { id: 'ws-api', root: '/repos/api', name: 'api', color: '#111111' },
+  { id: 'ws-web', root: '/repos/web', name: 'web', color: '#222222' },
 ]
 
 const onSelectWorkspaceTab = vi.fn()
@@ -113,6 +113,7 @@ const renderInbox = (threads: WorkThread[], now = NOW, asks: DeskAsk[] = []) =>
       asks={asks}
       now={now}
       repos={repos}
+      openDialog={vi.fn()}
       onSelectWorkspaceTab={onSelectWorkspaceTab}
     />
   )
@@ -495,7 +496,7 @@ describe('InboxList — asks the repo filter hides', () => {
       threadOf('a', { state: 'needs-you', repoRoot: '/repos/web', repoName: 'web' }),
       threadOf('b', { state: 'needs-you', repoRoot: '/repos/docs', repoName: 'docs' }),
     ])
-    expect(screen.getByText('2 needs you in other repos')).toBeTruthy()
+    expect(screen.getByText('2 needs you in other workspaces')).toBeTruthy()
   })
 
   it('leaves out an ask settled by hand in another repo, which Show would not bring to the cards', () => {
@@ -612,7 +613,7 @@ describe('InboxList — the toolbar', () => {
     const user = userEvent.setup()
     renderInbox([threadOf('a'), threadOf('b', { repoRoot: '/repos/web', repoName: 'web' })])
     const menu = await openFilter(user)
-    expect(within(menu).getByRole('menuitem', { name: /^All repos/ })).toBeTruthy()
+    expect(within(menu).getByRole('menuitem', { name: /^All workspaces/ })).toBeTruthy()
     await user.click(within(menu).getByRole('menuitem', { name: 'web' }))
     expect(screen.queryByRole('menu', { name: 'Filter' })).toBeNull()
     expect(cardTitles()).toEqual(['Work b'])
@@ -621,7 +622,7 @@ describe('InboxList — the toolbar', () => {
     const picked = within(reopened).getByRole('menuitem', { name: /^web/ })
     expect(within(picked).getByRole('img', { name: 'Selected' })).toBeTruthy()
     await user.keyboard('{Escape}')
-    await user.click(screen.getByRole('button', { name: 'Clear repo filter' }))
+    await user.click(screen.getByRole('button', { name: 'Clear workspace filter' }))
     expect(cardTitles()).toEqual(['Work a', 'Work b'])
   })
 })

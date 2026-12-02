@@ -114,6 +114,13 @@ export function filterInbox(threads: readonly WorkThread[], filter: InboxFilter)
   )
 }
 
+/** The filter, with a repo that is no longer a workspace dropped, so a removed workspace cannot
+ *  leave the Inbox hiding every card. */
+export function withKnownRepo(filter: InboxFilter, roots: readonly string[]): InboxFilter {
+  if (filter.repoRoot === null || roots.includes(filter.repoRoot)) return filter
+  return { ...filter, repoRoot: null }
+}
+
 export interface HiddenAsks {
   count: number
   /** Each repo the hidden asks sit in, once. */
