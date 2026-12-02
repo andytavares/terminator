@@ -30,24 +30,24 @@ function ArchivedPanel({ kept, onDismiss }: { kept: WorkThread[]; onDismiss: () 
       align="end"
       className="archived-tasks__panel"
     >
-      {kept.length === 0 ? (
-        <p className="archived-tasks__empty">No archived or finished tasks.</p>
-      ) : (
-        <ul className="archived-tasks__list">
-          {kept.map((thread) => (
-            <ArchivedRow key={thread.key} thread={thread} />
-          ))}
-        </ul>
-      )}
+      <ul className="archived-tasks__list">
+        {kept.map((thread) => (
+          <ArchivedRow key={thread.key} thread={thread} />
+        ))}
+      </ul>
     </Popover>
   )
 }
 
-/** The Home footer's "Archived tasks (N)" button and the list it opens. */
-export function ArchivedTasks(): React.JSX.Element {
-  const { threads } = useWorkThreads()
+/** The Home footer's "Archived tasks (N)" button and the list it opens. Shown only while it holds
+ *  a task, so its list starts closed each time it comes back. */
+export function ArchivedTasks(): React.JSX.Element | null {
+  const kept = useWorkThreads().threads.filter(isKeptAside)
+  return kept.length === 0 ? null : <ArchivedButton kept={kept} />
+}
+
+function ArchivedButton({ kept }: { kept: WorkThread[] }): React.JSX.Element {
   const [open, setOpen] = useState(false)
-  const kept = threads.filter(isKeptAside)
   return (
     <span className="archived-tasks">
       <Button

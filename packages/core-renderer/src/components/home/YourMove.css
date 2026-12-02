@@ -68,6 +68,12 @@
   background: var(--tm-overlay-subtle);
   box-shadow: inset 2px 0 0 var(--tm-warning);
 }
+.mi[data-lead] {
+  grid-template-columns: 22px 1fr auto 58px;
+}
+.mi[data-lead][data-expanded] {
+  grid-template-columns: 22px 1fr 58px;
+}
 .mi__icon {
   display: grid;
   place-items: center;
@@ -112,6 +118,23 @@
   font-weight: 600;
 }
 .mi__where small {
+  color: var(--tm-text-faint);
+  font-size: var(--tm-font-size-sm);
+}
+.mi__lead {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  align-self: first baseline;
+}
+.mi__lead b {
+  font-weight: 600;
+}
+.mi__lead em {
+  font-style: normal;
+  color: var(--tm-text-secondary);
+}
+.mi__lead small {
   color: var(--tm-text-faint);
   font-size: var(--tm-font-size-sm);
 }

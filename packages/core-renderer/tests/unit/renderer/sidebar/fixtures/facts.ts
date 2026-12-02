@@ -30,6 +30,7 @@ export function fact(patch: Partial<SessionFacts> = {}): SessionFacts {
     lastActivityAt: 0,
     lastAttendedAt: null,
     turnEndedAt: null,
+    askedAt: null,
     startedAt: '2026-09-15T10:00:00.000Z',
     closedAt: null,
     ...SIGNALS,

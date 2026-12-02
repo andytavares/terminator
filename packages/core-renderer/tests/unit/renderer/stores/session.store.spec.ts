@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 const mockElectronAPI = {
   terminal: {
@@ -1282,5 +1282,95 @@ describe('useSessionStore — closing the active tab never shows a hidden sessio
     mockElectronAPI.terminal.close.mockResolvedValue({})
     await useSessionStore.getState().closeSession('sess-1')
     expect(useSessionStore.getState().getActiveSessionForProject('proj-1')).toBeNull()
+  })
+})
+
+const askChoice = { question: 'Go?', options: [{ number: 1, label: 'Yes' }] }
+const screenWith = (choicePrompt: typeof askChoice | null) => ({ latestLine: 'line', choicePrompt })
+const askedAtOf = () => useSessionStore.getState().sessions.get('sess-1')!.askedAt
+
+function setUpAskedAt(): void {
+  setUpUseSessionStore()
+  beforeEach(() => {
+    vi.useFakeTimers()
+    useSessionStore.setState({ sessions: new Map([['sess-1', makeSession()]]) })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+}
+
+describe('useSessionStore — when a bell started an ask', () => {
+  setUpAskedAt()
+
+  it('stamps the first bell and keeps that time through later bells', () => {
+    vi.setSystemTime(1000)
+    useSessionStore.getState().incrementBellCount('sess-1')
+    vi.setSystemTime(5000)
+    useSessionStore.getState().incrementBellCount('sess-1')
+    expect(askedAtOf()).toBe(1000)
+  })
+
+  it('clears the time when the last bell is cleared', () => {
+    vi.setSystemTime(1000)
+    useSessionStore.getState().incrementBellCount('sess-1')
+    useSessionStore.getState().clearBellCount('sess-1')
+    expect(askedAtOf()).toBeUndefined()
+  })
+
+  it('clears the time when typing answers the ask', () => {
+    vi.setSystemTime(1000)
+    useSessionStore.getState().incrementBellCount('sess-1')
+    useSessionStore.getState().clearInferredAsk('sess-1')
+    expect(askedAtOf()).toBeUndefined()
+  })
+})
+
+describe('useSessionStore — when a shown tab cleared its bell', () => {
+  setUpAskedAt()
+
+  it('counts a bell after the tab was shown from that bell, not from the earlier one', () => {
+    const projectId = useSessionStore.getState().sessions.get('sess-1')!.projectId
+    vi.setSystemTime(1000)
+    useSessionStore.getState().incrementBellCount('sess-1')
+    useSessionStore.getState().setActiveSessionForProject(projectId, 'sess-1', 2000)
+    vi.setSystemTime(9000)
+    useSessionStore.getState().incrementBellCount('sess-1')
+    expect(askedAtOf()).toBe(9000)
+  })
+})
+
+describe('useSessionStore — when a screen choice started an ask', () => {
+  setUpAskedAt()
+
+  it('stamps the moment a choice appears and keeps it while the choice stays', () => {
+    vi.setSystemTime(2000)
+    useSessionStore.getState().setSessionScreen('sess-1', screenWith(askChoice))
+    vi.setSystemTime(9000)
+    useSessionStore.getState().setSessionScreen('sess-1', screenWith(askChoice))
+    expect(askedAtOf()).toBe(2000)
+  })
+
+  it('clears the time when the choice leaves the screen and no bell remains', () => {
+    vi.setSystemTime(1000)
+    useSessionStore.getState().setSessionScreen('sess-1', screenWith(askChoice))
+    useSessionStore.getState().setSessionScreen('sess-1', screenWith(null))
+    expect(askedAtOf()).toBeUndefined()
+  })
+
+  it('keeps the time of a bell when a choice appears on top of it', () => {
+    vi.setSystemTime(1000)
+    useSessionStore.getState().incrementBellCount('sess-1')
+    vi.setSystemTime(3000)
+    useSessionStore.getState().setSessionScreen('sess-1', screenWith(askChoice))
+    expect(askedAtOf()).toBe(1000)
+  })
+
+  it('keeps the time of a choice when the bell is cleared and the choice remains', () => {
+    vi.setSystemTime(1000)
+    useSessionStore.getState().setSessionScreen('sess-1', screenWith(askChoice))
+    useSessionStore.getState().incrementBellCount('sess-1')
+    useSessionStore.getState().clearBellCount('sess-1')
+    expect(askedAtOf()).toBe(1000)
   })
 })

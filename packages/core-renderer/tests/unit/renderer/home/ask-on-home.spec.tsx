@@ -111,6 +111,7 @@ describe('A numbered question in one lane of a task', () => {
     screenSettles('api-gateway', ASKING_ROWS)
 
     const tasks = screen.getByRole('region', { name: 'Tasks' })
+    await user.click(await within(tasks).findByRole('button', { name: 'Show Quiet' }))
     expect(within(tasks).getAllByRole('button', { name: TASK.title })).toHaveLength(1)
     const needsYou = await screen.findByRole('region', { name: 'Needs you' })
     expect(within(needsYou).getAllByRole('listitem')).toHaveLength(1)

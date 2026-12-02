@@ -60,7 +60,9 @@ export function useOrderedThreadKeys(): string[] {
   const expandedGroupIds = useDeskSelection((s) => s.expandedGroupIds)
   const grouped = useHomeLayout() === 'tasks' ? taskGroups : deskGroups
   return visibleThreadKeys(
-    grouped(filterThreads(threads, { text, count, taskState }), groupBy),
+    grouped(filterThreads(threads, { text, count, taskState }), groupBy, {
+      queueShown: !taskState,
+    }),
     expandedGroupIds
   )
 }

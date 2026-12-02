@@ -262,6 +262,14 @@ function patchSession(
   return { sessions }
 }
 
+/** When the bell or the screen choice began to ask: kept while either stays, gone when neither does. */
+function askedAtAfter(
+  session: TerminalSession,
+  next: Pick<TerminalSession, 'bellCount' | 'choicePrompt'>
+): number | undefined {
+  return next.bellCount || next.choicePrompt ? (session.askedAt ?? Date.now()) : undefined
+}
+
 function patchView(
   s: Pick<SessionState, 'projectViews'>,
   projectId: string,
@@ -473,10 +481,12 @@ function activatedSession(
     // An exited terminal stays closed whichever tab is shown.
     const status =
       session.status === 'closed' ? session.status : isActive ? 'active' : 'backgrounded'
+    const bellCount = isActive ? undefined : session.bellCount
     sessions.set(id, {
       ...session,
       status,
-      bellCount: isActive ? undefined : session.bellCount,
+      bellCount,
+      askedAt: askedAtAfter(session, { bellCount, choicePrompt: session.choicePrompt }),
       ...(isActive ? { lastAttendedAt: now } : {}),
     })
   }
@@ -566,10 +576,15 @@ function activitySlice(
     setActiveSessionForProject: (projectId, sessionId, now = Date.now()) =>
       set((s) => activatedSession(s, { projectId, sessionId }, now)),
     setSessionScreen: (sessionId, { latestLine, choicePrompt }) =>
-      set(
-        (s) =>
-          patchSession(s, sessionId, { latestLine, choicePrompt: choicePrompt ?? undefined }) ?? s
-      ),
+      set((s) => {
+        const session = s.sessions.get(sessionId)
+        if (!session) return s
+        const next = { bellCount: session.bellCount, choicePrompt: choicePrompt ?? undefined }
+        const askedAt = askedAtAfter(session, next)
+        return (
+          patchSession(s, sessionId, { latestLine, choicePrompt: next.choicePrompt, askedAt }) ?? s
+        )
+      }),
   }
 }
 
@@ -583,21 +598,33 @@ function terminalSlice(set: SetSessions): Slice<'setTerminalInstance' | 'request
   }
 }
 
-/** The bell, and busy and idle, which flip on every burst of output and so write only on a change. */
-function signalSlice(
-  set: SetSessions
-): Slice<'incrementBellCount' | 'clearBellCount' | 'setSessionBusy' | 'setSessionIdle'> {
+/** The bell, which also starts the ask a first bell raises. */
+function bellSlice(set: SetSessions): Slice<'incrementBellCount' | 'clearBellCount'> {
   return {
     incrementBellCount: (sessionId) =>
       set((s) => {
-        const bellCount = (s.sessions.get(sessionId)?.bellCount ?? 0) + 1
-        return patchSession(s, sessionId, { bellCount }) ?? s
+        const session = s.sessions.get(sessionId)
+        if (!session) return s
+        const bellCount = (session.bellCount ?? 0) + 1
+        const askedAt = askedAtAfter(session, { bellCount, choicePrompt: session.choicePrompt })
+        return patchSession(s, sessionId, { bellCount, askedAt }) ?? s
       }),
     clearBellCount: (sessionId) =>
       set((s) => {
-        if (!s.sessions.get(sessionId)?.bellCount) return s
-        return patchSession(s, sessionId, { bellCount: undefined }) ?? s
+        const session = s.sessions.get(sessionId)
+        if (!session?.bellCount) return s
+        const askedAt = askedAtAfter(session, {
+          bellCount: undefined,
+          choicePrompt: session.choicePrompt,
+        })
+        return patchSession(s, sessionId, { bellCount: undefined, askedAt }) ?? s
       }),
+  }
+}
+
+/** Busy and idle, which flip on every burst of output and so write only on a change. */
+function signalSlice(set: SetSessions): Slice<'setSessionBusy' | 'setSessionIdle'> {
+  return {
     setSessionBusy: (sessionId) =>
       set((s) => {
         if (s.sessions.get(sessionId)?.busy) return s
@@ -626,7 +653,8 @@ function inferredAskSlice(set: SetSessions): Slice<'clearInferredAsk'> {
       set((s) => {
         const session = s.sessions.get(sessionId)
         if (!session?.bellCount && session?.choicePrompt === undefined) return s
-        return patchSession(s, sessionId, { bellCount: undefined, choicePrompt: undefined }) ?? s
+        const patch = { bellCount: undefined, choicePrompt: undefined, askedAt: undefined }
+        return patchSession(s, sessionId, patch) ?? s
       }),
   }
 }
@@ -723,6 +751,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   ...lifecycleSlice(set, get),
   ...activitySlice(set),
   ...terminalSlice(set),
+  ...bellSlice(set),
   ...signalSlice(set),
   ...agentAskSlice(set),
   ...agentTurnSlice(set),

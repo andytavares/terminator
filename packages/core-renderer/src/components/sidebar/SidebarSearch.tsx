@@ -7,6 +7,7 @@ interface SidebarSearchProps {
   onChange: (value: string) => void
   onClear: () => void
   inputRef?: React.RefObject<HTMLInputElement | null>
+  placeholder?: string
 }
 
 /** The placeholder alone is not an accessible name, so the field carries one. */
@@ -28,6 +29,7 @@ export function SidebarSearch({
   onChange,
   onClear,
   inputRef,
+  placeholder,
 }: SidebarSearchProps): React.JSX.Element {
   const internalRef = useRef<HTMLInputElement>(null)
   const ref = inputRef ?? internalRef
@@ -38,6 +40,7 @@ export function SidebarSearch({
       <input
         ref={ref}
         {...FIELD}
+        placeholder={placeholder ?? FIELD.placeholder}
         value={query}
         onChange={(e) => typeInto(query, e.target.value, onChange)}
         onKeyDown={(e) => {

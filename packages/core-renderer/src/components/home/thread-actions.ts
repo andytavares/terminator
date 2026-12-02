@@ -11,13 +11,9 @@ import { useTaskStore } from '../../stores/task.store'
 import { useParkedThreads } from './parked-threads'
 import { workKeyId, type WorkThread } from '../../home/work-threads'
 import type { SessionFacts } from '../../sidebar/session-facts'
+import { leadSessionOf } from '../../home/ask-threads'
 
-/** The open session to show first: the one that most recently did something. */
-export function leadSessionOf(thread: WorkThread): SessionFacts | undefined {
-  return thread.sessions
-    .filter((s) => !s.isClosed)
-    .sort((a, b) => b.lastActivityAt - a.lastActivityAt)[0]
-}
+export { leadSessionOf }
 
 /** The stopped session to resume first: the most recent one `planResume` accepts. */
 export function resumableSessionOf(sessions: readonly SessionFacts[]): SessionFacts | undefined {

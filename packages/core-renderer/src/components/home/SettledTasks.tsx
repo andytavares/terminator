@@ -26,22 +26,23 @@ function SettledRow({ thread }: { thread: WorkThread }): React.JSX.Element {
 function SettledPanel({ rows, onDismiss }: { rows: WorkThread[]; onDismiss: () => void }) {
   return (
     <Popover label="Settled" onDismiss={onDismiss} align="end" className="archived-tasks__panel">
-      {rows.length === 0 ? (
-        <p className="archived-tasks__empty">No settled tasks.</p>
-      ) : (
-        <ul className="archived-tasks__list">
-          {rows.map((thread) => (
-            <SettledRow key={thread.key} thread={thread} />
-          ))}
-        </ul>
-      )}
+      <ul className="archived-tasks__list">
+        {rows.map((thread) => (
+          <SettledRow key={thread.key} thread={thread} />
+        ))}
+      </ul>
     </Popover>
   )
 }
 
-/** The Home footer's "Settled (N)" button: the rows the Inbox settles, each with Restore. */
-export function SettledTasks(): React.JSX.Element {
+/** The Home footer's "Settled (N)" button: the rows the Inbox settles, each with Restore. Shown
+ *  only while it holds a row, so its panel starts closed each time it comes back. */
+export function SettledTasks(): React.JSX.Element | null {
   const rows = useWorkThreads().settledThreads
+  return rows.length === 0 ? null : <SettledButton rows={rows} />
+}
+
+function SettledButton({ rows }: { rows: WorkThread[] }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   return (
     <span className="archived-tasks">

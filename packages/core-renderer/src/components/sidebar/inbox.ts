@@ -1,11 +1,17 @@
 import { create } from 'zustand'
 import { focusFirst, type WorkThread } from '../../home/work-threads'
-import { isSettled, type WorkMarks } from '../../home/settle'
+import { isKeptAside, isSettled, type WorkMarks } from '../../home/settle'
 import { threadMatches } from '../home/desk-search'
+import { threadOfAsk } from '../../home/ask-threads'
+import type { DeskAsk } from '../../home/core-asks'
 
 export interface InboxSections {
-  /** Needs you, then pinned, then the rest. */
-  cards: WorkThread[]
+  /** Asking, pinned or not. */
+  needsYou: WorkThread[]
+  /** Running and not pinned. */
+  running: WorkThread[]
+  /** Pinned work first, then waiting and quiet. */
+  other: WorkThread[]
   /** Settled by hand, snoozed, or quiet for a day; most recent activity first. */
   settled: WorkThread[]
 }
@@ -16,24 +22,87 @@ export interface InboxFilter {
   repoRoot: string | null
 }
 
-function rankOf(thread: WorkThread, marks: WorkMarks): number {
-  if (thread.state === 'needs-you') return 0
-  return marks.pinned[thread.key] !== undefined ? 1 : 2
+const isPinned = (thread: WorkThread, marks: WorkMarks): boolean =>
+  marks.pinned[thread.key] !== undefined
+
+function otherOrder(marks: WorkMarks): (a: WorkThread, b: WorkThread) => number {
+  return (a, b) => Number(isPinned(b, marks)) - Number(isPinned(a, marks)) || focusFirst(a, b)
 }
 
-/** Splits the threads into the cards on top and the settled ones below. */
+/** Splits the threads into Needs you, Running, Other work and the settled ones below. */
 export function inboxSections(
   threads: readonly WorkThread[],
   marks: WorkMarks,
   now: number
 ): InboxSections {
-  const cards = threads.filter((t) => !isSettled(t, marks, now))
+  const active = threads.filter((t) => !isSettled(t, marks, now))
+  const needsYou = active.filter((t) => t.state === 'needs-you')
+  const running = active.filter((t) => t.state === 'running' && !isPinned(t, marks))
+  const other = active.filter((t) => !needsYou.includes(t) && !running.includes(t))
   return {
-    cards: cards.sort((a, b) => rankOf(a, marks) - rankOf(b, marks) || focusFirst(a, b)),
+    needsYou: needsYou.sort(focusFirst),
+    running: running.sort(focusFirst),
+    other: other.sort(otherOrder(marks)),
     settled: threads
       .filter((t) => isSettled(t, marks, now))
       .sort((a, b) => b.lastActivity - a.lastActivity),
   }
+}
+
+/** "2 needs you · 1 running · 1 waiting": each state's count over the unsettled work, zeros left out. */
+export function countLineOf({ needsYou, running, other }: InboxSections): string {
+  const active = [...needsYou, ...running, ...other]
+  const counts: Array<[number, string]> = [
+    [needsYou.length, 'needs you'],
+    [active.filter((t) => t.state === 'running').length, 'running'],
+    [active.filter((t) => t.state === 'waiting').length, 'waiting'],
+  ]
+  return counts
+    .filter(([count]) => count > 0)
+    .map(([count, word]) => `${count} ${word}`)
+    .join(' · ')
+}
+
+/** "api · fix-login": where a lane works. */
+export function laneLabel(lane: { repoName: string; branch: string }): string {
+  return `${lane.repoName} · ${lane.branch}`
+}
+
+/** The first ask of each work item, by work item key; `asks` is already in `orderAsks` order. */
+export function firstAskByThread(
+  asks: readonly DeskAsk[],
+  threads: readonly WorkThread[]
+): Map<string, DeskAsk> {
+  const byThread = new Map<string, DeskAsk>()
+  for (const ask of asks) {
+    const thread = threadOfAsk(ask, threads)
+    if (thread && !byThread.has(thread.key)) byThread.set(thread.key, ask)
+  }
+  return byThread
+}
+
+/** No terminal, no stored task, and every facet a pull request. */
+function isOnlyPullRequests(thread: WorkThread): boolean {
+  return (
+    thread.sessions.length === 0 &&
+    !thread.taskId &&
+    thread.facets.length > 0 &&
+    thread.facets.every((facet) => facet.kind === 'pull-request')
+  )
+}
+
+/** The work the Inbox lists, in its own state; kept-aside work is left out. Work that is only a pull
+ *  request shows while an ask is open on it, as its failing check is; a pull request alone never
+ *  makes work Needs you. */
+export function inboxView(threads: readonly WorkThread[], asks: readonly DeskAsk[]): WorkThread[] {
+  const asked = firstAskByThread(asks, threads)
+  return threads.flatMap((thread) => {
+    const isAsked = asked.has(thread.key)
+    if (isKeptAside(thread)) return []
+    if (isOnlyPullRequests(thread) && !isAsked) return []
+    const state = isAsked ? 'needs-you' : thread.inboxState
+    return [state === thread.state ? thread : { ...thread, state }]
+  })
 }
 
 /** The threads that match the search text and sit in the chosen repo. */
