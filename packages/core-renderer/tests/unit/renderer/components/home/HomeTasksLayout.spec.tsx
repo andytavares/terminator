@@ -285,6 +285,15 @@ describe('Home — Needs you, a finished agent and the key hints', () => {
   })
 })
 
+describe('Home — Needs you, the shortcut from anywhere', () => {
+  it('teaches the shortcut that jumps to the next waiting session from anywhere', () => {
+    state.facts = [asking()]
+    render(<HomeScreen />)
+    const queue = screen.getByRole('region', { name: 'Needs you' })
+    expect(within(queue).getByText(/from anywhere/).textContent).toBe('⌘⇧A from anywhere')
+  })
+})
+
 describe('Home — Needs you, the reasons and the calm line', () => {
   it('says the terminal rang its bell for an ask that came from a bell', () => {
     state.facts = [asking({ askInferred: true, askSignal: 'bell' })]

@@ -468,6 +468,7 @@ function TabEnd({ sessionId, isActive }: { sessionId: string; isActive: boolean 
       className="tab-bar__close"
       onClick={(e) => {
         e.stopPropagation()
+        recordUse('core.close-tab', 'click')
         void useSessionStore.getState().closeSession(sessionId)
       }}
       title="Close tab"
@@ -569,7 +570,10 @@ function closeItem(sessionId: string, then: IssueItemsInput['then']): ContextMen
     label: 'Close tab',
     danger: true,
     separatorBefore: true,
-    onSelect: then(() => void useSessionStore.getState().closeSession(sessionId)),
+    onSelect: then(() => {
+      recordUse('core.close-tab', 'click')
+      void useSessionStore.getState().closeSession(sessionId)
+    }),
   }
 }
 

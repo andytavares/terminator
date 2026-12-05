@@ -138,6 +138,27 @@ describe('useTrackSurfaces — idle and unload', () => {
   })
 })
 
+describe('useTrackSurfaces — reading counts as input', () => {
+  it.each([
+    ['a scroll', () => new WheelEvent('wheel')],
+    ['a mouse move', () => new PointerEvent('pointermove')],
+  ])('keeps counting while the operator reads: %s is input', (_name, makeEvent) => {
+    registerExtensionTab()
+    renderHook(() => useTrackSurfaces())
+    press()
+    act(() => registry().setActiveGlobalTab('git'))
+    clockAt(IDLE_LIMIT_MS - 60_000)
+    act(() => void window.dispatchEvent(makeEvent()))
+    clockAt(2 * IDLE_LIMIT_MS - 60_000)
+    act(() => registry().setActiveGlobalTab(null))
+    expect(recorded()).toContainEqual({
+      feature: 'git.global-tab',
+      via: 'shown',
+      activeMs: 2 * IDLE_LIMIT_MS - 60_000,
+    })
+  })
+})
+
 /** An extension view's frame in the window, focused, as the operator works inside it. */
 function focusedFrame(): HTMLIFrameElement {
   const frame = document.createElement('iframe')

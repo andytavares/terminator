@@ -299,6 +299,7 @@ function useSender(
   const [queue, setQueue] = useFollowUpQueue(sessionId)
   const api = window.electronAPI.agents
   const prompt = (text: string): void => {
+    recordUse('core.agent.send', 'shortcut')
     const sent = attachments.images.map(({ mimeType, data }) => ({ mimeType, data }))
     void api.prompt({ sessionId, text, ...(sent.length > 0 && { images: sent }) })
     attachments.clear()
