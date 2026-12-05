@@ -1,0 +1,24 @@
+packages/core-renderer/tests/unit/renderer/components/home/HomeTasksLayout.spec.tsx
+  s_2c9e082e6ab480::t_d2238f0af6d68d 289-294
+  s_2c9e082e6ab480::t_5d456a6cc52963 288
+  s_2c9e082e6ab480::t_ab1fdc2c011382 295-296
+packages/core-renderer/src/components/home/YourMove.tsx
+  s_2c9e082e6ab480::t_99a0a120ed4915 73,75-76
+  s_2c9e082e6ab480::t_f61b428f958dd9 74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a2428ac5fc352ad583b861b3c7923a6a51c72b4a",
+  "prompts": {},
+  "sessions": {
+    "s_2c9e082e6ab480": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "426996c4-9a12-48e1-b6af-ad9e128f258d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
