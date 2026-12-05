@@ -1,0 +1,21 @@
+tests/e2e/core-quick-actions.spec.ts
+  s_2c9e082e6ab480::t_5b7c307d315492 94-96
+  s_2c9e082e6ab480::t_e097e646267143 127
+  s_2c9e082e6ab480::t_d4beb2be74b4dd 102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e1b945b1db868fa790f0964879f5f0a11936b97b",
+  "prompts": {},
+  "sessions": {
+    "s_2c9e082e6ab480": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "426996c4-9a12-48e1-b6af-ad9e128f258d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
