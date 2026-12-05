@@ -433,6 +433,14 @@ describe('AgentView prompt box', () => {
     expect(box().value).toBe('')
   })
 
+  it('counts a message sent to an idle agent as a send', async () => {
+    const user = userEvent.setup()
+    await mountView()
+    await user.type(box(), 'Fix it')
+    await user.keyboard('{Enter}')
+    expect(recordUse).toHaveBeenCalledWith('core.agent.send', 'shortcut')
+  })
+
   it('keeps Shift+Enter as a newline and sends nothing', async () => {
     const user = userEvent.setup()
     await mountView()

@@ -212,14 +212,6 @@ const TERMINAL_ACTIONS: CoreActionSpec[] = [
     shortcut: '⌘]',
     run: (d) => d.onCycleRecentSession(1),
   },
-  {
-    id: 'core.next-waiting',
-    label: 'Next waiting on you',
-    group: 'sessions',
-    mnemonic: 'a',
-    shortcut: '⌘⇧A',
-    run: (d) => d.onNextWaiting(),
-  },
 ]
 
 const RESUME: CoreActionSpec = {
@@ -355,8 +347,8 @@ const TOP_ACTIONS: CoreActionSpec[] = [
     run: (d) => d.onUsage(),
   },
   {
-    id: 'core.next-waiting-top',
-    label: 'Next waiting session',
+    id: 'core.next-waiting',
+    label: 'Next waiting on you',
     group: 'top',
     mnemonic: 'a',
     shortcut: '⌘⇧A',

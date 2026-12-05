@@ -50,7 +50,7 @@ function activeSurfaceIds(registry: Registry): string[] {
 
 /** The core quick actions with their labels, so one never run still shows up. The labels that
  * depend on the focused issue are read with nothing focused. */
-function declaredCoreActions(): FeatureDeclaration[] {
+export function declaredCoreActions(): FeatureDeclaration[] {
   const nothingFocused = {
     hasProjectFocused: false,
     hasTerminalFocused: false,

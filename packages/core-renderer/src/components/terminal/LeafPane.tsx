@@ -1,6 +1,7 @@
 import React, { useRef, useCallback } from 'react'
 import { X } from 'lucide-react'
 import { useSessionStore } from '../../stores/session.store'
+import { recordUse } from '../../usage/record'
 import './LeafPane.css'
 import { droppedPaths } from './dropped-paths'
 import { useMountedTerminal } from './use-mounted-terminal'
@@ -42,6 +43,7 @@ function usePaneHandlers({ sessionId, projectId }: Props) {
   const handleClose = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation()
+      recordUse('core.close-tab', 'click')
       useSessionStore.getState().closeSplitLeaf(projectId, sessionId)
       void useSessionStore.getState().closeSession(sessionId)
     },
