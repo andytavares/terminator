@@ -70,6 +70,10 @@ export function QueueKeyHints(): React.JSX.Element {
       <span>
         <Kbd>1</Kbd>–<Kbd>9</Kbd> answer · <Kbd>R</Kbd> reply · <Kbd>T</Kbd> terminal · <Kbd>H</Kbd>{' '}
         snooze
+      </span>{' '}
+      ·{' '}
+      <span>
+        <Kbd>⌘⇧A</Kbd> from anywhere
       </span>
     </span>
   )
