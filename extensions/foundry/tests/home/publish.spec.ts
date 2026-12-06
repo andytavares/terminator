@@ -157,7 +157,7 @@ describe('answering from Home', () => {
 
   it('refuses a move on an item that has no gate', async () => {
     const { answer } = publisherWithDecide(vi.fn())
-    await expect(answer('order:WO-1', 'approve')).rejects.toThrow('no longer waiting')
+    await expect(answer('order:WO-1', 'approve')).rejects.toThrow('no longer needs you')
   })
 })
 

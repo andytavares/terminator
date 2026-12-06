@@ -703,14 +703,14 @@ describe('the hand-off pill on an order that has shipped', () => {
   it('says it is waiting on you when the standing says it is your move', async () => {
     mountShipped({ turn: 'you' })
     await openForgeStep('Hand off')
-    expect(await screen.findByText('Shipped · waiting on you')).toBeTruthy()
+    expect(await screen.findByText('Shipped · needs you')).toBeTruthy()
   })
 
   it('says only Shipped when nothing is waiting on you', async () => {
     mountShipped({ turn: 'foundry' })
     await openForgeStep('Hand off')
     expect(await screen.findByText('Shipped')).toBeTruthy()
-    expect(screen.queryByText(/waiting on you/)).toBeNull()
+    expect(screen.queryByText(/needs? you/)).toBeNull()
   })
 })
 

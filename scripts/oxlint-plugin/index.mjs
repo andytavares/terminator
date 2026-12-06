@@ -123,7 +123,7 @@ const SETTLE_NOT_DISMISS = [
 ].map((selector) => ({ selector, message: DISMISS_ON_WORK_MESSAGE }))
 
 // The awaiting-input state has one name on every screen: Needs you. A count reads "3 need you".
-const OLD_STATE_NAME = '/\\b(?:Waiting on you|is waiting on you|Agent is asking)\\b/'
+const OLD_STATE_NAME = '/\\b(?:Waiting on you|waiting on you|Agent is asking)\\b/'
 const OLD_STATE_NAME_MESSAGE =
   'The awaiting-input state is called "Needs you" on every screen: a label, a heading, an accessible name, a sentence ("Nothing needs you.", "Needs you: 1 question.") and a fact line ("Needs you · mark ready?"). "Waiting on you" and "Agent is asking" are its retired names.'
 

@@ -180,6 +180,7 @@ const OLD_STATE_NAME_CASES: [string, string, string][] = [
     SIDEBAR_COMPONENT,
   ],
   ['visible text', 'export const A = () => <h3>Waiting on you — 2</h3>\n', STATE_EXTENSION],
+  ['a lowercase count', 'export const A = () => <b>3 waiting on you</b>\n', STATE_EXTENSION],
   [
     'a fact line',
     "export const s = 'Waiting on you · mark ready?'\n",

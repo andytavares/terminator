@@ -835,7 +835,7 @@ async function heldBeforePush(order: WorkOrder, deps: IntegrateDeps): Promise<st
   if (shipModeFor(order) === 'push_then_gate') return null
   const chosen = await deps.decide(pushGate(order, deps.now()))
   if (chosen === 'approve') return null
-  return `The ${gradeInWords(order.risk.grade)} shipping decision is waiting on you, so nothing was pushed yet.`
+  return `The ${gradeInWords(order.risk.grade)} shipping decision needs you, so nothing was pushed yet.`
 }
 
 function pushGate(order: WorkOrder, at: string): Gate {

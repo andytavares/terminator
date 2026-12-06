@@ -297,26 +297,26 @@ describe('the tab strip says how much is waiting', () => {
   // so they share one count.
   it('counts the queue and the Forge together, on the Forge', async () => {
     mountApp({ inbox: 3, forge: 2 })
-    const forge = await screen.findByRole('tab', { name: 'Forge, 5 waiting on you' })
+    const forge = await screen.findByRole('tab', { name: 'Forge, 5 need you' })
     expect(forge.textContent).toBe('Forge5')
-    expect(screen.getAllByRole('tab', { name: /waiting on you/ })).toEqual([forge])
+    expect(screen.getAllByRole('tab', { name: /needs? you/ })).toEqual([forge])
   })
 
   it('says what the number means, rather than reading out a bare digit', async () => {
     mountApp({ inbox: 3, forge: 0 })
-    await screen.findByRole('tab', { name: 'Forge, 3 waiting on you' })
+    await screen.findByRole('tab', { name: 'Forge, 3 need you' })
   })
 
   it('shows no badge at all when nothing is waiting', async () => {
     mountApp({ inbox: 0, forge: 0 })
     const forge = await screen.findByRole('tab', { name: 'Forge' })
     expect(forge.textContent).toBe('Forge')
-    expect(screen.queryAllByRole('tab', { name: /waiting on you/ })).toEqual([])
+    expect(screen.queryAllByRole('tab', { name: /needs? you/ })).toEqual([])
   })
 
   it('never puts a count on the Ledger, which holds nothing for anybody', async () => {
     mountApp({ inbox: 3, forge: 2 })
-    await screen.findByRole('tab', { name: 'Forge, 5 waiting on you' })
+    await screen.findByRole('tab', { name: 'Forge, 5 need you' })
     expect(screen.getByRole('tab', { name: 'Ledger' })).toBeTruthy()
   })
 })

@@ -360,11 +360,11 @@ async function expectLastCountKeptWhenAReadFails(): Promise<void> {
     return { inbox: 2, forge: 1 }
   })
   render(<App />)
-  await screen.findByRole('tab', { name: 'Forge, 3 waiting on you' })
+  await screen.findByRole('tab', { name: 'Forge, 3 need you' })
 
   everyHandler['foundry:changed'].forEach((handler) => handler({ kind: 'gates', orderId: 'WO-1' }))
   await waitFor(() => expect(reads).toBe(2))
-  expect(screen.getByRole('tab', { name: 'Forge, 3 waiting on you' })).toBeTruthy()
+  expect(screen.getByRole('tab', { name: 'Forge, 3 need you' })).toBeTruthy()
 }
 
 describe('the counts on the chrome', () => {

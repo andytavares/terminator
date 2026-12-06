@@ -70,7 +70,7 @@ function TriageBand({ store, refresh }: { store: QueueStore; refresh: QueueRefre
   return (
     <div className="rd-band">
       <span>
-        <b>{totalPrCount ?? prQueue.length}</b> waiting on you
+        <b>{totalPrCount ?? prQueue.length}</b> need you
       </span>
       {inProgressCount > 0 && <span>{inProgressCount} already started</span>}
       <span className="rd-sp" />

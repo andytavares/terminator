@@ -348,7 +348,7 @@ const TOP_ACTIONS: CoreActionSpec[] = [
   },
   {
     id: 'core.next-waiting',
-    label: 'Next waiting on you',
+    label: 'Next that needs you',
     group: 'top',
     mnemonic: 'a',
     shortcut: '⌘⇧A',

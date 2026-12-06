@@ -161,7 +161,7 @@ function WaitingOrders({
 }) {
   if (waiting.length === 0) return null
   return (
-    <ul className="fdry-queue" aria-label="Orders waiting on you">
+    <ul className="fdry-queue" aria-label="Orders that need you">
       {waiting.map((row) => (
         <WaitingRow key={row.orderId} row={row} onOpen={() => onOpenOrder?.(row.orderId)} />
       ))}

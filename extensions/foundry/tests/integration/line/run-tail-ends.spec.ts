@@ -122,7 +122,7 @@ describe('an order that turns out to alter a schema', () => {
       started: true,
     })
     expect((await tailEntry('ship.held')).reason).toMatch(
-      /^The elevated risk shipping decision is waiting on you, so nothing was pushed yet/
+      /^The elevated risk shipping decision needs you, so nothing was pushed yet/
     )
     expect(host.gh).not.toHaveBeenCalled()
     expect((await createOrderStore(dataDir).load('WO-1'))?.status).not.toBe('shipped')

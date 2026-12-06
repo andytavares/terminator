@@ -99,7 +99,7 @@ async function nextWaitingRevealsRungSession(page: Page): Promise<void> {
     await runInVisibleTerminal(page, "sleep 2; printf '\\a'")
     await from.click()
     await expect(to.locator('.tab-bar__state[aria-label="Needs you"]')).toBeVisible()
-    await runQuickActionFromPanel(page, 'Next waiting on you')
+    await runQuickActionFromPanel(page, 'Next that needs you')
     await expect(to).toHaveClass(/tab-bar__tab--active/)
   }
 }
@@ -124,7 +124,7 @@ async function sessionActions(page: Page): Promise<void> {
   await test.step('Previous tab moves to the tab on the left', () => previousTabMovesLeft(page))
   await test.step('Next and previous recent session switch to the session attended before', () =>
     recentSessionSwitches(page))
-  await test.step('Next waiting on you reveals a session that rang, in either direction', () =>
+  await test.step('Next that needs you reveals a session that rang, in either direction', () =>
     nextWaitingRevealsRungSession(page))
   await test.step('Edit session note writes the note the tab then shows', () =>
     editSessionNoteShowsOnTab(page))
