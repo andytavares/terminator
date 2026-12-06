@@ -1,0 +1,36 @@
+packages/core-renderer/tests/unit/renderer/shell/MainArea.spec.tsx
+  s_07a61b45c60808::t_c67dec9282efbe 1-35
+packages/core-renderer/src/components/sidebar/AppBand.tsx
+  s_07a61b45c60808::t_2dc3fb5dd63db9 17-19,32-36,40-44,50-70,81-86,108,116-123,128,133,147
+  s_07a61b45c60808::t_716527563d77a2 124-125
+packages/core-renderer/src/components/sidebar/AppBand.css
+  s_07a61b45c60808::t_71f00c995b0920 9-13,19,21-23,40-47,51-52,54-55,74,78-89,101-109,113
+docs/adr/161-the-app-band-shows-its-labels.md
+  s_07a61b45c60808::t_ea31340017bee3 1-26
+packages/core-renderer/tests/unit/renderer/components/AppBand.spec.tsx
+  s_07a61b45c60808::t_c67dec9282efbe 32,38-40,44-49,64-82,160
+  s_07a61b45c60808::t_2dc3fb5dd63db9 10-15
+tests/e2e/workspace.spec.ts
+  s_07a61b45c60808::t_cee4f05ed66596 35-44,59-60,63-64,66,185
+  s_07a61b45c60808::t_2dc3fb5dd63db9 188-191
+packages/core-renderer/tests/unit/renderer/shell/useSidebarVisibility.spec.tsx
+  s_07a61b45c60808::t_c67dec9282efbe 65-83
+packages/core-renderer/src/shell/useSidebarVisibility.ts
+  s_07a61b45c60808::t_82e7dc843e6476 7-16,19,21-24,26-30,34,36,38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "66166ec431c1f82c7b5e4738c511f97bc7fec7a3",
+  "prompts": {},
+  "sessions": {
+    "s_07a61b45c60808": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27dcd00f-8ad7-4718-81b3-15ab24cde628",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
