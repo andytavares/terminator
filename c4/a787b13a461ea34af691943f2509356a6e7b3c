@@ -1,0 +1,35 @@
+packages/core-renderer/tests/unit/renderer/components/home/HomeTasksLayout.spec.tsx
+  s_07a61b45c60808::t_de65d224968bd0 218-220,301,313
+  s_07a61b45c60808::t_4e27fa5e6b8f91 267,270,275
+  s_07a61b45c60808::t_5c3209dff6b97f 3,163,166-168,212-217,221-237,364-371
+  s_07a61b45c60808::t_b73a8e732a7d99 238,372
+packages/core-renderer/src/components/home/NeedsYou.tsx
+  s_07a61b45c60808::t_7af90b3760dff8 3,37,41,45
+packages/core-renderer/src/components/home/PlanStrip.tsx
+  s_07a61b45c60808::t_7af90b3760dff8 3,20-21,24
+packages/core-renderer/src/components/home/PulseLine.tsx
+  s_07a61b45c60808::t_7af90b3760dff8 9-12,19-20,22,27-28,32,39
+packages/core-renderer/src/components/home/YourMove.css
+  s_07a61b45c60808::t_2eeeb60fb429b9 5-6,19,25,35,40,70
+packages/core-renderer/src/components/home/HomeScreen.css
+  s_07a61b45c60808::t_ffd7dd9166b5c2 57
+packages/core-renderer/src/components/home/YourMove.tsx
+  s_07a61b45c60808::t_d4098292d66039 186
+  s_07a61b45c60808::t_7af90b3760dff8 1,45-56,60,63,67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c4a787b13a461ea34af691943f2509356a6e7b3c",
+  "prompts": {},
+  "sessions": {
+    "s_07a61b45c60808": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27dcd00f-8ad7-4718-81b3-15ab24cde628",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
