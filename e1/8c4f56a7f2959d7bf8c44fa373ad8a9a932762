@@ -1,0 +1,33 @@
+extensions/foundry/src/factory/events.ts
+  s_07a61b45c60808::t_dd8e2f43c39aca 290
+extensions/foundry/src/factory/step-facts.ts
+  s_07a61b45c60808::t_6b3a05fc1cb9e7 47
+packages/core-renderer/src/components/sidebar/RepoHeader.tsx
+  s_07a61b45c60808::t_e903a822f1ad04 126
+packages/core-renderer/src/stores/settings-panel.store.ts
+  s_07a61b45c60808::t_69511111461146 5
+packages/core-renderer/src/styles.css
+  s_07a61b45c60808::t_f0101b68e1a7a1 153
+packages/core-renderer/tests/unit/renderer/home/plan-the-day.spec.ts
+  s_07a61b45c60808::t_c08294788633fc 45
+packages/core-renderer/tests/unit/renderer/theme-aware-colours.spec.ts
+  s_07a61b45c60808::t_c16777742460c7 8-11
+packages/core-shared/tests/unit/shared/schemas/settings.schema.spec.ts
+  s_07a61b45c60808::t_7b5d4cc1d28d83 190-192
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e18c4f56a7f2959d7bf8c44fa373ad8a9a932762",
+  "prompts": {},
+  "sessions": {
+    "s_07a61b45c60808": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27dcd00f-8ad7-4718-81b3-15ab24cde628",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
