@@ -1,0 +1,47 @@
+docs/ARCHITECTURE.md
+  s_4c6b1f96f536c1::t_e8471c6973881a 673
+extensions/git-integration/CLAUDE.md
+  s_4c6b1f96f536c1::t_92cedd3741d87d 80
+extensions/git-integration/src/components/pr-review/AgentNote.tsx
+  s_4c6b1f96f536c1::t_55492645c7458c 2,14-19,21-23
+extensions/git-integration/src/components/pr-review/ReviewDiffPane.tsx
+  s_4c6b1f96f536c1::t_6027f7d9deba14 33,77,125-128,212,297,305,335,337
+extensions/git-integration/src/components/pr-review/diff-pane/LineEntry.tsx
+  s_4c6b1f96f536c1::t_a6f6dc54f2460c 3-12,14,16,18,20,24-25,28-34,37-38,41-48,53-54,59-74
+extensions/git-integration/src/components/pr-review/diff-pane/annotations.tsx
+  s_4c6b1f96f536c1::t_f5dfe86d11b542 2,92-105,107-109,162-164,166-178,180-182,185-195
+extensions/git-integration/src/components/pr-review/diff-pane/line-lookups.ts
+  s_4c6b1f96f536c1::t_bfc1d6447ada75 8-15,24,29-36,38-42,44,47-54,62,114,120
+extensions/git-integration/src/components/pr-review/diff-pane/lines.ts
+  s_4c6b1f96f536c1::t_fbd673136e4577 1,5,8-22
+extensions/git-integration/src/components/pr-review/diff-pane/rows.tsx
+  s_4c6b1f96f536c1::t_531634751ca15e 3,10-11,13,29-30,32,36-44,46,52,54-67,183-187,232-234,289-292,298-305
+extensions/git-integration/src/components/pr-review/diff-pane/types.ts
+  s_4c6b1f96f536c1::t_59a1935548bdc5 63-64
+extensions/git-integration/src/components/pr-review/diff-pane/usePaneState.ts
+  s_4c6b1f96f536c1::t_4284254a98e6d8 48
+extensions/git-integration/src/components/pr-review/review-surface.css
+  s_4c6b1f96f536c1::t_cd2df557c2175e 108-143,163,179-181,223,254-260
+extensions/git-integration/tests/unit/ReviewDiffPane.spec.tsx
+  s_4c6b1f96f536c1::t_5165deb7974a80 40-46,48,296,608,715-779,913-914,1131,1177-1179,1571,1573,1581
+packages/extension-ui/src/DiffSurface.tsx
+  s_4c6b1f96f536c1::t_dbe6415ca90dcb 33-37,49-50,182-183,187
+packages/extension-ui/tests/unit/diff-surface.spec.tsx
+  s_4c6b1f96f536c1::t_642104182c3622 4,170-193
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "51c1193d9b387f01e822c6156a8cf7b35674ec7d",
+  "prompts": {},
+  "sessions": {
+    "s_4c6b1f96f536c1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "beae1618-f3e6-4c1c-9ac4-8c420e2f57a7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
