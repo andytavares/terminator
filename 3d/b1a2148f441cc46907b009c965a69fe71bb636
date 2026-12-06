@@ -1,0 +1,43 @@
+extensions/git-integration/src/components/git-integration.css
+  s_4c6b1f96f536c1::t_ae2277ef91d612 312-334
+packages/extension-ui/tests/unit/diff-lines.spec.ts
+  s_4c6b1f96f536c1::t_976d4689546042 2-89
+extensions/foundry/src/components/GateEvidence.tsx
+  s_4c6b1f96f536c1::t_59866b9738743a 2,19-25,35
+extensions/foundry/tests/components/GateEvidence.spec.tsx
+  s_4c6b1f96f536c1::t_327553fd945b8b 3,56-66
+extensions/git-integration/src/components/FileDiffView.tsx
+  s_4c6b1f96f536c1::t_0685da22018972 1,3-5,9,97-137,142,144-151,159-163
+extensions/git-integration/tests/unit/FileDiffView.spec.tsx
+  s_4c6b1f96f536c1::t_e263df09d4872f 15,20-21,65,67-69,78,86,104,106-107,109-117,120,124,143,160,164-165,167,177,204
+packages/core-renderer/src/components/agent/AgentView.css
+  s_4c6b1f96f536c1::t_c3550b8fdfb1d1 469-475
+packages/core-renderer/src/components/agent/AgentView.tsx
+  s_4c6b1f96f536c1::t_ceccfc038173bf 4,16,83-84,87-89,91,93,95-96,98
+packages/core-renderer/tests/unit/renderer/agent/AgentView.spec.tsx
+  s_4c6b1f96f536c1::t_ef246360a93726 264,269-303
+packages/extension-ui/src/diff-lines.ts
+  s_4c6b1f96f536c1::t_ba36b3bae659f5 1,16,18,36,49,65-108
+packages/extension-ui/src/index.ts
+  s_4c6b1f96f536c1::t_59242375d2a101 104,112
+tests/e2e/git-commit-flow.spec.ts
+  s_4c6b1f96f536c1::t_8a6be0e5ecd7e5 158-159
+tests/e2e/git-integration-stacking.spec.ts
+  s_4c6b1f96f536c1::t_7b77cebe08da9c 126-142,144,152-153,163-165,168-169
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3db1a2148f441cc46907b009c965a69fe71bb636",
+  "prompts": {},
+  "sessions": {
+    "s_4c6b1f96f536c1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "beae1618-f3e6-4c1c-9ac4-8c420e2f57a7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
