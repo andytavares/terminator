@@ -1,0 +1,21 @@
+packages/core-renderer/src/components/home/StartWork.tsx
+  s_07a61b45c60808::t_0973a5b73cb4ad 330-332
+packages/core-renderer/tests/unit/renderer/components/StartWork.spec.tsx
+  s_07a61b45c60808::t_4624d60c33bc4b 707-708
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d2a135b6b4dbe912d0d97dcc8af4d7a9255f118d",
+  "prompts": {},
+  "sessions": {
+    "s_07a61b45c60808": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27dcd00f-8ad7-4718-81b3-15ab24cde628",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
