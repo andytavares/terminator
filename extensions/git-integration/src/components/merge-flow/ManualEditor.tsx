@@ -106,7 +106,7 @@ function useCodeMirror(
   return viewRef
 }
 
-/** Replaces the whole document with `text`: "Keep mine" or "Keep theirs" picked while editing. */
+/** Replaces the whole document with `text`: "Keep yours" or "Keep incoming" picked while editing. */
 function useSuggestedText(
   viewRef: React.RefObject<EditorView | null>,
   text: string | null | undefined
@@ -122,7 +122,7 @@ function useSuggestedText(
 function EditorHeader(props: { blockId: string; lineCount: number; onCancel: () => void }) {
   return (
     <div className="manual-editor__header">
-      <span className="manual-editor__title">Edit manually</span>
+      <span className="manual-editor__title">Edit by hand</span>
       <span className="manual-editor__lang-badge">{languageLabel(props.blockId)}</span>
       <span className="manual-editor__line-count">{props.lineCount} lines</span>
       <Button size="sm" onClick={props.onCancel}>

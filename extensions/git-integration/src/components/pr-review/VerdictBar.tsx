@@ -159,7 +159,9 @@ export function VerdictBar(props: Props) {
   const draftCount = state.drafts.length
   return (
     <section className="vb-bar" aria-label="Review verdict">
-      <span className="vb-drafts">{`${draftCount} draft ${plural(draftCount, 'comment')}`}</span>
+      <span className={draftCount > 0 ? 'vb-drafts vb-drafts--some' : 'vb-drafts'}>
+        {draftCount > 0 ? `${draftCount} ${plural(draftCount, 'draft')}` : 'No drafts'}
+      </span>
       <SummaryBox state={state} summaryRef={props.summaryRef} />
       <VerdictButtons state={state} isOwnPr={props.isOwnPr} />
       {state.notice && (

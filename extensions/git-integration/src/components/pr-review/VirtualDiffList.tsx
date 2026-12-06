@@ -95,6 +95,7 @@ export function VirtualDiffList(props: Props) {
             key={virtualItem.key}
             data-index={virtualItem.index}
             data-testid="diff-entry"
+            data-kind={items[virtualItem.index].kind}
             ref={virtualizer.measureElement}
           >
             {renderItem(items[virtualItem.index])}

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
-import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import {
   AppHandle,
   launchApp,
@@ -11,7 +11,13 @@ import {
   e2eTempDir,
   runQuickActionFromPanel,
 } from './helpers'
-import { expectTerminalFocused, openHome, openOverview } from './session-views'
+import {
+  describeAndLearnId,
+  expectTerminalFocused,
+  openHome,
+  openOverview,
+  reportConversation,
+} from './session-views'
 
 // Resume against the running app. A conversation is reported exactly as the
 // capture hook reports one — a file in the profile's agent-sessions directory —
@@ -32,60 +38,6 @@ interface Conversations {
 async function goToTerminal(page: Page): Promise<void> {
   await selectProject(page, 'Repo One', 'feature-a')
   await expect(page.locator('.terminal-pane').filter({ visible: true }).first()).toBeVisible()
-}
-
-/** What the capture hook writes when an agent reports a conversation. */
-function reportConversation(
-  profile: string,
-  terminalSessionId: string,
-  report: { conversationId: string; transcriptPath: string }
-): void {
-  const dir = join(profile, 'agent-sessions')
-  mkdirSync(dir, { recursive: true })
-  const target = join(dir, `${terminalSessionId}.json`)
-  // Written aside and renamed into place, as the hook does
-  // (packages/core-main/src/agents/agent-session-hook.ts): the watcher consumes a report as
-  // soon as its name appears, and one written in place could be read empty.
-  const { conversationId, transcriptPath } = report
-  writeFileSync(
-    `${target}.tmp`,
-    JSON.stringify({
-      terminal: terminalSessionId,
-      provider: 'claude',
-      sessionId: conversationId,
-      transcriptPath,
-      cwd: dirname(transcriptPath),
-      source: 'startup',
-      at: new Date().toISOString(),
-    })
-  )
-  renameSync(`${target}.tmp`, target)
-}
-
-/** The ids of the session records written so far, oldest first. */
-function recordIds(page: Page): Promise<string[]> {
-  return page.evaluate(async () => {
-    const { data } = await window.electronAPI.sessionRecords.list()
-    return data.map((r) => r.sessionId)
-  })
-}
-
-/**
- * Describes the session in the tab at `index` and returns the id of the terminal it is.
- *
- * Learned the way anything else would: describe the session, then read the
- * record that description created. The capture hook learns it from the
- * environment instead, which no browser context can see.
- */
-async function describeAndLearnId(page: Page, tab: { index: number; text: string }) {
-  const before = await recordIds(page)
-  await page.locator('.tab-bar__tab--session').nth(tab.index).click({ button: 'right' })
-  await page.locator('.ctx-menu').getByRole('menuitem', { name: 'Add description…' }).click()
-  const box = page.getByRole('textbox', { name: 'What is this session doing?' })
-  await box.fill(tab.text)
-  await box.press('Enter')
-  await expect.poll(async () => (await recordIds(page)).length).toBe(before.length + 1)
-  return (await recordIds(page)).find((id) => !before.includes(id))!
 }
 
 /** The agent conversation a terminal's record holds, or null. */

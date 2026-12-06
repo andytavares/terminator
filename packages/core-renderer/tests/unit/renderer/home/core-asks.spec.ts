@@ -69,6 +69,25 @@ describe('coreAsksFrom: where the work is', () => {
   })
 })
 
+describe('coreAsksFrom: since follows the start of the ask, not the output', () => {
+  const asking = { state: 'awaiting-input', lastActivityAt: 9000 } as const
+
+  it('keeps since at when the session started asking, while output moves lastActivityAt', () => {
+    const [ask] = coreAsksFrom([fact({ ...asking, askedAt: 4000 })], titles)
+    expect(ask.since).toBe(new Date(4000).toISOString())
+  })
+
+  it('keeps the ask id on lastActivityAt', () => {
+    const [ask] = coreAsksFrom([fact({ ...asking, sessionId: 's9', askedAt: 4000 })], titles)
+    expect(ask.id).toBe('core:answer:s9:9000')
+  })
+
+  it('falls back to lastActivityAt when no start is known', () => {
+    const [ask] = coreAsksFrom([fact({ ...asking, askedAt: null })], titles)
+    expect(ask.since).toBe(new Date(9000).toISOString())
+  })
+})
+
 describe('coreAsksFrom: awaiting input without a prompt', () => {
   it('uses the free-text ask message, then the latest line, when there is no prompt', () => {
     const base = { state: 'awaiting-input' as const, latestLine: 'last line' }

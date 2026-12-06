@@ -1,10 +1,17 @@
 import { useCallback, useMemo } from 'react'
 import type { DraftComment, PrReviewDetail, Thread } from '../../../schemas/pr-review.schema'
 import type { AgentFinding, AgentRun } from '../../../schemas/review-agent.schema'
-import type { GutterChip } from '../DiffLineRows'
 import type { Side } from './types'
 
 type Insights = PrReviewDetail['insights']
+
+export interface GutterChip {
+  kind: 'warn'
+  label: string
+}
+
+/** Who started the thread on a line: the signed-in reviewer, or someone else. */
+type ThreadLane = 'you' | 'people'
 
 type ComplexityFunction = NonNullable<Insights>['complexity']['functions'][number]
 
@@ -14,25 +21,37 @@ export interface LookupSource {
   agentRuns: AgentRun[]
   drafts: DraftComment[]
   insights: Insights
+  currentUserLogin: string | null
 }
 
 export type LineLookups = ReturnType<typeof useLineLookups>
 
-/** Every line a thread covers, as "side:line". */
-function commentedLineKeys(threads: Thread[]): Set<string> {
-  const set = new Set<string>()
-  for (const thread of threads) {
-    for (let n = thread.startLine ?? thread.line; n <= thread.line; n++)
-      set.add(`${thread.side}:${n}`)
-  }
-  return set
+function threadLane(thread: Thread, currentUserLogin: string | null): ThreadLane {
+  return thread.comments[0]?.author === currentUserLogin ? 'you' : 'people'
 }
 
-/** The file's review threads by line, and which lines they cover. */
-function useThreadLookups(fileThreads: Thread[]) {
-  const commentedLines = useMemo(() => commentedLineKeys(fileThreads), [fileThreads])
-  const isCommented = useCallback(
-    (lineNum: number, side: Side) => lineNum > 0 && commentedLines.has(`${side}:${lineNum}`),
+/** Every line a thread covers, as "side:line", with the lane of the thread that covers it;
+ *  a thread of yours wins a line two threads share. */
+function commentedLineLanes(threads: Thread[], currentUserLogin: string | null) {
+  const lanes = new Map<string, ThreadLane>()
+  for (const thread of threads) {
+    const lane = threadLane(thread, currentUserLogin)
+    for (let n = thread.startLine ?? thread.line; n <= thread.line; n++) {
+      const key = `${thread.side}:${n}`
+      if (lanes.get(key) !== 'you') lanes.set(key, lane)
+    }
+  }
+  return lanes
+}
+
+/** The file's review threads by line, and the lane of each line they cover. */
+function useThreadLookups(fileThreads: Thread[], currentUserLogin: string | null) {
+  const commentedLines = useMemo(
+    () => commentedLineLanes(fileThreads, currentUserLogin),
+    [fileThreads, currentUserLogin]
+  )
+  const threadLaneAt = useCallback(
+    (lineNum: number, side: Side) => commentedLines.get(`${side}:${lineNum}`),
     [commentedLines]
   )
   const threadsForLine = useCallback(
@@ -40,7 +59,7 @@ function useThreadLookups(fileThreads: Thread[]) {
       fileThreads.filter((t) => t.line === lineNum && t.side === side),
     [fileThreads]
   )
-  return { isCommented, threadsForLine }
+  return { threadLaneAt, threadsForLine }
 }
 
 /** Open findings from finished agent runs on this file, by the line they end on. */
@@ -89,26 +108,16 @@ function chipsFor(insights: Insights, path: string): Map<number, GutterChip> {
   return chips
 }
 
-/** As wide as the widest chip it holds: a table squeezes an unsized cell below its content, which
- *  let the chip overlap the code. */
-function gutterWidthFor(insights: Insights, path: string): number {
-  const labels = risingFunctions(insights, path).map((fn) => chipFor(fn).label)
-  const widest = Math.max(0, ...labels.map((l) => l.length))
-  if (widest === 0) return 18
-  return 22 + widest * 7
-}
-
 /** The complexity chip for each line, one object per line so memoised rows see the same prop. */
 function useChips(insights: Insights, path: string) {
   const chipsByLine = useMemo(() => chipsFor(insights, path), [insights, path])
-  const gutterWidth = useMemo(() => gutterWidthFor(insights, path), [insights, path])
-  return { chipsByLine, gutterWidth }
+  return { chipsByLine }
 }
 
 /** What each line of the diff carries: threads, agent findings, drafts and its chip. */
 export function useLineLookups(source: LookupSource) {
   const { path } = source
-  const threadLookups = useThreadLookups(source.fileThreads)
+  const threadLookups = useThreadLookups(source.fileThreads, source.currentUserLogin)
   const findingsForLine = useFindingLookup(source.agentRuns, path)
   const draftsForLine = useDraftLookup(source.drafts, path)
   const chips = useChips(source.insights, path)

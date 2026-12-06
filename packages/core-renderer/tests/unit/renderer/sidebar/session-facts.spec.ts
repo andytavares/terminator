@@ -243,12 +243,13 @@ describe('buildSessionFacts — gives a scratch terminal no location and no colo
 })
 
 describe('buildSessionFacts — has no lastAttendedAt for a closed record', () => {
-  it('has no lastAttendedAt for a closed record', () => {
+  it('has no lastAttendedAt and no ask time for a closed record', () => {
     const [facts] = buildSessionFacts({
       ...empty,
       records: [record({ closedAt: '2026-09-15T11:00:00.000Z' })],
     })
     expect(facts.lastAttendedAt).toBeNull()
+    expect(facts.askedAt).toBeNull()
   })
 
   it('leaves the shell out when it is not known', () => {
@@ -298,6 +299,29 @@ describe('buildSessionFacts — carries an agent ask from the session', () => {
   })
 })
 
+describe('buildSessionFacts — when the session started asking', () => {
+  it('takes the time the agent reported, over the time core guessed', () => {
+    const agentAsk = { message: 'Allow Bash?', since: '2026-10-18T10:00:00.000Z' }
+    const [facts] = buildSessionFacts({
+      ...empty,
+      sessions: [{ ...session, agentAsk, askedAt: 7 }],
+    })
+    expect(facts.askedAt).toBe(Date.parse('2026-10-18T10:00:00.000Z'))
+  })
+
+  it('takes the time core guessed when the agent reported none, and null when neither', () => {
+    const [guessed, quiet] = buildSessionFacts({
+      ...empty,
+      sessions: [
+        { ...session, askedAt: 7 },
+        { ...session, id: 'quiet' },
+      ],
+    })
+    expect(guessed.askedAt).toBe(7)
+    expect(quiet.askedAt).toBeNull()
+  })
+})
+
 describe('buildSessionFacts — carries the conversation from the record', () => {
   it('carries the conversation that ran in the session, and whether it can come back', () => {
     const conversation = {
@@ -306,6 +330,7 @@ describe('buildSessionFacts — carries the conversation from the record', () =>
       sessionId: 'conv-1',
       transcriptPath: '/t/conv-1.jsonl',
       cwd: '/code/northwind-api',
+      branch: null,
       capturedAt: '2026-09-15T10:30:00.000Z',
     }
     const [facts] = buildSessionFacts({
@@ -332,6 +357,7 @@ describe('buildSessionFacts — has no conversation for a session nothing report
       sessionId: 'conv-2',
       transcriptPath: '/t/conv-2.jsonl',
       cwd: '/code/northwind-api',
+      branch: null,
       capturedAt: '2026-09-15T10:30:00.000Z',
     }
     const [facts] = buildSessionFacts({
@@ -355,6 +381,7 @@ describe('buildSessionFacts — leaves Closed once its record has moved to the s
       sessionId: 'conv-3',
       transcriptPath: '/t/conv-3.jsonl',
       cwd: '/code/northwind-api',
+      branch: null,
       capturedAt: '2026-09-15T10:30:00.000Z',
     }
     const facts = buildSessionFacts({
@@ -380,5 +407,48 @@ describe('buildSessionFacts — told or guessed', () => {
     expect(build({ busy: true }).runningFrom).toBe('output')
     expect(build({ agentTurn: false, busy: true }).runningFrom).toBeNull()
     expect(build({}).runningFrom).toBeNull()
+  })
+})
+
+const conversationOn = (branch: string | null) => ({
+  agentId: 'claude',
+  transport: 'tui' as const,
+  sessionId: 'conv-1',
+  transcriptPath: null,
+  cwd: '/code/northwind-api-worktree',
+  branch,
+  capturedAt: '2026-09-15T10:30:00.000Z',
+})
+
+describe("buildSessionFacts — prefers an open session's agent branch to the project's", () => {
+  const build = (branch: string | null) =>
+    buildSessionFacts({
+      ...empty,
+      sessions: [session],
+      records: [record({ agent: conversationOn(branch) })],
+    })[0]
+
+  it('shows the session on the branch its agent reports', () => {
+    expect(build('feature-x').branch).toBe('feature-x')
+  })
+
+  it("keeps the project's branch when the agent reports none", () => {
+    expect(build(null).branch).toBe('nw-88-rate-limits')
+  })
+})
+
+describe("buildSessionFacts — prefers a closed session's agent branch to the record's", () => {
+  const build = (branch: string | null) =>
+    buildSessionFacts({
+      ...empty,
+      records: [record({ closedAt: '2026-09-15T11:00:00.000Z', agent: conversationOn(branch) })],
+    })[0]
+
+  it('shows the session on the branch its agent reported', () => {
+    expect(build('feature-x').branch).toBe('feature-x')
+  })
+
+  it("keeps the record's branch when the agent reported none", () => {
+    expect(build(null).branch).toBe('main')
   })
 })

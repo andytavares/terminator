@@ -276,3 +276,29 @@ describe('CreateWorkspaceDialog — the branch project could not be created', ()
     expect(mockDeleteWorkspace).toHaveBeenCalledWith(REPO_WORKSPACE)
   })
 })
+
+describe('CreateWorkspaceDialog — gives each new workspace the next preset colour', () => {
+  const existingWorkspaces = (count: number) =>
+    Array.from({ length: count }, (_, index) =>
+      workspaceFixture({ id: `ws-${index}`, name: `Existing ${index}` })
+    )
+
+  it.each([
+    { existing: 0, colour: '#4A90E2' },
+    { existing: 1, colour: '#50C878' },
+    { existing: 8, colour: '#7B68EE' },
+    { existing: 10, colour: '#4A90E2' },
+  ])('with $existing workspaces the new one is $colour', async ({ existing, colour }) => {
+    const user = userEvent.setup()
+    useWorkspaceStore.setState({ workspaces: existingWorkspaces(existing) })
+    render(<CreateWorkspaceDialog onClose={vi.fn()} />)
+    await user.type(screen.getByPlaceholderText('My Workspace'), 'New WS')
+    await user.type(screen.getByPlaceholderText('/path/to/folder'), '/repos/new-ws')
+    await user.click(screen.getByText('Create'))
+    await eventually(() =>
+      expect(useWorkspaceStore.getState().workspaces.find((w) => w.name === 'New WS')?.color).toBe(
+        colour
+      )
+    )
+  })
+})

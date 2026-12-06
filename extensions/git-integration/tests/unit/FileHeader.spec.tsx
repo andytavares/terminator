@@ -1,6 +1,7 @@
 import React from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import {
   FileHeader,
   type FileHeaderProps,
@@ -26,6 +27,7 @@ function renderFileHeader(file: PrChangedFile, over: Partial<FileHeaderProps> = 
     usesWithDef: [],
     menuNote: null,
     onPeekDefinition: vi.fn(),
+    onToggleRead: vi.fn(),
     ...over,
   })
   return render(<FileHeader {...props} />)
@@ -47,7 +49,28 @@ describe('FileHeader', () => {
 
   it('shows no risk chip and no Why this file button', () => {
     renderFileHeader(changedFileAt(null))
-    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Why/ })).toBeNull()
+  })
+})
+
+describe('FileHeader read tick', () => {
+  it('shows an empty tick and Mark read with its key while the file is unread', () => {
+    renderFileHeader(changedFileAt(null))
+    expect(screen.getByRole('img', { name: 'Not read' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Mark read v' })).toBeTruthy()
+  })
+
+  it('shows a filled tick and Mark unread once the file is read', () => {
+    renderFileHeader(changedFileAt(null), { viewedFiles: new Set(['backend/hardware.py']) })
+    expect(screen.getByRole('img', { name: 'Read' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Mark unread v' })).toBeTruthy()
+  })
+
+  it('toggles the read state from the button', async () => {
+    const onToggleRead = vi.fn()
+    renderFileHeader(changedFileAt(null), { onToggleRead })
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Mark read v' }))
+    expect(onToggleRead).toHaveBeenCalledOnce()
   })
 })
 

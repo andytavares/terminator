@@ -28,6 +28,7 @@ import type {
 } from '@terminator/extension-sdk'
 import type {
   AgentContext,
+  AgentQuestionsAsk,
   Branch,
   Extension,
   GlobalSettings,
@@ -68,6 +69,8 @@ import type {
 } from '../schemas/integrations.schema'
 import type {
   AgentAnswerInputSchema,
+  AgentAnswerQuestionsInputSchema,
+  AgentBabysitInputSchema,
   AgentPromptInputSchema,
   AgentQueueInputSchema,
   AgentSteerInputSchema,
@@ -1864,6 +1867,47 @@ export const ELECTRON_API_MANIFEST = [
     remote: 'omit',
   }),
   method({
+    path: 'agents.setBabysit',
+    kind: 'invoke',
+    channel: 'agents:set-babysit',
+    mcp: false,
+    signature:
+      signature<
+        (
+          input: z.input<typeof AgentBabysitInputSchema>
+        ) => Promise<{ data: true } | { error: string; message: string }>
+      >(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'agents.babysitGet',
+    kind: 'invoke',
+    channel: 'agents:babysit-get',
+    mcp: false,
+    signature:
+      signature<
+        (
+          input: z.input<typeof AgentSessionInputSchema>
+        ) => Promise<
+          { data: { on: boolean; status: string | null } } | { error: string; message: string }
+        >
+      >(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'agents.answerQuestions',
+    kind: 'invoke',
+    channel: 'agents:answer-questions',
+    mcp: false,
+    signature:
+      signature<
+        (
+          input: z.input<typeof AgentAnswerQuestionsInputSchema>
+        ) => Promise<{ data: boolean } | { error: string; message: string }>
+      >(),
+    remote: 'omit',
+  }),
+  method({
     path: 'agents.setConfig',
     kind: 'invoke',
     channel: 'agents:set-config',
@@ -1917,7 +1961,10 @@ export const ELECTRON_API_MANIFEST = [
     },
     signature:
       signature<
-        () => Promise<{ data: AgentPermissionAsk[] } | { error: string; message: string }>
+        () => Promise<
+          | { data: Array<AgentPermissionAsk | AgentQuestionsAsk> }
+          | { error: string; message: string }
+        >
       >(),
     remote: 'omit',
   }),
@@ -1939,7 +1986,12 @@ export const ELECTRON_API_MANIFEST = [
     channel: 'agents:permission',
     signature:
       signature<
-        (handler: (payload: { sessionId: string; ask: AgentPermissionAsk }) => void) => Unsubscribe
+        (
+          handler: (payload: {
+            sessionId: string
+            ask: AgentPermissionAsk | AgentQuestionsAsk
+          }) => void
+        ) => Unsubscribe
       >(),
     remote: 'omit',
   }),
@@ -1960,6 +2012,23 @@ export const ELECTRON_API_MANIFEST = [
     signature:
       signature<
         (handler: (payload: { sessionId: string; messages: string[] }) => void) => Unsubscribe
+      >(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'agents.onBabysitChanged',
+    kind: 'event',
+    channel: 'agents:babysit',
+    signature:
+      signature<
+        (
+          handler: (payload: {
+            sessionId: string
+            cwd: string
+            on: boolean
+            status: string | null
+          }) => void
+        ) => Unsubscribe
       >(),
     remote: 'omit',
   }),

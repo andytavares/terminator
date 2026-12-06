@@ -97,7 +97,7 @@ describe('the task drawer — lanes', () => {
 
   it('says what the task is and counts what is going on, with no stage bar', () => {
     const drawer = within(openTask())
-    expect(drawer.getByText(/1 repo · 2 branches · started/)).toBeTruthy()
+    expect(drawer.getByText(/1 workspace · 2 branches · started/)).toBeTruthy()
     expect(drawer.getByText('1 asking · 1 running · 1 pull request')).toBeTruthy()
     expect(drawer.queryByText(/Building|In review|Shipped/)).toBeNull()
   })

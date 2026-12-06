@@ -93,26 +93,30 @@ function watchReads(file: string): { stopWatching(): string[] } {
 
 async function decideConflict(
   view: ExtensionView,
-  choice: 'Keep mine' | 'Keep theirs'
+  choice: 'Keep yours' | 'Keep incoming'
 ): Promise<void> {
   await view.getByRole('button', { name: new RegExp(`^${choice}`) }).click()
   await view.getByRole('button', { name: /^Confirm/ }).click()
 }
 
 async function openFileInSolver(view: ExtensionView, file: string): Promise<void> {
-  await view.getByTestId('conflict-file-row').filter({ hasText: file }).click()
-  await expect(view.getByRole('button', { name: 'Keep mine' }).first()).toBeVisible()
+  await view
+    .getByTestId('conflict-file-row')
+    .filter({ hasText: file })
+    .getByRole('button', { name: 'Resolve', exact: true })
+    .click()
+  await expect(view.getByRole('button', { name: /^Keep yours/ })).toBeVisible()
 }
 
 async function theSolverOpensInSentenceCaseWithIcons(): Promise<void> {
   const view = await openGitTab(handle)
   await view.getByRole('button', { name: 'Resolve conflicts' }).click()
-  await expect(view.getByText('Merge conflicts need resolving')).toBeVisible()
-  await expect(view.locator('.conflict-hub__hero')).toContainText('3')
+  await expect(view.getByRole('heading', { name: 'Resolve conflicts' })).toBeVisible()
+  await expect(view.getByText('3 conflicts in 2 files block the merge')).toBeVisible()
   const text = await view.evaluate(() => document.body.innerText)
-  // ConflictHub's own headings, in sentence case rather than the caps they were.
-  expect(text).toMatch(/Files conflicted|Total conflicts|Needs your attention/)
-  expect(text).not.toMatch(/FILES CONFLICTED|TOTAL CONFLICTS|NEEDS YOUR ATTENTION/)
+  // ConflictHub's own labels, in sentence case rather than caps.
+  expect(text).toMatch(/block the merge/)
+  expect(text).not.toMatch(/RESOLVE CONFLICTS|BLOCK THE MERGE/)
   // Every glyph that used to stand for a state is a lucide icon now (Principle XII).
   expect(text).not.toMatch(/[✓✕↺▸▾]/)
 }
@@ -163,7 +167,7 @@ async function aDecisionIsWrittenAndUndone(): Promise<void> {
 
   const inode = statSync(join(repo, 'app.ts')).ino
   const reads = watchReads('app.ts')
-  await decideConflict(view, 'Keep mine')
+  await decideConflict(view, 'Keep yours')
   await expect.poll(() => markerCount('app.ts')).toBe(1)
   expect(fileText('app.ts')).toContain('export const greeting = "good day"')
   // A new file renamed over the old one. Checked after this one write: after a second rename
@@ -180,24 +184,24 @@ async function startOverRestoresEveryMarker(): Promise<void> {
   const view = await openGitTab(handle)
   await view.getByRole('button', { name: 'Back to file list' }).click()
   await openFileInSolver(view, 'app.ts')
-  await decideConflict(view, 'Keep mine')
+  await decideConflict(view, 'Keep yours')
   await expect.poll(() => markerCount('app.ts')).toBe(1)
-  await decideConflict(view, 'Keep theirs')
+  await decideConflict(view, 'Keep incoming')
   await expect.poll(() => markerCount('app.ts')).toBe(0)
   expect(fileText('app.ts')).toContain('export const count = 2')
 
   await view.getByRole('button', { name: 'Start over' }).click()
   await expect.poll(() => markersAfterCheckout('app.ts')).toBe(2)
-  await expect(view.getByText('Merge conflicts need resolving')).toBeVisible()
-  await expect(view.locator('.conflict-hub__file-card--resolved')).toHaveCount(0)
+  await expect(view.getByRole('heading', { name: 'Resolve conflicts' })).toBeVisible()
+  await expect(view.getByText('Resolved', { exact: true })).toHaveCount(0)
 }
 
 async function resolvingEverythingCommitsTheMerge(): Promise<void> {
   const view = await openGitTab(handle)
   await openFileInSolver(view, 'app.ts')
-  await decideConflict(view, 'Keep mine')
-  await decideConflict(view, 'Keep theirs')
-  await decideConflict(view, 'Keep theirs')
+  await decideConflict(view, 'Keep yours')
+  await decideConflict(view, 'Keep incoming')
+  await decideConflict(view, 'Keep incoming')
   await expect(view.getByText('All conflicts resolved')).toBeVisible()
   await view.getByRole('button', { name: 'Commit merge' }).click()
 

@@ -51,7 +51,7 @@ const defaultStoreState = {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  useReviewUiStore.setState({ queueSort: 'newest' })
+  useReviewUiStore.setState({ queueSort: 'newest', agentRuns: [] })
   vi.mocked(usePrReviewStore).mockReturnValue(defaultStoreState)
 })
 
@@ -78,16 +78,24 @@ describe('ReviewQueue', () => {
   })
 })
 
-describe('ReviewQueue — summarises the queue in one line instead of four tiles', () => {
-  it('summarises the queue in one line instead of four tiles', () => {
+describe('ReviewQueue — the decision bar', () => {
+  it('names the repository and says how many are open and how many wait on you', () => {
     vi.mocked(usePrReviewStore).mockReturnValue({
       ...defaultStoreState,
-      prQueue: [makePr({ number: 1, sessionStatus: 'in-progress' })],
-      totalPrCount: 1,
+      prQueue: [makePr({ number: 1, requestedReviewers: ['me'] }), makePr({ number: 2 })],
+      totalPrCount: 2,
+      currentUserLogin: 'me',
     })
-    render(<ReviewQueue {...defaultProps} />)
-    expect(screen.getByText(/waiting on you/)).toBeTruthy()
-    expect(screen.getByText('1 already started')).toBeTruthy()
+    render(<ReviewQueue {...defaultProps} repoRoot="/work/widgets" />)
+    expect(screen.getByText('widgets')).toBeTruthy()
+    expect(screen.getByText('2 open, 1 needs you')).toBeTruthy()
+  })
+
+  it('offers Pop out when the queue can open in its own window', async () => {
+    const onPopOut = vi.fn()
+    render(<ReviewQueue {...defaultProps} onPopOut={onPopOut} />)
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Pop out' }))
+    expect(onPopOut).toHaveBeenCalled()
   })
 
   it('renders PR rows when queue has PRs', () => {
@@ -158,8 +166,8 @@ describe('ReviewQueue — says a page is on its way rather than asking for a cli
   })
 })
 
-describe('ReviewQueue — shows Resume action for paused PRs', () => {
-  it('shows Resume action for paused PRs', () => {
+describe('ReviewQueue — shows Continue review for paused PRs', () => {
+  it('shows Continue review for paused PRs', () => {
     vi.mocked(usePrReviewStore).mockReturnValue({
       ...defaultStoreState,
       prQueue: [
@@ -173,7 +181,37 @@ describe('ReviewQueue — shows Resume action for paused PRs', () => {
       ],
     })
     render(<ReviewQueue {...defaultProps} />)
-    expect(screen.getAllByText('Resume').length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: 'Continue review' })).toBeTruthy()
+  })
+})
+
+describe('ReviewQueue — lanes, findings and the legend', () => {
+  it('marks a review asked of you with the teammate lane dot and Start review', () => {
+    renderMany([makePr({ number: 3, title: 'Asked', requestedReviewers: ['me'] })], {
+      currentUserLogin: 'me',
+    })
+    const row = screen.getByRole('group', { name: '#3 Asked' })
+    expect(within(row).getByRole('img', { name: 'Asked by a teammate' })).toBeTruthy()
+    expect(within(row).getByRole('button', { name: 'Start review' })).toBeTruthy()
+  })
+
+  it('counts the open findings of the agent run on that pull request', () => {
+    const finding = (dismissed: boolean) => ({ dismissed }) as never
+    useReviewUiStore.setState({
+      agentRuns: [
+        { prNumber: 4, status: 'done', findings: [finding(false), finding(false), finding(true)] },
+      ] as never,
+    })
+    renderMany([makePr({ number: 4, title: 'Looked at' }), makePr({ number: 5, title: 'Not' })])
+    expect(
+      within(screen.getByRole('group', { name: '#4 Looked at' })).getByText('2 findings')
+    ).toBeTruthy()
+    expect(within(screen.getByRole('group', { name: '#5 Not' })).queryByText(/finding/)).toBeNull()
+  })
+
+  it('teaches the dots once, in a legend under the list', () => {
+    renderMany([makePr()])
+    expect(screen.getAllByRole('list', { name: 'What the dots mean' })).toHaveLength(1)
   })
 })
 
@@ -316,15 +354,15 @@ describe('ReviewQueue (continued) — one list, two lines per row — lays the s
       { currentUserLogin: 'me' }
     )
     expect(metaLine()).toBe(
-      'Draft · Conflicts · alice · 139d · 2 approved · CI failing · Your review requested · 1 of 3 viewed'
+      'Draft · Conflicts · alice · 139d · 2 approved · 1 of 3 viewed · Checks failing'
     )
   })
 })
 
 describe('ReviewQueue (continued) — one list, two lines per row — leaves a quiet row with only the author and age', () => {
-  it('leaves a quiet row with only the author and age', () => {
+  it('leaves a quiet row with only the author, age and checks', () => {
     renderMany([makePr({ openedAt: days(2) })])
-    expect(metaLine()).toBe('alice · 2d')
+    expect(metaLine()).toBe('alice · 2d · Checks pass')
   })
 
   it('shows the changed lines and file count in the right column, with no reading time', () => {
@@ -400,7 +438,7 @@ describe('ReviewQueue — a pull request that is opening', () => {
   it('leaves the other rows clickable', async () => {
     const onOpenPr = renderWithOpenStatus({ prNumber: 7, state: 'opening', where: 'row' })
     const other = screen.getByRole('group', { name: '#8 Other' })
-    await userEvent.setup().click(within(other).getByRole('button', { name: 'Review' }))
+    await userEvent.setup().click(within(other).getByRole('button', { name: 'Open' }))
     expect(onOpenPr).toHaveBeenCalledWith(expect.objectContaining({ number: 8 }))
   })
 })

@@ -104,22 +104,22 @@ describe('RepoHeader — carries the repo colour as a swatch, not as the name co
   // FR-004. Collapsing a repo must not hide the one thing you needed to see.
   it('signals a waiting branch only while collapsed', () => {
     const open = renderHeader({ needsYou: true })
-    expect(screen.queryByRole('img', { name: /waiting/i })).toBeNull()
+    expect(screen.queryByRole('img', { name: /needs you/i })).toBeNull()
     open.unmount()
     renderHeader({ needsYou: true }, { collapsed: true })
-    expect(screen.getByRole('img', { name: /waiting/i })).toBeTruthy()
+    expect(screen.getByRole('img', { name: /needs you/i })).toBeTruthy()
   })
 })
 
 describe('RepoHeader — stays quiet when collapsed with nothing waiting', () => {
   it('stays quiet when collapsed with nothing waiting', () => {
     renderHeader({ needsYou: false }, { collapsed: true })
-    expect(screen.queryByRole('img', { name: /waiting/i })).toBeNull()
+    expect(screen.queryByRole('img', { name: /needs you/i })).toBeNull()
   })
 
   it('names the waiting signal for a reader', () => {
     renderHeader({ needsYou: true }, { collapsed: true })
-    expect(screen.getByRole('img', { name: 'A branch here is waiting on you' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'A branch here needs you' })).toBeTruthy()
   })
 })
 

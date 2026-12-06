@@ -414,4 +414,16 @@ describe('frame-shim reports input to the window', () => {
     }
     expect(spies.parentPosts).toEqual([activity, activity])
   })
+
+  it('posts an activity message on a scroll and a mouse move, so reading a view counts', async () => {
+    const spies = createFitContentSpies()
+    await loadShimAt('ext://com.test.ext/index.html?view=main')
+    window.dispatchEvent(new WheelEvent('wheel'))
+    window.dispatchEvent(new PointerEvent('pointermove'))
+    const activity = {
+      message: { type: 'terminator:frame-activity' },
+      origin: 'http://localhost:5173',
+    }
+    expect(spies.parentPosts).toEqual([activity, activity])
+  })
 })

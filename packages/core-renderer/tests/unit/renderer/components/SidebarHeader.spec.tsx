@@ -29,7 +29,7 @@ describe('SidebarHeader', () => {
     const user = userEvent.setup()
     const onAdd = vi.fn()
     render(<SidebarHeader {...defaultProps} onAddWorkspace={onAdd} />)
-    await user.click(screen.getByLabelText(/new repo/i))
+    await user.click(screen.getByLabelText(/new workspace/i))
     expect(onAdd).toHaveBeenCalledOnce()
   })
 })

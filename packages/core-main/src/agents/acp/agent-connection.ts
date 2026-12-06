@@ -57,6 +57,7 @@ export function connectClient(client: AgentClient, stream: Stream): AgentCalls {
     .onRequest(methods.client.session.requestPermission, ({ params }) =>
       client.requestPermission(params)
     )
+    .onRequest(methods.client.elicitation.create, ({ params }) => client.createElicitation(params))
     .onNotification(methods.client.session.update, ({ params }) => client.sessionUpdate(params))
     .connect(stream)
   return {

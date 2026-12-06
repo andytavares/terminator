@@ -51,8 +51,8 @@
   --tm-accent-glow: rgba(92, 107, 192, 0.35);
   --tm-danger: #ec7676;
   --tm-success: #4ade80;
-  --tm-warning: #facc15;
-  --tm-warning-dim: rgba(250, 204, 21, 0.09);
+  --tm-warning: #f5b83d;
+  --tm-warning-dim: rgba(245, 184, 61, 0.09);
   --tm-danger-dim: rgba(228, 106, 106, 0.1);
   /* Progress tracks: the unfilled bar, the part already done, and a dot for something idle. */
   --tm-track: #2a2a36;
@@ -61,6 +61,17 @@
   /* Work an agent produced for the reader alone: private notes, findings. */
   --tm-agent: #b39cf5;
   --tm-agent-dim: rgba(179, 156, 245, 0.1);
+  /* Who wrote it: you, an agent, or a teammate. A lane is a left edge, never a state. */
+  --tm-lane-you: #8b98e8;
+  --tm-lane-you-bg: rgba(92, 107, 192, 0.16);
+  --tm-lane-agent: var(--tm-agent);
+  --tm-lane-agent-bg: var(--tm-agent-dim);
+  --tm-lane-people: #5fc4d4;
+  --tm-lane-people-bg: rgba(95, 196, 212, 0.1);
+  /* Whether it blocks the merge: a dot plus a word, never a row wash. */
+  --tm-state-blocking: var(--tm-danger);
+  --tm-state-attention: var(--tm-warning);
+  --tm-state-ready: var(--tm-success);
   --tm-diff-added-bg: rgba(152, 195, 121, 0.12);
   --tm-diff-removed-bg: rgba(224, 108, 117, 0.12);
   --tm-diff-added-word-bg: rgba(152, 195, 121, 0.24);
@@ -161,6 +172,15 @@
   --tm-idle: #a4a4bc;
   --tm-agent: #6b4fbf;
   --tm-agent-dim: rgba(107, 79, 191, 0.08);
+  --tm-lane-you: #4a57a8;
+  --tm-lane-you-bg: rgba(74, 87, 168, 0.12);
+  --tm-lane-agent: var(--tm-agent);
+  --tm-lane-agent-bg: var(--tm-agent-dim);
+  --tm-lane-people: #0d6b77;
+  --tm-lane-people-bg: rgba(13, 107, 119, 0.1);
+  --tm-state-blocking: var(--tm-danger);
+  --tm-state-attention: var(--tm-warning);
+  --tm-state-ready: var(--tm-success);
   --tm-diff-added-bg: rgba(15, 92, 42, 0.1);
   --tm-diff-removed-bg: rgba(150, 45, 32, 0.1);
   --tm-diff-added-word-bg: rgba(15, 92, 42, 0.2);

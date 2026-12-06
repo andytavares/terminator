@@ -5,6 +5,7 @@ import type {
 } from '../../../core-shared/src/schemas/home-feed.schema'
 import type { ChangeStats } from '../../../core-shared/src/schemas/git.schema'
 import type { IssueSummary } from '../../../core-shared/src/types/index'
+import { parseTicketKey } from '@terminator/extension-sdk/plain'
 import type { Task } from '../../../core-shared/src/schemas/tasks.schema'
 import type { SessionFacts } from '../sidebar/session-facts'
 import { planResume } from '../sidebar/resume'
@@ -45,6 +46,9 @@ export interface WorkThread {
   /** Where the thread's results are, from every facet, one per address. */
   links: ThreadLink[]
   state: TaskState
+  /** The state with no pull request counted as your move; the Inbox's own, where a pull request
+   *  needs you only through an ask, such as its failing check. */
+  inboxState: TaskState
   /** The state is needs-you from a bell or a screen choice alone; draw it hollow. */
   inferred: boolean
   focus: boolean
@@ -105,18 +109,30 @@ function projectIdOf(f: SessionFacts): string | null {
   return f.snapshot.projectId || null
 }
 
-/** Which ticket each repo branch belongs to, as the sessions on it say; project links win. */
+/** The work key of the issue whose key the branch name holds, or undefined when none of them does. */
+function issueKeyInBranch(branch: string, issues: readonly IssueSummary[]): string | undefined {
+  const key = parseTicketKey(branch)
+  const issue = key && issues.find((i) => i.key.toUpperCase() === key)
+  return issue ? workKeyId(issue) : undefined
+}
+
+/** Which ticket each repo branch belongs to: the one a session or project links, else the one the branch name holds. */
 function branchTickets(input: WorkThreadInput): Map<string, string> {
   const byBranch = new Map<string, string>()
   const ranked = [...input.facts].sort(
     (a, b) => Number(a.workItem?.source === 'project') - Number(b.workItem?.source === 'project')
   )
-  for (const f of ranked) {
+  const branchFacts = ranked.flatMap((f) => {
     const projectId = projectIdOf(f)
     const root = projectId ? input.repoRoots.get(projectId) : undefined
-    if (f.workItem && root && f.branch) {
-      byBranch.set(laneKeyOf(root, f.branch), workKeyId(f.workItem.ref))
-    }
+    return root && f.branch ? [{ f, lane: laneKeyOf(root, f.branch), branch: f.branch }] : []
+  })
+  for (const { lane, branch } of branchFacts) {
+    const named = issueKeyInBranch(branch, input.issues)
+    if (named) byBranch.set(lane, named)
+  }
+  for (const { f, lane } of branchFacts) {
+    if (f.workItem) byBranch.set(lane, workKeyId(f.workItem.ref))
   }
   return byBranch
 }
@@ -183,13 +199,31 @@ function collectDrafts(input: WorkThreadInput): Draft[] {
   return [...drafts.values()]
 }
 
+/** A prompt sign alone, or right after a name, a path, a bracket or a colon: `bash-3.2$`, `root@box:/#`. */
+const SIGN_ON_A_WORD = /(^|[\w~/\])}:])[$%#>❯]$/
+/** A prompt sign after a space, when the word before it is a path or a user@host: `andrew@mac ~/repo %`. */
+const SIGN_AFTER_A_PATH = /(^|\s)\S*[~/@]\S*\s[$%#>❯]$/
+/** Progress and arrows end like a prompt: `50%`, `build 100 %`, `compiling -->`. */
+const OUTPUT_END = /(\d\s?%|-+>)$/
+
+/** Whether a line is only a shell prompt, not output that ends in one of the prompt signs. */
+export function isShellPrompt(line: string): boolean {
+  const text = line.trim()
+  if (text === '' || OUTPUT_END.test(text)) return false
+  return SIGN_ON_A_WORD.test(text) || SIGN_AFTER_A_PATH.test(text)
+}
+
+const AT_THE_PROMPT = 'at the prompt'
+
 /** What the sessions are doing: the question one is asking, else what one is printing; empty when neither. */
 export function sessionLineOf(sessions: readonly SessionFacts[]): string {
   const asking = sessions.find((s) => s.state === 'awaiting-input')
   if (asking) {
-    return `Asking: ${asking.choicePrompt?.question ?? asking.askMessage ?? asking.latestLine}`
+    return `Needs you: ${asking.choicePrompt?.question ?? asking.askMessage ?? asking.latestLine}`
   }
-  return sessions.find((s) => s.state === 'working' && s.latestLine !== '')?.latestLine ?? ''
+  const printing = sessions.find((s) => s.state === 'working' && s.latestLine !== '')?.latestLine
+  if (printing === undefined) return ''
+  return isShellPrompt(printing) ? AT_THE_PROMPT : printing
 }
 
 function nowLineOf(draft: Draft): string {
@@ -304,11 +338,22 @@ function identityOf(draft: Draft, lanes: readonly LaneDraft[], input: WorkThread
 }
 
 /** What is happening on it and what state it is in. */
+/** A pull request that is your move counts as waiting: the Inbox leaves that move to Home. */
+function withoutPullRequestMoves(lanes: readonly LaneFacts[]): LaneFacts[] {
+  return lanes.map((lane) => ({
+    ...lane,
+    facets: lane.facets.map((f) =>
+      f.kind === 'pull-request' && f.whoseMove === 'you' ? { ...f, whoseMove: 'others' } : f
+    ),
+  }))
+}
+
 function statusOf(draft: Draft, laneFacts: readonly LaneFacts[]) {
   const pr = draft.facets.find((f) => f.kind === 'pull-request')
   const doneAt = draft.task?.doneAt ?? null
   return {
     state: taskStateOf(laneFacts, doneAt),
+    inboxState: taskStateOf(withoutPullRequestMoves(laneFacts), doneAt),
     inferred: needsYouInferred(laneFacts),
     focus: draft.task?.focus ?? false,
     doneAt,
@@ -365,12 +410,21 @@ export function latestResumableSession(threads: readonly WorkThread[]): SessionF
 
 /**
  * The threads worth showing: work with an open session or a facet still open.
- * A closed session leaves Home at once; its record waits only for resume and the purge.
+ * A closed session alone never keeps a row; on a row still shown, the closed ones that can be
+ * resumed stay, so the row can offer Resume (ADR 159).
  */
 export function buildWorkThreads(input: WorkThreadInput): WorkThread[] {
-  const open = { ...input, facts: input.facts.filter((f) => !f.isClosed) }
-  return allWorkThreads(open).filter((t) => !t.closed || t.taskId !== null)
+  const resumable = { ...input, facts: input.facts.filter(isOpenOrResumable) }
+  return allWorkThreads(resumable).filter(isShown)
 }
+
+const isOpenOrResumable = (f: SessionFacts): boolean => !f.isClosed || planResume(f) !== null
+
+/** A stored task, or work with an open session or a facet still open. */
+const isShown = (t: WorkThread): boolean =>
+  t.taskId !== null ||
+  t.sessions.some((s) => !s.isClosed) ||
+  t.facets.some((f) => f.closedAt === null)
 
 /** The focused task first, then newest work first; a row never moves because its terminal printed. */
 export function focusFirst(a: WorkThread, b: WorkThread): number {

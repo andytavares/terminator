@@ -12,6 +12,7 @@ import {
 } from '../../core-shared/src/electron-api/build-api.js'
 import type { FrameElectronAPI } from '../../core-shared/src/electron-api/api-type.js'
 import {
+  ACTIVITY_EVENTS,
   FRAME_ACTIVITY_MESSAGE,
   FRAME_PORT_MESSAGE,
   type FrameReply,
@@ -42,8 +43,7 @@ if (window.top !== window) {
     const holder = { current: null as unknown as FrameShim }
     frameWindow.addEventListener('message', (event) => holder.current?.receiveWindowMessage(event))
     frameWindow.addEventListener('keydown', (event) => holder.current?.receiveKeydown(event))
-    frameWindow.addEventListener('keydown', reportActivity, true)
-    frameWindow.addEventListener('pointerdown', reportActivity, true)
+    for (const type of ACTIVITY_EVENTS) frameWindow.addEventListener(type, reportActivity, true)
     frameWindow.__frameShim = holder
   }
   frameWindow.__frameShim.current = createFrameShim()

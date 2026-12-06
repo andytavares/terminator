@@ -45,6 +45,14 @@ describe('agent registry', () => {
   })
 })
 
+describe('the Artifact tool', () => {
+  // The Agent SDK leaves the Artifact tool off unless CLAUDE_CODE_ARTIFACT is set.
+  it('is turned on for the built-in agent and never set for a custom agent', () => {
+    expect(resolveAgent(settings, 'claude')?.env.CLAUDE_CODE_ARTIFACT).toBe('1')
+    expect(resolveAgent(settings, 'gemini')?.env.CLAUDE_CODE_ARTIFACT).toBeUndefined()
+  })
+})
+
 describe('the Claude executable', () => {
   // The adapter reads only this variable; an option in the session meta is overwritten.
   it('reaches the built-in agent as CLAUDE_CODE_EXECUTABLE', () => {

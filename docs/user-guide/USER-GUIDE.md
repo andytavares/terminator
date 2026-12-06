@@ -99,27 +99,34 @@ Projects live inside a workspace. A project holds one or more terminal sessions 
 
 - **Ordering the list:** **Display → Sort** orders the whole column, both the repo headers and the branches under each one. **Name** is alphabetical. **Recent** and **Oldest** go by when a branch last did something (a repo takes the most recent of its branches). **Status** puts what is waiting on you at the top. **Manual** is the order you dragged things into. Drag a repo header to move a repo. Drag a branch row to move it within its repo. A drop switches the view to **Manual**, because any other sort would recompute the order and discard the drag. Terminator saves your order and keeps it after a restart. You cannot drag branches under **Display → Group → None**. There, one list spans every repo, so no per-repo order exists to write.
 
-- **Grouping by task:** **Display → Group → Task** lists each task as a header, marked with its state glyph (the same five as Home). The task's lanes are beneath it, one row per repo. Branches that are in no task go under **Not in a task**. **Workspace** is the default. Terminator remembers your choice. A task's lanes are named by repo and branch. See [Making a task](#making-a-task).
+- **Grouping by task:** **Display → Group → Task** lists each task as a header, marked with its state glyph (the same five as Home). The task's lanes are beneath it, one row per workspace. Branches that are in no task go under **Not in a task**. **Workspace** is the default. Terminator remembers your choice. A task's lanes are named by workspace and branch. See [Making a task](#making-a-task).
 - **Add to task…:** Right-click a branch and choose **Add to task…** to put it in an open task or start a new task from it. A terminal's tab has the same item.
 
 - **Collapsing a repo:** Click its header. A collapsed repo still shows a marker if a branch inside is waiting on you, so you cannot hide the one thing you needed to see.
 
-- **Open in your editor:** Right-click a branch and choose **Open in ‹editor›** to open the branch's working copy. This is its own worktree when it has one, otherwise the repo it was checked out from. A repo's header has the same item, and it opens the repo folder. Terminator finds your editor itself. It looks for Cursor, VS Code, Windsurf, Zed, Sublime Text, WebStorm, IntelliJ and Xcode. It prefers an editor whose command-line launcher is installed, because that opens the folder in a window you already have. To pin one editor, set `ui.editor` in settings to its id (`cursor`, `vscode`, `windsurf`, `zed`, `sublime`, `webstorm`, `intellij`, `xcode`). Leave it empty to keep detecting. The menu item is hidden when no editor is found, and in the browser remote, which has no local editor to launch.
+- **Open in your editor:** Right-click a branch and choose **Open in ‹editor›** to open the branch's working copy. This is its own worktree when it has one, otherwise the repo it was checked out from. A workspace's header has the same item, and it opens the workspace folder. Terminator finds your editor itself. It looks for Cursor, VS Code, Windsurf, Zed, Sublime Text, WebStorm, IntelliJ and Xcode. It prefers an editor whose command-line launcher is installed, because that opens the folder in a window you already have. To pin one editor, set `ui.editor` in settings to its id (`cursor`, `vscode`, `windsurf`, `zed`, `sublime`, `webstorm`, `intellij`, `xcode`). Leave it empty to keep detecting. The menu item is hidden when no editor is found, and in the browser remote, which has no local editor to launch.
 - **Per-workspace settings:** You can override the theme, scrollback limit and default shell for each workspace in Settings.
 
 ### The Inbox sidebar
 
-The sidebar has a second mode, **Inbox**. It lists your work as cards in place of the repo tree. Turn it on in **Settings → Interface → Sidebar → Inbox**, or run **Switch sidebar: Tree / Inbox** from Quick Actions (`⌘P`). The change shows at once. **Tree** is the default and does not change.
+The sidebar has a second mode, **Inbox**. It lists your work as cards in place of the workspace tree. Turn it on in **Settings → Interface → Sidebar → Inbox**, or run **Switch sidebar: Tree / Inbox** from Quick Actions (`⌘P`). The change shows at once. **Tree** is the default and does not change.
 
-- **Order:** Work that needs you is first, then pinned work, then the rest, newest first. A card shows the title, repo and branch, the state glyph (the same five as Home), how long since it last did something, and the question when an agent asks one.
-- **Open:** Click a card or press `Enter` to show its most recent terminal. Work with no open terminal opens the view that owns it, such as its Foundry order, or else its task drawer on Home.
+- **Sections:** The list has three sections, each with a count. **Needs you** is first, then **Running**, then **Other work**. Other work starts with pinned work, then lists waiting and quiet work. An empty section is left out. A line under the search field counts them, for example **1 needs you · 2 running**.
+- **Work that needs you:** Each item is a card. It shows the full question, the workspace and branch of the lane that asks, and how long it has waited. A guessed question says why, for example "guessed: a numbered choice is on screen". The answers are buttons. With the card focused, press **1**–**9** to answer. **Open** shows the terminal that asks.
+- **Other work:** Each item is a row of two lines. The first line has the title and how long since it last did something. The second line has the workspace and what is happening now.
+- **Pull requests:** Your pull requests show in the Inbox only while one needs fixing, such as when its checks fail. Approved or waiting pull requests show on Home only. A pull request alone never puts a terminal's work under **Needs you**.
+- **Terminal line:** When nothing is happening, a row's second line says what a click opens. It names the terminal's tab, such as **Terminal 1 +2** when two more are open. It says **Resume Terminal 1** when its agent has ended but can be resumed, or **No terminal**. A terminal that only shows its prompt reads **at the prompt**. A terminal shows on the card of the branch its agent works on, also when the agent runs in a worktree. A branch whose name holds one of your ticket keys, such as `cicdm-759-move-images`, joins that ticket's card.
+- **What the icons mean:** Rest the pointer on the state glyph to read the state and why, such as **Needs you: #99043 checks failing**. The pin and alarm clock next to the age say **Pinned** and **Snoozed until ‹time›**. The card's own tooltip ends with where a click goes.
+- **Open:** Click a card or press `Enter` to show its most recent terminal. Work with no open terminal resumes its ended conversation when it can. Otherwise it opens the view that owns it, such as its Foundry order, or else its task drawer on Home. The drawer's first button is **Open terminal**, **Resume session** or **New terminal**, which opens a terminal on the work's branch. Each lane row has the same choice.
 - **Open in Foundry:** A card whose work is a Foundry order has a Foundry button. It opens that order in Foundry. The same item is on the row menu on Home, in the task drawer and on the branch's menu in the tree.
 - **Settle:** Hover a card and click **Settle** when you are done with it. The toast has **Undo**. The card moves into **N settled** at the bottom, which starts folded. A settled card comes back to the top when its agent ends a turn or asks something. Hover a card you settled or snoozed and click **Restore** to bring it back now.
 - **Snooze:** Click the alarm clock and choose **1 hour**, **This afternoon** or **Tomorrow**. The card is settled until then, and shows the time it comes back in place of its age.
-- **Attach to an agent:** Drag a card onto an agent tab's text box to attach the card's sessions as context (see [Attach sessions and cite replies](#attach-sessions-and-cite-replies)). When an agent tab is on screen, the card also has **Attach to ‹tab›**.
+- **Attach to an agent:** Drag a card onto an agent tab's text box to attach the card's sessions as context (see [Attach sessions and cite replies](#attach-sessions-and-cite-replies)). A card with no session, such as a ticket or a pull request, adds its title, ticket and links to your message as text. When an agent tab is on screen, the card also has **Attach to ‹tab›**.
 - **Pin:** Click the pin. A pinned card stays at the top, under the work that needs you, and never settles on its own.
+- **Workspaces:** The last section, **Workspaces**, starts folded. Open it to see each workspace with its colour, its name and the count of its work that is not settled. A pause mark shows when work in it needs you. Click a workspace to show only its work. Click it again to show all. Drag a workspace to reorder it. Click **+** to add a workspace. Hover a workspace and click **…**, or right-click it, for **Filter to**, **New branch**, **Open in ‹editor›**, each extension's tab, **Workspace settings**, **Edit workspace** and **Remove workspace**. With no workspace, the Inbox says so and has an **Add workspace** button.
 - **Auto-settle:** Work with no activity for 24 hours settles on its own. An unanswered question never does.
-- **Search and repo filter:** The search field matches title, ticket, repo and branch. While you search, **N settled matches** opens, so settled work is found too. **All repos** narrows the list to one repo. When it hides work that needs you in another repo, a line says so, and **Show** shows every repo again. The search and the repo stay set when you switch to the tree and back.
+- **Search and workspace filter:** The search field matches title, ticket, workspace and branch. While you search, **N settled matches** opens, so settled work is found too. **Filter** narrows the list to one workspace. The workspace then shows as a chip that you can clear. When the filter hides work that needs you in another workspace, a line says so. **Show** then shows every workspace again. The search and the workspace stay set when you switch to the tree and back. Remove the workspace you filtered to, and the filter clears.
+- **Git, Foundry and other workspace tabs:** The **Filter** menu also lists each workspace tab, the same as on a workspace header in the tree. With one workspace picked, the item opens that workspace's tab, such as **Git** with its code reviews. With **All workspaces**, it first lists the workspaces, and you pick one.
 - **Keyboard:** From the search field, `↓` moves onto the first card. `↑` and `↓` move between cards.
 
 Home and the Inbox share one list of settled, pinned and snoozed work. Settle work in one and it is settled in the other. Terminator keeps the list for each profile on this machine. It forgets an entry 30 days after its work is gone.
@@ -393,11 +400,10 @@ Terminator opens on **Home**. Home answers two questions: what needs you, and wh
 
 Top to bottom, Home holds:
 
-- **The pulse line.** Each of the five states, with the number of tasks in it. Press a count to narrow Home to that state. Press it again to clear. Empty states are left out.
-- **The plan strip.** One line until you plan the day or press **Skip today**. **Plan** (`P`) opens the plan sheet (see [Plan today](#plan-today)).
+- **The status line.** Each of the five states, with the number of tasks in it. Press a count to narrow Home to that state. Press it again to clear. Empty states are left out. Next comes how long agents waited on you today. Until you plan the day or press **Skip today**, the line ends with **Plan today** (`P`). It opens the plan sheet (see [Plan today](#plan-today)).
 - **Needs you.** One queue across every task (see below). With nothing waiting, it is one line: "Nothing needs you.", and the number of running agents.
-- **Tasks.** One row per task, grouped by state in a fixed order: needs you, running, waiting on others, quiet, done. Quiet and Done tasks each fold into one line. Press **Show** to open it. **Group** changes the grouping to repo or none. A row shows the state, the title, the repos the task touches, what is happening now and when it last moved. The star marks a task as today's focus.
-- **The footer.** This week's shipped pull requests and how long agents waited on you, **Open Insights**, **Settled (N)** and **Archived tasks**.
+- **Tasks.** One row per task, grouped by state in a fixed order: running, waiting on others, quiet, done. A task that needs you is in the queue above, so it is not listed again. It shows under the state of its other repos, or under Quiet. When you narrow Home to one state, a **Needs you** group comes back. Quiet and Done tasks each fold into one line. Press **Show** to open it. **Group** changes the grouping to repo or none. A row shows the state, the title, the repos the task touches, what is happening now and when it last moved. The star marks a task as today's focus.
+- **The footer.** This week's shipped pull requests and how long agents waited on you, **Open Insights**, **Settled (N)** and **Archived tasks (N)**. Settled and Archived tasks show only when they hold something.
 
 While Home shows, the branch tree is hidden, so Home has the whole window. `Cmd+B` shows the tree for as long as you stay on Home. To keep the tree beside Home, turn off **Hide the branch tree on Home** in **Settings → Interface**.
 
@@ -420,9 +426,9 @@ No timer changes a task's state. Only you mark a task done or archive it. A task
 
 #### Needs you
 
-The **Needs you** queue lists everything that waits on you, from Terminator and from extensions: an agent's question, an agent that finished while you were away, a failing check on your pull request, a review you owe, a Foundry decision, a task that is due. Asks that Claude Code reported come first, then guessed ones, oldest and hottest first. Each row says where it comes from, what it asks and how long it has waited. The **Home** icon counts the asks and reads out as "Home, 3 need you".
+The **Needs you** queue lists everything that waits on you, from Terminator and from extensions: an agent's question, an agent that finished while you were away, a failing check on your pull request, a review you owe, a Foundry decision, a task that is due. Asks that Claude Code reported come first, then guessed ones, oldest and hottest first. Each row leads with the question. Then it names the task, where it comes from and how long it has waited. The wait counts from when the agent started asking, not from its last output. The **Home** icon counts the asks and reads out as "Home, 3 need you".
 
-Open an ask (click it, or press `Enter`) and it expands. You see the agent's last screen as text, its numbered answers as buttons and a field to **Reply in your own words**. Press **1**–**9** to pick that answer, **R** to reply, **T** to open the terminal and `Esc` to close. Terminator types a numbered answer into the terminal as if you had typed the number. First it reads the screen again and checks that the question is still the same. If you already answered in the terminal, it sends nothing. **E** marks an ask done. **H** snoozes it until an hour from now, this afternoon or tomorrow. A snoozed ask wakes early if the work moves.
+Click a row to select it. Clicking a row never answers or opens anything. Each row has its own buttons: its answers, its main action and **Open**. Press **Open**, or `Enter` on the selected row, and the ask opens. A question expands in place. Any other ask opens where it came from. When a question expands, you see the agent's last screen as text, its numbered answers as buttons and a field to **Reply in your own words**. Press **1**–**9** to pick that answer, **R** to reply, **T** to open the terminal and `Esc` to close. Terminator types a numbered answer into the terminal as if you had typed the number. First it reads the screen again and checks that the question is still the same. If you already answered in the terminal, it sends nothing. **E** marks an ask done. **H** snoozes it until an hour from now, this afternoon or tomorrow. A snoozed ask wakes early if the work moves.
 
 Claude Code reports through its hooks. On start, Terminator adds `SessionStart`, `Notification`, `UserPromptSubmit`, `Stop` and `StopFailure` entries to your own `~/.claude/settings.json`. Each entry runs one small script, `claude-hook.cjs`. The script records which terminal is asking, or that a turn started or ended, and writes nothing else. `UserPromptSubmit` and `Stop` make a thinking agent read **Running** even while it prints nothing. To remove the entries, quit Terminator. Then delete the entries under `hooks.SessionStart`, `hooks.Notification`, `hooks.UserPromptSubmit`, `hooks.Stop` and `hooks.StopFailure` whose command mentions `claude-hook.cjs`. A terminal that is not Claude Code still asks by ringing the bell or leaving a numbered choice on screen. It reads Running from its output.
 
@@ -436,7 +442,7 @@ The drawer holds:
 
 - a short written summary of what is happening and what blocks it (Terminator asks Claude Code, with no tools, to read the agents' latest messages and the pull request);
 - **Lanes**: one row per repo and branch, with its state, the lines changed, and its pull request and checks when it has them. A lane with no pull request shows no pull request line. **Answer** or **Open** goes to that lane's terminal;
-- **Add a repo** (makes a worktree on the same branch name in another repo) and **Add a branch I already have**;
+- **Add a workspace** (makes a worktree on the same branch name in another repo) and **Add a branch I already have**;
 - the terminals on the task, how long they have run and their tokens, and a timeline;
 - the buttons **Open all lanes**, **Link ticket…**, **Rename**, **Mark done** and **Archive**, and **Open in Foundry** for a Foundry order.
 
@@ -446,7 +452,7 @@ The drawer holds:
 
 A branch that is in no task is still a task of one lane, so you do not have to make a task. To join work, use one of these:
 
-- **Start work → Across repos** (`Cmd+N`, then the **Across repos** tab). Enter a title such as "Rate limits across services". The branch name follows the title (`rate-limits-across-services`) until you type your own. Tick the repos. Choose how to run it (**an agent in an agent tab**, **Claude in a terminal**, **Terminal only**, or **Foundry**). Optionally add a ticket and a first prompt for each agent. Press **Start 3 lanes**. Terminator makes a worktree on that branch in each repo, opens a terminal in each and records one task. If a repo already has the branch name, that repo says so, and nothing starts until you fix the name or untick the repo.
+- **Start work → Across workspaces** (`Cmd+N`, then the **Across workspaces** tab). Enter a title such as "Rate limits across services". The branch name follows the title (`rate-limits-across-services`) until you type your own. Tick the repos. Choose how to run it (**an agent in an agent tab**, **Claude in a terminal**, **Terminal only**, or **Foundry**). Optionally add a ticket and a first prompt for each agent. Press **Start 3 lanes**. Terminator makes a worktree on that branch in each repo, opens a terminal in each and records one task. If a repo already has the branch name, that repo says so, and nothing starts until you fix the name or untick the repo.
 - **Add to task…** on work already under way. It is on a branch row in the sidebar, on a terminal's tab, on an Overview tile (right-click it), and on a Home row's menu. The picker lists open tasks and **+ New task from api-gateway/rate-limits**. If other repos have a branch of the same name, the picker offers to add them too. They join only when you confirm.
 
 - **Drag one Home row onto another** to merge them. The row you drop on keeps its name and takes every lane of the row you dragged. The dragged task is gone afterwards. A toast says what moved, with **Undo**. You cannot merge a row with no branch.
@@ -461,12 +467,13 @@ A ticket linked to several branches joins them as a task, and Terminator stores 
 
 #### Start work
 
-**Start work** (`Cmd+N`, the header button, or Quick Actions) opens a launcher with five tabs:
+**Start work** (`Cmd+N`, the header button, the Inbox's **+**, or Quick Actions) opens a launcher with six tabs:
 
 - **My tickets** lists your open Linear tickets by state. Type to search.
 - **Prompt** starts from a sentence that describes the task.
 - **Branch** starts on an existing branch.
-- **Across repos** starts one task in several repos (see above).
+- **Across workspaces** starts one task in several repos (see above).
+- **Terminal** opens a plain shell in the chosen workspace's folder, on its current branch. It needs no ticket and no prompt, and makes no new worktree.
 - **Scratch terminal** opens a terminal that belongs to no branch.
 
 Press `Tab` to choose how to run it: as an **agent in an agent tab** (the default agent, with a picker when you have more than one), **Claude in a terminal**, **Terminal only**, or a **Foundry** order. In an agent tab, the ticket is the agent's first prompt and has no length limit. The agent's questions show in the tab and on Home. **Claude in a terminal** types `claude '<prompt>'` into a shell and refuses a prompt over 1024 bytes. The **Workspace** button at the right of the tabs shows where the work will run and why Terminator suggested that workspace. Press the button or `Cmd+R` to pick another. Type to filter, and press `Enter` to choose. `Enter` starts the work, and Terminator opens what it started so you land in it.
@@ -573,11 +580,11 @@ Each edit shows as a diff, open, with the path relative to the worktree. A **Cha
 
 #### Find and images
 
-**Cmd+F** in an agent tab opens a find bar over the transcript: **Enter** and **Shift+Enter** move, **Esc** closes. Paste or drop an image into the text box, or use the paperclip. PNG, JPEG, GIF and WebP up to 5 MB each are sent with your next message, to agents that read images.
+An agent tab stays at the newest message while the agent writes. Scroll up and it stays where you are; **Jump to latest** at the bottom of the transcript takes you back to the end. **Cmd+F** in an agent tab opens a find bar over the transcript: **Enter** and **Shift+Enter** move, **Esc** closes. Paste or drop an image into the text box, or use the paperclip. PNG, JPEG, GIF and WebP up to 5 MB each are sent with your next message, to agents that read images.
 
 #### Attach sessions and cite replies
 
-Drag a session onto the agent's text box to give the agent that session as context. You can drag a session row in the sidebar, a tab, a task row on Home, a card in the Inbox, or a running Scheduled run. The box says **Drop to attach this session as context**; for a task row or an Inbox card it names the work and lists its sessions. Each session shows as a chip above the box, with its branch. To reach an agent tab that is not on screen, hold the drag over its tab for a moment and the tab opens. What the agent gets depends on the session:
+Drag a session onto the agent's text box to give the agent that session as context. You can drag a session row in the sidebar, a tab, a task row on Home, a card in the Inbox, or a running Scheduled run. The box says **Drop to attach this session as context**; for a task row or an Inbox card it names the work and lists its sessions. A card with no session says **Drop to add ‹title› to your message**, and the drop adds the card's title, ticket and links on a new line of your message. Each session shows as a chip above the box, with its branch. To reach an agent tab that is not on screen, hold the drag over its tab for a moment and the tab opens. What the agent gets depends on the session:
 
 - A Claude Code session: the path of its transcript file, which the agent reads when it needs it.
 - Another agent tab: the text of its conversation.
@@ -595,6 +602,22 @@ Attached sessions and citations go with your next message, after the text you ty
 
 When one of your pull requests gets a failed check, a new review or comment, or a merge conflict, the Git extension prompts the agent on that branch. The message starts "Sent by Terminator · pull request #N · wake k of 10" and holds the check name and the last lines of its log, or the comment text. With no agent running, a recorded conversation for that worktree resumes once. Rules: nothing happens on the first poll after start-up; at most 10 wakes per pull request, then **Wakes stopped** asks you to answer yourself; at most one resume per pull request; a worktree with uncommitted changes and no running agent is skipped. Each wake shows as **Agent woken** in **Needs you**. Turn it off with **Wake an agent when its pull request needs it** in Git Integration's settings.
 
+### Babysit PR
+
+Turn on **Babysit PR** in an agent tab, and the agent takes its pull request all the way to green. Terminator finds the pull request for the branch in the agent's folder. It checks it when you turn babysit on, and again each time the agent finishes a turn.
+
+It sends the agent everything that still blocks the merge: failed checks with the end of their logs, unresolved review threads, and new comments from others with no answer yet. Requested changes, a merge conflict, a branch behind its base and a draft count too. The message starts "Sent by Terminator · pull request #N · babysit round k". The agent never merges; you do.
+
+The line under the toggle says where it stands:
+
+- **Waiting on N checks**: it looks again every minute.
+- **Working on N items**: the agent got a round.
+- **Ready to merge**: it sends nothing more until the agent finishes another turn.
+- **No pull request for this branch**.
+- **Stopped after 30 rounds — needs you**: it sends nothing more.
+
+Turn babysit off, or merge or close the pull request, and it stops. While babysit is on, the agent wakes above don't send that agent a second message.
+
 ### Scheduled runs
 
 In **Start work**, the **Prompt** tab takes the prompt in the text area under **What should it do?**. **Enter** starts it and **Shift+Enter** adds a line. On **My tickets**, text that matches no ticket offers **Write it as a prompt**.
@@ -604,7 +627,7 @@ Under the prompt, **When** is **Now**, **Once** or **Repeat**, and the button th
 - **Once** takes a date and a time, or a quick pick such as **Tomorrow 09:00**. It says when it runs and how far away that is. A time already passed is refused before you save.
 - **Repeat** runs **Every** N minutes, hours, days, weeks or months. **On** picks weekdays (none picked means every day). Minutes and hours run **Between** two times; days, weeks and months run **At** a time. Presets such as **Every 30 min** and **Weekdays 09:00** fill the fields. **Next** shows the next three runs. **If busy** says what happens when the last run is still going: skip it (the default) or start another.
 
-A scheduled run starts what Start work would start, while Terminator is open. A run missed while it was closed waits in **Needs you** with **Run now** and **Skip**; it never starts by itself. A minute or hour repeat skips runs missed while Terminator was closed, with no ask. A prompt run as an agent starts in a new worktree on a branch Claude names, for example `fix/fetch-user-retry`. If naming takes over 5 seconds or fails, the branch is `prompt/<first words>`. A repeat names its branch once, when you save it, and every run uses that one worktree. **Use the repo folder** runs it in the main checkout as before.
+A scheduled run starts what Start work would start, while Terminator is open. A run missed while it was closed waits in **Needs you** with **Run now** and **Skip**; it never starts by itself. A minute or hour repeat skips runs missed while Terminator was closed, with no ask. A prompt run as an agent starts in a new worktree on a branch Claude names, for example `fix/fetch-user-retry`. If naming takes over 5 seconds or fails, the branch is `prompt/<first words>`. A repeat names its branch once, when you save it, and every run uses that one worktree. **Use the workspace folder** runs it in the main checkout as before.
 
 **Global** is the first choice in the workspace picker on the **Prompt** tab. A global scheduled run belongs to no workspace. It starts in your home folder as a tab in **Scratch**, as an agent tab or Claude in a terminal only. Its missed-run ask in **Needs you** says "Global" where a workspace run names its repository.
 
@@ -842,7 +865,7 @@ The review screen gives the code the room.
 - **Reading order.** Files come in the order you need them: a function before the code that calls it, a type before the code that uses it. Each file says why it is where it is. **Uses** in the file header lists what the file uses and the step where you read it. **Peek definition** jumps there.
 - **Unchanged lines.** A file opens on its changed lines only. The bar between two hunks, and above the first or below the last, shows **20 more lines** up or down, or **all** of them. Expansion resets when you open another file. Revealed lines take agent questions but not GitHub comments, because GitHub's API accepts comments only on lines in the diff. You cannot expand files over 2 MB.
 - **Overview.** The **⋯** menu's **Overview** opens the PR overview: a header with the title, people, size and **Start review**, a readiness strip (checks, reviews, merge), and **Overview** and **Discussion · N** tabs. The same overview opens from the Code Reviews tab. See the [Code Reviews tab](#code-reviews-tab) section below.
-- **Agent.** Drag across line numbers, and a bar offers **Comment**, **Ask agent** and **Explain**. **Ask agent about this PR** reviews the whole PR. In the drawer, **This file** narrows a run to the file open in the diff, and **Whole PR** widens it again. The agent reads the PR in a private worktree with read-only tools. Its findings stay on your machine, as dashed notes in the diff and in the side panel, until you choose **Post as comment**. Sonnet is the default model. You can pick Opus per run.
+- **Agent.** Click a line's **+**, or drag down the **+** column, and the comment box opens on those lines. Cancel it, and a bar offers **Comment**, **Ask agent** and **Explain**. **Ask agent about this PR** reviews the whole PR. In the drawer, **This file** narrows a run to the file open in the diff, and **Whole PR** widens it again. The agent reads the PR in a private worktree with read-only tools. Its findings stay on your machine, as dashed notes in the diff and in the side panel, until you choose **Post as comment**. Sonnet is the default model. You can pick Opus per run.
 - **Since your review.** When the author pushes, files you viewed that did not change stay viewed. Changed files show **Changed since you viewed** and open on just what changed since you looked. The banner over the review switches between **Since my review** and **Whole PR**. Terminator mirrors viewed marks to GitHub.
 - **Where you left off.** If you come back after 15 minutes, a card shows your last position, unread agent findings, unsent drafts and what moved. **Review drafts** moves you to the verdict bar.
 - **Drafts.** New comments collect as a pending review and go to GitHub together when you submit, so the author gets one notification.

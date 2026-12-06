@@ -12,11 +12,13 @@ const makeDiff = (overrides: Partial<FileDiff> = {}): FileDiff => ({
   truncated: false,
   hunks: [
     {
-      header: '@@ -1,3 +1,3 @@',
+      header: '@@ -1,3 +1,4 @@ export function sum',
       lines: [
         { type: 'context', content: 'const a = 1', oldLineNumber: 1, newLineNumber: 1 },
         { type: 'remove', content: 'const b = 2', oldLineNumber: 2, newLineNumber: null },
         { type: 'add', content: 'const b = 3', oldLineNumber: null, newLineNumber: 2 },
+        { type: 'add', content: 'const c = 4', oldLineNumber: null, newLineNumber: 3 },
+        { type: 'context', content: 'return a', oldLineNumber: 3, newLineNumber: 4 },
       ],
     },
   ],
@@ -60,9 +62,11 @@ describe('FileDiffView', () => {
     expect(screen.getByText('src/old.ts → src/foo.ts')).toBeTruthy()
   })
 
-  it('renders hunk header in unified mode', async () => {
+  it('names a hunk by its new lines, with the raw header as its tooltip', async () => {
     await renderDiff()
-    expect(screen.getByText('@@ -1,3 +1,3 @@')).toBeTruthy()
+    expect(screen.getByText('Lines 1–4').getAttribute('title')).toBe(
+      '@@ -1,3 +1,4 @@ export function sum'
+    )
   })
 })
 
@@ -71,7 +75,7 @@ describe('FileDiffView — Unified and Split toggle', () => {
     const user = userEvent.setup()
     await renderDiff()
     await user.click(screen.getByRole('radio', { name: 'Split' }))
-    expect(screen.getByRole('table').classList.contains('diff-table--split')).toBe(true)
+    expect(screen.getByRole('table').classList.contains('tmui-diff--split')).toBe(true)
   })
 
   it('switches back to unified view from split', async () => {
@@ -79,7 +83,7 @@ describe('FileDiffView — Unified and Split toggle', () => {
     await renderDiff()
     await user.click(screen.getByRole('radio', { name: 'Split' }))
     await user.click(screen.getByRole('radio', { name: 'Unified' }))
-    expect(screen.getByRole('table').classList.contains('diff-table--split')).toBe(false)
+    expect(screen.getByRole('table').classList.contains('tmui-diff--split')).toBe(false)
   })
 })
 
@@ -97,22 +101,27 @@ describe('FileDiffView — stale banner and notices', () => {
     await renderDiff({ diff: makeDiff({ truncated: true }) })
     expect(screen.getByText('Diff truncated at 500 KB.')).toBeTruthy()
   })
+})
 
-  it('renders add/remove lines with correct classes', async () => {
+describe('FileDiffView rows', () => {
+  it('draws removed and added lines as comfortable diff surface rows with their signs', async () => {
     await renderDiff()
-    expect(screen.getByRole('row', { name: /const b = 3/ }).className).toBe(
-      'diff-line diff-line--add'
-    )
-    expect(screen.getByRole('row', { name: /const b = 2/ }).className).toBe(
-      'diff-line diff-line--remove'
-    )
+    expect(screen.getByRole('table').classList.contains('tmui-diff--compact')).toBe(false)
+    expect(cellTexts(/const b = 3/)).toEqual(['', '', '2', '+', 'const b = 3'])
+    expect(cellTexts(/const b = 2/)).toEqual(['', '2', '', '-', 'const b = 2'])
   })
 
-  it('renders split view with hunk header', async () => {
+  it('marks the changed word of a replaced line', async () => {
+    await renderDiff()
+    const added = screen.getByRole('row', { name: /const b = 3/ })
+    expect(within(added).getByText('3', { selector: '.tmui-diff__word--add' })).toBeTruthy()
+  })
+
+  it('names a hunk by its new lines in split view too', async () => {
     const user = userEvent.setup()
     await renderDiff()
     await user.click(screen.getByRole('radio', { name: 'Split' }))
-    expect(screen.getByText('@@ -1,3 +1,3 @@')).toBeTruthy()
+    expect(screen.getByText('Lines 1–4')).toBeTruthy()
   })
 })
 
@@ -131,12 +140,7 @@ describe('FileDiffView — split view of a remove-only hunk', () => {
     })
     await renderDiff({ diff })
     await user.click(screen.getByRole('radio', { name: 'Split' }))
-    expect(cellClasses(/deleted line/)).toEqual(
-      expect.arrayContaining([
-        'diff-line__content diff-line__content--remove diff-line__content--old-side',
-        'diff-line__content diff-line__content--empty diff-line__content--new-side',
-      ])
-    )
+    expect(cellTexts(/deleted line/)).toEqual(['', '1', '-', 'deleted line', '', '', '', ''])
   })
 })
 
@@ -153,25 +157,14 @@ describe('FileDiffView — split view of an add-only hunk', () => {
     })
     await renderDiff({ diff })
     await user.click(screen.getByRole('radio', { name: 'Split' }))
-    expect(cellClasses(/added line/)).toEqual(
-      expect.arrayContaining([
-        'diff-line__content diff-line__content--empty diff-line__content--old-side',
-        'diff-line__content diff-line__content--add diff-line__content--new-side',
-      ])
-    )
+    expect(cellTexts(/added line/)).toEqual(['', '', '', '', '', '1', '+', 'added line'])
   })
 })
 
-/** The split view's cells on the row that shows `content`, by class. */
-function cellClasses(content: RegExp): string[] {
+/** The text of each cell on the row that shows `content`, left to right. */
+function cellTexts(content: RegExp): (string | null)[] {
   const cells = within(screen.getByRole('row', { name: content })).getAllByRole('cell')
-  return cells.map((cell) => cell.className)
-}
-
-/** The split view's divider cell on the row that shows `content`. */
-function dividerBeside(content: RegExp): HTMLElement {
-  const cells = within(screen.getByRole('row', { name: content })).getAllByRole('cell')
-  return cells.find((cell) => cell.classList.contains('diff-table__split-divider'))!
+  return cells.map((cell) => cell.textContent)
 }
 
 // The divider drag listens on window; user-event's moves bubble there from the divider.
@@ -181,7 +174,7 @@ describe('FileDiffView — split divider', () => {
     await renderDiff()
     await user.click(screen.getByRole('radio', { name: 'Split' }))
     const scrollEl = screen.getByTestId('diff-scroll')
-    const divider = dividerBeside(/const a = 1/)
+    const divider = screen.getByRole('separator', { name: 'Resize the split' })
     await user.pointer([
       { keys: '[MouseLeft>]', target: divider, coords: { clientX: 300 } },
       { keys: '[/MouseLeft]' },
@@ -208,7 +201,7 @@ describe('FileDiffView — moves split position on mousemove while dragging', ()
       y: 0,
       toJSON: () => ({}),
     })
-    const divider = dividerBeside(/const a = 1/)
+    const divider = screen.getByRole('separator', { name: 'Resize the split' })
     await user.pointer([
       { keys: '[MouseLeft>]', target: divider, coords: { clientX: 400 } },
       { coords: { clientX: 450 } },

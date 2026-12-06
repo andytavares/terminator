@@ -35,6 +35,7 @@ const conversation = (sessionId: string, cwd: string, capturedAt: string): Agent
   sessionId,
   transcriptPath: null,
   cwd,
+  branch: null,
   capturedAt,
 })
 

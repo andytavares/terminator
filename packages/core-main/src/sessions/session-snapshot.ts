@@ -2,6 +2,7 @@ import type { SessionInfo } from '@terminator/extension-sdk'
 import { getProjectById, listWorkspaces } from '../storage/workspace-store.js'
 import type { SessionSnapshot } from '../../../core-shared/src/types/index.js'
 import { listRecords } from './session-record-store.js'
+import { worktreeBranch } from '../git/git-service.js'
 
 /** The part of the PTY registry this needs: where a live terminal is. */
 interface SessionLookup {
@@ -28,6 +29,19 @@ export function projectPlace(projectId: string | undefined): ProjectPlace {
     projectName: project?.name ?? null,
     branch: project?.gitBranch ?? null,
   }
+}
+
+/** The branch of the worktree at `cwd`, when it is one of the project's repository's. */
+export async function agentWorktreeBranch(cwd: string, projectId: string): Promise<string | null> {
+  const folder = projectFolder(projectId)
+  return folder === null ? null : worktreeBranch(cwd, folder)
+}
+
+/** The folder a project's terminals start in: its worktree, else its workspace's folder. */
+function projectFolder(projectId: string): string | null {
+  const project = getProjectById(projectId)
+  const workspace = listWorkspaces().find((w) => w.id === project?.workspaceId)
+  return project?.worktreePath ?? workspace?.folderPath ?? null
 }
 
 /** The snapshot of a terminal that is still running, from the registry and the workspace store. */

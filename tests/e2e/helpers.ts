@@ -101,6 +101,8 @@ function startElectron(
   env: Record<string, string>
 ): Promise<ElectronApplication> {
   return electron.launch({
+    // The theme follows the system by default, and Playwright emulates light unless told.
+    colorScheme: 'dark',
     // closeApp SIGKILLs an app that will not close, and macOS then shows a
     // modal "reopen windows?" alert on the next launch of the same bundle,
     // which blocks startup until firstWindow times out. The argument domain
@@ -218,20 +220,58 @@ const POINTER_ACTIONS = [
 ] as const
 let drawsBeforePointerActions = false
 
-/** Makes every locator's pointer action wait for the window to draw first (see `untilDrawn`).
- * The app's windows are hidden in an e2e run, and on CI a hidden window drew late: a click on
- * Task Vault's sidebar went to the frame drawn before it and did nothing. */
+/** The same actions called on a page with a selector, such as `page.click('.sidebar-header__add')`. */
+const PAGE_POINTER_ACTIONS = [
+  'click',
+  'dblclick',
+  'hover',
+  'check',
+  'uncheck',
+  'setChecked',
+  'tap',
+  'dragAndDrop',
+] as const
+
+/** Makes every pointer action, on a locator or on a page, wait for the window to draw first (see
+ * `untilDrawn`). A click that came before the draw went to the frame drawn before it and did
+ * nothing: on Task Vault's sidebar, and on New repo just after launch. */
 function drawBeforePointerActions(page: Page): void {
   if (drawsBeforePointerActions) return
   drawsBeforePointerActions = true
-  const prototype = Object.getPrototypeOf(page.locator('body')) as Record<string, unknown>
-  for (const name of POINTER_ACTIONS) {
-    const act = prototype[name] as (this: Locator, ...args: unknown[]) => Promise<unknown>
-    prototype[name] = async function (this: Locator, ...args: unknown[]) {
-      await untilDrawn(this.page())
+  const locatorPrototype = Object.getPrototypeOf(page.locator('body'))
+  const hover = locatorPrototype.hover as Locator['hover']
+  waitBefore(locatorPrototype, POINTER_ACTIONS, async (locator: Locator) => {
+    await untilDrawn(locator.page())
+    await pointerReachesFrame(locator, hover)
+  })
+  waitBefore(Object.getPrototypeOf(page), PAGE_POINTER_ACTIONS, untilDrawn)
+}
+
+/** Wraps each named method of `prototype` so it first awaits `before`. */
+function waitBefore<Self>(
+  prototype: Record<string, unknown>,
+  names: readonly string[],
+  before: (self: Self) => Promise<void>
+): void {
+  for (const name of names) {
+    const act = prototype[name] as (this: Self, ...args: unknown[]) => Promise<unknown>
+    prototype[name] = async function (this: Self, ...args: unknown[]) {
+      await before(this)
       return act.apply(this, args)
     }
   }
+}
+
+/** An extension frame that just opened takes a press only after a pointer move has reached it.
+ * Chromium sent a click that came straight in to the page around the frame instead. */
+async function pointerReachesFrame(locator: Locator, hover: Locator['hover']): Promise<void> {
+  if (await locator.evaluate(() => window.top === window)) return
+  await expect
+    .poll(async () => {
+      await hover.call(locator)
+      return locator.evaluate((element) => element.matches(':hover'))
+    })
+    .toBe(true)
 }
 
 /** Home hides the branch tree by default (`ui.hideSidebarOnHome`); a spec that clicks the

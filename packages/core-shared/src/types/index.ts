@@ -116,6 +116,8 @@ export interface TerminalSession {
   agentTurn?: boolean
   /** Epoch ms of when the agent's last turn ended, from its Stop hook (renderer-side view state). */
   agentTurnEndedAt?: number
+  /** Epoch ms of when the bell or a screen choice began to ask, until neither remains (renderer-side view state). */
+  askedAt?: number
 }
 
 /** One option in a numbered-choice prompt, numbered as on screen. */
@@ -140,7 +142,7 @@ interface ExtensionSurfaceContribution {
 }
 
 interface ExtensionContributes {
-  globalTab?: ExtensionSurfaceContribution
+  globalTab?: ExtensionSurfaceContribution & { ownNavigation?: boolean }
   workspaceTab?: ExtensionSurfaceContribution
   projectTab?: ExtensionSurfaceContribution
   sidebarPanel?: ExtensionSurfaceContribution
@@ -290,8 +292,41 @@ export interface AgentConversation {
   sessionId: string
   transcriptPath: string | null
   cwd: string
+  /** The branch the agent's folder was on when it reported; null when unknown or in another repository. */
+  branch: string | null
   capturedAt: string
 }
+
+/** One answer a question offers. `value` is what the answer sends back. */
+export interface AgentQuestionChoice {
+  value: string
+  title: string
+  description: string | null
+}
+
+/** One field of an agent's form: a pick of one choice, of several, or free text. */
+export interface AgentQuestionField {
+  /** The key the answer's content holds this field's value under. */
+  key: string
+  input: 'one' | 'many' | 'text'
+  title: string | null
+  description: string | null
+  /** Empty for free text. */
+  choices: AgentQuestionChoice[]
+}
+
+/** A form an agent asks a person to fill in (ACP `elicitation/create`), such as Claude's
+ * questions. Core-only: extensions see permission asks alone. */
+export interface AgentQuestionsAsk {
+  sessionId: string
+  /** Pass to `answerQuestions`. */
+  requestId: string
+  message: string
+  fields: AgentQuestionField[]
+}
+
+/** The answer to a questions ask: each field's value by its key. */
+export type AgentQuestionsContent = Record<string, string | string[]>
 
 /**
  * The retained context of one session: the operator's description of it, its

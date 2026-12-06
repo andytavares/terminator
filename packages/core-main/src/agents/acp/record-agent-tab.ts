@@ -37,6 +37,7 @@ export function conversationOfTab(session: AgentTab, capturedAt: string): AgentC
     transcriptPath:
       session.agentId === 'claude' ? transcriptPathFor(session.cwd, session.sessionId) : null,
     cwd: session.cwd,
+    branch: null,
     capturedAt,
   }
 }

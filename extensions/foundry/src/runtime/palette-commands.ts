@@ -51,7 +51,7 @@ function refreshPalette(api: ExtensionAPI): void {
     const urgent = index === 0
     const label =
       urgent && (entry.state === 'waiting' || entry.state === 'stalled')
-        ? 'Go to the run waiting on you'
+        ? 'Go to the run that needs you'
         : entry.label
     return api.commands.register(
       {

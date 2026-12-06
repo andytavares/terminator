@@ -3,6 +3,8 @@ import {
   allWorkThreads,
   buildWorkThreads,
   groupThreads,
+  isShellPrompt,
+  sessionLineOf,
   latestResumableSession,
   type WorkThreadInput,
 } from '../../../../src/home/work-threads'
@@ -81,6 +83,38 @@ describe('joining: tickets', () => {
   })
 })
 
+describe('joining: a ticket key in the branch name', () => {
+  it('puts a session on a branch named for an issue in that issue thread', () => {
+    const threads = buildWorkThreads(
+      input({
+        facts: [working({ branch: 'andrewtavares/cicdm-759-move' })],
+        issues: [issue('CICDM-759', 'Move it')],
+      })
+    )
+    expect(threads.map((t) => t.key)).toEqual(['linear:CICDM-759'])
+  })
+
+  it('keeps a session whose branch only looks like a key on its own branch thread', () => {
+    const threads = buildWorkThreads(
+      input({
+        facts: [working({ branch: 'fix/utf-8' })],
+        issues: [issue('CICDM-759', 'Move it')],
+      })
+    )
+    expect(threads.map((t) => t.key)).toEqual(['/repos/terminator#fix/utf-8'])
+  })
+
+  it('lets the work item link win over the key in the branch name', () => {
+    const threads = buildWorkThreads(
+      input({
+        facts: [working({ branch: 'cicdm-759-move', workItem: ticket('TAV-31', 'session') })],
+        issues: [issue('CICDM-759', 'Move it'), issue('TAV-31', 'Rate limit')],
+      })
+    )
+    expect(threads.map((t) => t.key)).toEqual(['linear:TAV-31'])
+  })
+})
+
 describe('joining: facets without a session', () => {
   it('gives a pull request with no ticket a branch thread', () => {
     const [thread] = buildWorkThreads(input({ facets: [facet()] }))
@@ -112,6 +146,17 @@ describe('joining: facets without a session', () => {
   })
 })
 
+/** The Claude conversation an ended session can be resumed from. */
+const conversation = {
+  agentId: 'claude',
+  transport: 'tui' as const,
+  sessionId: 'conv-1',
+  transcriptPath: '/t/conv-1.jsonl',
+  cwd: '/repos/terminator',
+  capturedAt: '2026-10-18T09:00:00.000Z',
+  branch: null,
+}
+
 /** A session that has ended: its record keeps the project only in the snapshot. */
 const ended = (patch: Partial<SessionFacts> = {}) =>
   fact({
@@ -119,18 +164,25 @@ const ended = (patch: Partial<SessionFacts> = {}) =>
     state: 'exited',
     projectId: null,
     resumable: true,
+    agent: conversation,
     branch: 'tav-31',
     lastActivityAt: hoursBeforeNow(1),
     ...patch,
   })
 
 describe('joining: sessions that have ended', () => {
-  it('leaves a closed session out of the rows, beside the open ones on its branch', () => {
+  it('keeps a resumable closed session on a row that is still live, after the open ones', () => {
     const [thread] = buildWorkThreads(
       input({ facts: [ended({ sessionId: 'old' }), working({ sessionId: 'live' })] })
     )
+    expect(thread.sessions.map((s) => s.sessionId)).toEqual(['live', 'old'])
+    expect(thread.lanes.flatMap((l) => l.sessionIds)).toEqual(['live', 'old'])
+  })
+
+  it('leaves a closed session that cannot be resumed out of a live row', () => {
+    const gone = ended({ sessionId: 'old', resumable: false })
+    const [thread] = buildWorkThreads(input({ facts: [gone, working({ sessionId: 'live' })] }))
     expect(thread.sessions.map((s) => s.sessionId)).toEqual(['live'])
-    expect(thread.lanes.flatMap((l) => l.sessionIds)).toEqual(['live'])
   })
 
   it('shows no row for work whose only sessions have closed', () => {
@@ -138,11 +190,13 @@ describe('joining: sessions that have ended', () => {
     expect(buildWorkThreads(input({ facts: [ended({ resumable: false })] }))).toEqual([])
   })
 
-  it('keeps the row of an open pull request, without its closed session', () => {
+  it('keeps the row of an open pull request, with its resumable closed session', () => {
     const merged = facet({ stage: 'shipped', closedAt: '2026-10-18T10:00:00.000Z' })
     expect(buildWorkThreads(input({ facts: [ended()], facets: [merged] }))).toEqual([])
-    const [thread] = buildWorkThreads(input({ facts: [ended()], facets: [facet()] }))
-    expect(thread.sessions).toEqual([])
+    const [thread] = buildWorkThreads(
+      input({ facts: [ended({ sessionId: 'old' })], facets: [facet()] })
+    )
+    expect(thread.sessions.map((s) => s.sessionId)).toEqual(['old'])
   })
 
   it('still joins a closed session into every thread, so Dismiss can delete it', () => {
@@ -163,6 +217,15 @@ describe('thread fields: state', () => {
     expect(stateFor([working({ state: 'idle' })], [facet({ whoseMove: 'others' })])).toBe('waiting')
   })
 
+  it("leaves a pull request's own move out of the Inbox's state, and keeps an agent's ask in it", () => {
+    const threadOf = (facts: WorkThreadInput['facts']) =>
+      buildWorkThreads(input({ facts, facets: [facet({ whoseMove: 'you' })] }))[0]
+    const idle = threadOf([working({ state: 'idle' })])
+    expect(idle).toMatchObject({ state: 'needs-you', inboxState: 'waiting' })
+    expect(threadOf([working()]).inboxState).toBe('running')
+    expect(threadOf([working({ state: 'awaiting-input' })]).inboxState).toBe('needs-you')
+  })
+
   it('marks the thread inferred when the ask comes from a bell alone', () => {
     const bell = working({ state: 'awaiting-input', askInferred: true, askSignal: 'bell' })
     const [thread] = buildWorkThreads(input({ facts: [bell] }))
@@ -181,7 +244,7 @@ describe('thread fields: what is happening', () => {
         ],
       })
     )
-    expect(thread.nowLine).toBe('Asking: Allow Bash?')
+    expect(thread.nowLine).toBe('Needs you: Allow Bash?')
     expect(thread.agentsLabel).toBe('2 working, 1 asking')
   })
 
@@ -242,15 +305,7 @@ describe('thread fields: scratch title', () => {
 })
 
 describe('latestResumableSession', () => {
-  const agent = {
-    agentId: 'claude',
-    transport: 'tui' as const,
-    sessionId: 'conv-1',
-    cwd: '/repos/terminator',
-    transcriptPath: '/repos/terminator/conv-1.jsonl',
-    capturedAt: '2026-10-18T09:00:00.000Z',
-  }
-  const resumable = (patch: Partial<SessionFacts>) => ended({ agent, ...patch })
+  const resumable = (patch: Partial<SessionFacts>) => ended(patch)
 
   it('picks the conversation that ended most recently', () => {
     const threads = allWorkThreads(
@@ -556,5 +611,46 @@ describe('buildWorkThreads: a stored task over work already under way', () => {
     const [thread] = buildWorkThreads(input({ facts: [idle], tasks: [later] }))
     expect(thread.taskId).toBe(later.id)
     expect(thread.lastActivity).toBe(hoursBeforeNow(30))
+  })
+})
+
+describe('isShellPrompt', () => {
+  it.each([
+    'e2e$',
+    'bash-3.2$',
+    'andrew@mac ~/repo %',
+    'mac%',
+    '❯',
+    '~/repo ❯',
+    'root@box:/#',
+    '>',
+  ])('reads %j as a prompt', (line) => {
+    expect(isShellPrompt(line)).toBe(true)
+  })
+
+  it.each([
+    '50%',
+    'Building 50%',
+    'build 100 %',
+    'compiling -->',
+    'step 3 ->',
+    'item #',
+    '14 passed, 2 failed',
+    'Do you want to create BoardScreen.tsx?',
+    '',
+  ])('reads %j as output', (line) => {
+    expect(isShellPrompt(line)).toBe(false)
+  })
+})
+
+describe('sessionLineOf: a working session at a shell prompt', () => {
+  it('says it is at the prompt in place of the prompt line', () => {
+    const working = fact({ state: 'working', latestLine: 'bash-3.2$' })
+    expect(sessionLineOf([working])).toBe('at the prompt')
+  })
+
+  it('keeps a line that is output', () => {
+    const working = fact({ state: 'working', latestLine: '14 passed, 2 failed' })
+    expect(sessionLineOf([working])).toBe('14 passed, 2 failed')
   })
 })

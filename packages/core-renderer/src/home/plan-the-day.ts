@@ -34,7 +34,7 @@ function joinedWithAnd(parts: readonly string[]): string {
   return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
 }
 
-/** "Yesterday you finished 2 of 3 focus items. Waiting on you: 2 agents finished and 1 review." */
+/** "Yesterday you finished 2 of 3 focus items. Needs you: 2 agents finished and 1 review." */
 export function planSentence({ focusTotal, focusDone, waiting }: PlanFacts): string {
   const parts = waitingParts(waiting)
   const yesterday =
@@ -42,7 +42,7 @@ export function planSentence({ focusTotal, focusDone, waiting }: PlanFacts): str
       ? ''
       : `Yesterday you finished ${focusDone} of ${focusTotal} ${plural(focusTotal, 'focus item')}. `
   const waitingText =
-    parts.length === 0 ? 'Nothing is waiting on you.' : `Waiting on you: ${joinedWithAnd(parts)}.`
+    parts.length === 0 ? 'Nothing needs you.' : `Needs you: ${joinedWithAnd(parts)}.`
   return yesterday + waitingText
 }
 

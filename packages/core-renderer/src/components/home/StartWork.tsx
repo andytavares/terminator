@@ -1,7 +1,17 @@
 import { useExtensionRegistry } from '../../extensions/registry'
 import React, { useState } from 'react'
-import { Bot, GitBranch, Plus } from 'lucide-react'
-import { Button, Chip, Kbd, ModalShell, Tab, TabList, TabsRoot } from '@terminator/extension-ui'
+import { Bot, ChevronDown, GitBranch, Plus } from 'lucide-react'
+import {
+  Button,
+  Chip,
+  Kbd,
+  Menu,
+  MenuItem,
+  ModalShell,
+  Tab,
+  TabList,
+  TabsRoot,
+} from '@terminator/extension-ui'
 import { WorkspacePicker } from './WorkspacePicker'
 import { AcrossRepos } from './AcrossRepos'
 import { RunAsChoices } from './RunAsChoices'
@@ -11,13 +21,14 @@ import { runLabel, whenProblem, type WhenValue } from './WhenChoices'
 import { agentLabel, useAgentChoices } from './agent-choices'
 import { startGlobalPrompt, startScratchSession } from '../../terminal/start-session'
 import { recordUse } from '../../usage/record'
-import { saveSchedule, startingFields } from './start-work-edit'
+import { rememberRunAs, saveSchedule, startingFields } from './start-work-edit'
 import { nextRunOf } from './scheduled-runs'
 import {
   branchOf,
   cycleRunAs,
   globalStartFailure,
   isAgentRun,
+  openWorkspaceTerminal,
   startWork,
   useRunAsOptions,
   useStartWorkStore,
@@ -44,7 +55,12 @@ const TABS: Array<{ id: LauncherTab; label: string }> = [
   { id: 'tickets', label: 'My tickets' },
   { id: 'prompt', label: 'Prompt' },
   { id: 'branch', label: 'Branch' },
-  { id: 'across', label: 'Across repos' },
+  { id: 'terminal', label: 'Terminal' },
+]
+
+/** The modes few starts use, behind the More button at the end of the tab row. */
+const MORE_TABS: Array<{ id: LauncherTab; label: string }> = [
+  { id: 'across', label: 'Across workspaces' },
   { id: 'scratch', label: 'Scratch terminal' },
 ]
 
@@ -67,10 +83,13 @@ function useLauncherFields() {
   const [error, setError] = useState<string | null>(null)
   const [when, setWhen] = useState<WhenValue>(start.when)
   const [useRepoFolder, setUseRepoFolder] = useState(start.useRepoFolder)
+  // An edit opens with every choice shown; a new start opens on a one-line summary.
+  const [runAsShown, setRunAsShown] = useState(editing !== null)
   return {
     ...{ tab, query, runAs, agentId, selectedIndex, pickedRepoId, picking, error },
     ...{ setTab, setQuery, setRunAs, setAgentId, setSelectedIndex, setPickedRepoId },
     ...{ setPicking, setError, when, setWhen, useRepoFolder, setUseRepoFolder },
+    ...{ runAsShown, showRunAs: () => setRunAsShown(true) },
   }
 }
 
@@ -121,11 +140,12 @@ function useLauncher(onClose: () => void) {
   // A prompt run by an agent gets a branch of its own unless the person chose the repo folder.
   const ownBranch = isPrompt && isAgentRun(runAs) && !useRepoFolder && !data.global
   const agentBranch = useAgentBranchName(query.trim(), ownBranch)
+  const { runAsShown } = fields
   const view = { tab, query, runAs, agentId, choices, picking, error, runAsOptions, ...data }
   const repoPicked = fields.pickedRepoId !== null
   const promptView = { when, useRepoFolder, isPrompt, ownBranch, agentBranch, editing, repoPicked }
   const actions = launcherActions({ fields, view: { ...view, ...promptView }, onClose })
-  return { view: { ...view, ...promptView }, actions, selectedIndex: data.index }
+  return { view: { ...view, ...promptView, runAsShown }, actions, selectedIndex: data.index }
 }
 
 interface ActionsInput {
@@ -164,6 +184,7 @@ function launcherActions({ fields, view, onClose }: ActionsInput) {
       fresh()
     },
     setRunAs: fields.setRunAs,
+    showRunAs: fields.showRunAs,
     setAgentId: fields.setAgentId,
     setWhen: fields.setWhen,
     setUseRepoFolder: fields.setUseRepoFolder,
@@ -224,17 +245,35 @@ async function submit({ view, onClose, setError }: SubmitInput): Promise<void> {
     onClose()
     return void startScratchSession()
   }
+  if (view.tab === 'terminal') return startTerminal(view, onClose, setError)
   if (view.repo === null && !view.global) return setError('Add a workspace in the sidebar first.')
   const problem = scheduleProblem(view)
   if (problem !== null) return setError(problem)
   const message = await launch(view)
   if (message === undefined) return
   if (message === null) {
-    recordUse(view.when.when === 'now' ? 'core.start-work.launch' : SCHEDULE_FEATURE, 'click', {
-      declare: view.when.when === 'now' ? undefined : SCHEDULE_DECLARATION,
-    })
+    recordStart(view)
     onClose()
   } else setError(message)
+}
+
+/** Counts the start or the save, and remembers how a new one ran for the next open. */
+function recordStart(view: ActionsInput['view']): void {
+  if (view.editing === null) rememberRunAs(view.runAs)
+  recordUse(view.when.when === 'now' ? 'core.start-work.launch' : SCHEDULE_FEATURE, 'click', {
+    declare: view.when.when === 'now' ? undefined : SCHEDULE_DECLARATION,
+  })
+}
+
+async function startTerminal(
+  view: ActionsInput['view'],
+  onClose: () => void,
+  setError: (message: string | null) => void
+): Promise<void> {
+  if (view.repo === null) return setError('Add a workspace in the sidebar first.')
+  const message = await openWorkspaceTerminal(view.repo)
+  if (message === null) onClose()
+  else setError(message)
 }
 
 const SCHEDULE_FEATURE = 'core.start-work.schedule'
@@ -288,7 +327,9 @@ function LauncherBody(launcher: Launcher): React.JSX.Element {
  * they do what that control does. */
 const fromLauncherKeys = (target: EventTarget): boolean =>
   target instanceof HTMLTextAreaElement ||
-  (target as Element).closest?.('.start-work__input, [role="tab"]') != null
+  (target as Element).closest?.(
+    '.start-work__input, [role="tab"], .start-work__more-button[data-selected="true"]'
+  ) != null
 
 function keyMoves(e: React.KeyboardEvent, { view, actions, selectedIndex }: Launcher) {
   // The Prompt tab's box keeps the arrow keys for moving the caret between lines.
@@ -301,7 +342,10 @@ function keyMoves(e: React.KeyboardEvent, { view, actions, selectedIndex }: Laun
         }
   const moves: Record<string, () => void> = {
     ...arrows,
-    Tab: () => actions.setRunAs(cycleRunAs(view.runAsOptions, view.runAs, e.shiftKey ? -1 : 1)),
+    Tab: () => {
+      actions.showRunAs()
+      actions.setRunAs(cycleRunAs(view.runAsOptions, view.runAs, e.shiftKey ? -1 : 1))
+    },
     Enter: () => void actions.start(),
   }
   return moves
@@ -324,6 +368,7 @@ const PLACEHOLDERS: Record<LauncherTab, string> = {
   prompt: 'What should it do?',
   branch: 'Search branches',
   across: 'Not used on this tab',
+  terminal: 'Nothing to type for a terminal',
   scratch: 'Nothing to type for a scratch terminal',
 }
 
@@ -336,7 +381,7 @@ function SearchRow({ view, actions }: PartProps): React.JSX.Element {
         value={view.query}
         placeholder={PLACEHOLDERS[view.tab]}
         aria-label="Search tickets or type a prompt"
-        disabled={view.tab === 'scratch'}
+        disabled={view.tab === 'scratch' || view.tab === 'terminal'}
         onChange={(e) => actions.typeQuery(e.target.value)}
       />
       <Kbd>Esc</Kbd>
@@ -353,9 +398,40 @@ function TabRow({ view, actions }: PartProps): React.JSX.Element {
             {tab.label}
           </Tab>
         ))}
+        <MoreTabs {...{ view, actions }} />
         {view.tab !== 'scratch' && view.tab !== 'across' && <Picker {...{ view, actions }} />}
       </TabList>
     </TabsRoot>
+  )
+}
+
+/** "More" at the end of the tab row; while one of its modes is open it shows that mode's name. */
+function MoreTabs({ view, actions }: PartProps): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  const chosen = MORE_TABS.find((tab) => tab.id === view.tab)
+  return (
+    <span className="start-work__more">
+      <button
+        type="button"
+        className="start-work__more-button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        data-selected={chosen !== undefined}
+        onClick={() => setOpen(!open)}
+      >
+        {chosen?.label ?? 'More'}
+        <ChevronDown aria-hidden="true" />
+      </button>
+      {open && (
+        <Menu label="More ways to start" onDismiss={() => setOpen(false)}>
+          {MORE_TABS.map((tab) => (
+            <MenuItem key={tab.id} onSelect={() => (setOpen(false), actions.setTab(tab.id))}>
+              {tab.label}
+            </MenuItem>
+          ))}
+        </Menu>
+      )}
+    </span>
   )
 }
 
@@ -395,6 +471,7 @@ function EditHead({ view, actions, editing }: PartProps & { editing: Schedule })
 }
 
 const HINTS: Partial<Record<LauncherTab, string>> = {
+  terminal: 'A shell in the workspace folder, on its current branch. Enter opens it.',
   scratch: 'A terminal that belongs to no branch. Enter opens it.',
 }
 
@@ -523,7 +600,8 @@ function BranchRows({ view, actions, selectedIndex }: Launcher): React.JSX.Eleme
 }
 
 function RunAsPanel({ view, actions }: Launcher): React.JSX.Element {
-  if (view.tab === 'scratch') return <div className="start-work__side" />
+  if (view.tab === 'scratch' || view.tab === 'terminal') return <div className="start-work__side" />
+  if (!view.runAsShown) return <RunAsSummary {...{ view, actions }} />
   return (
     <div className="start-work__side">
       <div className="start-work__label">Run it as</div>
@@ -533,6 +611,37 @@ function RunAsPanel({ view, actions }: Launcher): React.JSX.Element {
         <RepoFolderChoice {...{ view, actions }} />
       )}
       {view.global ? <GlobalSummary /> : <Summary {...{ view, actions }} />}
+    </div>
+  )
+}
+
+/** Where it runs on one line: the workspace, the branch and the folder. */
+function whereOf(view: Launcher['view']): string {
+  if (view.global) return '~ (your home folder)'
+  const { branch, worktree } = summaryOf(view)
+  return [view.repo?.name, branch, worktree].filter(Boolean).join(' · ')
+}
+
+/** The run-as panel folded to how and where it runs; either Change opens every choice. */
+function RunAsSummary({ view, actions }: PartProps): React.JSX.Element {
+  const choice = view.runAsOptions.find((option) => option.value === view.runAs)
+  const lines = [
+    { label: 'Runs as', value: choice?.label ?? view.runAs, change: 'Change how it runs' },
+    { label: 'Where', value: whereOf(view), change: 'Change where it runs' },
+  ]
+  return (
+    <div className="start-work__side">
+      <dl className="start-work__folded" role="group" aria-label="How it runs">
+        {lines.map((line) => (
+          <div key={line.label} className="start-work__folded-line">
+            <dt>{line.label}</dt>
+            <dd>{line.value}</dd>
+            <Button size="sm" variant="ghost" aria-label={line.change} onClick={actions.showRunAs}>
+              Change
+            </Button>
+          </div>
+        ))}
+      </dl>
     </div>
   )
 }
@@ -565,7 +674,7 @@ function RepoFolderChoice({ view, actions }: PartProps): React.JSX.Element {
         checked={view.useRepoFolder}
         onChange={(e) => actions.setUseRepoFolder(e.target.checked)}
       />
-      Use the repo folder
+      Use the workspace folder
     </label>
   )
 }
@@ -582,7 +691,7 @@ function summaryOf(view: Launcher['view']): { branch: string; worktree: string }
   }
   if (selected?.kind === 'branch')
     return { branch: selected.name, worktree: worktreeFolder(selected.name) }
-  return { branch: view.git.base ?? '', worktree: 'the repo folder' }
+  return { branch: view.git.base ?? '', worktree: 'the workspace folder' }
 }
 
 function Summary({ view }: PartProps): React.JSX.Element {
@@ -619,6 +728,7 @@ function GlobalSummary(): React.JSX.Element {
 function startLabel(view: Launcher['view']): string {
   if (view.editing !== null) return 'Save changes'
   if (view.tab === 'scratch') return 'Start terminal'
+  if (view.tab === 'terminal') return 'Open terminal'
   if (view.isPrompt && view.when.when !== 'now') return 'Schedule'
   if (view.selected?.kind === 'ticket') return `Start ${view.selected.issue.key}`
   return 'Start'

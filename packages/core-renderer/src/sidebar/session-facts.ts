@@ -39,6 +39,8 @@ export interface SessionFacts {
   lastAttendedAt: number | null
   /** Epoch ms of when the agent's last turn ended, from its Stop hook; null when none was reported. */
   turnEndedAt: number | null
+  /** Epoch ms of when the session started asking: the agent's own report, else when core guessed it; null when none. */
+  askedAt: number | null
   startedAt: string
   closedAt: string | null
   latestLine: string
@@ -115,6 +117,11 @@ function runningFrom(session: TerminalSession, state: AgentState): SessionFacts[
   return session.agentTurn === true ? 'agent-turn' : 'output'
 }
 
+function askedAtOf(session: TerminalSession): number | null {
+  const reported = session.agentAsk ? Date.parse(session.agentAsk.since) : Number.NaN
+  return Number.isNaN(reported) ? (session.askedAt ?? null) : reported
+}
+
 /** What the running terminal itself says: when it was last used and what it last printed. */
 function liveFacts(session: TerminalSession) {
   const state = stateSource.derive(session)
@@ -127,6 +134,7 @@ function liveFacts(session: TerminalSession) {
     lastActivityAt: session.lastActivityAt,
     lastAttendedAt: session.lastAttendedAt ?? null,
     turnEndedAt: session.agentTurnEndedAt ?? null,
+    askedAt: askedAtOf(session),
     latestLine: session.latestLine ?? '',
     choicePrompt: session.choicePrompt ?? null,
     askMessage: session.agentAsk?.message ?? null,
@@ -166,7 +174,7 @@ function openFacts(
     workspaceName: snapshot.workspaceName,
     workspaceColor: workspace?.color ?? null,
     projectName: snapshot.projectName,
-    branch: snapshot.branch,
+    branch: record?.agent?.branch ?? snapshot.branch,
     shell: snapshot.shell,
     tags: tagsOf(session, workspace),
     workItem: workItemOf(record, project, input.projectLinks),
@@ -184,6 +192,7 @@ const CLOSED = {
   workspaceColor: null,
   lastAttendedAt: null,
   turnEndedAt: null,
+  askedAt: null,
   latestLine: '',
   choicePrompt: null,
   askMessage: null,
@@ -209,7 +218,7 @@ function closedFacts(record: SessionRecordListing & { closedAt: string }): Sessi
     name: record.tabTitle,
     workspaceName: record.workspaceName,
     projectName: record.projectName,
-    branch: record.branch,
+    branch: agent?.branch ?? record.branch,
     shell: record.shell,
     workItem: resolveWorkItem(link, null),
     description,

@@ -25,6 +25,7 @@ export const CORE_FEATURES: FeatureDeclaration[] = [
   },
   { id: 'core.home.view.desk', label: 'Home Desk view', kind: 'control', source: 'core' },
   { id: 'core.home.view.insights', label: 'Home Insights view', kind: 'control', source: 'core' },
+  { id: 'core.home.view.scheduled', label: 'Home Scheduled view', kind: 'control', source: 'core' },
   { id: 'core.home.layout.tasks', label: 'Home Tasks layout', kind: 'control', source: 'core' },
   { id: 'core.home.plan-the-day', label: 'Plan the day', kind: 'control', source: 'core' },
   { id: 'core.home.answer', label: 'Answer in place', kind: 'control', source: 'core' },
@@ -46,6 +47,7 @@ export const CORE_FEATURES: FeatureDeclaration[] = [
     kind: 'control',
     source: 'core',
   },
+  { id: 'core.switch-workspace', label: 'Switch workspace', kind: 'action', source: 'core' },
   { id: 'core.sidebar.workspace-edit', label: 'Edit workspace', kind: 'control', source: 'core' },
   { id: 'core.sidebar.project-create', label: 'Create branch', kind: 'control', source: 'core' },
   { id: 'core.sidebar.branch-switch', label: 'Choose a branch', kind: 'control', source: 'core' },
@@ -69,6 +71,7 @@ export const CORE_FEATURES: FeatureDeclaration[] = [
     kind: 'control',
     source: 'core',
   },
+  { id: 'core.agent.send', label: 'Send a message to an agent', kind: 'control', source: 'core' },
   { id: 'core.agent.steer', label: 'Steer a running agent', kind: 'control', source: 'core' },
   { id: 'core.agent.find', label: 'Find in an agent tab', kind: 'control', source: 'core' },
   {

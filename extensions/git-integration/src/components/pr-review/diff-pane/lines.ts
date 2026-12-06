@@ -1,8 +1,24 @@
-import type { DiffHunk, DiffLine } from '../../../schemas/git.schema'
+import type { DiffLine } from '../../../schemas/git.schema'
 import type { LineSelection } from '../../../stores/review-ui.store'
 import type { FileDiff } from '../../../schemas/git.schema'
-import type { Side } from './types'
+import type { ComposerAnchor, Side } from './types'
+import { highlight } from '../../../utils/syntax'
 import { pairReplacedLines, wordSpans, type Span } from './word-diff'
+
+const HIGHLIGHT_CACHE_CAP = 20_000
+const highlightCache = new Map<string, string>()
+
+/** Highlighting is pure in (language, line); a row re-renders on every selection change. */
+export function cachedHighlight(content: string, language: string | undefined): string {
+  const key = `${language}\u0000${content}`
+  let html = highlightCache.get(key)
+  if (html === undefined) {
+    html = highlight(content, language)
+    if (highlightCache.size >= HIGHLIGHT_CACHE_CAP) highlightCache.clear()
+    highlightCache.set(key, html)
+  }
+  return html
+}
 
 /** The line's number on `side`: the old file's on the left, the new file's on the right. */
 function lineNumberOn(line: DiffLine, side: Side): number | null | undefined {
@@ -16,21 +32,6 @@ export function inSelection(line: DiffLine, sel: Omit<LineSelection, 'path'>): b
   return n != null && n >= sel.startLine && n <= sel.endLine
 }
 
-/** The widest line number the diff (and the revealed file text) can show. */
-export function maxLineNumber(hunks: DiffHunk[], fileLineCount: number): number {
-  let max = fileLineCount
-  for (const line of hunks.flatMap((h) => h.lines)) {
-    max = Math.max(max, line.oldLineNumber ?? 0, line.newLineNumber ?? 0)
-  }
-  return max
-}
-
-/** The number column's width for numbers up to `max`. */
-export function numColWidthFor(max: number): number {
-  const digits = String(max || 1).length
-  return digits * 7 + 16
-}
-
 /** A unified row's side: removed lines are on the left. */
 export function unifiedSide(line: DiffLine): Side {
   if (line.type === 'remove') return 'LEFT'
@@ -38,9 +39,20 @@ export function unifiedSide(line: DiffLine): Side {
 }
 
 /** The start line of a range comment, or null for a single line. */
-export function rangeStart(sel: { startLine: number; endLine: number }): number | null {
+function rangeStart(sel: { startLine: number; endLine: number }): number | null {
   if (sel.startLine === sel.endLine) return null
   return sel.startLine
+}
+
+/** An empty composer on the selection's lines. */
+export function commentAnchor(sel: LineSelection): ComposerAnchor {
+  return {
+    line: sel.endLine,
+    startLine: rangeStart(sel),
+    side: sel.side,
+    initialBody: '',
+    fromFindingId: null,
+  }
 }
 
 const wordSpansByDiff = new WeakMap<FileDiff, Map<DiffLine, Span[]>>()

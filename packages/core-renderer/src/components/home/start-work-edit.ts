@@ -3,6 +3,7 @@ import { askBranchName, type RunAs } from './start-work'
 import { GLOBAL_CHOICE, type LauncherTab } from './start-work-model'
 import { runTime, startingWhen, type WhenValue } from './WhenChoices'
 import { promptBranch } from '../../../../core-shared/src/home/branch-name'
+import { readStoredJson, writeStoredJson } from '../../home/local-storage'
 import type { Schedule, ScheduleInput } from '../../../../core-shared/src/schemas/schedules.schema'
 import type { Workspace } from '../../../../core-shared/src/types/index'
 
@@ -17,11 +18,19 @@ const firstDayFor = (time: string): string => {
   return now.toLocaleDateString('sv-SE')
 }
 
+const RUN_AS_KEY = 'terminator.start-work.run-as'
+
+/** The run-as the last start used; the launcher drops it for 'agent' when it is no longer offered. */
+const rememberedRunAs = (): RunAs =>
+  readStoredJson<RunAs>(RUN_AS_KEY, 'agent', (value) => (typeof value === 'string' ? value : null))
+
+export const rememberRunAs = (runAs: RunAs): void => writeStoredJson(RUN_AS_KEY, runAs)
+
 /** What the launcher opens with: a blank launcher, or the scheduled run being edited. */
 export function startingFields(prefill: string, editing: Schedule | null) {
   if (editing === null)
     return {
-      ...{ tab: 'tickets' as LauncherTab, query: prefill, runAs: 'agent' as RunAs },
+      ...{ tab: 'tickets' as LauncherTab, query: prefill, runAs: rememberedRunAs() },
       ...{ agentId: null as string | null, pickedRepoId: null as string | null },
       ...{ when: startingWhen(firstDayFor('09:00')), useRepoFolder: false },
     }

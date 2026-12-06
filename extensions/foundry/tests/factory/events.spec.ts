@@ -351,7 +351,7 @@ const LABELS = { a: 'Builder', b: 'Reviewer' }
 const STATION_SENTENCES: [FactoryEvent, string][] = [
   [{ kind: 'node-state', nodeId: 'a', from: 'waiting', to: 'running' }, 'Builder is now running.'],
   [{ kind: 'orphaned', nodeId: 'a' }, "Builder's agent is gone."],
-  [{ kind: 'stranded', nodeId: 'a', on: true }, 'Builder is waiting on you.'],
+  [{ kind: 'stranded', nodeId: 'a', on: true }, 'Builder needs you.'],
   [{ kind: 'stranded', nodeId: 'a', on: false }, 'Builder is back to work.'],
   [
     { kind: 'tool', nodeId: 'a', prop: 'archive', callId: 'c1', open: true, at: 0 },

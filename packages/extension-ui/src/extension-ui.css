@@ -846,104 +846,208 @@ dialog.tmui-modal:not(.tmui-drawer) {
   align-items: flex-start;
 }
 
-/* ── Diff view ──────────────────────────────────────────────────────────── */
+/* ── State tag ──────────────────────────────────────────────────────────── */
 
-.diff-table {
+/* Whether something blocks the merge, as an outlined pill: dot or icon, then the word. */
+.tmui-state-tag {
+  --state-colour: var(--tm-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 7px;
+  border: 1px solid color-mix(in srgb, var(--state-colour) 45%, transparent);
+  border-radius: 999px;
+  color: var(--state-colour);
+  font: 600 var(--tm-font-size-xs) / 16px var(--tm-font-ui);
+  white-space: nowrap;
+}
+.tmui-state-tag[data-state='neutral'] {
+  border-color: var(--tm-border-strong);
+}
+.tmui-state-tag[data-state='blocking'] {
+  --state-colour: var(--tm-state-blocking);
+}
+.tmui-state-tag[data-state='attention'] {
+  --state-colour: var(--tm-state-attention);
+}
+.tmui-state-tag[data-state='ready'] {
+  --state-colour: var(--tm-state-ready);
+}
+.tmui-state-tag__dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+.tmui-state-tag svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
+/* ── Diff surface ───────────────────────────────────────────────────────── */
+
+/* Fixed columns, so surfaces stacked in a virtual list line up. */
+.tmui-diff {
+  --diff-row-height: 20px;
   width: 100%;
-  background: var(--tm-bg-base);
+  table-layout: fixed;
   border-collapse: collapse;
+  background: var(--tm-bg-base);
+  font: var(--tm-font-size-sm) / var(--diff-row-height) var(--tm-font-mono);
+}
+.tmui-diff--compact {
+  --diff-row-height: 18px;
+}
+.tmui-diff td {
+  padding: 0;
+  vertical-align: top;
+}
+.tmui-diff__col--edge {
+  width: 4px;
+}
+.tmui-diff__col--num {
+  width: 44px;
+}
+.tmui-diff__col--sign {
+  width: 18px;
+}
+.tmui-diff th {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--tm-border);
+  color: var(--tm-text-muted);
+  font: 500 var(--tm-font-size-xs) / 16px var(--tm-font-ui);
+  text-align: left;
 }
 
-.diff-hunk-header {
-  background: color-mix(in srgb, var(--tm-accent) 8%, transparent);
-  color: var(--tm-accent-text);
-  font-size: var(--tm-font-size-xs);
-  padding: 2px 8px;
-  border-top: 1px solid var(--tm-border);
+.tmui-diff__line {
+  height: var(--diff-row-height);
 }
-
-.diff-line--add {
+.tmui-diff__line--add,
+.tmui-diff--split .tmui-diff__sign--add,
+.tmui-diff--split .tmui-diff__code--add {
   background: var(--tm-diff-added-bg);
 }
-
-.diff-line--remove {
+.tmui-diff__line--remove,
+.tmui-diff--split .tmui-diff__sign--remove,
+.tmui-diff--split .tmui-diff__code--remove {
   background: var(--tm-diff-removed-bg);
 }
 
-.diff-line__old-num,
-.diff-line__new-num {
-  /* As narrow as their numbers: the code column takes the rest, however short its lines. */
-  width: 1%;
-  white-space: nowrap;
-  user-select: none;
-  color: var(--tm-text-secondary);
-  min-width: 36px;
-  text-align: right;
-  padding: 0 6px;
-  border-right: 1px solid var(--tm-border);
+.tmui-diff__edge--you {
+  background: var(--tm-lane-you);
+}
+.tmui-diff__edge--agent {
+  background: var(--tm-lane-agent);
+}
+.tmui-diff__edge--people {
+  background: var(--tm-lane-people);
+}
+.tmui-diff__edge--blocking {
+  background: var(--tm-state-blocking);
+}
+
+/* The gutter action sits over the number cell and shows on row hover. */
+.tmui-diff td.tmui-diff__num {
+  position: relative;
+  padding-right: 8px;
+  color: var(--tm-text-faint);
   font-size: var(--tm-font-size-xs);
-}
-
-.diff-line__prefix {
-  padding: 0 4px;
-  min-width: 16px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
   user-select: none;
 }
+.tmui-diff__num > :not(:first-child) {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  opacity: 0;
+}
+.tmui-diff__line:hover .tmui-diff__num > :not(:first-child),
+.tmui-diff__num > :focus-visible {
+  opacity: 1;
+}
 
-.diff-line--add .diff-line__prefix {
+.tmui-diff__sign {
+  color: var(--tm-text-faint);
+  text-align: center;
+  user-select: none;
+}
+.tmui-diff__sign--add {
   color: var(--tm-success);
 }
-.diff-line--remove .diff-line__prefix {
+.tmui-diff__sign--remove {
   color: var(--tm-danger);
 }
-
-.diff-line__content {
-  white-space: pre;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding: 0 4px;
+.tmui-diff__code pre {
+  margin: 0;
+  padding-right: 12px;
+  color: var(--tm-text-primary);
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
 }
-
-/* Split diff table */
-.diff-table--split {
-  background: var(--tm-bg-base);
-  table-layout: fixed;
-}
-
-.diff-table--split .diff-line__content--old-side {
-  width: var(--split-left, 50%);
-  overflow: hidden;
-}
-
-.diff-table--split .diff-line__content--new-side {
-  width: calc(100% - var(--split-left, 50%));
-  overflow: hidden;
-}
-
-.diff-table__split-divider {
-  width: 6px;
-  min-width: 6px;
-  background: var(--tm-overlay);
-  padding: 0;
-  cursor: col-resize;
-  transition: background 0.15s;
-  position: relative;
-}
-
-.diff-table__split-divider:hover,
-.diff-table__split-divider:active {
-  background: var(--tm-accent);
-  opacity: 0.6;
-}
-
-.diff-line__content--remove {
-  background: var(--tm-diff-removed-bg);
-}
-
-.diff-line__content--add {
-  background: var(--tm-diff-added-bg);
-}
-
-.diff-line__content--empty {
+.tmui-diff__code--empty {
   background: var(--tm-bg-elevated);
+}
+
+.tmui-diff__word--add {
+  border-radius: 2px;
+  background: var(--tm-diff-added-word-bg);
+}
+.tmui-diff__word--remove {
+  border-radius: 2px;
+  background: var(--tm-diff-removed-word-bg);
+}
+
+.tmui-diff__hunk td {
+  padding: 3px 8px;
+  background: var(--tm-bg-surface);
+  color: var(--tm-text-faint);
+  font-size: var(--tm-font-size-xs);
+}
+
+/* ── Lane note ──────────────────────────────────────────────────────────── */
+
+/* A note's left edge is its lane; an agent's note is dashed because it is private until posted. */
+.tmui-lane-note {
+  --lane-colour: var(--tm-text-faint);
+  margin: 6px 16px 8px 64px;
+  border: 1px solid var(--tm-border);
+  border-left: 3px solid var(--lane-colour);
+  border-radius: 4px 6px 6px 4px;
+  background: var(--tm-bg-card);
+  font: var(--tm-font-size-sm) / 1.45 var(--tm-font-ui);
+  white-space: normal;
+}
+.tmui-lane-note[data-lane='you'] {
+  --lane-colour: var(--tm-lane-you);
+}
+.tmui-lane-note[data-lane='people'] {
+  --lane-colour: var(--tm-lane-people);
+}
+.tmui-lane-note[data-lane='agent'] {
+  --lane-colour: var(--tm-lane-agent);
+  border-style: dashed dashed dashed solid;
+  border-color: color-mix(in srgb, var(--tm-lane-agent) 35%, transparent);
+  border-left-color: var(--tm-lane-agent);
+  background: var(--tm-lane-agent-bg);
+}
+.tmui-lane-note__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-xs);
+}
+.tmui-lane-note__body {
+  padding: 0 12px 9px;
+  color: var(--tm-text-primary);
+}
+.tmui-lane-note__actions {
+  display: flex;
+  gap: 6px;
+  padding: 0 12px 10px;
 }

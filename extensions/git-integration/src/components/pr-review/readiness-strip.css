@@ -39,7 +39,7 @@
 
 .rs-icon,
 .rs-chevron,
-.rs-chip svg {
+.rs-requested svg {
   width: 14px;
   height: 14px;
   flex-shrink: 0;
@@ -71,7 +71,7 @@
   color: var(--tm-text-muted);
 }
 
-.rs-chip {
+.rs-requested {
   display: inline-flex;
   align-items: center;
   gap: var(--tm-space-1);
@@ -81,13 +81,13 @@
 }
 
 /* Icons are flat: they take the cell's text colour, and a quiet state is drawn faint. */
-.rs-cell--quiet .rs-icon {
+.rs-cell--neutral .rs-icon {
   opacity: 0.6;
 }
 
 /* A settled cell stays muted; a cell that needs the reviewer is amber and semibold. */
 .rs-cell[data-attention='true'] {
-  color: var(--tm-warning);
+  color: var(--tm-state-attention);
   font-weight: 600;
 }
 
@@ -95,19 +95,19 @@
   font-weight: 600;
 }
 
-.rs-cell--bad[data-attention='true'] {
-  color: var(--tm-danger);
+.rs-cell--blocking[data-attention='true'] {
+  color: var(--tm-state-blocking);
 }
 
-.rs-cell--bad {
-  background: color-mix(in srgb, var(--tm-danger) 7%, transparent);
+.rs-cell--blocking {
+  background: color-mix(in srgb, var(--tm-state-blocking) 7%, transparent);
 }
 
-.rs-cell--bad .rs-label {
-  color: var(--tm-danger);
+.rs-cell--blocking .rs-label {
+  color: var(--tm-state-blocking);
 }
 
-.rs-cell--bad .rs-detail {
+.rs-cell--blocking .rs-detail {
   color: var(--tm-text-primary);
 }
 

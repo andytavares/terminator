@@ -29,6 +29,7 @@ const agent = {
   cwd: '/repos/terminator',
   transcriptPath: '/repos/terminator/conv-1.jsonl',
   capturedAt: '2026-10-18T09:00:00.000Z',
+  branch: null,
 }
 const ended = (sessionId: string, lastActivityAt: number) =>
   fact({ sessionId, isClosed: true, state: 'exited', resumable: true, agent, lastActivityAt })

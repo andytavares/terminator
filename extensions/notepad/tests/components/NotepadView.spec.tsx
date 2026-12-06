@@ -71,6 +71,8 @@ describe('NotepadView loading', () => {
   it('loads the note, diagram and folder lists, and offers to start when there are none', async () => {
     render(<NotepadView />)
     expect(screen.getByText('No notes yet')).toBeTruthy()
+    expect(screen.getByText('Capture a note from anywhere, even mid-command.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Import a folder…' })).toBeTruthy()
     await eventually(() => expect(bridge.calls('terminator.notepad:folders.list')).toHaveLength(1))
     expect(bridge.calls('terminator.notepad:notes.list')).toEqual([{ includeArchived: true }])
     expect(bridge.calls('terminator.notepad:diagrams.list')).toEqual([{ includeArchived: true }])

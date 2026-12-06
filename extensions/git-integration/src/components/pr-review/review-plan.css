@@ -42,11 +42,6 @@
 .review-plan__row:focus-visible {
   background: var(--tm-overlay-subtle);
 }
-.review-plan__number {
-  font-family: var(--tm-font-mono);
-  font-size: var(--tm-font-size-sm);
-  color: var(--tm-text-muted);
-}
 .review-plan__name {
   display: flex;
   flex-direction: column;

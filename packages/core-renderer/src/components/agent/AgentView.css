@@ -11,6 +11,15 @@
   font-size: var(--tm-font-size-md);
 }
 
+/* Positions Jump to latest over the log's bottom edge. */
+.agent-view__log-frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .agent-view__log {
   flex: 1;
   min-height: 0;
@@ -21,11 +30,38 @@
   padding: var(--tm-space-4);
 }
 
+.agent-view__jump {
+  position: absolute;
+  bottom: var(--tm-space-3);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--tm-layer-panel);
+  box-shadow: var(--tm-shadow-overlay);
+}
+
 .agent-view__exited {
   margin: 0;
   padding: var(--tm-space-2) var(--tm-space-4);
   background: var(--tm-warning-dim);
   color: var(--tm-text-primary);
+}
+
+.agent-babysit {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-3);
+  padding: var(--tm-space-2) var(--tm-space-4);
+  font-size: var(--tm-font-size-xs);
+}
+
+.agent-babysit__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+}
+
+.agent-babysit__status {
+  color: var(--tm-text-muted);
 }
 
 /* A person's answer blocks the agent, so it sits above everything else. */
@@ -57,6 +93,46 @@
 .agent-ask__options {
   display: flex;
   gap: var(--tm-space-2);
+}
+
+.agent-ask--questions {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.agent-ask__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-1);
+}
+
+.agent-ask__title {
+  color: var(--tm-text-secondary);
+}
+
+.agent-ask__choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agent-ask__choices li {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+}
+
+.agent-ask__choice {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+}
+
+.agent-ask__hint {
+  color: var(--tm-text-secondary);
 }
 
 .agent-message {
@@ -121,8 +197,6 @@
   margin: var(--tm-space-2) 0 0;
   color: var(--tm-text-muted);
   font-size: var(--tm-font-size-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
 }
 
 .agent-turn__divider::after {
@@ -408,6 +482,13 @@
 
 .agent-changes__removed {
   color: var(--tm-danger);
+}
+
+.agent-diff summary {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  cursor: pointer;
 }
 
 .agent-diff__path {

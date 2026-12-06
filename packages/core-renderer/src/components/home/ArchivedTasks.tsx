@@ -4,12 +4,9 @@ import { useWorkThreads } from './useWorkThreads'
 import { toggleArchived } from './thread-actions'
 import { toggleDone } from './task-actions'
 import { recordUse } from '../../usage/record'
+import { isKeptAside } from '../../home/settle'
 import type { WorkThread } from '../../home/work-threads'
 import './Tasks.css'
-
-/** What is kept out of the lists: archived work, and tasks marked done that can still be reopened. */
-const isKeptAside = (thread: WorkThread): boolean =>
-  thread.archived || (thread.state === 'done' && thread.taskId !== null)
 
 function ArchivedRow({ thread }: { thread: WorkThread }): React.JSX.Element {
   const [verb, undo] = thread.archived
@@ -33,24 +30,24 @@ function ArchivedPanel({ kept, onDismiss }: { kept: WorkThread[]; onDismiss: () 
       align="end"
       className="archived-tasks__panel"
     >
-      {kept.length === 0 ? (
-        <p className="archived-tasks__empty">No archived or finished tasks.</p>
-      ) : (
-        <ul className="archived-tasks__list">
-          {kept.map((thread) => (
-            <ArchivedRow key={thread.key} thread={thread} />
-          ))}
-        </ul>
-      )}
+      <ul className="archived-tasks__list">
+        {kept.map((thread) => (
+          <ArchivedRow key={thread.key} thread={thread} />
+        ))}
+      </ul>
     </Popover>
   )
 }
 
-/** The Home footer's "Archived tasks (N)" button and the list it opens. */
-export function ArchivedTasks(): React.JSX.Element {
-  const { threads } = useWorkThreads()
+/** The Home footer's "Archived tasks (N)" button and the list it opens. Shown only while it holds
+ *  a task, so its list starts closed each time it comes back. */
+export function ArchivedTasks(): React.JSX.Element | null {
+  const kept = useWorkThreads().threads.filter(isKeptAside)
+  return kept.length === 0 ? null : <ArchivedButton kept={kept} />
+}
+
+function ArchivedButton({ kept }: { kept: WorkThread[] }): React.JSX.Element {
   const [open, setOpen] = useState(false)
-  const kept = threads.filter(isKeptAside)
   return (
     <span className="archived-tasks">
       <Button

@@ -97,7 +97,7 @@ function resetDesk(): void {
   useDeskSelection.setState({ expandedGroupIds: [] })
   useParkedThreads.setState({ keys: [] })
   useTaskStore.setState({ tasks: [] })
-  useWorkMarks.setState({ settled: {}, pinned: {}, snoozed: {} })
+  useWorkMarks.setState({ settled: {}, pinned: {}, snoozed: {}, restored: {} })
   // Change stats are cached per project; a test that mocks other stats must not leak them.
   useChangeStatsStore.setState({ entries: new Map() })
 }
@@ -159,7 +159,7 @@ describe('In flight rows — grouping', () => {
     const user = userEvent.setup()
     render(<InFlight />)
     await user.click(screen.getByRole('button', { name: 'Group: state' }))
-    await user.click(screen.getByRole('menuitemradio', { name: 'repo' }))
+    await user.click(screen.getByRole('menuitemradio', { name: 'workspace' }))
     expect(screen.getByText('terminator · 3')).toBeTruthy()
     expect(screen.queryByText(/Running · /)).toBeNull()
   })

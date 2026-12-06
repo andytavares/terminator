@@ -38,6 +38,15 @@ describe('StatusChecksBar', () => {
     render(<StatusChecksBar checks={pending} />)
     expect(screen.getByText(/1 pending/i)).toBeTruthy()
   })
+
+  it.each([
+    { checks: passing, label: '2 passing · 2 checks', state: 'ready' },
+    { checks: failing, label: '1 failing · 2 checks', state: 'blocking' },
+    { checks: pending, label: '1 pending · 1 check', state: 'attention' },
+  ])('tags the summary "$label" as $state', ({ checks, label, state }) => {
+    render(<StatusChecksBar checks={checks} />)
+    expect(screen.getByText(label).getAttribute('data-state')).toBe(state)
+  })
 })
 
 describe('StatusChecksBar — prioritises fail over pending in summary', () => {

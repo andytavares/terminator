@@ -281,12 +281,12 @@ function whatItDecidedTests() {
       label: 'Ship',
       lines: [],
       status: 'running',
-      facts: ['Draft opened · #233', 'Checks · 12 of 19 passed', 'Waiting on you · mark ready?'],
+      facts: ['Draft opened · #233', 'Checks · 12 of 19 passed', 'Needs you · mark ready?'],
     })
     expect(screen.getByText('Automatic step · no agent')).toBeTruthy()
     const decided = screen.getByRole('log', { name: 'What this step decided' })
     expect(decided.textContent).toBe(
-      'Draft opened · #233\nChecks · 12 of 19 passed\nWaiting on you · mark ready?'
+      'Draft opened · #233\nChecks · 12 of 19 passed\nNeeds you · mark ready?'
     )
     expect(document.body.textContent).not.toMatch(/attempt/i)
     expect(document.body.textContent).not.toContain('NOTHING YET')

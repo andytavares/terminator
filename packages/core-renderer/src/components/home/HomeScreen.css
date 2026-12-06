@@ -54,7 +54,7 @@
 }
 .hd__start .tmui-kbd {
   background: transparent;
-  border-color: rgba(255, 255, 255, 0.25);
+  border-color: color-mix(in srgb, var(--tm-on-accent) 25%, transparent);
   color: inherit;
 }
 

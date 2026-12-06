@@ -6,19 +6,21 @@
  * the sidebar is hidden, and a vertical strip grows with the number of
  * extensions instead of competing with the list for horizontal room.
  *
- * The 8px text label under each icon is gone. At that size it was barely
- * legible and it doubled the band's size for information the accessible name
- * and tooltip already carry — which is what the label had become anyway, since
- * a contribution's own name is what both read. Both contribution contracts are
- * unchanged; only the density moved (FR-036).
+ * Each icon has its label written under it again, at 11px rather than the old
+ * 8px (ADR 161, amending the feature-034 density change). Icons alone could not
+ * be named without hovering once the band reached eight entries. The labels cost
+ * the rail 24px of width; the accessible name and tooltip still carry the full
+ * name. Both contribution contracts are unchanged.
  */
 .app-band {
   flex: none;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   gap: 2px;
-  padding: 7px 5px;
+  width: 64px;
+  box-sizing: border-box;
+  padding: 7px 4px;
   background: var(--tm-bg-surface);
   border-right: 1px solid var(--tm-border);
   overflow-y: auto;
@@ -35,12 +37,22 @@
   min-height: 4px;
 }
 
+/* Core's tabs above, the extensions' below. */
+.app-band__separator {
+  flex: none;
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--tm-border);
+}
+
 .app-band__entry {
   flex: 0 0 auto;
   display: grid;
-  place-items: center;
+  justify-items: center;
+  gap: 3px;
   position: relative;
-  padding: 7px;
+  min-width: 0;
+  padding: 6px 2px 5px;
   border: 0;
   border-radius: var(--tm-radius-xs, 4px);
   background: transparent;
@@ -59,8 +71,20 @@
 }
 
 .app-band__entry--active {
-  background: var(--tm-bg-card-hover);
+  background: var(--tm-bg-card);
   color: var(--tm-text-primary);
+}
+
+/* The current entry's marker: a bar on the left edge rather than an accent fill. */
+.app-band__entry--active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--tm-accent-text);
 }
 
 .app-band__icon {
@@ -74,8 +98,17 @@
   display: block;
 }
 
+.app-band__label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--tm-font-size-xs);
+  line-height: 1.2;
+}
+
 .app-band__badge {
   position: absolute;
   top: 1px;
-  right: 0;
+  right: 6px;
 }

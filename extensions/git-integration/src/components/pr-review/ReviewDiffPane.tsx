@@ -30,7 +30,7 @@ import {
   useSameShapeFolds,
   useViewedHunks,
 } from './diff-pane/usePaneState'
-import { maxLineNumber, numColWidthFor } from './diff-pane/lines'
+import { cachedHighlight } from './diff-pane/lines'
 import { renderDiffItem } from './diff-pane/rows'
 import { FileHeader } from './diff-pane/FileHeader'
 import type { PaneContext } from './diff-pane/types'
@@ -74,7 +74,7 @@ interface ActionExtras {
 
 interface ContextParts {
   w: Wiring
-  layout: PaneContext['layout']
+  toHtml: PaneContext['toHtml']
   actions: PaneContext['actions']
 }
 
@@ -122,16 +122,10 @@ function useGoToPath(pr: PrReviewDetail, store: ReviewStore) {
   )
 }
 
-function useNumColWidth(diff: FileDiff | null, fileLineCount: number): number {
-  return useMemo(() => {
-    if (!diff) return 44
-    return numColWidthFor(maxLineNumber(diff.hunks, fileLineCount))
-  }, [diff, fileLineCount])
-}
-
-function readyLineCount(fileText: PaneContext['gaps']['fileText']): number {
-  if (fileText.status !== 'ready') return 0
-  return fileText.lines.length
+/** The file's highlighter. Stable per language, so memoised line entries skip re-rendering. */
+function useToHtml(path: string): PaneContext['toHtml'] {
+  const language = extensionOf(path)
+  return useCallback((code: string) => cachedHighlight(code, language), [language])
 }
 
 /** Formatting-only hunks stay hidden until the reviewer reveals them for the open file. */
@@ -215,13 +209,14 @@ function useLineState(src: { props: Props; store: ReviewStore; ui: UiStore }) {
     agentRuns: ui.agentRuns,
     drafts: store.drafts,
     insights: pr.insights,
+    currentUserLogin: store.currentUserLogin,
   })
+  const annot = useAnnotating()
   const drag = useLineSelection({
     path: file.path,
     selection: ui.selection,
     setSelection: ui.setSelection,
   })
-  const annot = useAnnotating()
   useComposerRequest({
     path: file.path,
     composerRequest: ui.composerRequest,
@@ -240,7 +235,26 @@ function peekFirstDefinition(
   if (use?.definedInPath) goToPath(use.definedInPath)
 }
 
-/** The review key events the surface raises for this pane: hunk moves, Space, `l` and `c`. */
+/** Marks the file read, or unread again. */
+function toggleFileRead(w: Wiring): void {
+  const { store, head } = w
+  const { path } = w.props.file
+  if (store.viewedFiles.has(path)) store.unmarkFileViewed(head, path)
+  else store.markFileViewed(head, path)
+}
+
+/** What Space and `l` do to the pane's current hunk. */
+function paneHunkMarks(w: Wiring, nav: Parameters<typeof hunkMarks>[0]) {
+  return hunkMarks(nav, {
+    head: w.head,
+    path: w.props.file.path,
+    laterKey: laterKey(w.head.repoRoot, w.head.prNumber),
+    toggleHunkViewed: w.store.toggleHunkViewed,
+    deferHunk: w.ui.deferHunk,
+  })
+}
+
+/** The review key events the surface raises for this pane: hunk moves, Space, `l`, `c` and `v`. */
 function useHunkKeys(w: Wiring, listRef: React.RefObject<VirtualDiffListHandle | null>): void {
   const { props, ui, view } = w
   const path = props.file.path
@@ -254,19 +268,13 @@ function useHunkKeys(w: Wiring, listRef: React.RefObject<VirtualDiffListHandle |
     revisitHunk: ui.revisitHunk,
     clearRevisitHunk: ui.clearRevisitHunk,
   })
-  const marks = hunkMarks(nav, {
-    head: w.head,
-    path,
-    laterKey: laterKey(w.head.repoRoot, w.head.prNumber),
-    toggleHunkViewed: w.store.toggleHunkViewed,
-    deferHunk: ui.deferHunk,
-  })
   useReviewKeyEvents({
+    toggleFileRead: () => toggleFileRead(w),
     enabled: props.active,
     selection: ui.selection,
     path,
     scrollHunkIntoView: nav.scrollHunkIntoView,
-    ...marks,
+    ...paneHunkMarks(w, nav),
     selectionTouchesRevealed: view.gaps.selectionTouchesRevealed,
     setComposerAnchor: w.lines.annot.setComposerAnchor,
   })
@@ -294,12 +302,12 @@ function paneActions(w: Wiring, extra: ActionExtras) {
     removeDraft: store.removeDraft,
     toggleMoved: w.view.moved.toggleMoved,
     toggleFold: w.view.folds.toggleFold,
-    toggleHunkViewed: store.toggleHunkViewed,
+    clearSelection: () => ui.setSelection(null),
   }
 }
 
 function paneContext(parts: ContextParts): PaneContext {
-  const { w, layout, actions } = parts
+  const { w, toHtml, actions } = parts
   const { props, ui, lines, view } = w
   return {
     repoRoot: props.repoRoot,
@@ -307,12 +315,11 @@ function paneContext(parts: ContextParts): PaneContext {
     file: props.file,
     head: w.head,
     diff: view.loaded.diff,
-    lang: extensionOf(props.file.path),
+    toHtml,
     selection: ui.selection,
     lookups: lines.lookups,
     drag: lines.drag,
     annot: lines.annot,
-    layout,
     gaps: view.gaps,
     actions,
   }
@@ -338,10 +345,9 @@ function useReviewDiffPane(props: Props, listRef: ListRef) {
   const usesWithDef = useUsesWithDefinition(pr, file.path)
   const nav = useNavigation(w, usesWithDef, listRef)
   const refreshComments = useLoadInlineComments(props.repoRoot)
-  const { diff } = w.view.loaded
-  const layout = { numColWidth: useNumColWidth(diff, readyLineCount(w.view.gaps.fileText)) }
+  const toHtml = useToHtml(file.path)
   const actions = paneActions(w, { refreshComments, goToPath: nav.goToPath })
-  return { ctx: paneContext({ w, layout, actions }), w, usesWithDef, nav }
+  return { ctx: paneContext({ w, toHtml, actions }), w, usesWithDef, nav }
 }
 
 function PaneDiffBody(props: { pane: PaneState; scrollRef: Props['scrollRef']; listRef: ListRef }) {
@@ -384,6 +390,7 @@ function PaneHeader({ pane, props }: { pane: PaneState; props: Props }) {
       usesWithDef={pane.usesWithDef}
       menuNote={menuNote(pane)}
       onPeekDefinition={pane.nav.peekDefinition}
+      onToggleRead={() => toggleFileRead(pane.w)}
     />
   )
 }

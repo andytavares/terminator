@@ -9,6 +9,7 @@ const conversation: AgentConversation = {
   sessionId: 'b610a882-41f3-4833-a6a3-dc3a33aea060',
   transcriptPath: '/t/b610a882.jsonl',
   cwd: '/code/northwind-api',
+  branch: null,
   capturedAt: '2026-09-15T18:00:00.000Z',
 }
 
@@ -71,6 +72,7 @@ describe('planResume — a conversation run in an agent tab', () => {
     sessionId: 'acp-session-1',
     transcriptPath: null,
     cwd: '/code/northwind-api',
+    branch: null,
     capturedAt: '2026-09-15T18:00:00.000Z',
   }
 

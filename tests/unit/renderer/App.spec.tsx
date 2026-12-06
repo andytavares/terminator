@@ -16,6 +16,7 @@ import { useExtensionCommandsStore } from '../../../packages/core-renderer/src/s
 import { useExtensionRegistry } from '../../../packages/core-renderer/src/extensions/registry'
 import { useTerminalOpenErrorStore } from '../../../packages/core-renderer/src/stores/terminal-open-error.store'
 import { useIntegrationsStore } from '../../../packages/core-renderer/src/stores/integrations.store'
+import { useSettingsPanel } from '../../../packages/core-renderer/src/stores/settings-panel.store'
 import { App } from '../../../packages/core-renderer/src/App'
 import { installLogInterceptor } from '../../../packages/core-renderer/src/logger'
 import { useLogStore } from '../../../packages/core-renderer/src/stores/log.store'
@@ -412,6 +413,7 @@ beforeEach(async () => {
   resetStore(useExtensionCommandsStore)
   resetStore(useTerminalOpenErrorStore)
   resetStore(useIntegrationsStore)
+  resetStore(useSettingsPanel)
   setupApp()
 })
 
@@ -1930,7 +1932,8 @@ describe('App — extension:focus-view', () => {
         viewParam: 'main',
       })
     )
-    expect(screen.getByTitle('terminator.foundry main').matches(':focus')).toBe(true)
+    // jsdom 31 does not match :focus on a focused iframe; :focus-within still matches it.
+    expect(screen.getByTitle('terminator.foundry main').matches(':focus-within')).toBe(true)
   })
 })
 

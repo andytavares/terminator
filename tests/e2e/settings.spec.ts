@@ -43,13 +43,13 @@ async function settingsOpensCentredWithCategories(): Promise<void> {
   await page.keyboard.press('ControlOrMeta+,')
   await expectCentredInWindow(page.getByRole('dialog', { name: 'Settings' }), 'Settings')
   await expect(
-    page.locator('.settings-panel__nav-item').filter({ hasText: 'Appearance & Terminal' })
+    page.locator('.settings-panel__nav-item').filter({ hasText: 'Appearance' })
   ).toBeVisible()
 }
 
 async function themeSwitchesAtOnce(): Promise<void> {
   const { page } = handle
-  await openSettingsSection(page, 'Appearance & Terminal')
+  await openSettingsSection(page, 'Appearance')
   await content(page).locator('input[value="dark"]').check()
   await expect.poll(() => themeAttr(page)).toBe('dark')
   await content(page).locator('input[value="light"]').check()
@@ -58,17 +58,17 @@ async function themeSwitchesAtOnce(): Promise<void> {
 
 async function workspaceThemeOverridesGlobal(): Promise<void> {
   const { page } = handle
-  await openSettingsSection(page, 'Appearance & Terminal')
+  await openSettingsSection(page, 'Appearance')
   await content(page).locator('input[value="dark"]').check()
   await expect.poll(() => themeAttr(page)).toBe('dark')
-  await openSettingsSection(page, 'Workspace Settings')
+  await openSettingsSection(page, 'This workspace')
   await content(page).locator('input[value="light"]').check()
   await expect.poll(() => themeAttr(page)).toBe('light')
 }
 
 async function scrollbackIsConfigurable(): Promise<void> {
   const { page } = handle
-  await openSettingsSection(page, 'Appearance & Terminal')
+  await openSettingsSection(page, 'Terminal')
   const scrollback = content(page).locator('input[type="number"]').first()
   await scrollback.fill('5000')
   await expect(scrollback).toHaveValue('5000')
@@ -103,7 +103,7 @@ async function escapeClosesSettings(): Promise<void> {
 
 async function workspaceExtensionPanelsStandApart(): Promise<void> {
   const { page } = handle
-  await openSettingsSection(page, 'Workspace Settings')
+  await openSettingsSection(page, 'This workspace')
   const panels = content(page).locator('.extension-settings-panel')
   await expect(panels.nth(1)).toBeVisible()
   const layout = await panels.evaluateAll((elements) =>
@@ -133,8 +133,8 @@ async function workspaceExtensionPanelsStandApart(): Promise<void> {
 
 async function workspaceShellOpensNewTerminals(): Promise<void> {
   const { page } = handle
-  await openSettingsSection(page, 'Workspace Settings')
-  const shell = page.getByRole('textbox', { name: 'Default Shell' })
+  await openSettingsSection(page, 'This workspace')
+  const shell = page.getByRole('textbox', { name: 'Default shell' })
   await shell.fill('/bin/bash')
   await shell.blur()
   await closeSettingsPanel(page)
@@ -153,7 +153,7 @@ async function workspaceShellOpensNewTerminals(): Promise<void> {
 
 async function namePromptOpensCentred(): Promise<void> {
   const { page } = handle
-  await openSettingsSection(page, 'Appearance & Terminal')
+  await openSettingsSection(page, 'Terminal')
   await page.getByLabel('Prompt for session name on creation').check()
   await closeSettingsPanel(page)
   const tabsBefore = await page.locator('.tab-bar__tab--session').count()
@@ -248,3 +248,46 @@ test(
     await aPromptSurvivesARestart()
   }
 )
+
+test('a Settings dropdown is the themed field in the UI font, with room for its chevron', async () => {
+  const { page } = handle
+  await openSettingsSection(page, 'Interface')
+  const select = content(page).locator('#home-layout')
+  const label = content(page).locator('label[for="home-layout"]')
+  const drawn = await select.evaluate((el) => {
+    const style = getComputedStyle(el)
+    return {
+      appearance: style.appearance,
+      font: style.fontFamily,
+      paddingTop: style.paddingTop,
+      paddingBottom: style.paddingBottom,
+      roomForChevron: parseFloat(style.paddingRight) >= 20,
+    }
+  })
+  const labelFont = await label.evaluate((el) => getComputedStyle(el).fontFamily)
+  expect(drawn).toEqual({
+    appearance: 'none',
+    font: labelFont,
+    paddingTop: '0px',
+    paddingBottom: '0px',
+    roomForChevron: true,
+  })
+})
+
+test("every Integrations card keeps its buttons inside the card's padding", async () => {
+  const { page } = handle
+  await openSettingsSection(page, 'Integrations')
+  const cards = content(page).locator('.integrations__tracker')
+  await expect(cards.first()).toBeVisible()
+  const insets = await cards.evaluateAll((all) =>
+    all.flatMap((card) => {
+      const outer = card.getBoundingClientRect()
+      return [...card.querySelectorAll('.integrations__actions button')].map((button) => {
+        const inner = button.getBoundingClientRect()
+        return Math.min(inner.left - outer.left, outer.bottom - inner.bottom)
+      })
+    })
+  )
+  expect(insets.length).toBeGreaterThan(0)
+  for (const inset of insets) expect(inset).toBeGreaterThanOrEqual(12)
+})

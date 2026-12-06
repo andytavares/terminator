@@ -26,6 +26,7 @@ import { useSidebarData, useSidebarRows, type SidebarData } from './useSidebarRo
 import { useSidebarViews, type SidebarViews } from './useSidebarViews'
 import { useSidebarWidth } from './useSidebarWidth'
 import { useSidebarMode } from './sidebar-mode'
+import { useEditorName } from './workspace-menu'
 import './UnifiedSidebar.css'
 
 // Its own chunk: the app shell has a size budget (electron.vite.config.ts).
@@ -98,7 +99,11 @@ function SidebarContent({ props, views, rows, ctx, dialogs }: ContentProps): Rea
   if (useSidebarMode() === 'inbox') {
     return (
       <Suspense fallback={null}>
-        <InboxSidebar now={props.now} />
+        <InboxSidebar
+          now={props.now}
+          openDialog={dialogs.open}
+          onSelectWorkspaceTab={props.onSelectWorkspaceTab}
+        />
       </Suspense>
     )
   }
@@ -291,21 +296,13 @@ function useSessionLinks() {
 function useMachineFacts() {
   /** Home directory, so a repo's path reads as `~/repos/app` rather than in full. */
   const [homeDir, setHomeDir] = useState<string | undefined>(undefined)
-  /** The editor this machine will use, so the menu can name it. */
-  const [editorName, setEditorName] = useState<string | undefined>(undefined)
+  const editorName = useEditorName()
 
   useEffect(() => {
     void window.electronAPI?.app
       ?.getInfo?.()
       .then((info) => setHomeDir(info.homeDir))
       .catch(() => setHomeDir(undefined))
-  }, [])
-
-  useEffect(() => {
-    void window.electronAPI?.editor
-      ?.detect?.()
-      .then((r) => setEditorName(r.editor?.name))
-      .catch(() => setEditorName(undefined))
   }, [])
 
   return { homeDir, editorName }

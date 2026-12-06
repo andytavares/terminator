@@ -11,7 +11,7 @@ import { issueMenuItems, type IssueMenuActions } from './issue-menu-items'
 import './BranchRow.css'
 
 const STATE_LABEL: Record<BranchRowData['state'], string> = {
-  'awaiting-input': 'Waiting on you',
+  'awaiting-input': 'Needs you',
   working: 'Running',
   idle: 'Idle',
   exited: 'Exited',

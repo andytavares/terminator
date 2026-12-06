@@ -18,7 +18,7 @@ import { useFieldChangeCounter } from '../../usage/use-field-change-counter'
 
 const NOTIFICATION_TARGETS: Array<{ value: NotificationTarget; label: string }> = [
   { value: 'system', label: 'System' },
-  { value: 'center', label: 'In-App' },
+  { value: 'center', label: 'In-app' },
   { value: 'toast', label: 'Toast' },
 ]
 
@@ -47,29 +47,57 @@ const CORE_NOTIFICATION_KEYS: Array<{ key: string; label: string }> = [
   { key: 'extensionSettingAction', label: 'Extension setting action result' },
 ]
 
-export function GlobalSettings(): React.JSX.Element {
+/** The pages the global settings are split into. */
+export type GlobalPage = 'appearance' | 'terminal' | 'interface'
+
+export function GlobalSettings({ page }: { page: GlobalPage }): React.JSX.Element {
   const settings = useSettingsStore((s) => s.globalSettings)
   const countChange = useFieldChangeCounter('core.settings.change.global')
   if (!settings) return <div>Loading...</div>
   return (
     <>
       <div className="settings-section" onChange={countChange}>
-        <h3 className="settings-section__title">Appearance</h3>
-        <GlobalThemeField theme={settings.appearance.theme} />
-        <SectionTitle>Terminal</SectionTitle>
-        <TerminalFields settings={settings} />
-        <SectionTitle>Interface</SectionTitle>
-        <InterfaceFields settings={settings} />
-        <SectionTitle>Git</SectionTitle>
-        <GitFields settings={settings} />
-        <SectionTitle>Notifications</SectionTitle>
-        <DefaultTargetsField settings={settings} />
-        <OverridesField settings={settings} />
+        <PageFields page={page} settings={settings} />
       </div>
-      <QuickActionsSettings scope="global" />
-      <AgentsSettings />
+      {page === 'terminal' && (
+        <>
+          <QuickActionsSettings scope="global" />
+          <AgentsSettings />
+        </>
+      )}
     </>
   )
+}
+
+function PageFields({ page, settings }: { page: GlobalPage; settings: Settings }) {
+  switch (page) {
+    case 'appearance':
+      return (
+        <>
+          <h3 className="settings-section__title">Appearance</h3>
+          <GlobalThemeField theme={settings.appearance.theme} />
+        </>
+      )
+    case 'terminal':
+      return (
+        <>
+          <h3 className="settings-section__title">Terminal</h3>
+          <TerminalFields settings={settings} />
+          <SectionTitle>Git</SectionTitle>
+          <GitFields settings={settings} />
+        </>
+      )
+    case 'interface':
+      return (
+        <>
+          <h3 className="settings-section__title">Interface</h3>
+          <InterfaceFields settings={settings} />
+          <SectionTitle>Notifications</SectionTitle>
+          <DefaultTargetsField settings={settings} />
+          <OverridesField settings={settings} />
+        </>
+      )
+  }
 }
 
 type Settings = GlobalSettingsValue
@@ -89,7 +117,7 @@ function GlobalThemeField({
 }): React.JSX.Element {
   const updateGlobalTheme = useSettingsStore((s) => s.updateGlobalTheme)
   return (
-    <div className="settings-section__field">
+    <div className="settings-section__field" role="group" aria-label="Theme">
       <label className="settings-section__label">Theme</label>
       <div className="settings-section__radio-group">
         <ThemeChoices checked={theme} onChange={updateGlobalTheme} />
@@ -103,9 +131,10 @@ function TerminalFields({ settings }: { settings: Settings }): React.JSX.Element
   const updateScrollbackLimit = useSettingsStore((s) => s.updateScrollbackLimit)
   return (
     <>
-      <div className="settings-section__field">
-        <label className="settings-section__label">Scrollback Limit (1,000–100,000 lines)</label>
+      <div className="settings-section__field" role="group" aria-label="Scrollback">
+        <label className="settings-section__label">Scrollback</label>
         <ScrollbackInput value={settings.terminal.scrollbackLimit} onSave={updateScrollbackLimit} />
+        <span className="settings-section__hint">1,000 to 100,000 lines</span>
       </div>
       <GlobalDefaultShellField shell={settings.terminal.defaultShell} />
       <PromptForNameField checked={settings.terminal.promptForName ?? false} />
@@ -138,7 +167,8 @@ function DeleteClosedSessionsField({ hours }: { hours: number }): React.JSX.Elem
         }}
       />
       <span className="settings-section__hint">
-        A closed session leaves Home at once. Its record stays this long so you can resume it.
+        A closed session stays on Home only on work that is still active. Its record stays this long
+        so you can resume it.
       </span>
     </div>
   )
@@ -147,8 +177,11 @@ function DeleteClosedSessionsField({ hours }: { hours: number }): React.JSX.Elem
 function GlobalDefaultShellField({ shell }: { shell: string }): React.JSX.Element {
   return (
     <div className="settings-section__field">
-      <label className="settings-section__label">Default Shell</label>
+      <label className="settings-section__label" htmlFor="global-default-shell">
+        Default shell
+      </label>
       <input
+        id="global-default-shell"
         type="text"
         className="settings-section__input"
         defaultValue={shell}
@@ -193,7 +226,7 @@ function InterfaceFields({ settings }: { settings: Settings }): React.JSX.Elemen
             checked={settings.ui?.showMetricsBar ?? false}
             onChange={(e) => void updateShowMetricsBar(e.target.checked)}
           />
-          Show CPU / Memory / Network bar
+          Show CPU, memory and network bar
         </label>
         <span className="settings-section__hint">
           Displays a system metrics bar at the bottom of every screen.
@@ -290,7 +323,7 @@ function SidebarModeField(): React.JSX.Element {
         <option value="inbox">Inbox</option>
       </select>
       <span className="settings-section__hint">
-        Inbox lists your work as cards, what needs you first. Tree lists repos and branches.
+        Inbox lists your work as cards, what needs you first. Tree lists workspaces and branches.
       </span>
     </div>
   )
@@ -331,7 +364,7 @@ function GitFields({ settings }: { settings: Settings }): React.JSX.Element {
   return (
     <>
       <div className="settings-section__field">
-        <label className="settings-section__label">Worktree Base Directory</label>
+        <label className="settings-section__label">Worktree base directory</label>
         <input
           type="text"
           className="settings-section__input"
@@ -353,7 +386,7 @@ function BranchExcludeField({ patterns }: { patterns: string[] }): React.JSX.Ele
   const updateBranchExcludePatterns = useSettingsStore((s) => s.updateBranchExcludePatterns)
   return (
     <div className="settings-section__field">
-      <label className="settings-section__label">Branch Exclude Patterns</label>
+      <label className="settings-section__label">Branch exclude patterns</label>
       <textarea
         className="settings-section__input settings-section__textarea"
         defaultValue={patterns.join('\n')}
@@ -405,7 +438,7 @@ function DefaultTargetsField({ settings }: { settings: Settings }): React.JSX.El
   const update = useSettingsStore((s) => s.updateNotificationDefaultTargets)
   return (
     <div className="settings-section__field">
-      <label className="settings-section__label">Default Delivery Targets</label>
+      <label className="settings-section__label">Default delivery targets</label>
       <TargetChecks
         checked={settings.notifications.defaultTargets}
         onChange={(targets) => void update(targets)}
@@ -423,7 +456,7 @@ function OverridesField({ settings }: { settings: Settings }): React.JSX.Element
   const update = useSettingsStore((s) => s.updateNotificationOverride)
   return (
     <div className="settings-section__field">
-      <label className="settings-section__label">Per-Notification Overrides (Core)</label>
+      <label className="settings-section__label">Per-notification overrides</label>
       {CORE_NOTIFICATION_KEYS.map(({ key, label }) => (
         <div
           key={key}

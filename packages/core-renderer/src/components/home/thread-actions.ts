@@ -2,16 +2,35 @@ import { SEND_TO_AGENT_ACTION } from '@terminator/extension-sdk/plain'
 import { useHomeFeedStore } from '../../stores/home-feed.store'
 import { startAgentInBranch } from '../../terminal/start-session'
 import { runFeedAction } from './desk-actions'
+import { startWork } from './start-work'
+import { useToastStore } from '../../stores/toast.store'
+import { useWorkspaceStore } from '../../stores/workspace.store'
+import { planResume } from '../../sidebar/resume'
+import type { ThreadLane } from './lane-details'
 import { useTaskStore } from '../../stores/task.store'
 import { useParkedThreads } from './parked-threads'
 import { workKeyId, type WorkThread } from '../../home/work-threads'
 import type { SessionFacts } from '../../sidebar/session-facts'
+import { leadSessionOf } from '../../home/ask-threads'
 
-/** The open session to show first: the one that most recently did something. */
-export function leadSessionOf(thread: WorkThread): SessionFacts | undefined {
-  return thread.sessions
-    .filter((s) => !s.isClosed)
+export { leadSessionOf }
+
+/** The stopped session to resume first: the most recent one `planResume` accepts. */
+export function resumableSessionOf(sessions: readonly SessionFacts[]): SessionFacts | undefined {
+  return sessions
+    .filter((s) => planResume(s) !== null)
     .sort((a, b) => b.lastActivityAt - a.lastActivityAt)[0]
+}
+
+/** Opens a plain terminal on the lane's branch, in the workspace of its repo; shows why when it cannot. */
+export async function openNewTerminalOnLane(lane: ThreadLane): Promise<void> {
+  const workspace = useWorkspaceStore
+    .getState()
+    .workspaces.find((w) => w.folderPath === lane.repoRoot)
+  const message = workspace
+    ? await startWork({ kind: 'branch', branch: lane.branch, workspace, runAs: 'terminal' })
+    : 'The repository of this branch is not one of your workspaces.'
+  if (message !== null) useToastStore.getState().addToast({ type: 'error', message })
 }
 
 /** Archives or restores a thread: a stored task through the task store, other work by hand. */

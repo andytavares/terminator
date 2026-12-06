@@ -40,9 +40,12 @@ function describeResult(result: AcrossResult, chosenCount: number) {
   const notes: RepoMessages = new Map([...result.problems, ...result.failures])
   for (const workspace of result.started) notes.set(workspace.id, 'Started')
   if (result.problems.size > 0)
-    return { notes, summary: 'Nothing was started. Fix the repos named below, or untick them.' }
+    return {
+      notes,
+      summary: 'Nothing was started. Fix the workspaces named below, or untick them.',
+    }
   if (result.started.length === 0)
-    return { notes, summary: 'No lane was started. The repos below say why.' }
+    return { notes, summary: 'No lane was started. The workspaces below say why.' }
   const made = `${result.started.length} of ${chosenCount} ${plural(chosenCount, 'lane')} started`
   if (result.started.length > 0 && !result.recorded)
     return { notes, summary: `${made}, but the task could not be saved.` }
@@ -113,9 +116,9 @@ function TaskFields({ fields }: { fields: Fields }): React.JSX.Element {
         />
       </label>
       <label>
-        Branch in every repo
+        Branch in every workspace
         <input
-          aria-label="Branch in every repo"
+          aria-label="Branch in every workspace"
           value={fields.branch}
           onChange={(e) => fields.setBranch(e.target.value)}
         />
@@ -177,8 +180,8 @@ function RepoChoices({ workspaces, fields, notes }: RepoChoicesProps): React.JSX
   const options = useRunAsOptions(agentLabel(useAgentChoices(), null))
   return (
     <div className="across-repos__repos">
-      <div className="start-work__label">Repos</div>
-      <ul aria-label="Repos" className="across-repos__list">
+      <div className="start-work__label">Workspaces</div>
+      <ul aria-label="Workspaces" className="across-repos__list">
         {workspaces.map((workspace) => (
           <RepoRow
             key={workspace.id}

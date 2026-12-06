@@ -1,8 +1,9 @@
 import React from 'react'
-import { Button, formatRelativeTime } from '@terminator/extension-ui'
+import { Button, StateTag, formatRelativeTime } from '@terminator/extension-ui'
 import { ArrowRight } from 'lucide-react'
 import type { PrReviewDetail, DraftComment } from '../../schemas/pr-review.schema'
-import type { AgentRun } from '../../schemas/review-agent.schema'
+import type { AgentRun, FindingSeverity } from '../../schemas/review-agent.schema'
+import { findingLabel, findingState } from '../../review/review-state'
 import { plural } from '@terminator/extension-sdk'
 
 interface Props {
@@ -21,7 +22,12 @@ interface Props {
   onReviewDrafts: () => void
 }
 
-const SEVERITY_RANK: Record<string, number> = { 'must-fix': 3, suggestion: 2, question: 1, nit: 0 }
+const SEVERITY_RANK: Record<FindingSeverity, number> = {
+  'must-fix': 3,
+  suggestion: 2,
+  question: 1,
+  nit: 0,
+}
 
 /** "Yesterday 17:42" / "Today 09:10", or how long before, for the resume card (S2). */
 function formatResumeTime(iso: string): string {
@@ -48,8 +54,8 @@ function unopenedFindingsOf(agentRuns: AgentRun[]): Finding[] {
     .filter((f) => !f.dismissed)
 }
 
-function highestSeverity(findings: Finding[]): string | null {
-  let top: string | null = null
+function highestSeverity(findings: Finding[]): FindingSeverity | null {
+  let top: FindingSeverity | null = null
   for (const f of findings) {
     if (!top || SEVERITY_RANK[f.severity] > SEVERITY_RANK[top]) top = f.severity
   }
@@ -100,9 +106,15 @@ function FindingsItem({ findings }: { findings: Finding[] }) {
       <span>
         {findings.length} agent {plural(findings.length, 'finding')} you haven&apos;t opened
       </span>
-      <span className="rc-note">{highestSeverity(findings)}</span>
+      <HighestSeverityTag findings={findings} />
     </li>
   )
+}
+
+function HighestSeverityTag({ findings }: { findings: Finding[] }) {
+  const severity = highestSeverity(findings)
+  if (!severity) return null
+  return <StateTag state={findingState(severity)} label={findingLabel(severity)} />
 }
 
 function DraftsItem(props: { count: number; onReviewDrafts: () => void }) {

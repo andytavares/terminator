@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { ExternalLink, Loader2 } from 'lucide-react'
-import { Button, EmptyState, type DialogAction } from '@terminator/extension-ui'
+import { Loader2 } from 'lucide-react'
+import { EmptyState, type DialogAction } from '@terminator/extension-ui'
 import { githubAPI } from '../../api/github'
 import { usePrReviewStore, sessionKey, legacySessionKey } from '../../stores/pr-review.store'
 import { useReviewUiStore } from '../../stores/review-ui.store'
@@ -444,25 +444,13 @@ function QueueScreen(props: { t: PrReviewTabState; h: TabHandlers; repoRoot: str
   const { t, h } = props
   return (
     <div className="pr-review-tab-wrap">
-      {!t.isPoppedOut && (
-        <div className="pr-review-tab-toolbar">
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={ExternalLink}
-            onClick={h.handlePopOut}
-            title="Open in new window"
-          >
-            Pop out
-          </Button>
-        </div>
-      )}
       <ReviewQueue
         repoRoot={props.repoRoot}
         openStatus={t.view.openStatus}
         onOpenPr={h.handleOpenPr}
         onRefresh={t.handleRefreshQueue}
         onDismissPr={t.handleDismissPr}
+        onPopOut={t.isPoppedOut ? undefined : h.handlePopOut}
       />
     </div>
   )

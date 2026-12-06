@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within, waitFor } from '@testing-library/react'
+import { act, render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fact } from '../../sidebar/fixtures/facts'
 import { installElectronApi } from '../../../../../../test-support/src/electron-api'
@@ -37,7 +37,6 @@ vi.mock('../../../../../src/components/home/InsightsBar', () => ({
 }))
 vi.mock('../../../../../src/components/home/TaskList', () => ({
   TaskList: () => <section aria-label="Tasks">Task rows</section>,
-  ArchivedTasks: () => <button type="button">Archived tasks (0)</button>,
 }))
 vi.mock('../../../../../src/components/home/StateGlyph', () => ({
   StateGlyph: (props: { state: string; inferred?: boolean }) => (
@@ -161,10 +160,12 @@ describe('Home — the pulse line', () => {
     expect(within(pulse).queryByRole('button', { name: /need you|waiting|done/ })).toBeNull()
   })
 
-  it('counts the queue as the tasks that need you', () => {
+  it('leaves the needs-you count to the Needs you heading', () => {
     state.facts = [asking(), asking({ sessionId: 'b' })]
     render(<HomeScreen />)
-    expect(screen.getByRole('button', { name: '2 need you' })).toBeTruthy()
+    const pulse = screen.getByRole('group', { name: 'Task states' })
+    expect(within(pulse).queryByRole('button', { name: /need you/ })).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Needs you · 2' })).toBeTruthy()
   })
 })
 
@@ -182,16 +183,6 @@ describe('Home — the pulse line as a filter', () => {
     await user.click(running)
     expect(screen.getByRole('region', { name: 'Needs you' })).toBeTruthy()
   })
-
-  it('narrows to the queue when Needs you is pressed', async () => {
-    const user = userEvent.setup()
-    state.facts = [asking()]
-    state.threads = [thread('a', 'running', 'working')]
-    render(<HomeScreen />)
-    await user.click(screen.getByRole('button', { name: '1 need you' }))
-    expect(screen.getByRole('region', { name: 'Needs you' })).toBeTruthy()
-    expect(screen.queryByRole('region', { name: 'Tasks' })).toBeNull()
-  })
 })
 
 describe('Home — Needs you', () => {
@@ -201,6 +192,126 @@ describe('Home — Needs you', () => {
     const queue = screen.getByRole('region', { name: 'Needs you' })
     expect(within(queue).getByRole('img', { name: 'needs-you, inferred' })).toBeTruthy()
     expect(within(queue).getByText(/a numbered choice is on screen/)).toBeTruthy()
+  })
+})
+
+/** An alert Claude raised through the MCP server: its title is what it says. */
+const mcpAlert = {
+  id: 'alert-1',
+  source: 'core.mcp',
+  kind: 'task',
+  title: 'pants-mono#4 is ready to merge',
+  detail: 'All checks passed',
+  facts: [],
+  workKey: null,
+  since: new Date(NOW - 60_000).toISOString(),
+  actions: [],
+  open: { command: 'core:open-url', args: { url: 'https://example.com' } },
+}
+
+describe('Home — key hints show only while the queue has focus', () => {
+  it('hides the Needs you key hints until focus moves into the section', () => {
+    state.facts = [asking()]
+    render(<HomeScreen />)
+    const queue = screen.getByRole('region', { name: 'Needs you' })
+    expect(within(queue).queryByText(/from anywhere/)).toBeNull()
+    const terminal = within(queue).getByRole('button', { name: 'Open terminal' })
+    act(() => terminal.focus())
+    expect(terminal.matches(':focus')).toBe(true)
+    expect(within(queue).getByText(/from anywhere/)).toBeTruthy()
+    act(() => home().focus())
+    expect(within(queue).queryByText(/from anywhere/)).toBeNull()
+  })
+
+  it('hides the Your move key hints until focus moves into the section', () => {
+    useLayout('classic')
+    state.facts = [asking()]
+    render(<HomeScreen />)
+    const queue = screen.getByRole('region', { name: 'Your move' })
+    expect(within(queue).queryByText(/settle/)).toBeNull()
+    const open = within(queue).getByRole('button', { name: 'Open' })
+    act(() => open.focus())
+    expect(open.matches(':focus')).toBe(true)
+    expect(within(queue).getByText(/settle/)).toBeTruthy()
+  })
+})
+
+describe("Home — Needs you keeps an extension's title", () => {
+  it("keeps an extension's own title in front of its detail", () => {
+    useHomeFeedStore.setState({ asks: [mcpAlert] } as never)
+    render(<HomeScreen />)
+    const queue = screen.getByRole('region', { name: 'Needs you' })
+    expect(within(queue).getByText('pants-mono#4 is ready to merge').tagName).toBe('B')
+    expect(within(queue).getByText(/All checks passed/)).toBeTruthy()
+  })
+})
+
+describe('Home — Needs you leads with the question', () => {
+  const work = {
+    ...thread('rate-limits', 'needs-you', 'awaiting-input'),
+    title: 'Rate limits across services',
+    sessions: [{ sessionId: 'a', state: 'awaiting-input' }],
+  }
+
+  it('shows the question in bold, then the work item, the lane and the guess', () => {
+    state.threads = [work]
+    state.facts = [asking({ askInferred: true, askSignal: 'choice' })]
+    render(<HomeScreen />)
+    const queue = screen.getByRole('region', { name: 'Needs you' })
+    expect(within(queue).getByText('Run the migration against staging?').tagName).toBe('B')
+    expect(
+      within(queue).getByText(
+        'Rate limits across services · Personal · main · guessed: a numbered choice is on screen'
+      )
+    ).toBeTruthy()
+    expect(within(queue).queryByText('Needs you')).toBeNull()
+  })
+
+  it('keeps Needs you in the Classic layout', () => {
+    useLayout('classic')
+    state.facts = [asking()]
+    render(<HomeScreen />)
+    expect(
+      within(screen.getByRole('region', { name: 'Your move' })).getByText('Needs you')
+    ).toBeTruthy()
+  })
+})
+
+describe('Home — Needs you, a finished agent and the key hints', () => {
+  it('says Finished before the line of a finished agent', () => {
+    state.facts = [
+      fact({
+        sessionId: 'f',
+        state: 'idle',
+        agent: { agentId: 'claude' } as never,
+        turnEndedAt: NOW - 60_000,
+        lastActivityAt: NOW - 60_000,
+        description: 'Add the rate limiter',
+      }),
+    ]
+    render(<HomeScreen />)
+    const queue = screen.getByRole('region', { name: 'Needs you' })
+    expect(within(queue).getByText('Finished · Add the rate limiter').tagName).toBe('B')
+  })
+
+  it('lists the keys that act on the queue in its header', () => {
+    state.facts = [asking()]
+    render(<HomeScreen />)
+    const queue = screen.getByRole('region', { name: 'Needs you' })
+    act(() => within(queue).getByRole('button', { name: 'Open terminal' }).focus())
+    expect(within(queue).getByText(/answer/).textContent).toBe(
+      '1–9 answer · R reply · T terminal · H snooze'
+    )
+  })
+})
+
+describe('Home — Needs you, the shortcut from anywhere', () => {
+  it('teaches the shortcut that jumps to the next waiting session from anywhere', () => {
+    state.facts = [asking()]
+    render(<HomeScreen />)
+    const queue = screen.getByRole('region', { name: 'Needs you' })
+    act(() => within(queue).getByRole('button', { name: 'Open terminal' }).focus())
+    expect(within(queue).getByText(/from anywhere/).textContent).toBe('⌘⇧A from anywhere')
   })
 })
 
@@ -238,13 +349,46 @@ describe('Home — Needs you, the reasons and the calm line', () => {
 })
 
 describe('Home — the plan', () => {
-  it('shows the plan strip, and Skip today takes it away', async () => {
+  it('shows Plan today in the tooltip of its button, and Skip today takes it away', async () => {
     const user = userEvent.setup()
     render(<HomeScreen />)
-    expect(screen.getByText(/pick up to 3 to focus on/)).not.toBeNull()
+    expect(screen.getByRole('button', { name: /^Plan today/ }).title).toMatch(
+      /pick up to 3 to focus on/
+    )
     expect(screen.queryByText(/0 tasks carried over/)).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Skip today' }))
-    expect(screen.queryByText(/pick up to 3 to focus on/)).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Plan today/ })).toBeNull()
+  })
+})
+
+describe('Home — Plan today names its key without a key cap', () => {
+  it('labels the button Plan today and keeps P in its shortcut and tooltip', () => {
+    render(<HomeScreen />)
+    const plan = screen.getByRole('button', { name: 'Plan today' })
+    expect(plan.getAttribute('aria-keyshortcuts')).toBe('P')
+    expect(plan.title).toMatch(/press P$/)
+  })
+})
+
+describe('Home — one status line', () => {
+  it('puts the counts, the wait of the day and the plan buttons in one row', async () => {
+    installElectronApi({
+      attention: {
+        measures: vi.fn().mockResolvedValue({ data: { waitedOnYouToday: 7 } }),
+      } as never,
+    })
+    state.threads = [thread('a', 'running', 'working')]
+    render(<HomeScreen />)
+    const row = screen.getByRole('group', { name: 'Task states' })
+    expect(await within(row).findByText('7 min')).toBeTruthy()
+    expect(within(row).getByRole('button', { name: '1 running' })).toBeTruthy()
+    expect(within(row).getByRole('button', { name: /^Plan today/ })).toBeTruthy()
+    expect(within(row).getByRole('button', { name: 'Skip today' })).toBeTruthy()
+  })
+
+  it('leaves the wait of the day out when nothing waited', () => {
+    render(<HomeScreen />)
+    expect(screen.queryByText(/Agents waited on you/)).toBeNull()
   })
 })
 
@@ -265,7 +409,7 @@ describe('Home — the plan sheet', () => {
   it('opens the plan sheet from the Plan button', async () => {
     const user = userEvent.setup()
     render(<HomeScreen />)
-    await user.click(screen.getByRole('button', { name: /^Plan/ }))
+    await user.click(screen.getByRole('button', { name: /^Plan today/ }))
     expect(await screen.findByRole('dialog', { name: 'Plan today' })).toBeTruthy()
   })
 })
@@ -352,10 +496,15 @@ describe('Home — the plan sheet, continued', () => {
 })
 
 describe('Home — the footer', () => {
-  it('links to Insights and offers the archived tasks', async () => {
+  it('hides Settled and Archived tasks while they hold nothing', () => {
+    render(<HomeScreen />)
+    expect(screen.queryByRole('button', { name: /^Settled/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Archived tasks/ })).toBeNull()
+  })
+
+  it('links to Insights', async () => {
     const user = userEvent.setup()
     render(<HomeScreen />)
-    expect(screen.getByRole('button', { name: 'Archived tasks (0)' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: /Open Insights/ }))
     expect(useHomeView.getState().view).toBe('insights')
   })

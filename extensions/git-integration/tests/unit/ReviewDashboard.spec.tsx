@@ -154,7 +154,7 @@ describe('ReviewDashboard', () => {
 
   it.each([
     ['its title', () => screen.findByText('Foundry: the red team argues before agreement')],
-    ['its Review button', () => screen.findByRole('button', { name: 'Review' })],
+    ['its Start review button', () => screen.findByRole('button', { name: 'Start review' })],
   ])('opens a pull request when %s is clicked', async (_target, findTarget) => {
     const user = userEvent.setup()
     mockInvoke({ prs: [pr210], login: 'andytavares', fetchedAt: new Date().toISOString() })
@@ -167,36 +167,51 @@ describe('ReviewDashboard', () => {
       )
     })
   })
+})
 
-  it('does not repeat the needs-you count in the top bar', async () => {
+describe('ReviewDashboard — decision bar, lanes and legend', () => {
+  it('states how many need you in the decision bar, in place of the need-you banner', async () => {
     mockInvoke({ prs: [pr210, pr212], login: 'andytavares', fetchedAt: new Date().toISOString() })
     render(<ReviewDashboard />)
     await screen.findByTestId('row-210')
-    expect(screen.getByTestId('dashboard-bar').textContent).not.toMatch(/need you/)
+    const bar = screen.getByTestId('dashboard-bar')
+    expect(within(bar).getByText('2 pull requests need you')).toBeTruthy()
+    expect(screen.getAllByText(/need you$/)).toHaveLength(1)
+  })
+
+  it('marks a row asked of you with the teammate lane dot', async () => {
+    mockInvoke({ prs: [pr210], login: 'andytavares', fetchedAt: new Date().toISOString() })
+    render(<ReviewDashboard />)
+    const row = await screen.findByTestId('row-210')
+    expect(within(row).getByRole('img', { name: 'Asked by a teammate' })).toBeTruthy()
+  })
+
+  it('teaches the dots once, in a legend under the list', async () => {
+    mockInvoke({ prs: [pr210], login: 'andytavares', fetchedAt: new Date().toISOString() })
+    render(<ReviewDashboard />)
+    await screen.findByTestId('row-210')
+    const legend = screen.getByRole('list', { name: 'What the dots mean' })
+    expect(legend.textContent).toBe(
+      'Asked by a teammateYour draft waitingAgent findingsBlockedReady'
+    )
   })
 })
 
-describe('ReviewDashboard — CI wording on My PRs rows', () => {
+describe('ReviewDashboard — check state on Yours rows', () => {
   const noChecks = makePr({ number: 300, section: 'mine', ciStatus: 'none' })
   const failing = makePr({ number: 301, section: 'mine', ciStatus: 'failing' })
 
-  it('reads "no checks" for a pull request without checks', async () => {
+  it.each([
+    ['row-300', 'No checks'],
+    ['row-301', 'Checks failing'],
+  ])('names the checks of %s once, as "%s"', async (rowId, words) => {
     const user = userEvent.setup()
     mockInvoke({ prs: [noChecks, failing], login: 'a', fetchedAt: new Date().toISOString() })
     render(<ReviewDashboard />)
-    await user.click(screen.getByRole('tab', { name: /My PRs/ }))
-    const quiet = await screen.findByTestId('row-300')
-    expect(quiet.textContent).toContain('no checks')
-    expect(quiet.textContent).not.toContain('CI pending')
-  })
-
-  it.each(['row-300', 'row-301'])('names CI at most once on %s', async (rowId) => {
-    const user = userEvent.setup()
-    mockInvoke({ prs: [noChecks, failing], login: 'a', fetchedAt: new Date().toISOString() })
-    render(<ReviewDashboard />)
-    await user.click(screen.getByRole('tab', { name: /My PRs/ }))
+    await user.click(screen.getByRole('tab', { name: /Yours/ }))
     const row = await screen.findByTestId(rowId)
-    expect(row.textContent!.match(/CI/g)?.length ?? 0).toBeLessThanOrEqual(1)
+    expect(row.textContent!.match(/check/gi)).toHaveLength(1)
+    expect(row.textContent).toContain(words)
   })
 })
 
@@ -224,7 +239,21 @@ describe('ReviewDashboard — repository name on the second line', () => {
     mockInvoke({ prs: [pr210, other], login: 'a', fetchedAt: new Date().toISOString() })
     render(<ReviewDashboard />)
     const row = await screen.findByTestId('row-400')
-    expect(within(row).getByTestId('pr-meta').textContent!.startsWith('api')).toBe(true)
+    expect(within(row).getByTestId('pr-meta').textContent!.startsWith('acme/api')).toBe(true)
+  })
+
+  it("keeps two repositories' pull requests with the same number apart", async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const ours = makePr({ number: 12, title: 'Ours twelve' })
+    const theirs = makePr({ repo: 'acme/api', number: 12, title: 'Theirs twelve' })
+    mockInvoke({ prs: [ours, theirs], login: 'a', fetchedAt: new Date().toISOString() })
+    render(<ReviewDashboard />)
+    await screen.findByText('Theirs twelve')
+    const keyWarnings = consoleError.mock.calls.filter((call) =>
+      String(call[0]).includes('same key')
+    )
+    consoleError.mockRestore()
+    expect(keyWarnings).toEqual([])
   })
 
   it('leaves the repository name out when only one repository shows', async () => {
@@ -279,7 +308,9 @@ describe('ReviewDashboard — reloads when a review is submitted elsewhere', () 
       )
     )
     listeners['reviews:changed']()
-    await screen.findByText('Nothing needs you')
+    await waitFor(() =>
+      expect(within(screen.getByRole('tabpanel')).getByText('Nothing needs you')).toBeTruthy()
+    )
   })
 })
 
@@ -292,7 +323,7 @@ describe('ReviewDashboard — names each tab with its count, read apart from the
     })
     render(<ReviewDashboard />)
     expect(await screen.findByRole('tab', { name: 'Needs you, 3' })).toBeTruthy()
-    expect(screen.getByRole('tab', { name: 'My PRs, 1' })).toBeTruthy()
+    expect(screen.getByRole('tab', { name: 'Yours, 1' })).toBeTruthy()
     expect(screen.getByRole('tab', { name: 'Involved, 0' })).toBeTruthy()
   })
 
@@ -305,7 +336,7 @@ describe('ReviewDashboard — names each tab with its count, read apart from the
     needs.focus()
     expect(needs.matches(':focus')).toBe(true)
     await user.keyboard('{ArrowRight}')
-    const mine = screen.getByRole('tab', { name: /My PRs/ })
+    const mine = screen.getByRole('tab', { name: /Yours/ })
     expect(mine.matches(':focus')).toBe(true)
     expect(mine.getAttribute('aria-selected')).toBe('true')
     const panel = screen.getByRole('tabpanel')
@@ -345,7 +376,7 @@ describe('ReviewDashboard — omits an empty group', () => {
     mockInvoke({ prs: [pr211, pr213], login: 'andytavares', fetchedAt: new Date().toISOString() })
     render(<ReviewDashboard />)
     await screen.findByText('RE-REVIEW · NEW COMMITS SINCE YOU REVIEWED')
-    await user.click(await screen.findByRole('tab', { name: /My PRs/ }))
+    await user.click(await screen.findByRole('tab', { name: /Yours/ }))
     await screen.findByText('YOUR OPEN PRS')
     expect(screen.getAllByText(wholeText('+1,385 −246 · 109 files'))).not.toHaveLength(0)
     expect(screen.getByText('changes requested')).toBeTruthy()
@@ -357,7 +388,7 @@ describe('ReviewDashboard — keeps the Open label and notes Not cloned when loc
     const user = userEvent.setup()
     mockInvoke({ prs: [pr213], login: 'andytavares', fetchedAt: new Date().toISOString() })
     render(<ReviewDashboard />)
-    await user.click(screen.getByRole('tab', { name: /My PRs/ }))
+    await user.click(screen.getByRole('tab', { name: /Yours/ }))
     expect(await screen.findByRole('button', { name: 'Open' })).toBeTruthy()
     expect(screen.getByText(/Not cloned.*diff only/)).toBeTruthy()
   })
@@ -368,7 +399,7 @@ describe('ReviewDashboard — opens an uncloned row via the gh: pseudo repo root
     const user = userEvent.setup()
     mockInvoke({ prs: [pr213], login: 'andytavares', fetchedAt: new Date().toISOString() })
     render(<ReviewDashboard />)
-    await user.click(screen.getByRole('tab', { name: /My PRs/ }))
+    await user.click(screen.getByRole('tab', { name: /Yours/ }))
     const btn = await screen.findByRole('button', { name: 'Open' })
     await user.click(btn)
     await waitFor(() => {
@@ -388,7 +419,7 @@ describe('ReviewDashboard — shows Clone and review only when a clone folder is
       { cloneFolder: '/Users/me/repos', cloneResult: { repoRoot: '/Users/me/repos/terminator' } }
     )
     render(<ReviewDashboard />)
-    await user.click(screen.getByRole('tab', { name: /My PRs/ }))
+    await user.click(screen.getByRole('tab', { name: /Yours/ }))
     const cloneBtn = await screen.findByRole('button', { name: 'Clone and review' })
     await user.click(cloneBtn)
     await waitFor(() => {
@@ -414,16 +445,9 @@ describe('ReviewDashboard — does not show Clone and review when no clone folde
       { cloneFolder: '' }
     )
     render(<ReviewDashboard />)
-    await user.click(screen.getByRole('tab', { name: /My PRs/ }))
+    await user.click(screen.getByRole('tab', { name: /Yours/ }))
     await screen.findByRole('button', { name: 'Open' })
     expect(screen.queryByRole('button', { name: 'Clone and review' })).toBeNull()
-  })
-
-  it('shows an error state with Retry', async () => {
-    mockInvoke({ error: 'network down' })
-    render(<ReviewDashboard />)
-    expect(await screen.findByText(/network down/)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
   })
 
   it('labels the scope button from the saved selection', async () => {
@@ -436,6 +460,37 @@ describe('ReviewDashboard — does not show Clone and review when no clone folde
   })
 })
 
+describe('ReviewDashboard — a load that failed', () => {
+  it('says the pull requests did not load, how to fix it, and keeps the raw message in details', async () => {
+    mockInvoke({ error: 'network down' })
+    render(<ReviewDashboard />)
+    expect(
+      await screen.findByRole('heading', { name: "Couldn't load your pull requests" })
+    ).toBeTruthy()
+    expect(
+      screen.getByText('Check your connection and that gh works in a terminal, then try again.')
+    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Choose repositories' })).toBeTruthy()
+    const details = screen.getByRole('group')
+    expect(within(details).getByText('Show details')).toBeTruthy()
+    expect(within(details).getByText('network down')).toBeTruthy()
+  })
+
+  it('tells someone who is not signed in to gh to run gh auth login', async () => {
+    mockInvoke({ error: 'gh: To get started with GitHub CLI, please run: gh auth login' })
+    render(<ReviewDashboard />)
+    await screen.findByRole('heading', { name: "Couldn't load your pull requests" })
+    expect(screen.getByText('gh auth login', { selector: 'code' })).toBeTruthy()
+    expect(
+      screen.getByText(
+        (_, element) => element?.textContent === 'Run gh auth login in a terminal, then try again.',
+        { selector: 'p' }
+      )
+    ).toBeTruthy()
+  })
+})
+
 describe('ReviewDashboard — says "1 repository" for a selection of one', () => {
   it('says "1 repository" for a selection of one', async () => {
     mockInvoke(
@@ -445,6 +500,15 @@ describe('ReviewDashboard — says "1 repository" for a selection of one', () =>
     render(<ReviewDashboard />)
     expect(
       await screen.findByRole('button', { name: '1 repository, choose repositories' })
+    ).toBeTruthy()
+  })
+
+  it('sends an error that only mentions an author to the connection advice', async () => {
+    mockInvoke({ error: 'GraphQL: Could not resolve to a User with the author login ghost' })
+    render(<ReviewDashboard />)
+    await screen.findByRole('heading', { name: "Couldn't load your pull requests" })
+    expect(
+      screen.getByText('Check your connection and that gh works in a terminal, then try again.')
     ).toBeTruthy()
   })
 })
@@ -500,11 +564,14 @@ describe('ReviewDashboard — names the sections that failed and keeps the ones 
     })
     render(<ReviewDashboard />)
     const band = await screen.findByRole('alert')
-    expect(band.textContent).toContain("Couldn't load Involved, Team: gh: HTTP 502.")
+    expect(within(band).getByText("Couldn't load Involved and Team.")).toBeTruthy()
+    const details = within(band).getByRole('group')
+    expect(within(details).getByText('Show details')).toBeTruthy()
+    expect(within(details).getByText('gh: HTTP 502')).toBeTruthy()
     expect(screen.getByText('REQUESTED OF YOU')).toBeTruthy()
     expect(screen.getByTestId('row-210')).toBeTruthy()
     expect(within(band).getByRole('button', { name: 'Choose repositories' })).toBeTruthy()
-    expect(within(band).getByRole('button', { name: 'Retry' })).toBeTruthy()
+    expect(within(band).getByRole('button', { name: 'Try again' })).toBeTruthy()
   })
 })
 
@@ -520,7 +587,7 @@ describe('ReviewDashboard — shows only the short message when every section fa
     await screen.findByText(/gh: HTTP 502/)
     expect(document.body.textContent).not.toContain('search(query')
     expect(screen.getByRole('button', { name: 'Choose repositories' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
   })
 
   it('trims an error result that carries the whole command', async () => {

@@ -9,7 +9,7 @@ import type { DiffItem } from '../../../review/diff-items'
 import type { PrHead } from '../../../schemas/pr-review.schema'
 import type { VirtualDiffListHandle } from '../VirtualDiffList'
 import type { ComposerAnchor } from './types'
-import { rangeStart } from './lines'
+import { commentAnchor } from './lines'
 
 interface ComposerRequestSource {
   path: string
@@ -47,6 +47,7 @@ export interface KeyEventSource {
   scrollHunkIntoView: (direction: 1 | -1) => void
   markHunkRead: () => void
   deferHunk: () => void
+  toggleFileRead: () => void
   selectionTouchesRevealed: (sel: LineSelection | null) => boolean
   setComposerAnchor: (anchor: ComposerAnchor) => void
 }
@@ -209,8 +210,7 @@ function keyEventHandlers(src: KeyEventSource): Array<[string, () => void]> {
   const commentOnSelection = () => {
     const sel = selectionHere(src)
     if (!sel || src.selectionTouchesRevealed(sel)) return
-    const anchor = { line: sel.endLine, startLine: rangeStart(sel), side: sel.side }
-    src.setComposerAnchor({ ...anchor, initialBody: '', fromFindingId: null })
+    src.setComposerAnchor(commentAnchor(sel))
   }
   return [
     [REVIEW_KEY_EVENTS.nextHunk, () => src.scrollHunkIntoView(1)],
@@ -218,6 +218,7 @@ function keyEventHandlers(src: KeyEventSource): Array<[string, () => void]> {
     [REVIEW_KEY_EVENTS.markHunkRead, src.markHunkRead],
     [REVIEW_KEY_EVENTS.later, src.deferHunk],
     [REVIEW_KEY_EVENTS.comment, commentOnSelection],
+    [REVIEW_KEY_EVENTS.markFileRead, src.toggleFileRead],
   ]
 }
 
@@ -231,6 +232,7 @@ export function useReviewKeyEvents(src: KeyEventSource): void {
     scrollHunkIntoView,
     markHunkRead,
     deferHunk,
+    toggleFileRead,
     selectionTouchesRevealed,
   } = src
   useEffect(() => {
@@ -248,6 +250,7 @@ export function useReviewKeyEvents(src: KeyEventSource): void {
     scrollHunkIntoView,
     markHunkRead,
     deferHunk,
+    toggleFileRead,
     selectionTouchesRevealed,
   ])
 }

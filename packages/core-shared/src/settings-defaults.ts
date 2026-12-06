@@ -5,7 +5,7 @@ import type { GlobalSettings } from './schemas/settings.schema'
  * settings:get-global answers. */
 export function defaultGlobalSettings(defaultShell: string): GlobalSettings {
   return {
-    appearance: { theme: 'dark' },
+    appearance: { theme: 'system' },
     terminal: { scrollbackLimit: 10000, defaultShell, promptForName: false },
     git: { worktreeBaseDir: '', branchExcludePatterns: [] },
     ui: {

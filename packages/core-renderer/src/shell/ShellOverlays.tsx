@@ -19,6 +19,7 @@ import {
 } from '../components/QuickActionsHost'
 import { McpHost } from '../mcp/McpHost'
 import type { PendingTab } from './terminal-launch'
+import type { SettingsSection } from '../stores/settings-panel.store'
 import { BreakoutWindows } from '../components/terminal/BreakoutWindowView'
 
 // Opened on demand, so it is its own chunk rather than part of the first
@@ -29,7 +30,9 @@ const SettingsPanel = lazy(() =>
 
 /** Each of the shell's dialogs and windows: open or not, and closing it. */
 export interface ShellOverlayState {
-  settingsOpen: boolean
+  /** The page Settings is open on, or null while it is closed. */
+  settingsSection: SettingsSection | null
+  settingsWorkspaceId: string | null
   closeSettings: () => void
   aboutOpen: boolean
   closeAbout: () => void
@@ -66,9 +69,13 @@ export function ShellOverlays(state: ShellOverlayState): React.JSX.Element {
 function ShellDialogs(state: ShellOverlayState): React.JSX.Element {
   return (
     <>
-      {state.settingsOpen && (
+      {state.settingsSection && (
         <Suspense fallback={null}>
-          <SettingsPanel onClose={state.closeSettings} />
+          <SettingsPanel
+            onClose={state.closeSettings}
+            initialSection={state.settingsSection}
+            workspaceId={state.settingsWorkspaceId}
+          />
         </Suspense>
       )}
       {state.aboutOpen && <AboutDialog onClose={state.closeAbout} />}

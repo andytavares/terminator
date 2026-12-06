@@ -105,7 +105,7 @@ describe('KeepBothModal — shows duplicate identifier warning when ours and the
   it('shows duplicate identifier warning when ours and theirs contain same function name', () => {
     render(<KeepBothModal block={baseBlock} onConfirm={vi.fn()} onCancel={vi.fn()} />)
     expect(screen.getByRole('alert').textContent?.trim()).toBe(
-      'This will produce a duplicate identifier. Consider using "Edit manually" to combine them.'
+      'This will produce a duplicate identifier. Consider using "Edit by hand" to combine them.'
     )
   })
 

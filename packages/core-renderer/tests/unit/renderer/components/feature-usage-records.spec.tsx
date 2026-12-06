@@ -48,6 +48,7 @@ describe('feature usage: resumes', () => {
         sessionId: 'b610a882',
         transcriptPath: '/t/b610a882.jsonl',
         cwd: '/code/repo',
+        branch: null,
         capturedAt: '2026-09-15T18:00:00.000Z',
       },
     })

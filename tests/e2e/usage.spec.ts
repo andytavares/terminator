@@ -12,7 +12,7 @@ test('a screen the operator opens shows as used on the Usage screen', async () =
     await openOverview(page)
     await runQuickActionFromPanel(page, 'Usage')
     await expect(page.getByRole('heading', { name: 'Usage' })).toBeVisible()
-    const overview = page.getByRole('row', { name: /^Overview core\.overview / })
+    const overview = page.getByRole('row', { name: /^Overview / })
     await expect(overview.getByRole('cell', { name: 'Used', exact: true })).toBeVisible()
     await expect(overview.getByRole('cell', { name: '1', exact: true })).toBeVisible()
   } finally {

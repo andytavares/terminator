@@ -51,7 +51,7 @@ function fileProgress(file: PrChangedFile, sets: HunkSets): HunkProgress {
     : progress
 }
 
-export function filesHunkProgress(files: PrChangedFile[], sets: HunkSets): HunkProgress {
+function filesHunkProgress(files: PrChangedFile[], sets: HunkSets): HunkProgress {
   return files.reduce(
     (sum, file) => {
       const one = fileProgress(file, sets)
@@ -63,11 +63,6 @@ export function filesHunkProgress(files: PrChangedFile[], sets: HunkSets): HunkP
 
 export function chapterHunkProgress(chapter: Chapter, sets: HunkSets): HunkProgress {
   return filesHunkProgress(chapter.files, sets)
-}
-
-export function percentRead(progress: HunkProgress): number {
-  if (progress.total === 0) return 0
-  return Math.round((progress.read / progress.total) * 100)
 }
 
 interface Span {

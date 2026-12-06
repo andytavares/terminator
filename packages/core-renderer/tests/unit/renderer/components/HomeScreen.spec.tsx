@@ -182,9 +182,9 @@ describe('HomeScreen — the Your move band', () => {
     render(<HomeScreen />)
     expect(screen.getByRole('heading', { name: 'Your move · 3' })).toBeTruthy()
     const titles = askRows().map(
-      (row) => within(row).getByText(/Agent is asking|Check failed|Review requested/).textContent
+      (row) => within(row).getByText(/Needs you|Check failed|Review requested/).textContent
     )
-    expect(titles).toEqual(['Agent is asking', 'Check failed', 'Review requested'])
+    expect(titles).toEqual(['Needs you', 'Check failed', 'Review requested'])
     expect(within(askRows()[1]).getByText(/review-header.spec.ts/)).toBeTruthy()
     expect(within(askRows()[1]).getByRole('button', { name: 'Send to agent' })).toBeTruthy()
   })
@@ -206,6 +206,36 @@ describe('HomeScreen — acting on an ask', () => {
     render(<HomeScreen />)
     await user.click(screen.getByRole('button', { name: 'Start review' }))
     expect(runAction).toHaveBeenCalledWith('git-integration', 'r1', 'start-review')
+  })
+})
+
+describe('HomeScreen — a row click selects, Open opens', () => {
+  it('opens a question in place from its row only through a button', async () => {
+    const user = userEvent.setup()
+    state.facts = [asking()]
+    render(<HomeScreen />)
+    await user.click(screen.getByText('Run the migration against staging?'))
+    expect(screen.queryByLabelText('Terminal excerpt')).toBeNull()
+    await user.click(within(askRows()[0]).getByRole('button', { name: 'Open' }))
+    expect(screen.getByLabelText('Terminal excerpt')).toBeTruthy()
+  })
+
+  it('opens where a review ask came from with its Open button', async () => {
+    const user = userEvent.setup()
+    state.facts = [
+      fact({
+        sessionId: 'f',
+        state: 'idle',
+        agent: {} as SessionFacts['agent'],
+        lastActivityAt: NOW - 41 * 60_000,
+        turnEndedAt: NOW - 41 * 60_000,
+      }),
+    ]
+    render(<HomeScreen />)
+    await user.click(screen.getByText('Agent finished'))
+    expect(reveal).not.toHaveBeenCalled()
+    await user.click(within(askRows()[0]).getByRole('button', { name: 'Open' }))
+    expect(reveal).toHaveBeenCalledWith('f')
   })
 })
 

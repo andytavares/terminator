@@ -40,13 +40,18 @@ describe('VerdictBar — draft count and own PR', () => {
   it('shows how many draft comments are pending', () => {
     usePrReviewStore.setState({ drafts: [draft, { ...draft, id: 'd2' }, { ...draft, id: 'd3' }] })
     render(<VerdictBar {...defaultProps} />)
-    expect(screen.getByText('3 draft comments')).toBeTruthy()
+    expect(screen.getByText('3 drafts')).toBeTruthy()
   })
 
-  it('says one draft comment in the singular', () => {
+  it('says one draft in the singular', () => {
     usePrReviewStore.setState({ drafts: [draft] })
     render(<VerdictBar {...defaultProps} />)
-    expect(screen.getByText('1 draft comment')).toBeTruthy()
+    expect(screen.getByText('1 draft')).toBeTruthy()
+  })
+
+  it('says No drafts before any is saved', () => {
+    render(<VerdictBar {...defaultProps} />)
+    expect(screen.getByText('No drafts')).toBeTruthy()
   })
 
   it('blocks Approve and Request changes on your own pull request, and leaves Comment', () => {

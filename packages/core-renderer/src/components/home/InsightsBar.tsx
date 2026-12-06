@@ -17,8 +17,13 @@ export function InsightsBar(): React.JSX.Element {
         value={chosen}
         onChange={onChange}
       />
-      <Button variant="ghost" size="sm" disabled title="Filtering by repo is not available yet">
-        All repos <ChevronDown aria-hidden="true" />
+      <Button
+        variant="ghost"
+        size="sm"
+        disabled
+        title="Filtering by workspace is not available yet"
+      >
+        All workspaces <ChevronDown aria-hidden="true" />
       </Button>
     </div>
   )

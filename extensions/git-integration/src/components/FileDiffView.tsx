@@ -1,14 +1,13 @@
-import React, { useEffect, useState, useRef } from 'react'
+import React, { useEffect, useMemo, useState, useRef } from 'react'
 import { FileDiff as FileDiffIcon } from 'lucide-react'
-import { Button, DiffView, EmptyState, SegmentedControl } from '@terminator/extension-ui'
-import type { FileDiff } from '../schemas/git.schema'
+import { Button, DiffSurface, EmptyState, SegmentedControl } from '@terminator/extension-ui'
+import type { DiffSurfaceHunk } from '@terminator/extension-ui'
+import type { DiffHunk, FileDiff } from '../schemas/git.schema'
 import { choose } from './text'
 import { useSplitDrag } from '../hooks/useSplitDrag'
 import { extensionOf, highlight } from '../utils/syntax'
+import { wordSpansFor } from './pr-review/diff-pane/lines'
 import { recordUsage } from '@terminator/extension-sdk/renderer'
-
-export { buildSplitRows } from '@terminator/extension-ui'
-export type { SplitRow } from '@terminator/extension-ui'
 
 type ViewMode = 'unified' | 'split'
 
@@ -95,11 +94,61 @@ interface ViewState {
   divider: SplitDivider
 }
 
+/** The hunk's lines on the new side, or on the old side when it only removes. */
+function linesLabel(hunk: DiffHunk): string {
+  const newNumbers = hunk.lines.flatMap((line) => line.newLineNumber ?? [])
+  const oldNumbers = hunk.lines.flatMap((line) => line.oldLineNumber ?? [])
+  const numbers = newNumbers.length > 0 ? newNumbers : oldNumbers
+  const first = numbers[0]
+  const last = numbers[numbers.length - 1]
+  return first === last ? `Line ${first}` : `Lines ${first}–${last}`
+}
+
+function HunkLines({ hunk }: { hunk: DiffSurfaceHunk }) {
+  return <span title={hunk.header}>{linesLabel(hunk)}</span>
+}
+
+/** The diff's hunks, each replaced line carrying the words that changed in it. */
+function surfaceHunks(diff: FileDiff): DiffSurfaceHunk[] {
+  return diff.hunks.map((hunk) => ({
+    header: hunk.header,
+    lines: hunk.lines.map((line) => ({ ...line, words: wordSpansFor(diff, line) })),
+  }))
+}
+
+/** The split surface, with a divider over it that drags the split between its two sides. */
+function SplitSurface(props: {
+  children: React.ReactNode
+  onDividerMouseDown: SplitDivider['onDividerMouseDown']
+}) {
+  return (
+    <div className="file-diff-view__split">
+      {props.children}
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize the split"
+        className="file-diff-view__divider"
+        onMouseDown={props.onDividerMouseDown}
+      />
+    </div>
+  )
+}
+
 function FileDiffBody({ diff, view }: { diff: FileDiff; view: ViewState }) {
   const { splitLeftPct, scrollRef, onDividerMouseDown } = view.divider
   const { viewMode } = view
   const lang = extensionOf(diff.path)
+  const hunks = useMemo(() => surfaceHunks(diff), [diff])
   const splitStyle = { '--split-left': `${splitLeftPct}%` } as React.CSSProperties
+  const surface = (
+    <DiffSurface
+      hunks={hunks}
+      toHtml={(code) => highlight(code, lang)}
+      layout={viewMode}
+      hunkHeader={(hunk) => <HunkLines hunk={hunk} />}
+    />
+  )
   return (
     <div
       className="file-diff-view__scroll"
@@ -107,12 +156,11 @@ function FileDiffBody({ diff, view }: { diff: FileDiff; view: ViewState }) {
       ref={scrollRef}
       style={choose(viewMode === 'split', splitStyle, undefined)}
     >
-      <DiffView
-        hunks={diff.hunks}
-        toHtml={(code) => highlight(code, lang)}
-        layout={viewMode}
-        onDividerMouseDown={onDividerMouseDown}
-      />
+      {viewMode === 'split' ? (
+        <SplitSurface onDividerMouseDown={onDividerMouseDown}>{surface}</SplitSurface>
+      ) : (
+        surface
+      )}
     </div>
   )
 }
