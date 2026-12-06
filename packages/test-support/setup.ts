@@ -63,6 +63,22 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
   }
 }
 
+// jsdom has no matchMedia. The theme follows the OS by default; a test sees a dark OS, the
+// default before that, unless it stubs matchMedia itself.
+if (typeof window !== 'undefined' && !window.matchMedia) {
+  window.matchMedia = (media: string) =>
+    ({
+      media,
+      matches: media === '(prefers-color-scheme: dark)',
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }) as MediaQueryList
+}
+
 if (typeof window !== 'undefined') installNativeDialog(window)
 
 // jsdom parses its user-agent stylesheet (300+ ms) on a file's first getComputedStyle, which
