@@ -139,8 +139,6 @@
   margin: var(--tm-space-2) 0 0;
   color: var(--tm-text-muted);
   font-size: var(--tm-font-size-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
 }
 
 .agent-turn__divider::after {

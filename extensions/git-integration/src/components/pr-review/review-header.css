@@ -35,8 +35,6 @@
 .rh-draft-badge {
   font-size: var(--tm-font-size-xs);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
   color: var(--tm-text-muted);
   border: 1px solid var(--tm-border-strong);
   border-radius: 4px;

@@ -79,8 +79,6 @@
   color: var(--tm-text-muted);
   font-size: var(--tm-font-size-xs);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .inbox__heading span {

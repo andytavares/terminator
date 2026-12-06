@@ -106,8 +106,6 @@
   font: 600 var(--tm-font-size-xs) / 1 var(--tm-font-mono);
   padding: 3px 5px;
   border-radius: 3px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .rs-sev--must-fix {

@@ -1700,7 +1700,6 @@
 }
 
 .daily-log__tasks h3 {
-  letter-spacing: 0.1em;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--tm-border);
 }
