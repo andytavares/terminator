@@ -1,0 +1,19 @@
+tests/e2e/inbox-sidebar.spec.ts
+  s_07a61b45c60808::t_d11e35f3304e1d 226-232
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fadf5347d3aafaa75b6e76f897b93da9ff40838b",
+  "prompts": {},
+  "sessions": {
+    "s_07a61b45c60808": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27dcd00f-8ad7-4718-81b3-15ab24cde628",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
