@@ -1,0 +1,37 @@
+packages/core-renderer/tests/unit/renderer/components/TabBarTasks.spec.tsx
+  s_07a61b45c60808::t_59a037f0750095 172-192
+packages/core-renderer/src/components/terminal/TabBar.css
+  s_07a61b45c60808::t_467d76805d6dc2 27-63,162-164
+packages/core-renderer/src/components/terminal/LaneSwitcher.css
+  s_07a61b45c60808::t_68a9c4cd8bed8e 5-6
+packages/core-renderer/src/components/terminal/TabBar.tsx
+  s_07a61b45c60808::t_59a037f0750095 25,185,202-209
+  s_07a61b45c60808::t_d7a8715ebb9b1f 24,178,189,249-250,301
+  s_07a61b45c60808::t_e873339be1f6a9 210-213
+packages/core-renderer/src/components/sidebar/BranchRow.css
+  s_07a61b45c60808::t_d646779462d54d 133-137
+packages/core-renderer/src/components/terminal/LaneSwitcher.tsx
+  s_07a61b45c60808::t_d7a8715ebb9b1f 7,38-39,44-48
+packages/core-renderer/tests/unit/renderer/tab-bar-css.spec.ts
+  s_07a61b45c60808::t_351a02f8e9241b 1-16
+tests/e2e/inbox-sidebar.spec.ts
+  s_07a61b45c60808::t_ff2e9bd7c41c33 201,220-224
+tests/e2e/tools/capture-session-home-screenshots.spec.ts
+  s_07a61b45c60808::t_3bc200ee73553a 72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9e1b850796fadc56b623df65e471ff8c31330485",
+  "prompts": {},
+  "sessions": {
+    "s_07a61b45c60808": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27dcd00f-8ad7-4718-81b3-15ab24cde628",
+        "model": "unknown"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
