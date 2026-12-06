@@ -1,0 +1,67 @@
+extensions/git-integration/tests/unit/Composer.spec.tsx
+  s_4c6b1f96f536c1::t_674e04d517e5c1 1-75,77
+  s_4c6b1f96f536c1::t_e0406ab58b26da 76,78-81
+extensions/git-integration/src/components/pr-review/Composer.tsx
+  s_4c6b1f96f536c1::t_4eea9c93998f6f 1-88
+  s_4c6b1f96f536c1::t_4f5934caba574d 89
+extensions/git-integration/src/components/pr-review/CommentComposer.tsx
+  s_4c6b1f96f536c1::t_308eb301da357a 2-3,21-22,103-105,108,110-113,117,119-121,123-124,126,130-148,151,153-162,169-171
+extensions/git-integration/src/components/pr-review/PrOverviewPanel.tsx
+  s_4c6b1f96f536c1::t_f08370cceee619 13,224-234
+extensions/git-integration/src/components/pr-review/ReviewDiffPane.tsx
+  s_4c6b1f96f536c1::t_026363f34ff466 238-257,272,277,305,393
+extensions/git-integration/src/components/pr-review/SelectionBar.tsx
+  s_4c6b1f96f536c1::t_a3a927cd501a56 9-10,14
+extensions/git-integration/src/components/pr-review/VirtualDiffList.tsx
+  s_4c6b1f96f536c1::t_0e65ea081893fa 98
+extensions/git-integration/src/components/pr-review/diff-pane/FileHeader.tsx
+  s_4c6b1f96f536c1::t_0be140c82e75da 3,5,20,94-102,105,114,121
+extensions/git-integration/src/components/pr-review/diff-pane/annotations.tsx
+  s_4c6b1f96f536c1::t_6f9f8de2dc0482 10,19-30,33-40,55-73,85-88,153,156,171-172,175-176,181-182,184-186
+extensions/git-integration/src/components/pr-review/diff-pane/rows.tsx
+  s_4c6b1f96f536c1::t_5dfadca3f387d5 204-206,208-213,268
+extensions/git-integration/src/components/pr-review/diff-pane/types.ts
+  s_4c6b1f96f536c1::t_dfbfef472a7655 52
+extensions/git-integration/src/components/pr-review/diff-pane/useLineSelection.ts
+  s_4c6b1f96f536c1::t_adec65699cbca2 27-28
+extensions/git-integration/src/components/pr-review/diff-pane/usePaneEvents.ts
+  s_4c6b1f96f536c1::t_120264969f698e 50,221,235,253
+extensions/git-integration/src/components/pr-review/pr-overview.css
+  s_4c6b1f96f536c1::t_1e0be3b880b127 341,343
+extensions/git-integration/src/components/pr-review/pr-review.css
+  s_4c6b1f96f536c1::t_998d39cba31eb8 487,537,539-545
+extensions/git-integration/src/hooks/useReviewKeys.ts
+  s_4c6b1f96f536c1::t_ad1dceaf77a530 31
+extensions/git-integration/src/stores/review-ui.store.ts
+  s_4c6b1f96f536c1::t_c0bf1c076a6f53 46
+extensions/git-integration/tests/unit/CommentComposer.spec.tsx
+  s_4c6b1f96f536c1::t_8e4f050a06ce08 3,43-44,56,58-60,63,65-70,86,96,101,103,113,130-131,145,147
+extensions/git-integration/tests/unit/FileHeader.spec.tsx
+  s_4c6b1f96f536c1::t_aeb3200d80a5dc 4,30,52-73
+extensions/git-integration/tests/unit/PrOverviewPanel.spec.tsx
+  s_4c6b1f96f536c1::t_8b8b5e10408d02 314,512,516,704
+extensions/git-integration/tests/unit/ReviewDiffPane.spec.tsx
+  s_4c6b1f96f536c1::t_9f18ca19f5774c 72-78,86-87,299-304,541-570,574-575,588-592,596-597,676-677,679-682,685-687,690,694-695,703,837,839,974,1200,1553
+extensions/git-integration/tests/unit/useReviewKeys.spec.tsx
+  s_4c6b1f96f536c1::t_bdece984b0a9f0 55,92
+tests/e2e/pr-review-diff.spec.ts
+  s_4c6b1f96f536c1::t_69bcef219ae0de 4,41-47,70,80,96,111,114,119-125,128,131,139-141,147
+tests/e2e/pr-review-queue.spec.ts
+  s_4c6b1f96f536c1::t_c0c35e7de22d26 123-127,142-145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d1494c97688d993b3d978376576e0270275f9ba4",
+  "prompts": {},
+  "sessions": {
+    "s_4c6b1f96f536c1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "beae1618-f3e6-4c1c-9ac4-8c420e2f57a7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
