@@ -1,0 +1,32 @@
+extensions/remote-control/src/components/RemoteControlView.tsx
+  s_07a61b45c60808::t_3c45e74446ea41 47-56
+extensions/remote-control/tests/unit/renderer/RemoteControlView.spec.tsx
+  s_07a61b45c60808::t_b9407bbf231805 77-82
+extensions/remote-control/src/components/remote-control-view.css
+  s_07a61b45c60808::t_3c45e74446ea41 12-33
+  s_07a61b45c60808::t_0c8f50f7e9facd 34
+extensions/notepad/src/components/NoteList.tsx
+  s_07a61b45c60808::t_26cefb47b397f3 416
+extensions/notepad/src/components/NotepadView.tsx
+  s_07a61b45c60808::t_c39d3b303bb558 132
+extensions/notepad/tests/components/NoteList.spec.tsx
+  s_07a61b45c60808::t_16800d692ec886 112-113
+extensions/notepad/tests/components/NotepadView.spec.tsx
+  s_07a61b45c60808::t_bf75b5fedb7265 74-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d14119b18d43859ff9efc3f5463ffdc70c03fb18",
+  "prompts": {},
+  "sessions": {
+    "s_07a61b45c60808": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27dcd00f-8ad7-4718-81b3-15ab24cde628",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
