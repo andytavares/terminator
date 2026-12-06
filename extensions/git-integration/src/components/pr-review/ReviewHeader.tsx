@@ -18,6 +18,11 @@ export interface ReviewHeaderProps {
   largeLineCount?: number
   onPause: () => void
   onAskAgent: () => void
+  /** Whether the ask form shows under the Ask agent button. */
+  askOpen: boolean
+  onAskDismiss: () => void
+  /** The scope, request and model controls with Run. */
+  askForm: React.ReactNode
   onShowOverview?: () => void
   onPopOut?: () => void
   onRefresh: () => void
@@ -135,6 +140,34 @@ function MoreMenu({ header }: { header: ReviewHeaderProps }) {
   )
 }
 
+/** "Ask agent" with its form in a popover under it. */
+function AskAgentControl(props: ReviewHeaderProps) {
+  return (
+    <div className="rh-pill-wrap">
+      <Button
+        aria-label="Ask agent about this PR"
+        aria-expanded={props.askOpen}
+        variant="ghost"
+        icon={Sparkles}
+        className="rh-ask-agent"
+        onClick={props.onAskAgent}
+      >
+        <span className="rh-ask-label">Ask agent</span>
+      </Button>
+      {props.askOpen && (
+        <Popover
+          label="Ask agent"
+          align="end"
+          className="rh-popover rh-ask-popover"
+          onDismiss={props.onAskDismiss}
+        >
+          {props.askForm}
+        </Popover>
+      )}
+    </div>
+  )
+}
+
 function ReviewStates(props: ReviewHeaderProps) {
   return (
     <>
@@ -161,15 +194,7 @@ export function ReviewHeader(props: ReviewHeaderProps): React.JSX.Element {
       backLabel="Back to overview"
       actions={
         <>
-          <Button
-            aria-label="Ask agent about this PR"
-            variant="ghost"
-            icon={Sparkles}
-            className="rh-ask-agent"
-            onClick={props.onAskAgent}
-          >
-            <span className="rh-ask-label">Ask agent</span>
-          </Button>
+          <AskAgentControl {...props} />
           <MoreMenu header={props} />
         </>
       }

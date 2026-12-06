@@ -29,6 +29,9 @@ function baseProps(overrides: Partial<ReviewHeaderProps> = {}): ReviewHeaderProp
     mustFixCount: 0,
     onPause: vi.fn(),
     onAskAgent: vi.fn(),
+    askOpen: false,
+    onAskDismiss: vi.fn(),
+    askForm: <p>Ask about this PR</p>,
     onRefresh: vi.fn(),
     refreshing: false,
     onOpenKeyboardHelp: vi.fn(),
@@ -130,6 +133,20 @@ describe('ReviewHeader — ask agent', () => {
     expect(btn.textContent).toMatch(/ask agent/i)
     await user.click(btn)
     expect(onAskAgent).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the ask form in a popover under the button while the ask is open', () => {
+    render(<ReviewHeader {...baseProps({ askOpen: true })} />)
+    const btn = screen.getByRole('button', { name: 'Ask agent about this PR' })
+    expect(btn.getAttribute('aria-expanded')).toBe('true')
+    const popover = screen.getByRole('group', { name: 'Ask agent' })
+    expect(within(popover).getByText('Ask about this PR')).toBeTruthy()
+  })
+
+  it('shows no ask form while the ask is closed', () => {
+    render(<ReviewHeader {...baseProps({ askOpen: false })} />)
+    expect(screen.queryByRole('group', { name: 'Ask agent' })).toBeNull()
+    expect(screen.queryByText('Ask about this PR')).toBeNull()
   })
 })
 

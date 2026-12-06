@@ -1,5 +1,6 @@
-/* R5 agent side panel. Ported 1:1 from docs/research/code-review-revamp.html
-   (#ag mock, section r5, aside.panel) with the ap- class prefix. */
+/* The review's Notes rail (NotesRail) and the decision bar's ask form (AskAgentForm).
+   Class prefix `ap-`. Each card's left edge is its lane's colour; an agent's card is dashed,
+   because the note is private until posted. */
 
 .ap-panel {
   border-left: 1px solid var(--tm-border);
@@ -12,7 +13,8 @@
   overflow-y: auto;
 }
 
-.ap-panel h5 {
+.ap-panel h5,
+.ap-ask h5 {
   margin: 0;
   font-weight: 600;
   font-size: var(--tm-font-size-sm);
@@ -20,20 +22,6 @@
   display: flex;
   gap: 8px;
   align-items: center;
-}
-
-.ap-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.ap-header-title {
-  font-weight: 600;
-  font-size: var(--tm-font-size-sm);
-  line-height: 1.2;
-  color: var(--tm-text-primary);
 }
 
 .ap-note {
@@ -71,27 +59,107 @@
   gap: 6px;
 }
 
-.ap-fnd {
-  border: 1px solid var(--tm-border-strong);
-  border-radius: 8px;
-  background: var(--tm-bg-elevated);
-  padding: 9px 10px;
-  display: grid;
-  gap: 5px;
-}
-
-.ap-fnd b {
-  color: var(--tm-text-primary);
-}
-
-.ap-fnd-body {
-  color: var(--tm-text-secondary);
-}
-
-.ap-fnd .ap-acts {
+.ap-acts {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
+}
+
+.ap-ask {
+  display: grid;
+  gap: 8px;
+  font-size: var(--tm-font-size-sm);
+}
+
+.ap-run {
+  display: grid;
+  gap: 8px;
+}
+
+.ap-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ap-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border: 1px solid var(--tm-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tm-text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ap-chip[aria-pressed='true'] {
+  border-color: var(--tm-border-strong);
+  background: var(--tm-overlay-soft);
+  color: var(--tm-text-primary);
+}
+
+.ap-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.ap-dot[data-lane='you'] {
+  background: var(--tm-lane-you);
+}
+
+.ap-dot[data-lane='agent'] {
+  background: var(--tm-lane-agent);
+}
+
+.ap-dot[data-lane='people'] {
+  background: var(--tm-lane-people);
+}
+
+.ap-cards {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ap-card {
+  display: grid;
+  gap: 5px;
+  padding: 8px 10px;
+  border: 1px solid var(--tm-border);
+  border-left: 3px solid var(--tm-lane-you);
+  border-radius: 6px;
+  background: var(--tm-bg-elevated);
+}
+
+.ap-card[data-lane='agent'] {
+  border-style: dashed;
+  border-left: 3px solid var(--tm-lane-agent);
+}
+
+.ap-card[data-lane='people'] {
+  border-left-color: var(--tm-lane-people);
+}
+
+.ap-card-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ap-loc {
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-muted);
+}
+
+.ap-card-title {
+  color: var(--tm-text-primary);
 }
 
 .ap-walkthrough {

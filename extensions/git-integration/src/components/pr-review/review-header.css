@@ -99,6 +99,11 @@
   padding: 6px;
 }
 
+.rh-ask-popover {
+  width: 340px;
+  padding: 12px;
+}
+
 .rh-menu {
   display: flex;
   flex-direction: column;
