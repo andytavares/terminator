@@ -15,7 +15,7 @@ import { EmptyCard, windowQualifier } from './InsightsCards'
 
 const SEGMENT_LABEL: Record<TimeSegment, string> = {
   agent: 'Agent working',
-  you: 'Waiting on you',
+  you: 'Needs you',
   review: 'Waiting for review',
   checks: 'Checks running',
 }

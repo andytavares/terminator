@@ -219,7 +219,7 @@ const AT_THE_PROMPT = 'at the prompt'
 export function sessionLineOf(sessions: readonly SessionFacts[]): string {
   const asking = sessions.find((s) => s.state === 'awaiting-input')
   if (asking) {
-    return `Asking: ${asking.choicePrompt?.question ?? asking.askMessage ?? asking.latestLine}`
+    return `Needs you: ${asking.choicePrompt?.question ?? asking.askMessage ?? asking.latestLine}`
   }
   const printing = sessions.find((s) => s.state === 'working' && s.latestLine !== '')?.latestLine
   if (printing === undefined) return ''

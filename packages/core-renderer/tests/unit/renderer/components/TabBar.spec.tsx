@@ -614,7 +614,7 @@ describe('TabBar — the terminals the sidebar stopped listing (US3)', () => {
   it('names the state for a reader, since a shape says nothing aloud', () => {
     seedSessions([session('a', { bellCount: 1 })])
     renderTabBar()
-    expect(within(sessionTabs()[0]).getByRole('img', { name: 'Waiting on you' })).toBeTruthy()
+    expect(within(sessionTabs()[0]).getByRole('img', { name: 'Needs you' })).toBeTruthy()
   })
 })
 

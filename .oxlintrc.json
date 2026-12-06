@@ -517,6 +517,12 @@
       }
     },
     {
+      "files": ["packages/core-renderer/src/**/*.{ts,tsx}"],
+      "rules": {
+        "terminator/restricted-syntax": ["error", "hex-color-style", "needs-you"]
+      }
+    },
+    {
       "files": ["packages/core-renderer/src/sidebar/*.ts"],
       "rules": {
         "no-restricted-imports": [
@@ -536,7 +542,7 @@
             ]
           }
         ],
-        "terminator/restricted-syntax": ["error", "pure-layer-clock"]
+        "terminator/restricted-syntax": ["error", "pure-layer-clock", "needs-you"]
       }
     },
     {
@@ -557,13 +563,18 @@
             ]
           }
         ],
-        "terminator/restricted-syntax": ["error", "pure-layer-clock"]
+        "terminator/restricted-syntax": ["error", "pure-layer-clock", "needs-you"]
       }
     },
     {
       "files": ["packages/core-renderer/src/components/**/*.tsx"],
       "rules": {
-        "terminator/restricted-syntax": ["error", "branch-not-project", "work-vocabulary"]
+        "terminator/restricted-syntax": [
+          "error",
+          "branch-not-project",
+          "work-vocabulary",
+          "needs-you"
+        ]
       }
     },
     {
@@ -576,14 +587,15 @@
           "error",
           "branch-not-project",
           "work-vocabulary",
-          "settle-not-dismiss"
+          "settle-not-dismiss",
+          "needs-you"
         ]
       }
     },
     {
       "files": ["extensions/*/src/**/*.tsx", "packages/extension-ui/src/**/*.tsx"],
       "rules": {
-        "terminator/restricted-syntax": ["error", "extension-ui", "work-vocabulary"]
+        "terminator/restricted-syntax": ["error", "extension-ui", "work-vocabulary", "needs-you"]
       }
     }
   ]

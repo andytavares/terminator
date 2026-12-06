@@ -6,7 +6,7 @@ import type { AgentState } from '../../../../../core-shared/src/types/index'
 
 describe('StateChip', () => {
   it.each([
-    ['awaiting-input', 'Waiting on you', 'lucide-pause'],
+    ['awaiting-input', 'Needs you', 'lucide-pause'],
     ['working', 'Running', 'lucide-play'],
     ['idle', 'Idle', 'lucide-circle'],
     ['exited', 'Exited', 'lucide-circle-x'],
@@ -23,14 +23,14 @@ describe('StateChip', () => {
 
   it('compact form drops the visible label but keeps the accessible name', () => {
     render(<StateChip state="awaiting-input" compact />)
-    const chip = screen.getByRole('img', { name: 'Waiting on you' })
+    const chip = screen.getByRole('img', { name: 'Needs you' })
     expect(chip.className).toContain('state-chip--compact')
-    expect(screen.queryByText('Waiting on you')).toBeNull()
+    expect(screen.queryByText('Needs you')).toBeNull()
   })
 
   it('never colours the glyph inline', () => {
     render(<StateChip state="awaiting-input" />)
-    const markup = screen.getByRole('img', { name: 'Waiting on you' }).outerHTML
+    const markup = screen.getByRole('img', { name: 'Needs you' }).outerHTML
     expect(markup).not.toMatch(/style="[^"]*color/)
     const strokes = markup.match(/stroke="[^"]*"/g) ?? []
     expect(strokes.filter((stroke) => stroke !== 'stroke="currentColor"')).toEqual([])

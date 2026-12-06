@@ -45,8 +45,8 @@ function gateFacts(input: StepFactsInput): string[] {
     if (gateNodeId(gate, graph) !== node.id) continue
     facts.push(
       gate.rule === 'ready-for-review'
-        ? 'Waiting on you · mark ready?'
-        : `Waiting on you · ${gate.summary}`
+        ? 'Needs you · mark ready?'
+        : `Needs you · ${gate.summary}`
     )
   }
   return facts

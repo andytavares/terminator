@@ -161,7 +161,7 @@ describe('InboxWorkspaces — a row', () => {
   it('marks only the workspace that has work needing you', async () => {
     renderSection([threadIn('a1', '/repos/api', 'needs-you'), threadIn('w1', '/repos/web')])
     await showSection(userEvent.setup())
-    const marker = { name: 'A branch here is waiting on you' }
+    const marker = { name: 'A branch here needs you' }
     expect(within(rowOf('api')).getByRole('img', marker)).toBeTruthy()
     expect(within(rowOf('web')).queryByRole('img', marker)).toBeNull()
   })

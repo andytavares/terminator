@@ -859,7 +859,7 @@ function handOffStep({ input: { intake }, canHandOff, holder }: StepContext): Ba
   if (intake.kind === 'not-started') {
     return { state: 'bad', mark: 'number', word: 'Blocked by the failed start' }
   }
-  if (holder === 'you') return { state: 'you', mark: 'number', word: 'Waiting on you' }
+  if (holder === 'you') return { state: 'you', mark: 'number', word: 'Needs you' }
   return { state: 'not-yet', mark: 'number', word: 'Waiting' }
 }
 

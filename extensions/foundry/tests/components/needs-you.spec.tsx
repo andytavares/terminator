@@ -161,7 +161,7 @@ describe('the Red team step holds open findings, but only the ones that block ne
 })
 
 function needsYouBlockingFindingsTests() {
-  it('puts a blocking finding in the "Needs your decision" group, with a way to decide it', async () => {
+  it('puts a blocking finding in the "Needs you" group, with a way to decide it', async () => {
     mountForgeWithOrder({
       redTeam: [
         {
@@ -176,8 +176,7 @@ function needsYouBlockingFindingsTests() {
       ],
     })
     await openRedTeam()
-    await screen.findByText('Needs your decision')
-    const group = screen.getByRole('group', { name: /^Needs your decision/ })
+    const group = await screen.findByRole('group', { name: /^Needs you/ })
     expect(within(group).getByText('the change would leave the outcome false')).toBeTruthy()
     expect(within(group).getByRole('radio', { name: /^Ask the architect/ })).toBeTruthy()
   })
@@ -200,7 +199,7 @@ function needsYouNotesTests() {
     })
     await openRedTeam()
     await screen.findByText('Notes, nothing to do')
-    expect(screen.queryByText('Needs your decision')).toBeNull()
+    expect(screen.queryByRole('group', { name: /^Needs you/ })).toBeNull()
   })
 }
 
@@ -258,7 +257,7 @@ function mountFloor(pending: unknown[]) {
 describe('the Floor puts a held tool call above the run graph', () => {
   it('comes before the lanes rather than under all of them', async () => {
     mountFloor([ASK])
-    const band = await screen.findByRole('region', { name: 'Waiting on you — 1' })
+    const band = await screen.findByRole('region', { name: 'Needs you — 1' })
     const lane = screen.getByRole('group', { name: 'lane 1' })
     expect(band.compareDocumentPosition(lane) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING

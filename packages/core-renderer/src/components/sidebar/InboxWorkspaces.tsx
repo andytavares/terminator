@@ -176,7 +176,7 @@ function NeedsYouMarker(): React.JSX.Element {
     <span
       className="inbox__workspace-needs-you"
       role="img"
-      aria-label="A branch here is waiting on you"
+      aria-label="A branch here needs you"
     >
       <Pause aria-hidden="true" />
     </span>

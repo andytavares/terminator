@@ -881,7 +881,7 @@ function HeldCalls({ pending, answer, handBack }: HeldCallsProps) {
     <section className="fdry-needs-you" aria-labelledby="fdry-waiting-h">
       <h3 className="fdry-needs-you-h" id="fdry-waiting-h">
         <ShieldQuestion aria-hidden="true" />
-        Waiting on you — {pending.length}
+        Needs you — {pending.length}
       </h3>
       <div className="fdry-needs-you-list">
         {pending.map((ask) => (

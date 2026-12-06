@@ -6,7 +6,7 @@ describe('statusPresentationForState — the resting state of a session row', ()
   it.each<[AgentState, string, string]>([
     ['working', 'play', 'Running'],
     ['idle', 'circle', 'Idle'],
-    ['awaiting-input', 'pause', 'Waiting on you'],
+    ['awaiting-input', 'pause', 'Needs you'],
     ['exited', 'circle-x', 'Exited'],
   ])('maps %s to the %s glyph labelled "%s"', (state, icon, label) => {
     const p = statusPresentationForState(state)

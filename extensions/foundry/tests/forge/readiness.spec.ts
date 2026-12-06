@@ -881,7 +881,7 @@ function aPlanGoneBadTests() {
 
     // handOff is exempt: it keeps its own branch, never forced to not-yet generically.
     expect(byId.handOff.mark).toBe('number')
-    expect(byId.handOff.word).toBe('Waiting on you')
+    expect(byId.handOff.word).toBe('Needs you')
   })
 }
 

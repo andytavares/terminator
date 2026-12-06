@@ -9,7 +9,7 @@ import { StateGlyph } from '../home/StateGlyph'
 import { laneLabel } from './inbox'
 
 const MAX_CHOICES = 4
-const ASKING_PREFIX = /^Asking: /
+const ASKING_PREFIX = /^Needs you: /
 
 /** The numbered choices the card offers; past four the card shows only Open. */
 export function visibleChoices(ask: DeskAsk | undefined): NonNullable<DeskAsk['choices']> {

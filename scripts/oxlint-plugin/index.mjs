@@ -122,6 +122,17 @@ const SETTLE_NOT_DISMISS = [
   `TemplateLiteral > TemplateElement[value.raw=${DISMISS_ON_WORK}]`,
 ].map((selector) => ({ selector, message: DISMISS_ON_WORK_MESSAGE }))
 
+// The awaiting-input state has one name on every screen: Needs you. A count reads "3 need you".
+const OLD_STATE_NAME = '/\\b(?:Waiting on you|is waiting on you|Agent is asking)\\b/'
+const OLD_STATE_NAME_MESSAGE =
+  'The awaiting-input state is called "Needs you" on every screen: a label, a heading, an accessible name, a sentence ("Nothing needs you.", "Needs you: 1 question.") and a fact line ("Needs you · mark ready?"). "Waiting on you" and "Agent is asking" are its retired names.'
+
+const NEEDS_YOU = [
+  `Literal[value=${OLD_STATE_NAME}]`,
+  `JSXText[value=${OLD_STATE_NAME}]`,
+  `TemplateElement[value.raw=${OLD_STATE_NAME}]`,
+].map((selector) => ({ selector, message: OLD_STATE_NAME_MESSAGE }))
+
 const VOCABULARY = '/\\b(?:vault|[Aa]rtifacts?|[Ss]talls?|ngrok)\\b/'
 const VOCABULARY_MESSAGE =
   'Extension UI says what the reader sees, not how it is stored or which vendor is behind it (docs/EXTENSION-STYLE.md): notes are saved, not "saved to vault"; a phase writes files, it does not produce "Artifacts"; a run is stuck, not a "Stall"; the address is public, the vendor is ngrok\'s business. Identifiers, IPC channels and class names keep whatever name they have — this rule only reads text, labels, placeholders, tooltips and accessible names.'
@@ -165,6 +176,7 @@ const GROUPS = {
   'work-vocabulary': WORK_VOCABULARY,
   'settle-not-dismiss': SETTLE_NOT_DISMISS,
   'extension-ui': EXTENSION_UI,
+  'needs-you': NEEDS_YOU,
 }
 
 const restrictedSyntax = {

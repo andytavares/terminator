@@ -2089,7 +2089,7 @@ function mountCompiled(current: WorkOrder, facts: Record<string, unknown>): void
 }
 
 describe('findings grouped by who acts on them', () => {
-  it('shows a note under "Notes, nothing to do" and a blocking finding under "Needs your decision"', async () => {
+  it('shows a note under "Notes, nothing to do" and a blocking finding under "Needs you"', async () => {
     const intake = { kind: 'redrafted', at: '2026-09-06T10:10:00.000Z', note: 'redrafted' }
     mountCompiled(
       { ...trackerDraft(), redTeam: BLOCKING_AND_NOTE },
@@ -2099,7 +2099,7 @@ describe('findings grouped by who acts on them', () => {
     await screen.findByText('blocking one')
     expect(screen.getByText('Notes, nothing to do')).toBeTruthy()
     expect(screen.getByText('note one')).toBeTruthy()
-    expect(screen.getByText('Needs your decision')).toBeTruthy()
+    expect(screen.getByRole('group', { name: /^Needs you/ })).toBeTruthy()
     const finding = screen.getByRole('group', { name: 'blocking one' })
     expect(within(finding).getByRole('radio', { name: /^Ask the architect/ })).toBeTruthy()
     expect(within(finding).getByRole('radio', { name: /^Fix it my way/ })).toBeTruthy()

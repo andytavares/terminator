@@ -99,7 +99,7 @@ export function Inbox({
   if (quiet) return null
 
   return (
-    <section className="fdry-inbox" aria-label="Waiting on you">
+    <section className="fdry-inbox" aria-label="Needs you">
       <RecordShown feature="inbox" />
       {answers.problem !== null ? <p className="fdry-problem">{answers.problem}</p> : null}
       <WaitingOrders waiting={waiting} onOpenOrder={onOpenOrder} />

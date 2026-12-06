@@ -182,9 +182,9 @@ describe('HomeScreen — the Your move band', () => {
     render(<HomeScreen />)
     expect(screen.getByRole('heading', { name: 'Your move · 3' })).toBeTruthy()
     const titles = askRows().map(
-      (row) => within(row).getByText(/Agent is asking|Check failed|Review requested/).textContent
+      (row) => within(row).getByText(/Needs you|Check failed|Review requested/).textContent
     )
-    expect(titles).toEqual(['Agent is asking', 'Check failed', 'Review requested'])
+    expect(titles).toEqual(['Needs you', 'Check failed', 'Review requested'])
     expect(within(askRows()[1]).getByText(/review-header.spec.ts/)).toBeTruthy()
     expect(within(askRows()[1]).getByRole('button', { name: 'Send to agent' })).toBeTruthy()
   })

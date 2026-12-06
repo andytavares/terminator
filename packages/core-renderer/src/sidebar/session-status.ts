@@ -27,7 +27,7 @@ export interface StatusPresentation {
 const PRESENTATION: Record<AgentState, StatusPresentation> = {
   working: { icon: 'play', label: 'Running', emphasises: false },
   idle: { icon: 'circle', label: 'Idle', emphasises: false },
-  'awaiting-input': { icon: 'pause', label: 'Waiting on you', emphasises: true },
+  'awaiting-input': { icon: 'pause', label: 'Needs you', emphasises: true },
   exited: { icon: 'circle-x', label: 'Exited', emphasises: false },
 }
 

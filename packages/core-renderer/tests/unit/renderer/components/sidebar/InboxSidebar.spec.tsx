@@ -137,7 +137,7 @@ function askOf(sessionId: string, fixture: Partial<DeskAsk> & { picks?: string[]
     id: `core:answer:${sessionId}`,
     source: 'core',
     kind: 'answer',
-    title: 'Agent is asking',
+    title: 'Needs you',
     detail: 'Run the migration on staging first?',
     facts: [],
     workKey: null,
@@ -186,7 +186,7 @@ describe('InboxList — order', () => {
       threadOf('running', { startedAt: 3 }),
       threadOf('pinned', { startedAt: 1 }),
       threadOf('waiting', { state: 'waiting', startedAt: 4 }),
-      threadOf('asking', { state: 'needs-you', nowLine: 'Asking: Run the migration?' }),
+      threadOf('asking', { state: 'needs-you', nowLine: 'Needs you: Run the migration?' }),
       threadOf('done'),
     ])
     expect(cardTitles()).toEqual(['Work asking', 'Work running', 'Work pinned', 'Work waiting'])
@@ -738,8 +738,8 @@ describe('InboxList — an ask card', () => {
     expect(within(cardFor('a-branch')).getAllByText('a-branch', { exact: false })).toHaveLength(1)
   })
 
-  it('falls back to the now line without "Asking: " when no ask matches', () => {
-    renderInbox([asking({ nowLine: 'Asking: Which branch?' })])
+  it('falls back to the now line without "Needs you: " when no ask matches', () => {
+    renderInbox([asking({ nowLine: 'Needs you: Which branch?' })])
     expect(within(cardFor('Rate limits')).getByText('Which branch?')).toBeTruthy()
   })
 
