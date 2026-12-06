@@ -184,27 +184,8 @@
 .pr-checks-summary:hover {
   background: var(--tm-overlay-subtle);
 }
-.pr-checks-summary--pass {
-  color: var(--tm-success);
-}
-.pr-checks-summary--fail {
-  color: var(--tm-danger);
-}
-.pr-checks-summary--pending {
-  color: var(--tm-warning);
-}
-
-.pr-checks-summary-icon {
-  font-size: var(--tm-font-size-sm);
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
-.pr-checks-summary-label {
-  flex: 1;
-}
-
 .pr-checks-chevron {
+  margin-left: auto;
   width: 12px;
   height: 12px;
   flex-shrink: 0;
@@ -254,19 +235,16 @@
   width: 14px;
   text-align: center;
 }
-.pr-checks-icon--pass {
-  color: var(--tm-success);
+.pr-checks-icon[data-state='blocking'] {
+  color: var(--tm-state-blocking);
 }
-.pr-checks-icon--fail {
-  color: var(--tm-danger);
+.pr-checks-icon[data-state='attention'] {
+  color: var(--tm-state-attention);
 }
-.pr-checks-icon--pending {
-  color: var(--tm-warning);
+.pr-checks-icon[data-state='ready'] {
+  color: var(--tm-state-ready);
 }
-.pr-checks-icon--skipped {
-  color: var(--tm-text-secondary);
-}
-.pr-checks-icon--unknown {
+.pr-checks-icon[data-state='neutral'] {
   color: var(--tm-text-secondary);
 }
 
@@ -632,7 +610,6 @@
    icon takes real dimensions. One block for every check-state and control icon
    converted in this pass. */
 .pr-checks-icon svg,
-.pr-checks-summary-icon svg,
 .pr-checks-link svg {
   width: 12px;
   height: 12px;

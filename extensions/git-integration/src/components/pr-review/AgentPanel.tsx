@@ -1,30 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Loader2, X } from 'lucide-react'
-import { Button, IconButton, SegmentedControl } from '@terminator/extension-ui'
+import { Button, IconButton, SegmentedControl, StateTag } from '@terminator/extension-ui'
 import { useShallow } from 'zustand/react/shallow'
 import { useReviewUiStore } from '../../stores/review-ui.store'
 import { reviewAgentAPI } from '../../api/review-agent'
 import type { PrReviewDetail } from '../../schemas/pr-review.schema'
 import type { AgentFinding, AgentRun, AgentScope } from '../../schemas/review-agent.schema'
+import { findingLabel, findingState } from '../../review/review-state'
 import { RichContent } from './RichContent'
 import { choose } from '../text'
 import './agent-panel.css'
 
 type AgentRequestKind = 'review' | 'explain' | 'ask'
-
-const SEV_LABEL: Record<AgentFinding['severity'], string> = {
-  'must-fix': 'Must fix',
-  suggestion: 'Suggestion',
-  nit: 'Nit',
-  question: 'Question',
-}
-
-const SEV_CLASS: Record<AgentFinding['severity'], string> = {
-  'must-fix': 'ap-must',
-  suggestion: 'ap-sug',
-  nit: 'ap-nit',
-  question: 'ap-q',
-}
 
 function fileName(path: string | null): string {
   if (!path) return ''
@@ -374,15 +361,12 @@ function RunningPhase({ run, label }: { run: AgentRun; label: string }) {
   )
 }
 
-function SeverityTag({ severity }: { severity: AgentFinding['severity'] }) {
-  return <span className={`ap-sev ${SEV_CLASS[severity]}`}>{SEV_LABEL[severity]}</span>
-}
-
 function FindingCard({ ctx, finding }: { ctx: FindingContext; finding: AgentFinding }) {
   return (
     <div className="ap-fnd">
       <div>
-        <SeverityTag severity={finding.severity} /> <b>{finding.title}</b>
+        <StateTag state={findingState(finding.severity)} label={findingLabel(finding.severity)} />{' '}
+        <b>{finding.title}</b>
       </div>
       <div className="ap-note">
         {fileName(finding.path)}:{finding.startLine}

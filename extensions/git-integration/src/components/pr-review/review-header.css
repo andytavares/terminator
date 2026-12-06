@@ -59,34 +59,18 @@
   flex-shrink: 0;
 }
 
+/* A bare button around the checks' state tag; the tag draws the pill. */
 .rh-pill {
   display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  padding: 0;
   background: none;
-  border: 1px solid var(--tm-border-strong);
+  border: 0;
   border-radius: 999px;
-  padding: 2px 8px;
-  font-size: var(--tm-font-size-xs);
-  font: inherit;
-  color: var(--tm-text-muted);
   cursor: pointer;
-  line-height: 16px;
-  white-space: nowrap;
 }
 
-.rh-pill:hover {
+.rh-pill:hover .tmui-state-tag {
   background: var(--tm-overlay-subtle);
-}
-
-.rh-pill--fail {
-  color: var(--tm-danger);
-  border-color: color-mix(in srgb, var(--tm-danger) 40%, transparent);
-}
-
-.rh-pill--pending {
-  color: var(--tm-warning);
-  border-color: color-mix(in srgb, var(--tm-warning) 40%, transparent);
 }
 
 .rh-spacer {
@@ -192,26 +176,4 @@
   .rh-progress {
     display: none;
   }
-}
-
-/* Passing checks are level 3: a dot and muted text, until a check fails or is pending. */
-.rh-checks-quiet {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 4px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: var(--tm-font-size-sm);
-  color: var(--tm-text-muted);
-}
-.rh-checks-quiet:hover {
-  color: var(--tm-text-primary);
-}
-.rh-checks-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--tm-success);
 }

@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
 import { ArrowLeft, Sparkles, MoreHorizontal, X } from 'lucide-react'
-import { Button, IconButton, Menu, Popover } from '@terminator/extension-ui'
-import { StatusChecksBar } from './StatusChecksBar'
+import { Button, IconButton, Menu, Popover, StateTag } from '@terminator/extension-ui'
+import { checkState } from '../../review/review-state'
+import { StatusChecksBar, countChecks, summaryStatus } from './StatusChecksBar'
 import type { StatusCheck } from '../../schemas/pr-review.schema'
 import './review-header.css'
 import './review-layout.css'
@@ -31,14 +32,6 @@ export interface ReviewHeaderProps {
   onClose: () => void
 }
 
-type PillState = StatusCheck['state']
-
-function checksTone(checks: StatusCheck[]): PillState {
-  if (checks.some((c) => c.state === 'fail')) return 'fail'
-  if (checks.some((c) => c.state === 'pending')) return 'pending'
-  return 'pass'
-}
-
 /** "2 of 8 checks failing", "1 of 8 checks pending", or "Checks pass". */
 function checksLabel(checks: StatusCheck[]): string {
   const failCount = checks.filter((c) => c.state === 'fail').length
@@ -49,19 +42,14 @@ function checksLabel(checks: StatusCheck[]): string {
 }
 
 /** A pill that opens a popover under itself. */
-function PillPopover(props: {
-  pillClass: string
-  pill: React.ReactNode
-  label: string
-  children: React.ReactNode
-}) {
+function PillPopover(props: { pill: React.ReactNode; label: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
   return (
     <div className="rh-pill-wrap">
       <button
         aria-expanded={open}
         type="button"
-        className={props.pillClass}
+        className="rh-pill"
         onClick={() => setOpen((v) => !v)}
       >
         {props.pill}
@@ -80,22 +68,11 @@ function PillPopover(props: {
   )
 }
 
-/** Passing checks are a quiet status dot; a failing or pending check is the warning pill. */
-function checksClass(tone: PillState): string {
-  if (tone === 'pass') return 'rh-checks-quiet'
-  return `rh-pill rh-pill--${tone}`
-}
-
 function ChecksPill({ checks }: { checks: StatusCheck[] }) {
-  const tone = checksTone(checks)
-  const pill = (
-    <>
-      {tone === 'pass' && <span className="rh-checks-dot" aria-hidden="true" />}
-      {checksLabel(checks)}
-    </>
-  )
+  const state = checkState(summaryStatus(countChecks(checks)))
+  const pill = <StateTag state={state} label={checksLabel(checks)} />
   return (
-    <PillPopover pillClass={checksClass(tone)} pill={pill} label="Status checks">
+    <PillPopover pill={pill} label="Status checks">
       <StatusChecksBar checks={checks} defaultExpanded />
     </PillPopover>
   )

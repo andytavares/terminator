@@ -88,32 +88,6 @@
   color: var(--tm-text-secondary);
 }
 
-.ap-sev {
-  font: 600 var(--tm-font-size-xs) / 1 monospace;
-  padding: 3px 5px;
-  border-radius: 3px;
-}
-
-.ap-sev.ap-must {
-  color: var(--tm-danger);
-  background: color-mix(in srgb, var(--tm-danger) 12%, transparent);
-}
-
-.ap-sev.ap-sug {
-  color: var(--tm-accent-text);
-  background: var(--tm-accent-dim);
-}
-
-.ap-sev.ap-nit {
-  color: var(--tm-text-muted);
-  background: var(--tm-bg-surface);
-}
-
-.ap-sev.ap-q {
-  color: var(--tm-warning);
-  background: color-mix(in srgb, var(--tm-warning) 14%, transparent);
-}
-
 .ap-fnd .ap-acts {
   display: flex;
   gap: 6px;

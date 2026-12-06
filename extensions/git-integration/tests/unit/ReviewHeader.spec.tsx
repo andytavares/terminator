@@ -74,18 +74,14 @@ describe('ReviewHeader (continued) — checks pill', () => {
     expect(screen.getByRole('button', { name: /1 of 2 checks pending/i })).toBeTruthy()
   })
 
-  it('is a quiet "Checks pass" status, not a pill, when every check passes', () => {
-    render(<ReviewHeader {...baseProps({ checks: passing })} />)
-    const status = screen.getByRole('button', { name: 'Checks pass' })
-    expect(status.classList.contains('rh-pill')).toBe(false)
-  })
-
   it.each([
-    { checks: failing, name: /1 of 2 checks failing/i, tone: 'rh-pill--fail' },
-    { checks: pending, name: /1 of 2 checks pending/i, tone: 'rh-pill--pending' },
-  ])('is the warning pill when a check is not passing ($tone)', ({ checks, name, tone }) => {
+    { checks: passing, label: 'Checks pass', state: 'ready' },
+    { checks: failing, label: '1 of 2 checks failing', state: 'blocking' },
+    { checks: pending, label: '1 of 2 checks pending', state: 'attention' },
+  ])('tags "$label" as $state', ({ checks, label, state }) => {
     render(<ReviewHeader {...baseProps({ checks })} />)
-    expect(screen.getByRole('button', { name }).classList.contains(tone)).toBe(true)
+    const button = screen.getByRole('button', { name: label })
+    expect(within(button).getByText(label).getAttribute('data-state')).toBe(state)
   })
 })
 

@@ -1,6 +1,6 @@
 # ADR 141: One diff view in extension-ui
 
-**Status**: Accepted
+**Status**: Accepted. Superseded in part by [ADR 162](162-one-diff-surface.md): the Reviews tab moves onto `DiffSurface` too.
 
 **Date**: 2026-11-04
 

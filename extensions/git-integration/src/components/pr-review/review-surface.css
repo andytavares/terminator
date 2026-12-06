@@ -102,32 +102,6 @@
   white-space: normal;
 }
 
-.rs-sev {
-  font: 600 var(--tm-font-size-xs) / 1 var(--tm-font-mono);
-  padding: 3px 5px;
-  border-radius: 3px;
-}
-
-.rs-sev--must-fix {
-  color: var(--tm-danger);
-  background: color-mix(in srgb, var(--tm-danger) 12%, transparent);
-}
-
-.rs-sev--suggestion {
-  color: var(--tm-accent-text);
-  background: var(--tm-accent-dim);
-}
-
-.rs-sev--nit {
-  color: var(--tm-text-muted);
-  background: var(--tm-bg-surface);
-}
-
-.rs-sev--question {
-  color: var(--tm-warning);
-  background: color-mix(in srgb, var(--tm-warning) 14%, transparent);
-}
-
 .rs-moved {
   display: flex;
   gap: 10px;

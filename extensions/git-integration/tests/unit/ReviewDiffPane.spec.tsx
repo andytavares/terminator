@@ -716,6 +716,7 @@ describe('ReviewDiffPane — agent notes (R5)', () => {
     await renderPane()
     await screen.findByText(/calls computeRiskScore again/)
     expect(screen.getByText(/Agent note ·/)).toBeTruthy()
+    expect(screen.getByText('Suggestion').getAttribute('data-state')).toBe('neutral')
   })
 })
 
