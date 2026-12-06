@@ -1,0 +1,85 @@
+extensions/git-integration/src/components/pr-review/DecisionBar.tsx
+  s_4c6b1f96f536c1::t_73c759a737fa32 1-38
+extensions/git-integration/src/components/pr-review/AgentPanel.tsx
+  s_4c6b1f96f536c1::t_acfdc4bc6d302c 379
+extensions/git-integration/src/components/pr-review/ChapterNav.tsx
+  s_4c6b1f96f536c1::t_097c356edcdcf4 5,32,34-36,50
+extensions/git-integration/src/components/pr-review/CommentComposer.tsx
+  s_4c6b1f96f536c1::t_7d84711a8c1d88 102
+extensions/git-integration/src/components/pr-review/PrOverviewPanel.tsx
+  s_4c6b1f96f536c1::t_aa378eff9b143e 6,12-13,338-339,341-356,442,446-450
+extensions/git-integration/src/components/pr-review/PrReviewTab.tsx
+  s_4c6b1f96f536c1::t_12f38442466924 2-3,453
+extensions/git-integration/src/components/pr-review/PrReviewView.tsx
+  s_4c6b1f96f536c1::t_f0e5f2b632d02e 13,24,199,324-329,332-336,348-349,386,476-477,479-481
+extensions/git-integration/src/components/pr-review/ReadTick.tsx
+  s_4c6b1f96f536c1::t_f68e6256e6bfb0 1-21
+extensions/git-integration/src/components/pr-review/ReviewFooter.tsx
+  s_4c6b1f96f536c1::t_70d9259387d48d 4,9-10,12-13,16-21,23,27-39
+extensions/git-integration/src/components/pr-review/ReviewHeader.tsx
+  s_4c6b1f96f536c1::t_6154f0ffafd23e 2,7,15-18,138,140-141,143-178
+extensions/git-integration/src/components/pr-review/ReviewPlan.tsx
+  s_4c6b1f96f536c1::t_c14f2039bbea1c 6,12,90,104,120-121,126,139,143
+extensions/git-integration/src/components/pr-review/StatusChecksBar.tsx
+  s_4c6b1f96f536c1::t_267eed66a17387 115
+extensions/git-integration/src/components/pr-review/VerdictBar.tsx
+  s_4c6b1f96f536c1::t_f905be70be9390 162-164
+extensions/git-integration/src/components/pr-review/pr-overview.css
+  s_4c6b1f96f536c1::t_bf1ae1fc69f96b 16
+extensions/git-integration/src/components/pr-review/pr-review.css
+  s_4c6b1f96f536c1::t_dc4c474954d086 345,371,373-375
+extensions/git-integration/src/components/pr-review/review-footer.css
+  s_4c6b1f96f536c1::t_f2da267875bf57 2,9,25-37
+extensions/git-integration/src/components/pr-review/review-header.css
+  s_4c6b1f96f536c1::t_ac31419714e40f 2-3,45-65,138-139
+extensions/git-integration/src/components/pr-review/review-layout.css
+  s_4c6b1f96f536c1::t_37c8a396165aa9 10,12-13,18,36-51
+extensions/git-integration/src/components/pr-review/verdict-bar.css
+  s_4c6b1f96f536c1::t_8c092207632a0c 2,8,10,12,14,22-25
+extensions/git-integration/src/review/review-layout.ts
+  s_4c6b1f96f536c1::t_f6789010fa2d95 54
+extensions/git-integration/tests/unit/AgentPanel.spec.tsx
+  s_4c6b1f96f536c1::t_ede25b2590c6b4 203
+extensions/git-integration/tests/unit/ChapterNav.spec.tsx
+  s_4c6b1f96f536c1::t_5005e7112da942 68-77,80-87
+extensions/git-integration/tests/unit/CommentComposer.spec.tsx
+  s_4c6b1f96f536c1::t_4e3e80f4c96582 82,92,109
+extensions/git-integration/tests/unit/PrOverviewPanel.spec.tsx
+  s_4c6b1f96f536c1::t_30be94038e9c79 180,206,208-211,756,758-759,844
+extensions/git-integration/tests/unit/PrReviewTab.spec.tsx
+  s_4c6b1f96f536c1::t_c278d8f2dcbf41 39,44,47,269
+extensions/git-integration/tests/unit/PrReviewView.spec.tsx
+  s_4c6b1f96f536c1::t_28e93705a16f7d 173-180,197,217-222,395,398-399
+extensions/git-integration/tests/unit/ReviewFooter.spec.tsx
+  s_4c6b1f96f536c1::t_3dc6d73329058b 8-31,36
+extensions/git-integration/tests/unit/ReviewHeader.spec.tsx
+  s_4c6b1f96f536c1::t_1592994b7c0973 29,93-120
+extensions/git-integration/tests/unit/ReviewPlan.spec.tsx
+  s_4c6b1f96f536c1::t_8d339ff84a2e19 35,43,49-65,67,71-77,85,94,99-101,106,113,119
+extensions/git-integration/tests/unit/VerdictBar.spec.tsx
+  s_4c6b1f96f536c1::t_4c38d1f9daee7e 43,46,49-54
+tests/e2e/git-integration-contrast.entry.tsx
+  s_4c6b1f96f536c1::t_a02bd0b8bf35cd 363
+tests/e2e/git-integration-contrast.spec.ts
+  s_4c6b1f96f536c1::t_a721f38feedb51 106
+tests/e2e/pr-review-diff.spec.ts
+  s_4c6b1f96f536c1::t_dfbf6afc3ec539 81,89-90,92-96,100
+tests/e2e/pr-review-queue.spec.ts
+  s_4c6b1f96f536c1::t_f22acc932323ae 101-102,124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7723a967db6ef7b0b44928ac7b933fc55c816cf2",
+  "prompts": {},
+  "sessions": {
+    "s_4c6b1f96f536c1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "beae1618-f3e6-4c1c-9ac4-8c420e2f57a7",
+        "model": "unknown"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
