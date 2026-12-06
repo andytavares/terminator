@@ -16,6 +16,7 @@ import type { AppHandle } from './helpers'
 import {
   describeAndLearnId,
   openHome,
+  openOverview,
   reportConversation,
   runInVisibleTerminal,
 } from './session-views'
@@ -48,7 +49,7 @@ const inboxCards = (page: Page) => page.getByRole('list', { name: 'Inbox' }).get
 const terminalTabs = (page: Page) => page.locator('.tab-bar__tab--session')
 
 async function showInbox(page: Page): Promise<void> {
-  await openSettingsSection(page, 'Appearance & Terminal')
+  await openSettingsSection(page, 'Interface')
   await page.locator('#sidebar-mode').selectOption('inbox')
   await closeSettingsPanel(page)
 }
@@ -212,6 +213,8 @@ test('an ask card names the lane that asks, and its number key answers in that t
   await askInLane(page, 'api-gateway')
   await openHome(page)
   await expect(page.getByRole('region', { name: 'Needs you' })).toContainText('BoardScreen.tsx')
+  // On Home the Inbox's ask cards leave answering to Home's Needs you, so the key works only away.
+  await openOverview(page)
   await showInbox(page)
   const card = page.locator('.inbox-ask', { hasText: 'Do you want to create BoardScreen.tsx?' })
   await expect(card).toContainText('api-gateway · rate-limits')

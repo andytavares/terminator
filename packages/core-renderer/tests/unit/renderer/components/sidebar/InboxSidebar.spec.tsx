@@ -168,6 +168,7 @@ beforeEach(() => {
     workspaceTabs: new Map([
       ['terminator.foundry', { id: 'terminator.foundry', label: 'Foundry', component: () => null }],
     ]),
+    activeGlobalTabId: null,
   })
   localStorage.clear()
   useWorkMarks.setState({ settled: {}, pinned: {}, snoozed: {}, restored: {} })
@@ -363,6 +364,9 @@ describe('InboxList — the terminal line on a card with no terminal', () => {
 const dataTransfer = () => ({ setData: vi.fn(), effectAllowed: '', dropEffect: '' })
 const openButtonOf = (title: string) =>
   within(cardFor(title)).getByRole('button', { name: new RegExp(title) })
+/** An ask card's open button, named by its question and its "… · Needs you · age" line. */
+const askOpenButtonOf = (title: string) =>
+  within(cardFor(title)).getByRole('button', { name: /Needs you · / })
 
 describe('InboxList — dragging a card to an agent tab', () => {
   it('carries every session of every lane, and fades the card while held', () => {
@@ -684,10 +688,10 @@ describe("InboxList — a repo's extension tabs show their state", () => {
   })
 })
 
-describe('InboxList — the key hint', () => {
-  it('shows the keys under the list', () => {
+describe('InboxList — keys', () => {
+  it('draws no key-hint footer under the list', () => {
     renderInbox([threadOf('a')])
-    expect(screen.getByText('↑↓ move · ↵ open · 1–9 answer · E settle')).toBeTruthy()
+    expect(screen.queryByText(/1–9 answer/)).toBeNull()
   })
 
   it('settles the focused card with E, and Undo is offered', async () => {
@@ -719,23 +723,19 @@ const askingThread = (fixture: Fixture = {}) =>
 describe('InboxList — an ask card', () => {
   const asking = askingThread
 
-  it('shows the asking lane, the wait, the full question and the work item', () => {
+  it('shows the full question, then one line with the asking lane, Needs you and the wait', () => {
     renderInbox([asking()], NOW, [askOf('s1', { picks: ['Yes', 'No'] })])
     const card = within(cardFor('Rate limits'))
-    expect(card.getByText('api · a-branch')).toBeTruthy()
-    expect(card.getByText('waiting 4 min')).toBeTruthy()
     expect(card.getByText('Run the migration on staging first?')).toBeTruthy()
-    expect(card.getByText('Rate limits', { selector: '.inbox-ask__task' })).toBeTruthy()
+    expect(card.getByText('api · a-branch · Needs you · 4 min')).toBeTruthy()
+    expect(card.queryByText(/waiting/)).toBeNull()
   })
 
-  it('names the terminal that asks, so it reads apart from other work in the workspace', () => {
+  it('leaves out the terminal name and the work item line', () => {
     renderInbox([asking()], NOW, [askOf('s1')])
-    expect(within(cardFor('Rate limits')).getByText('Terminal 1')).toBeTruthy()
-  })
-
-  it('leaves out the work line when it only repeats the branch', () => {
-    renderInbox([asking({ title: 'a-branch' })], NOW, [askOf('s1')])
-    expect(within(cardFor('a-branch')).getAllByText('a-branch', { exact: false })).toHaveLength(1)
+    const card = within(cardFor('Rate limits'))
+    expect(card.queryByText(/Terminal 1/)).toBeNull()
+    expect(card.queryByText(/Rate limits/)).toBeNull()
   })
 
   it('falls back to the now line without "Needs you: " when no ask matches', () => {
@@ -743,12 +743,12 @@ describe('InboxList — an ask card', () => {
     expect(within(cardFor('Rate limits')).getByText('Which branch?')).toBeTruthy()
   })
 
-  it('says why an inferred ask is only a guess', () => {
+  it('draws a guessed ask with the dashed glyph, and no guess text', () => {
     const ask = askOf('s1', { inferred: true, askSignal: 'choice' })
-    renderInbox([asking({ title: 'Rate limits' })], NOW, [ask])
-    expect(
-      within(cardFor('Rate limits')).getByText(/guessed: a numbered choice is on screen/)
-    ).toBeTruthy()
+    renderInbox([asking()], NOW, [ask])
+    const card = within(cardFor('Rate limits'))
+    expect(card.getByRole('img', { name: 'Needs you, inferred' })).toBeTruthy()
+    expect(card.queryByText(/guessed/)).toBeNull()
   })
 })
 
@@ -795,6 +795,37 @@ describe('InboxList — an ask card answers and opens', () => {
     renderInbox([asking()], NOW, [ask])
     await user.click(within(cardFor('Rate limits')).getByRole('button', { name: 'Open' }))
     expect(openAsk).toHaveBeenCalledWith(ask)
+  })
+})
+
+describe('InboxList — ask cards while Home is shown', () => {
+  const asking = askingThread
+  const showHome = () => useExtensionRegistry.setState({ activeGlobalTabId: 'core.home' })
+
+  it('shows "Answer on Home" in place of the answer buttons, and keeps Open', () => {
+    showHome()
+    renderInbox([asking()], NOW, [askOf('s1', { picks: ['Yes', 'No'] })])
+    const card = within(cardFor('Rate limits'))
+    expect(card.getByText('Answer on Home')).toBeTruthy()
+    expect(card.queryByRole('button', { name: /Yes$/ })).toBeNull()
+    expect(card.getByRole('button', { name: 'Open' })).toBeTruthy()
+  })
+
+  it('keeps the answer buttons away from Home', () => {
+    useExtensionRegistry.setState({ activeGlobalTabId: 'terminator.git' })
+    renderInbox([asking()], NOW, [askOf('s1', { picks: ['Yes', 'No'] })])
+    const card = within(cardFor('Rate limits'))
+    expect(card.getByRole('button', { name: /Yes$/ })).toBeTruthy()
+    expect(card.queryByText('Answer on Home')).toBeNull()
+  })
+
+  it('does not answer with a number key on Home', async () => {
+    const user = userEvent.setup()
+    showHome()
+    renderInbox([asking()], NOW, [askOf('s1', { picks: ['Yes', 'No'] })])
+    askOpenButtonOf('Rate limits').focus()
+    await user.keyboard('2')
+    expect(runAskAction).not.toHaveBeenCalled()
   })
 })
 
@@ -858,7 +889,7 @@ describe('InboxList — number keys answer the focused ask card', () => {
     const user = userEvent.setup()
     const ask = askOf('s1', { picks: ['Yes', 'No'] })
     renderInbox([asking()], NOW, [ask])
-    openButtonOf('Work a').focus()
+    askOpenButtonOf('Work a').focus()
     await user.keyboard('2')
     expect(runAskAction).toHaveBeenCalledWith(ask, 'choice-2')
   })
@@ -866,7 +897,7 @@ describe('InboxList — number keys answer the focused ask card', () => {
   it('ignores a number with no such choice', async () => {
     const user = userEvent.setup()
     renderInbox([asking()], NOW, [askOf('s1', { picks: ['Yes'] })])
-    openButtonOf('Work a').focus()
+    askOpenButtonOf('Work a').focus()
     await user.keyboard('3')
     expect(runAskAction).not.toHaveBeenCalled()
   })
@@ -880,7 +911,7 @@ describe('InboxList — number keys leave alone what the card does not offer', (
     const user = userEvent.setup()
     const picks = ['One', 'Two', 'Three', 'Four', 'Five']
     renderInbox([asking()], NOW, [askOf('s1', { picks })])
-    openButtonOf('Work a').focus()
+    askOpenButtonOf('Work a').focus()
     await user.keyboard('2')
     expect(runAskAction).not.toHaveBeenCalled()
   })
@@ -921,8 +952,7 @@ describe('InboxList — the asking lane', () => {
   it("shows the repo of the lane that asks, and a click reveals that lane's session", async () => {
     const user = userEvent.setup()
     renderInbox([threadOf('a', { state: 'needs-you', lanes, sessions })])
-    expect(within(cardFor('Work a')).getByText('web · web-branch')).toBeTruthy()
-    await user.click(within(cardFor('Work a')).getByText('Work a'))
+    await user.click(within(cardFor('Work a')).getByText(/^web · web-branch · Needs you/))
     expect(revealSession).toHaveBeenCalledWith('s2')
   })
 
@@ -950,7 +980,7 @@ describe('InboxList — the asking lane skips closed sessions', () => {
     ]
     const two = [lanes[0], { ...lanes[1], sessionIds: ['s2', 's4'] }]
     renderInbox([threadOf('a', { state: 'needs-you', lanes: two, sessions: withClosed })])
-    await user.click(within(cardFor('Work a')).getByText('Work a'))
+    await user.click(askOpenButtonOf('Work a'))
     expect(revealSession).toHaveBeenCalledWith('s4')
   })
 })

@@ -39,7 +39,7 @@ import {
 } from './inbox'
 import { InboxWorkspaces } from './InboxWorkspaces'
 import type { SidebarDialog } from './SidebarDialogs'
-import { AskActions, AskBody, visibleChoices } from './InboxAskCard'
+import { AskActions, AskBody, isHomeShown, visibleChoices } from './InboxAskCard'
 import { InboxControls, type Repo, type SelectWorkspaceTab } from './InboxControls'
 import type { WorkThread } from '../../home/work-threads'
 import './InboxSidebar.css'
@@ -129,8 +129,9 @@ export function InboxList(props: InboxListProps): React.JSX.Element {
   const unsettled = threads.filter((t) => !isSettled(t, marks, now))
   return (
     <div className="inbox" onKeyDown={(event) => onInboxKey(event, { askOf, active })}>
-      <InboxControls filter={filter} onChange={setFilter} {...props} />
-      <InboxSummary sections={sections} filter={filter} repos={props.repos} onChange={setFilter} />
+      <InboxControls filter={filter} onChange={setFilter} {...props}>
+        <InboxSummary sections={sections} repos={props.repos} />
+      </InboxControls>
       <div className="inbox__scroll">
         <HiddenAsksLine threads={unsettled} />
         <InboxCards sections={sections} askOf={askOf} marks={marks} now={now} />
@@ -140,7 +141,6 @@ export function InboxList(props: InboxListProps): React.JSX.Element {
         <SettledSection threads={sections.settled} marks={marks} now={now} searching={searching} />
         <InboxWorkspaces {...props} threads={unsettled} />
       </div>
-      <div className="inbox__keys">↑↓ move · ↵ open · 1–9 answer · E settle</div>
     </div>
   )
 }
@@ -203,16 +203,14 @@ function InboxSection({
 
 interface SummaryProps {
   sections: InboxSections
-  filter: InboxFilter
   repos: readonly Repo[]
-  onChange: (filter: InboxFilter) => void
 }
 
-/** "1 needs you · 2 running", and the chosen repo as a chip that clears it. */
-function InboxSummary({ sections, filter, repos, onChange }: SummaryProps) {
+/** "1 needs you · 2 running", and the chosen repo as a chip that clears it; on the toolbar's row. */
+function InboxSummary({ sections, repos }: SummaryProps) {
+  const { filter, setFilter } = useInboxFilter()
   const counts = countLineOf(sections)
   const repo = repos.find((r) => r.root === filter.repoRoot)
-  if (!counts && !repo) return null
   return (
     <div className="inbox__summary">
       {counts && <span className="inbox__count">{counts}</span>}
@@ -223,7 +221,7 @@ function InboxSummary({ sections, filter, repos, onChange }: SummaryProps) {
             size="sm"
             icon={X}
             label="Clear workspace filter"
-            onClick={() => onChange({ ...filter, repoRoot: null })}
+            onClick={() => setFilter({ ...filter, repoRoot: null })}
           />
         </Chip>
       )}
@@ -294,7 +292,8 @@ function settleWithKey(event: React.KeyboardEvent, active: readonly WorkThread[]
  * anything else (a menu, a Snooze menu) are theirs. Number keys answer the focused ask card, and E
  * settles the focused card. */
 function onInboxKey(event: React.KeyboardEvent<HTMLDivElement>, keys: KeyContext): void {
-  answerWithKey(event, keys.askOf)
+  // On Home its Needs you section answers, so number keys here do nothing.
+  if (!isHomeShown(useExtensionRegistry.getState())) answerWithKey(event, keys.askOf)
   settleWithKey(event, keys.active)
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
   const from = event.target as HTMLElement

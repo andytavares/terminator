@@ -167,6 +167,40 @@ describe('InboxWorkspaces — a row', () => {
   })
 })
 
+/** A lane of a task on the fix-login branch, in the named repo. */
+const laneIn = (repoName: string, state: TaskState) => ({
+  repoRoot: `/repos/${repoName}`,
+  repoName,
+  branch: 'fix-login',
+  repoColor: null,
+  state,
+  sessionIds: [],
+})
+
+describe('InboxWorkspaces — the needs-you marker in a task across workspaces', () => {
+  it('marks only the workspace whose lane asks, in a task across three workspaces', async () => {
+    const docs = { id: 'ws-docs', root: '/repos/docs', name: 'docs', color: '#333333' }
+    const task = {
+      ...threadIn('t1', '/repos/api', 'needs-you'),
+      lanes: [laneIn('api', 'running'), laneIn('web', 'needs-you'), laneIn('docs', 'running')],
+    } as WorkThread
+    render(
+      <InboxWorkspaces
+        repos={[...repos, docs]}
+        threads={[task]}
+        openDialog={openDialog}
+        onSelectWorkspaceTab={onSelectWorkspaceTab}
+      />
+    )
+    await showSection(userEvent.setup())
+    const marker = { name: 'A branch here needs you' }
+    expect(within(rowOf('api')).queryByRole('img', marker)).toBeNull()
+    expect(within(rowOf('docs')).queryByRole('img', marker)).toBeNull()
+    const asking = within(rowOf('web')).getByRole('img', marker)
+    expect(within(asking).getByRole('img', { name: 'Needs you' })).toBeTruthy()
+  })
+})
+
 describe('InboxWorkspaces — clicking and dragging a row', () => {
   const rowButton = (name: string) =>
     within(rowOf(name)).getByRole('button', { name: new RegExp(`^${name}`) })

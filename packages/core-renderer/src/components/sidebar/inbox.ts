@@ -49,7 +49,8 @@ export function inboxSections(
   }
 }
 
-/** "2 needs you · 1 running · 1 waiting": each state's count over the unsettled work, zeros left out. */
+/** "2 needs you · 1 running · 1 waiting": each state's count over the unsettled work, zeros left out.
+ *  Empty when only needs you has work, since the Needs you heading already counts it. */
 export function countLineOf({ needsYou, running, other }: InboxSections): string {
   const active = [...needsYou, ...running, ...other]
   const counts: Array<[number, string]> = [
@@ -57,6 +58,7 @@ export function countLineOf({ needsYou, running, other }: InboxSections): string
     [active.filter((t) => t.state === 'running').length, 'running'],
     [active.filter((t) => t.state === 'waiting').length, 'waiting'],
   ]
+  if (counts.slice(1).every(([count]) => count === 0)) return ''
   return counts
     .filter(([count]) => count > 0)
     .map(([count, word]) => `${count} ${word}`)
