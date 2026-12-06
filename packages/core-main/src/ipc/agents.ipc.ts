@@ -5,6 +5,7 @@ import { knownAgentStatuses } from '../agents/acp/agent-registry.js'
 import { agentService } from '../agents/acp/agent-service-instance.js'
 import {
   AgentAnswerInputSchema,
+  AgentAnswerQuestionsInputSchema,
   AgentPromptInputSchema,
   AgentQueueInputSchema,
   AgentSessionInputSchema,
@@ -84,6 +85,14 @@ const agentChannels: ChannelSpec[] = [
     invalid: validationError,
     run: async ({ sessionId, requestId, optionId }) => ({
       data: await agentService().answer(sessionId, requestId, optionId),
+    }),
+  }),
+  defineChannel({
+    channel: 'agents:answer-questions',
+    schema: AgentAnswerQuestionsInputSchema,
+    invalid: validationError,
+    run: async ({ sessionId, requestId, content }) => ({
+      data: await agentService().answerQuestions(sessionId, requestId, content),
     }),
   }),
   defineChannel({

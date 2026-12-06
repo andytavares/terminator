@@ -42,7 +42,8 @@ import {
   type FindControls,
   type FindState,
 } from './find'
-import { useAgentTranscript } from './use-agent-transcript'
+import { useAgentTranscript, type AgentAsk } from './use-agent-transcript'
+import { QuestionsBand } from './QuestionsBand'
 import { AgentMarkdown } from './AgentMarkdown'
 import { recordUse } from '../../usage/record'
 import './AgentView.css'
@@ -380,6 +381,30 @@ const openFindOnKey =
     controls.open()
   }
 
+/** Each open ask, as a permission band or a questions card, answered in main. */
+function AskBands({ sessionId, asks }: { sessionId: string; asks: AgentAsk[] }) {
+  const { agents } = window.electronAPI
+  return asks.map((ask) =>
+    'fields' in ask ? (
+      <QuestionsBand
+        key={ask.requestId}
+        ask={ask}
+        onAnswer={(content) =>
+          void agents.answerQuestions({ sessionId, requestId: ask.requestId, content })
+        }
+      />
+    ) : (
+      <AskBand
+        key={ask.requestId}
+        ask={ask}
+        onAnswer={(optionId) =>
+          void agents.answer({ sessionId, requestId: ask.requestId, optionId })
+        }
+      />
+    )
+  )
+}
+
 export function AgentView({ sessionId }: { sessionId: string }): React.JSX.Element {
   const { transcript, asks, exited } = useAgentTranscript(sessionId)
   const running = useSessionStore((s) => s.sessions.get(sessionId)?.agentTurn === true)
@@ -390,14 +415,10 @@ export function AgentView({ sessionId }: { sessionId: string }): React.JSX.Eleme
   const onShowSource = showSourceWith(controls)
   const marks = { find: controls.find ?? noFind, onShowSource }
   const composer = { sessionId, running, disabled: exited, onShowSource }
-  const answer = (requestId: string, optionId: string): void =>
-    void window.electronAPI.agents.answer({ sessionId, requestId, optionId })
   return (
     <section className="agent-view" aria-label="Agent session" onKeyDown={openFindOnKey(controls)}>
       {controls.find && <FindBar find={controls.find} controls={controls} />}
-      {asks.map((ask) => (
-        <AskBand key={ask.requestId} ask={ask} onAnswer={(id) => answer(ask.requestId, id)} />
-      ))}
+      <AskBands sessionId={sessionId} asks={asks} />
       <TranscriptLog {...{ transcript, cwd, log, marks }} />
       <CiteLayer log={log} tabId={sessionId} />
       {exited && <p className="agent-view__exited">The agent exited.</p>}

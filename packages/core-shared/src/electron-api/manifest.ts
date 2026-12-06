@@ -28,6 +28,7 @@ import type {
 } from '@terminator/extension-sdk'
 import type {
   AgentContext,
+  AgentQuestionsAsk,
   Branch,
   Extension,
   GlobalSettings,
@@ -68,6 +69,7 @@ import type {
 } from '../schemas/integrations.schema'
 import type {
   AgentAnswerInputSchema,
+  AgentAnswerQuestionsInputSchema,
   AgentPromptInputSchema,
   AgentQueueInputSchema,
   AgentSteerInputSchema,
@@ -1864,6 +1866,19 @@ export const ELECTRON_API_MANIFEST = [
     remote: 'omit',
   }),
   method({
+    path: 'agents.answerQuestions',
+    kind: 'invoke',
+    channel: 'agents:answer-questions',
+    mcp: false,
+    signature:
+      signature<
+        (
+          input: z.input<typeof AgentAnswerQuestionsInputSchema>
+        ) => Promise<{ data: boolean } | { error: string; message: string }>
+      >(),
+    remote: 'omit',
+  }),
+  method({
     path: 'agents.setConfig',
     kind: 'invoke',
     channel: 'agents:set-config',
@@ -1917,7 +1932,10 @@ export const ELECTRON_API_MANIFEST = [
     },
     signature:
       signature<
-        () => Promise<{ data: AgentPermissionAsk[] } | { error: string; message: string }>
+        () => Promise<
+          | { data: Array<AgentPermissionAsk | AgentQuestionsAsk> }
+          | { error: string; message: string }
+        >
       >(),
     remote: 'omit',
   }),
@@ -1939,7 +1957,12 @@ export const ELECTRON_API_MANIFEST = [
     channel: 'agents:permission',
     signature:
       signature<
-        (handler: (payload: { sessionId: string; ask: AgentPermissionAsk }) => void) => Unsubscribe
+        (
+          handler: (payload: {
+            sessionId: string
+            ask: AgentPermissionAsk | AgentQuestionsAsk
+          }) => void
+        ) => Unsubscribe
       >(),
     remote: 'omit',
   }),

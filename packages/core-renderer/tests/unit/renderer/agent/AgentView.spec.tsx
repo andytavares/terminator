@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, act, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { AgentPermissionAsk, AgentUpdate } from '@terminator/extension-sdk'
+import type { AgentQuestionsAsk } from '../../../../../core-shared/src/types/index'
 
 import { AgentView } from '../../../../src/components/agent/AgentView'
 import { AgentMarkdown } from '../../../../src/components/agent/AgentMarkdown'
@@ -25,13 +26,43 @@ const ask: AgentPermissionAsk = {
   ],
 }
 
+const questions: AgentQuestionsAsk = {
+  sessionId: 'agent-1',
+  requestId: 'req-2',
+  message: 'Please answer the following questions.',
+  fields: [
+    {
+      key: 'question_0',
+      input: 'one',
+      title: 'Database',
+      description: 'Which database?',
+      choices: [
+        { value: 'Postgres', title: 'Postgres', description: 'Relational' },
+        { value: 'Redis', title: 'Redis', description: null },
+      ],
+    },
+    {
+      key: 'question_1',
+      input: 'many',
+      title: 'Checks',
+      description: 'Which checks?',
+      choices: [
+        { value: 'Lint', title: 'Lint', description: null },
+        { value: 'Tests', title: 'Tests', description: null },
+      ],
+    },
+    { key: 'question_1_custom', input: 'text', title: 'Other', description: null, choices: [] },
+  ],
+}
+
 const text = (sessionUpdate: string, value: string): AgentUpdate => ({
   sessionUpdate,
   content: { type: 'text', text: value },
 })
 
 const updates = pushedEvent<[{ sessionId: string; update: AgentUpdate; position: number }]>()
-const permissions = pushedEvent<[{ sessionId: string; ask: AgentPermissionAsk }]>()
+const permissions =
+  pushedEvent<[{ sessionId: string; ask: AgentPermissionAsk | AgentQuestionsAsk }]>()
 const settled = pushedEvent<[{ sessionId: string; requestId: string }]>()
 const ends = pushedEvent<[{ sessionId: string; exitCode: number | null }]>()
 
@@ -39,6 +70,7 @@ const agents = {
   history: vi.fn(),
   openAsks: vi.fn(),
   answer: vi.fn(),
+  answerQuestions: vi.fn(),
   prompt: vi.fn(),
   cancel: vi.fn(),
   steer: vi.fn(),
@@ -420,6 +452,59 @@ describe('AgentView permission asks', () => {
     expect(screen.queryByText('Run tests')).toBeNull()
     act(() => permissions.deliver({ sessionId: 'agent-1', ask }))
     expect(screen.getByRole('button', { name: 'Reject' })).toBeTruthy()
+  })
+})
+
+describe('AgentView questions asks', () => {
+  it('shows each question and sends the chosen answers on Submit', async () => {
+    const user = userEvent.setup()
+    await mountView()
+    act(() => permissions.deliver({ sessionId: 'agent-1', ask: questions }))
+    expect(screen.getByText('Please answer the following questions.')).toBeTruthy()
+    expect(screen.getByText('Which database?')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Postgres' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Lint' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Tests' }))
+    await user.type(screen.getByRole('textbox', { name: 'Other' }), 'Types')
+    await user.click(screen.getByRole('button', { name: 'Submit' }))
+    expect(agents.answerQuestions).toHaveBeenCalledWith({
+      sessionId: 'agent-1',
+      requestId: 'req-2',
+      content: {
+        question_0: 'Postgres',
+        question_1: ['Lint', 'Tests'],
+        question_1_custom: 'Types',
+      },
+    })
+  })
+})
+
+describe('AgentView questions choices', () => {
+  it('marks the chosen answer of a single choice as pressed', async () => {
+    const user = userEvent.setup()
+    agents.openAsks.mockResolvedValue({ data: [questions] })
+    await mountView()
+    await user.click(screen.getByRole('button', { name: 'Redis' }))
+    expect(screen.getByRole('button', { name: 'Redis' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Postgres' }).getAttribute('aria-pressed')).toBe(
+      'false'
+    )
+  })
+})
+
+describe('AgentView questions skipped', () => {
+  it('declines on Skip and drops the card once settled', async () => {
+    const user = userEvent.setup()
+    agents.openAsks.mockResolvedValue({ data: [questions] })
+    await mountView()
+    await user.click(screen.getByRole('button', { name: 'Skip' }))
+    expect(agents.answerQuestions).toHaveBeenCalledWith({
+      sessionId: 'agent-1',
+      requestId: 'req-2',
+      content: null,
+    })
+    act(() => settled.deliver({ sessionId: 'agent-1', requestId: 'req-2' }))
+    expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull()
   })
 })
 

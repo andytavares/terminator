@@ -34,6 +34,12 @@ export const AgentAnswerInputSchema = z.object({
   optionId: z.string().min(1).nullable(),
 })
 
+export const AgentAnswerQuestionsInputSchema = z.object({
+  sessionId: SessionId,
+  requestId: z.string().min(1),
+  content: z.record(z.string(), z.union([z.string(), z.array(z.string())])).nullable(),
+})
+
 export const AgentSetConfigInputSchema = z.object({
   sessionId: SessionId,
   configId: z.string().min(1),

@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react'
 import type { AgentPermissionAsk, AgentUpdate } from '@terminator/extension-sdk'
+import type { AgentQuestionsAsk } from '../../../../core-shared/src/types/index'
 import { emptyTranscript, foldUpdates, type Transcript } from './fold-updates'
+
+/** What an agent waits on a person for: a tool call to allow, or questions to answer. */
+export type AgentAsk = AgentPermissionAsk | AgentQuestionsAsk
 
 export interface AgentTranscriptState {
   transcript: Transcript
-  asks: AgentPermissionAsk[]
+  asks: AgentAsk[]
   exited: boolean
 }
 
@@ -39,11 +43,11 @@ function useTranscript(sessionId: string): Transcript {
 }
 
 /** The asks waiting on a person: the open ones, those that arrive, minus those settled. */
-function useOpenAsks(sessionId: string): AgentPermissionAsk[] {
-  const [asks, setAsks] = useState<AgentPermissionAsk[]>([])
+function useOpenAsks(sessionId: string): AgentAsk[] {
+  const [asks, setAsks] = useState<AgentAsk[]>([])
   useEffect(() => {
     const api = window.electronAPI.agents
-    const add = (ask: AgentPermissionAsk): void =>
+    const add = (ask: AgentAsk): void =>
       setAsks((current) =>
         current.some((a) => a.requestId === ask.requestId) ? current : [...current, ask]
       )

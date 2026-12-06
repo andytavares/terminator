@@ -12,6 +12,7 @@ const service = vi.hoisted(() => ({
   queueOf: vi.fn(() => ['waiting']),
   cancel: vi.fn(),
   answer: vi.fn(),
+  answerQuestions: vi.fn(),
   setConfig: vi.fn(),
   close: vi.fn(),
   readHistory: vi.fn(),
@@ -47,6 +48,7 @@ describe('agents channels', () => {
     expect([...handlers.keys()].sort()).toEqual(
       [
         'agents:answer',
+        'agents:answer-questions',
         'agents:cancel',
         'agents:close',
         'agents:history',
@@ -122,6 +124,17 @@ describe('agents answers and history', () => {
     await invoke('agents:close', { sessionId: 's1' })
     expect(service.cancel).toHaveBeenCalledWith('s1')
     expect(service.close).toHaveBeenCalledWith('s1')
+  })
+})
+
+describe('agents questions answers', () => {
+  it('answers a questions ask with each field by its key', async () => {
+    service.answerQuestions.mockResolvedValue(true)
+    const content = { question_0: 'Postgres', question_1: ['Lint', 'Tests'] }
+    expect(
+      await invoke('agents:answer-questions', { sessionId: 's1', requestId: 'r1', content })
+    ).toEqual({ data: true })
+    expect(service.answerQuestions).toHaveBeenCalledWith('s1', 'r1', content)
   })
 })
 
