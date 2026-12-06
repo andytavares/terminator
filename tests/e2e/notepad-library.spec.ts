@@ -189,6 +189,8 @@ async function diagramRetired(): Promise<void> {
   expect((await storedDiagram()).archivedAt).toBeNull()
 
   await rowMenu(notepad, 'System architecture', 'Archive')
+  // The row's menu offers Delete only once the row has moved under Archived.
+  await expect(notepad.getByRole('button', { name: 'Archived (1)' })).toBeVisible()
   await deleteForGood(handle, notepad, 'System architecture')
   await expect.poll(() => diagrams()).toEqual([])
 }
