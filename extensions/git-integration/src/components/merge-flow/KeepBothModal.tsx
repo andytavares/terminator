@@ -240,7 +240,7 @@ function DuplicateWarning() {
   return (
     <div className="keep-both-modal__warning" role="alert">
       <TriangleAlert aria-hidden="true" /> This will produce a duplicate identifier. Consider using
-      &quot;Edit manually&quot; to combine them.
+      &quot;Edit by hand&quot; to combine them.
     </div>
   )
 }

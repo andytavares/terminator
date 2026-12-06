@@ -43,6 +43,7 @@ export const REVIEW_KEY_EVENTS = {
   markHunkRead: 'review:mark-hunk-read',
   later: 'review:later-hunk',
   comment: 'review:comment',
+  markFileRead: 'review:mark-file-read',
 } as const
 
 const PREFS_KEY = 'git-integration.review-ui.prefs'

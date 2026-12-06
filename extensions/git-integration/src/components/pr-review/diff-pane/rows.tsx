@@ -1,29 +1,17 @@
 import React from 'react'
 import { ChevronDown, ChevronUp, TriangleAlert, UnfoldVertical } from 'lucide-react'
+import { DiffSurface } from '@terminator/extension-ui'
 import { MovedRow } from '../MovedRow'
 import { FoldRow } from '../FoldRow'
-import { UnifiedLineRow } from '../DiffLineRows'
 import { EXPAND_STEP } from '../../../review/expand-gaps'
 import type { DiffItem, MovedMark } from '../../../review/diff-items'
 import type { DiffHunk, DiffLine } from '../../../schemas/git.schema'
 import { plural } from '@terminator/extension-sdk'
-import type { PaneContext, Side } from './types'
-import { LineAnnotations, SelectionExtras } from './annotations'
+import type { PaneContext } from './types'
+import { laneAt, lineNotes } from './annotations'
 import { unifiedSide, wordSpansFor } from './lines'
+import { LineEntry } from './LineEntry'
 import { hunkContextText, symbolFromHunkHeader } from '../../../review/hunk-header'
-import './diff-rows.css'
-
-interface LineRef {
-  ctx: PaneContext
-  lineNum: number
-  side: Side
-}
-
-interface UnifiedLineProps {
-  ctx: PaneContext
-  line: DiffLine
-  expanded: boolean
-}
 
 interface ExpandButtonProps {
   label: string
@@ -38,74 +26,45 @@ type ItemRenderers = {
   [K in DiffItem['kind']]: (ctx: PaneContext, item: ItemOf<K>) => React.ReactNode
 }
 
-// A unified row's number cells carry 8px of right padding and 6px for the column edge; the insight gutter 8px of padding.
-const NUM_CELL_CHROME_PX = 6
-const GUTTER_CELL_PADDING_PX = 8
-const PREFIX_COLUMN_PX = 16
-
-function chipOn(props: LineRef) {
-  const { ctx, lineNum, side } = props
-  if (side !== 'RIGHT') return null
-  return ctx.lookups.chipsByLine.get(lineNum) ?? null
-}
-
-/** What a memoised row shows for its line, as primitives so unchanged rows skip rendering. */
-function rowProps(at: LineRef, expanded: boolean) {
-  const { ctx, lineNum, side } = at
-  return {
-    expanded,
-    language: ctx.lang,
-    selected: ctx.drag.isLineSelected(lineNum, side),
-    selectionStart: ctx.drag.isSelectionStart(lineNum, side),
-    commented: ctx.lookups.isCommented(lineNum, side),
-    chip: chipOn(at),
-    gutterWidth: ctx.lookups.gutterWidth,
-    onGutterMouseDown: ctx.drag.onGutterMouseDown,
-    onRowMouseEnter: ctx.drag.onRowMouseEnter,
-  }
-}
-
-function UnifiedRowsTable(props: { ctx: PaneContext; children: React.ReactNode }) {
-  const { ctx, children } = props
-  const numberColumn = ctx.layout.numColWidth + NUM_CELL_CHROME_PX
-  const gutter = ctx.lookups.gutterWidth
-  const gutterColumn = gutter === 0 ? 0 : gutter + GUTTER_CELL_PADDING_PX
-  // Comment cards start where the code does, which inline-comment.css reads.
-  const codeOffset = numberColumn * 2 + gutterColumn + PREFIX_COLUMN_PX
+/** One surface per list entry: a hunk with no lines draws only the caller's header row. */
+function HeaderSurface(props: { header: string; children: React.ReactNode }) {
   return (
-    <table
-      className="diff-table diff-table--review diff-table--row"
-      style={{ '--diff-code-offset': `${codeOffset}px` } as React.CSSProperties}
-    >
-      <colgroup>
-        <col style={{ width: numberColumn }} />
-        <col style={{ width: numberColumn }} />
-        <col style={{ width: gutterColumn }} />
-        <col className="diff-col--prefix" />
-        <col />
-      </colgroup>
-      <tbody>{children}</tbody>
-    </table>
+    <DiffSurface hunks={[{ header: props.header, lines: [] }]} hunkHeader={() => props.children} />
   )
 }
 
+/** A code line of the diff: its selection, lane, chip and notes, as the memoised entry takes them. */
+interface UnifiedLineProps {
+  ctx: PaneContext
+  line: DiffLine
+  /** Revealed from the file text, in a gap between hunks. */
+  expanded: boolean
+  moved: MovedMark | null
+}
+
 function UnifiedLine(props: UnifiedLineProps) {
-  const { ctx, line, expanded } = props
+  const { ctx, line, moved } = props
   const at = {
     ctx,
     lineNum: line.newLineNumber ?? line.oldLineNumber ?? 0,
     side: unifiedSide(line),
   }
+  const before = moved?.isStart ? <MovedRowFor ctx={ctx} mark={moved} /> : null
   return (
-    <>
-      <UnifiedLineRow
-        line={line}
-        words={wordSpansFor(ctx.diff, line)}
-        {...rowProps(at, expanded)}
-      />
-      <SelectionExtras ctx={ctx} lineNum={at.lineNum} side={at.side} />
-      <LineAnnotations ctx={ctx} lineNum={at.lineNum} side={at.side} />
-    </>
+    <LineEntry
+      line={line}
+      words={wordSpansFor(ctx.diff, line)}
+      expanded={props.expanded}
+      toHtml={ctx.toHtml}
+      selected={ctx.drag.isLineSelected(at.lineNum, at.side)}
+      selectionStart={ctx.drag.isSelectionStart(at.lineNum, at.side)}
+      edge={laneAt(at)}
+      chip={at.side === 'RIGHT' ? (ctx.lookups.chipsByLine.get(at.lineNum) ?? null) : null}
+      onGutterMouseDown={ctx.drag.onGutterMouseDown}
+      onRowMouseEnter={ctx.drag.onRowMouseEnter}
+      notes={lineNotes(at)}
+      before={before}
+    />
   )
 }
 
@@ -221,15 +180,11 @@ function GapExpander(props: { ctx: PaneContext; gapKey: string; hidden: number |
   const { ctx, gapKey, hidden } = props
   const content = <ExpanderContent ctx={ctx} gapKey={gapKey} hidden={hidden} />
   return (
-    <UnifiedRowsTable ctx={ctx}>
-      <tr className="diff-gap-row">
-        <td colSpan={5}>
-          <span role="group" aria-label={GAP_LABEL}>
-            {content}
-          </span>
-        </td>
-      </tr>
-    </UnifiedRowsTable>
+    <HeaderSurface header={gapKey}>
+      <span role="group" aria-label={GAP_LABEL} className="diff-gap-row">
+        {content}
+      </span>
+    </HeaderSurface>
   )
 }
 
@@ -246,43 +201,17 @@ function HunkContext({ header }: { header: string }) {
   return hunkContextText(header)
 }
 
-function HunkViewedToggle(props: { ctx: PaneContext; header: string; viewed: boolean }) {
-  const { ctx, header, viewed } = props
+/** The hunk's context band, or nothing when git gave the hunk no context. */
+function PaneHunkHeader({ hunk }: { hunk: DiffHunk }) {
+  if (!hunkContextText(hunk.header)) return null
   return (
-    <label className="rs-hunk-viewed">
-      <input
-        type="checkbox"
-        checked={viewed}
-        onChange={() => ctx.actions.toggleHunkViewed(ctx.head, ctx.file.path, header)}
-      />
-      Section viewed
-    </label>
-  )
-}
-
-function HunkBar(props: { ctx: PaneContext; hunk: DiffHunk; viewed: boolean }) {
-  const { ctx, hunk, viewed } = props
-  return (
-    <div className="rs-hunk-bar">
-      <span className="rs-hunk-bar__text">
-        <HunkContext header={hunk.header} />
-      </span>
-      <HunkViewedToggle ctx={ctx} header={hunk.header} viewed={viewed} />
-    </div>
-  )
-}
-
-function PaneHunkHeader(props: { ctx: PaneContext; hunk: DiffHunk; viewed: boolean }) {
-  const { ctx } = props
-  const bar = <HunkBar {...props} />
-  return (
-    <UnifiedRowsTable ctx={ctx}>
-      <tr>
-        <td colSpan={5} className="diff-hunk-header rs-hunk-anchor">
-          {bar}
-        </td>
-      </tr>
-    </UnifiedRowsTable>
+    <HeaderSurface header={hunk.header}>
+      <div className="rs-hunk-bar">
+        <span className="rs-hunk-bar__text">
+          <HunkContext header={hunk.header} />
+        </span>
+      </div>
+    </HeaderSurface>
   )
 }
 
@@ -325,32 +254,6 @@ function FormattingNotice(props: { ctx: PaneContext; hiddenCount: number }) {
   )
 }
 
-function UnifiedItem(props: { ctx: PaneContext; line: DiffLine; moved: MovedMark | null }) {
-  const { ctx, line, moved } = props
-  return (
-    <UnifiedRowsTable ctx={ctx}>
-      {moved?.isStart && (
-        <tr>
-          <td colSpan={5}>
-            <MovedRowFor ctx={ctx} mark={moved} />
-          </td>
-        </tr>
-      )}
-      <UnifiedLine ctx={ctx} line={line} expanded={false} />
-    </UnifiedRowsTable>
-  )
-}
-
-/** A revealed unchanged line. */
-function GapLine(props: { ctx: PaneContext; line: DiffLine }) {
-  const { ctx, line } = props
-  return (
-    <UnifiedRowsTable ctx={ctx}>
-      <UnifiedLine expanded ctx={ctx} line={line} />
-    </UnifiedRowsTable>
-  )
-}
-
 function Hotspot(props: { message: string }) {
   const { message } = props
   return (
@@ -362,20 +265,24 @@ function Hotspot(props: { message: string }) {
 
 const ITEM_RENDERERS: ItemRenderers = {
   notice: (ctx, item) => <FormattingNotice ctx={ctx} hiddenCount={item.hiddenCount} />,
-  'hunk-header': (ctx, item) => <PaneHunkHeader ctx={ctx} hunk={item.hunk} viewed={item.viewed} />,
-  line: (ctx, item) => <UnifiedItem ctx={ctx} line={item.line} moved={item.moved} />,
-  'gap-line': (ctx, item) => <GapLine ctx={ctx} line={item.line} />,
+  'hunk-header': (_ctx, item) => <PaneHunkHeader hunk={item.hunk} />,
+  line: (ctx, item) => (
+    <UnifiedLine ctx={ctx} line={item.line} moved={item.moved} expanded={false} />
+  ),
+  'gap-line': (ctx, item) => <UnifiedLine expanded ctx={ctx} line={item.line} moved={null} />,
   'gap-expander': (ctx, item) => (
     <GapExpander ctx={ctx} gapKey={item.gapKey} hidden={item.hidden} />
   ),
   hotspot: (_ctx, item) => <Hotspot message={item.message} />,
   fold: (ctx, item) => (
-    <FoldRow
-      fold={item.fold}
-      expanded={item.expanded}
-      onToggleShow={() => ctx.actions.toggleFold(item.hunkIndex)}
-      onGoToFirst={ctx.actions.goToPath}
-    />
+    <HeaderSurface header={item.key}>
+      <FoldRow
+        fold={item.fold}
+        expanded={item.expanded}
+        onToggleShow={() => ctx.actions.toggleFold(item.hunkIndex)}
+        onGoToFirst={ctx.actions.goToPath}
+      />
+    </HeaderSurface>
   ),
 }
 

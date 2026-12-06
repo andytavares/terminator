@@ -4,6 +4,8 @@
 
 **Date**: 2026-11-04
 
+**Extended by**: [ADR 163](163-babysit-mode.md). A babysat pull request's events go to babysit mode, not to a wake.
+
 ## Context
 
 The README says "Terminator resumes nothing for you". An agent that stopped stays stopped until the operator sends it back. A failed check or a review comment on a pull request of mine then waits on Home until the operator notices. The operator can already send a failing check to an agent by hand ("Send to agent").

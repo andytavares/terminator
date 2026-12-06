@@ -52,6 +52,7 @@ describe('useReviewKeys — hunk keys', () => {
     [' ', REVIEW_KEY_EVENTS.markHunkRead],
     ['c', REVIEW_KEY_EVENTS.comment],
     ['l', REVIEW_KEY_EVENTS.later],
+    ['v', REVIEW_KEY_EVENTS.markFileRead],
   ])('dispatches %j → %s once', (key, eventType) => {
     render(<TestHarness handlers={handlers} />)
     const listener = listenFor(eventType)
@@ -88,7 +89,7 @@ describe('useReviewKeys — submit shortcut', () => {
   })
 })
 
-const REMOVED_KEYS = [']', '[', '}', '{', 'n', 'v', 's', 'a', 'e', 'r', 'i', '?', 'g', 'd']
+const REMOVED_KEYS = [']', '[', '}', '{', 'n', 's', 'a', 'e', 'r', 'i', '?', 'g', 'd']
 
 describe('useReviewKeys — removed keys', () => {
   it.each(REMOVED_KEYS)('does nothing on %j', (key) => {

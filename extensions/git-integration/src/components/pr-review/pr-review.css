@@ -18,15 +18,6 @@
   overflow: hidden;
 }
 
-.pr-review-tab-toolbar {
-  display: flex;
-  justify-content: flex-end;
-  padding: 4px 8px;
-  border-bottom: 1px solid var(--tm-border);
-  background: var(--tm-bg-base);
-  flex-shrink: 0;
-}
-
 /* ─── ReviewQueue ─────────────────────────────────────────────────────────── */
 
 .pr-review-queue {
@@ -184,27 +175,8 @@
 .pr-checks-summary:hover {
   background: var(--tm-overlay-subtle);
 }
-.pr-checks-summary--pass {
-  color: var(--tm-success);
-}
-.pr-checks-summary--fail {
-  color: var(--tm-danger);
-}
-.pr-checks-summary--pending {
-  color: var(--tm-warning);
-}
-
-.pr-checks-summary-icon {
-  font-size: var(--tm-font-size-sm);
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
-.pr-checks-summary-label {
-  flex: 1;
-}
-
 .pr-checks-chevron {
+  margin-left: auto;
   width: 12px;
   height: 12px;
   flex-shrink: 0;
@@ -221,9 +193,6 @@
   font-size: var(--tm-font-size-sm);
   font-weight: 600;
   color: var(--tm-text-secondary);
-}
-.pr-checks-item--fail {
-  background: color-mix(in srgb, var(--tm-danger) 6%, transparent);
 }
 
 .pr-checks-list {
@@ -254,19 +223,16 @@
   width: 14px;
   text-align: center;
 }
-.pr-checks-icon--pass {
-  color: var(--tm-success);
+.pr-checks-icon[data-state='blocking'] {
+  color: var(--tm-state-blocking);
 }
-.pr-checks-icon--fail {
-  color: var(--tm-danger);
+.pr-checks-icon[data-state='attention'] {
+  color: var(--tm-state-attention);
 }
-.pr-checks-icon--pending {
-  color: var(--tm-warning);
+.pr-checks-icon[data-state='ready'] {
+  color: var(--tm-state-ready);
 }
-.pr-checks-icon--skipped {
-  color: var(--tm-text-secondary);
-}
-.pr-checks-icon--unknown {
+.pr-checks-icon[data-state='neutral'] {
   color: var(--tm-text-secondary);
 }
 
@@ -376,7 +342,7 @@
 /* Row 1: number, name, counts, risk dot, check. Row 2: the summary, under the name, full width. */
 .chapter-nav-header {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: baseline;
   column-gap: 8px;
   row-gap: 2px;
@@ -399,17 +365,14 @@
   box-shadow: inset 3px 0 0 var(--tm-accent);
   color: var(--tm-text-primary);
 }
-.chapter-nav-num {
-  min-width: 14px;
-  color: var(--tm-text-faint);
-  font-variant-numeric: tabular-nums;
-}
 .chapter-nav-main {
   display: contents;
 }
-/* Level 2: the chapter's name. A directory path has no spaces, so it breaks anywhere. */
+/* Level 2: the chapter's name, cut with an ellipsis; its title holds the whole path. */
 .chapter-nav-name {
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--tm-font-size-lg);
   font-weight: 600;
   color: var(--tm-text-primary);
@@ -425,14 +388,6 @@
   font-size: var(--tm-font-size-sm);
   color: var(--tm-text-muted);
   font-variant-numeric: tabular-nums;
-}
-.chapter-nav-check {
-  display: inline-flex;
-  color: var(--tm-success);
-}
-.chapter-nav-check svg {
-  width: 12px;
-  height: 12px;
 }
 
 /* ─── ReviewDiffPane ──────────────────────────────────────────────────────── */
@@ -529,7 +484,7 @@
   color: var(--tm-text-muted);
 }
 
-/* ─── CommentComposer ─────────────────────────────────────────────────────── */
+/* ─── Composer ─────────────────────────────────────────────────────── */
 
 /* The composer renders inside the monospace diff table, so it sets its own UI font. */
 .comment-composer {
@@ -579,8 +534,15 @@
   border-top: 1px solid var(--tm-border);
 }
 
-.comment-composer-actions .rs-note {
+.comment-composer-hint {
   margin-right: auto;
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-text-muted);
+}
+
+/* Your draft sits in its lane note, which already lines up with the code. */
+.tmui-lane-note .comment-composer {
+  margin: 0;
 }
 
 .comment-composer-actions button {
@@ -632,7 +594,6 @@
    icon takes real dimensions. One block for every check-state and control icon
    converted in this pass. */
 .pr-checks-icon svg,
-.pr-checks-summary-icon svg,
 .pr-checks-link svg {
   width: 12px;
   height: 12px;

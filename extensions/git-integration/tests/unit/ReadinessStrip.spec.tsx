@@ -59,7 +59,7 @@ describe('ReadinessStrip checks without a failure', () => {
   it('does not tone skipped-only checks as passing', () => {
     renderStrip({ statusChecks: [{ name: 'deploy', state: 'skipped' }] })
     const checks = screen.getByRole('button', { name: /^Checks/ })
-    expect(within(checks).getByTestId('readiness-icon').getAttribute('data-tone')).toBe('quiet')
+    expect(within(checks).getByTestId('readiness-icon').getAttribute('data-tone')).toBe('neutral')
   })
 
   it('reports pending checks', () => {
@@ -194,22 +194,28 @@ function inheritsTextColour(icon: Element): boolean {
   return getComputedStyle(icon).color === getComputedStyle(icon.parentElement as Element).color
 }
 
-describe('ReadinessStrip — status and flat icons', () => {
+describe('ReadinessStrip — status', () => {
+  it('is named Status for assistive technology', () => {
+    renderStrip()
+    expect(screen.getByRole('group', { name: 'Status' })).toBeTruthy()
+  })
+})
+
+describe('ReadinessStrip — flat icons', () => {
   let removeStylesheet = () => {}
   beforeEach(() => {
     removeStylesheet = addStylesheet('readiness-strip.css')
   })
   afterEach(() => removeStylesheet())
 
-  it('is named Status for assistive technology', () => {
-    renderStrip()
-    expect(screen.getByRole('group', { name: 'Status' })).toBeTruthy()
-  })
-
   it("draws every icon in its cell's text colour, the quiet one at 60%", () => {
     renderStrip({ statusChecks: [], requestedReviewers: ['dee'], mergeStateStatus: 'unknown' })
     const icons = screen.getAllByTestId('readiness-icon')
-    expect(icons.map((icon) => icon.getAttribute('data-tone'))).toEqual(['quiet', 'wait', 'quiet'])
+    expect(icons.map((icon) => icon.getAttribute('data-tone'))).toEqual([
+      'neutral',
+      'attention',
+      'neutral',
+    ])
     expect(icons.filter((icon) => !inheritsTextColour(icon))).toEqual([])
     expect(icons.map((icon) => getComputedStyle(icon).opacity)).toEqual(['0.6', '', '0.6'])
   })
@@ -218,10 +224,12 @@ describe('ReadinessStrip — status and flat icons', () => {
     renderStrip({ statusChecks: [{ name: 'CI', state: 'fail' }], mergeStateStatus: 'clean' })
     const checks = screen.getByRole('button', { name: /^Checks/ })
     const icon = within(checks).getByTestId('readiness-icon')
-    expect(icon.getAttribute('data-tone')).toBe('bad')
+    expect(icon.getAttribute('data-tone')).toBe('blocking')
     expect(inheritsTextColour(icon)).toBe(true)
     const danger = getComputedStyle(document.documentElement).getPropertyValue('--tm-danger')
     expect(getComputedStyle(within(checks).getByText('Checks')).color).toBe(danger.trim())
-    expect(declared('.rs-cell--bad')).toContain('background: color-mix(in srgb, var(--tm-danger)')
+    expect(declared('.rs-cell--blocking')).toContain(
+      'background: color-mix(in srgb, var(--tm-state-blocking)'
+    )
   })
 })

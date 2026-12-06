@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 import {
   Brain,
+  FilePlus,
   FileText,
   FolderInput,
   Globe,
@@ -12,7 +13,7 @@ import {
   Wrench,
   type LucideIcon,
 } from 'lucide-react'
-import { Button, Chip, DiffView, ToolCard } from '@terminator/extension-ui'
+import { Button, Checkbox, Chip, DiffSurface, ToolCard } from '@terminator/extension-ui'
 import { plural } from '@terminator/extension-sdk/plain'
 import type { AgentPermissionAsk } from '@terminator/extension-sdk'
 import { useSessionStore } from '../../stores/session.store'
@@ -42,7 +43,8 @@ import {
   type FindControls,
   type FindState,
 } from './find'
-import { useAgentTranscript } from './use-agent-transcript'
+import { useAgentTranscript, useBabysit, type AgentAsk } from './use-agent-transcript'
+import { QuestionsBand } from './QuestionsBand'
 import { AgentMarkdown } from './AgentMarkdown'
 import { recordUse } from '../../usage/record'
 import './AgentView.css'
@@ -78,15 +80,22 @@ function AskBand({
 
 type DiffEntry = Extract<ToolEntry['output'][number], { kind: 'diff' }>
 
-/** One file's change, open, named by its path for assistive tech as the summary shows it. */
+/** One file's change, named by its path for assistive tech as the summary shows it.
+ *  An edit starts open; a new file starts folded, because every line of it is added. */
 function DiffOutput({ diff, cwd }: { diff: DiffEntry; cwd: string }): React.JSX.Element {
   const path = relativeTo(cwd, diff.path)
+  const lines = diffLinesOf(diff)
+  const isNewFile = diff.oldText === null
+  const Icon = isNewFile ? FilePlus : Pencil
   return (
-    <details className="agent-diff" aria-label={path} open>
+    <details className="agent-diff" aria-label={path} open={!isNewFile}>
       <summary>
+        <Icon size={12} aria-hidden="true" />
         <span className="agent-diff__path">{path}</span>
+        <span className="agent-changes__added">{`+${lines.filter((line) => line.type === 'add').length}`}</span>
+        <span className="agent-changes__removed">{`−${lines.filter((line) => line.type === 'remove').length}`}</span>
       </summary>
-      <DiffView hunks={[{ header: '', lines: diffLinesOf(diff) }]} />
+      <DiffSurface hunks={[{ header: '', lines }]} density="compact" />
     </details>
   )
 }
@@ -380,6 +389,52 @@ const openFindOnKey =
     controls.open()
   }
 
+/** Each open ask, as a permission band or a questions card, answered in main. */
+function AskBands({ sessionId, asks }: { sessionId: string; asks: AgentAsk[] }) {
+  const { agents } = window.electronAPI
+  return asks.map((ask) =>
+    'fields' in ask ? (
+      <QuestionsBand
+        key={ask.requestId}
+        ask={ask}
+        onAnswer={(content) =>
+          void agents.answerQuestions({ sessionId, requestId: ask.requestId, content })
+        }
+      />
+    ) : (
+      <AskBand
+        key={ask.requestId}
+        ask={ask}
+        onAnswer={(optionId) =>
+          void agents.answer({ sessionId, requestId: ask.requestId, optionId })
+        }
+      />
+    )
+  )
+}
+
+const BABYSIT_TOOLTIP =
+  "Keep the agent working until this branch's pull request is green and every review comment is handled. It never merges."
+
+/** The toggle shows main's flag: a press asks main, and the change comes back as a push. */
+function BabysitToggle({ sessionId }: { sessionId: string }): React.JSX.Element {
+  const { on, status } = useBabysit(sessionId)
+  const toggle = (next: boolean) =>
+    void window.electronAPI.agents.setBabysit({ sessionId, on: next })
+  return (
+    <div className="agent-babysit">
+      <span className="agent-babysit__toggle" data-tooltip={BABYSIT_TOOLTIP}>
+        <Checkbox checked={on} label="Babysit PR" onChange={toggle} />
+        {/* The checkbox carries the name and the keyboard; the words are a larger click target. */}
+        <span aria-hidden="true" onClick={() => toggle(!on)}>
+          Babysit PR
+        </span>
+      </span>
+      {status && <span className="agent-babysit__status">{status}</span>}
+    </div>
+  )
+}
+
 export function AgentView({ sessionId }: { sessionId: string }): React.JSX.Element {
   const { transcript, asks, exited } = useAgentTranscript(sessionId)
   const running = useSessionStore((s) => s.sessions.get(sessionId)?.agentTurn === true)
@@ -390,14 +445,11 @@ export function AgentView({ sessionId }: { sessionId: string }): React.JSX.Eleme
   const onShowSource = showSourceWith(controls)
   const marks = { find: controls.find ?? noFind, onShowSource }
   const composer = { sessionId, running, disabled: exited, onShowSource }
-  const answer = (requestId: string, optionId: string): void =>
-    void window.electronAPI.agents.answer({ sessionId, requestId, optionId })
   return (
     <section className="agent-view" aria-label="Agent session" onKeyDown={openFindOnKey(controls)}>
       {controls.find && <FindBar find={controls.find} controls={controls} />}
-      {asks.map((ask) => (
-        <AskBand key={ask.requestId} ask={ask} onAnswer={(id) => answer(ask.requestId, id)} />
-      ))}
+      <BabysitToggle sessionId={sessionId} />
+      <AskBands sessionId={sessionId} asks={asks} />
       <TranscriptLog {...{ transcript, cwd, log, marks }} />
       <CiteLayer log={log} tabId={sessionId} />
       {exited && <p className="agent-view__exited">The agent exited.</p>}

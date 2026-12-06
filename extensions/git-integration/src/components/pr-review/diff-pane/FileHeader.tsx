@@ -1,6 +1,8 @@
 import React from 'react'
 import { plural } from '@terminator/extension-sdk'
+import { Button, Kbd } from '@terminator/extension-ui'
 import { UsesPopover } from '../UsesPopover'
+import { ReadTick } from '../ReadTick'
 import type { PrChangedFile, ReadingStep } from '../../../schemas/pr-review.schema'
 import { splitPath } from '../../text'
 import './file-header.css'
@@ -15,6 +17,7 @@ export interface FileHeaderProps {
   /** Which head the diff shows, when it is not the pull request's latest. */
   menuNote: string | null
   onPeekDefinition: () => void
+  onToggleRead: () => void
 }
 
 function FileTitle(props: { file: PrChangedFile }) {
@@ -88,9 +91,18 @@ function WhyHere(props: { file: PrChangedFile; children: React.ReactNode }) {
   )
 }
 
-/** The file's header: its path and size, then why it is in the review. */
+function MarkRead(props: { read: boolean; onToggle: () => void }) {
+  return (
+    <Button variant="ghost" size="sm" onClick={props.onToggle}>
+      {props.read ? 'Mark unread' : 'Mark read'} <Kbd>v</Kbd>
+    </Button>
+  )
+}
+
+/** The file's header: its read tick, path and size, then why it is in the review. */
 export function FileHeader(props: FileHeaderProps) {
   const { file, viewedFiles } = props
+  const read = viewedFiles.has(file.path)
   const uses = props.usesWithDef.map((u) => ({
     symbol: u.symbol,
     definedInStep: u.definedInStep!,
@@ -99,12 +111,14 @@ export function FileHeader(props: FileHeaderProps) {
   return (
     <div className="fh">
       <div className="fh-row">
+        <ReadTick read={read ? 1 : 0} total={1} />
         <FileTitle file={file} />
         <span className="fh-add">+{file.additions}</span>
         <span className="fh-del">−{file.deletions}</span>
         {props.showChangedSince && <ChangedSince />}
         <span className="fh-spacer" />
         {props.menuNote && <span className="fh-note">{props.menuNote}</span>}
+        <MarkRead read={read} onToggle={props.onToggleRead} />
       </div>
       <WhyHere file={file}>
         {uses.length > 0 && <span className="fh-sep">·</span>}

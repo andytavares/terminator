@@ -309,6 +309,29 @@
   width: 100%;
 }
 
+/* The old side's edge, number and sign columns are 66px; its code column takes the rest of --split-left. */
+.file-diff-view__split {
+  position: relative;
+}
+.file-diff-view__split col:nth-child(4) {
+  width: calc(var(--split-left, 50%) - 66px);
+}
+.file-diff-view__divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--split-left, 50%) - 3px);
+  width: 6px;
+  cursor: col-resize;
+  background: var(--tm-overlay);
+  transition: background 0.15s;
+}
+.file-diff-view__divider:hover,
+.file-diff-view__divider:active {
+  background: var(--tm-accent);
+  opacity: 0.6;
+}
+
 .file-diff-view--empty,
 .file-diff-view--binary {
   display: flex;

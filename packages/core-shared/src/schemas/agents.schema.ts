@@ -28,10 +28,18 @@ export const AgentQueueInputSchema = z.object({
   messages: z.array(z.string()),
 })
 
+export const AgentBabysitInputSchema = z.object({ sessionId: SessionId, on: z.boolean() })
+
 export const AgentAnswerInputSchema = z.object({
   sessionId: SessionId,
   requestId: z.string().min(1),
   optionId: z.string().min(1).nullable(),
+})
+
+export const AgentAnswerQuestionsInputSchema = z.object({
+  sessionId: SessionId,
+  requestId: z.string().min(1),
+  content: z.record(z.string(), z.union([z.string(), z.array(z.string())])).nullable(),
 })
 
 export const AgentSetConfigInputSchema = z.object({

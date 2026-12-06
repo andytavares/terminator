@@ -46,6 +46,24 @@
   color: var(--tm-text-primary);
 }
 
+.agent-babysit {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-3);
+  padding: var(--tm-space-2) var(--tm-space-4);
+  font-size: var(--tm-font-size-xs);
+}
+
+.agent-babysit__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+}
+
+.agent-babysit__status {
+  color: var(--tm-text-muted);
+}
+
 /* A person's answer blocks the agent, so it sits above everything else. */
 .agent-ask {
   flex-shrink: 0;
@@ -75,6 +93,46 @@
 .agent-ask__options {
   display: flex;
   gap: var(--tm-space-2);
+}
+
+.agent-ask--questions {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.agent-ask__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-1);
+}
+
+.agent-ask__title {
+  color: var(--tm-text-secondary);
+}
+
+.agent-ask__choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agent-ask__choices li {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+}
+
+.agent-ask__choice {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+}
+
+.agent-ask__hint {
+  color: var(--tm-text-secondary);
 }
 
 .agent-message {
@@ -424,6 +482,13 @@
 
 .agent-changes__removed {
   color: var(--tm-danger);
+}
+
+.agent-diff summary {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  cursor: pointer;
 }
 
 .agent-diff__path {

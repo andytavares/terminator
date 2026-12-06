@@ -37,6 +37,8 @@ interface WatchDeps {
   store: WatchStore
   /** Called with every note Home should show, after each change. */
   onNotes: (notes: WatchNote[]) => void
+  /** Babysit mode (ADR 163) takes the pull request's events when a session babysits it: true then. */
+  handOff?: (pr: DashboardPR) => boolean
 }
 
 /** The running watch: its dependencies, its Home notes and the sessions it listens to. */
@@ -83,6 +85,7 @@ export function createPrWatch(deps: WatchDeps) {
  *  its counts stay, so a pull request that comes back does not get its limits again. */
 async function endWatch(watch: Watch, pr: DashboardPR): Promise<void> {
   const key = pullRequestId(pr)
+  watch.handOff?.(pr)
   const woken = watch.notes.delete(`woken:${key}`)
   const stopped = watch.notes.delete(`stopped:${key}`)
   if (woken || stopped) publish(watch)
@@ -98,6 +101,7 @@ async function watchOne(watch: Watch, run: Run): Promise<void> {
   const saved = (await watch.store.get(key)) ?? freshState(change.previous.updatedAt)
   const { events, seenAt } = await readEvents(run, saved.seenAt)
   const state = { ...saved, seenAt }
+  if (events.length > 0 && watch.handOff?.(change.current)) return watch.store.set(key, state)
   if (events.length === 0 || state.stopped) return watch.store.set(key, state)
   return watch.store.set(key, await wake(watch, { pr: change.current, state, events }))
 }

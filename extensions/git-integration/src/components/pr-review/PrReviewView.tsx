@@ -6,26 +6,27 @@ import { usePrReviewStore } from '../../stores/pr-review.store'
 import { laterKey, useReviewUiStore } from '../../stores/review-ui.store'
 import { ChapterNav } from './ChapterNav'
 import { ReviewStream, type FileEntry, type StreamChapter } from './ReviewStream'
-import { AgentPanel } from './AgentPanel'
+import { NotesRail } from './NotesRail'
+import { AskAgentForm } from './AskAgentForm'
+import { scopeKeyOf } from './agent-ask'
 import { SinceBanner } from './SinceBanner'
 import { ResumeCard } from './ResumeCard'
 import { KeyboardHelp } from './KeyboardHelp'
-import { ReviewHeader, type ChapterProgress } from './ReviewHeader'
+import { ReviewHeader } from './ReviewHeader'
 import { ReviewFooter } from './ReviewFooter'
 import { ReviewInspector } from './ReviewInspector'
 import { VerdictBar } from './VerdictBar'
 import { useLoadInlineComments } from '../../hooks/usePrReview'
 import { useAgentRuns } from '../../hooks/useAgentRuns'
 import { useReviewKeys } from '../../hooks/useReviewKeys'
-import { useResizePanel } from '../../hooks/useResizePanel'
 import type { PrReviewDetail, Chapter } from '../../schemas/pr-review.schema'
-import type { AgentRun, AgentScope } from '../../schemas/review-agent.schema'
+import type { AgentScope } from '../../schemas/review-agent.schema'
 import { orderedFiles as orderedFilesOf, startAtChapter } from './file-rows'
 import { visiblePr } from '../../review/visible-pr'
+import { openFindingsOfLatestRun } from '../../review/review-state'
+import { overviewTotals } from './overview-signals'
 import {
   chapterHunkProgress,
-  filesHunkProgress,
-  percentRead,
   reviewBand,
   type HunkSets,
   type ReviewBand,
@@ -72,20 +73,6 @@ function reviewSequence(displayPr: PrReviewDetail, overrides: FileOrder): FileEn
   )
 }
 
-/** The finished agent run for the panel's scope, if there is one. */
-function finishedRunFor(agentRuns: AgentRun[], prNumber: number, scope: AgentScope | null) {
-  if (!scope) return undefined
-  const key = JSON.stringify(scope)
-  return agentRuns.find(
-    (r) => r.prNumber === prNumber && r.status === 'done' && JSON.stringify(r.scope) === key
-  )
-}
-
-function openFindingCount(run: AgentRun | undefined): number {
-  if (!run) return 0
-  return run.findings.filter((f) => !f.dismissed).length
-}
-
 function isStaleReviewSession(lastAccessedAt: string | null | undefined): boolean {
   if (!lastAccessedAt) return false
   return Date.now() - new Date(lastAccessedAt).getTime() > RESUME_CARD_STALE_MS
@@ -98,11 +85,28 @@ function useUiState() {
       setKeyboardHelpOpen: ui.setKeyboardHelpOpen,
       agentRuns: ui.agentRuns,
       agentPanelScope: ui.agentPanelScope,
+      agentPanelRequest: ui.agentPanelRequest,
+      agentPanelAutoStart: ui.agentPanelAutoStart,
       openAgentPanel: ui.openAgentPanel,
       takeLaterHunk: ui.takeLaterHunk,
       fileHunks: ui.fileHunks,
     }))
   )
+}
+
+type UiState = ReturnType<typeof useUiState>
+
+/** Whether the decision bar's ask form is open. The diff pointing the agent at a new scope opens
+ *  it, unless the diff runs the agent straight away. */
+function useAskOpen(ui: UiState) {
+  const [askOpen, setAskOpen] = useState(false)
+  const target = `${scopeKeyOf(ui.agentPanelScope)}\u0000${ui.agentPanelRequest}`
+  const [shownTarget, setShownTarget] = useState(target)
+  if (shownTarget !== target) {
+    setShownTarget(target)
+    setAskOpen(!!ui.agentPanelScope && !ui.agentPanelAutoStart)
+  }
+  return { askOpen, setAskOpen }
 }
 
 /** The view's own toggles and panels. */
@@ -193,13 +197,13 @@ function useReviewState(props: Props) {
   const ui = useUiState()
   useAgentRuns(repoRoot, pr)
   const view = useViewState(store)
-  const left = useResizePanel(240, { min: 120, max: 500 }, 1)
+  const ask = useAskOpen(ui)
   const { displayPr, band, position, displayedPaths } = usePosition(pr, store, view.ownedOnly)
   const loadInlineComments = useLoadInlineComments(repoRoot)
   useEffect(() => {
     loadInlineComments()
   }, [pr.number, loadInlineComments])
-  return { props, store, ui, view, left, displayPr, band, position, displayedPaths }
+  return { props, store, ui, view, ask, displayPr, band, position, displayedPaths }
 }
 
 type ReviewState = ReturnType<typeof useReviewState>
@@ -324,21 +328,33 @@ function totalFilesOf(displayPr: PrReviewDetail): number {
   return displayPr.chapters.flatMap((c) => c.files).length
 }
 
-function chapterProgressOf(displayPr: PrReviewDetail, viewed: Set<string>): ChapterProgress[] {
-  return displayPr.chapters.map((c) => ({
-    id: c.id,
-    fileCount: c.files.length,
-    viewedCount: c.files.filter((f) => viewed.has(f.path)).length,
-  }))
+function mustFixCountOf(r: ReviewState): number {
+  return openFindingsOfLatestRun(r.ui.agentRuns, r.props.pr.number).filter(
+    (finding) => finding.severity === 'must-fix'
+  ).length
 }
 
-function progressOf(r: ReviewState) {
-  const { displayPr, store } = r
-  return {
-    viewedCount: reviewedCount(r),
-    totalFiles: totalFilesOf(displayPr),
-    chapters: chapterProgressOf(displayPr, store.viewedFiles),
-  }
+/** The changed lines of a pull request read in chapters; undefined for one that is not. */
+function largeLineCountOf(r: ReviewState): number | undefined {
+  if (r.band !== 'chapters') return undefined
+  const { additions, deletions } = overviewTotals(r.props.pr)
+  return additions + deletions
+}
+
+function askForm(r: ReviewState): React.ReactNode {
+  return (
+    <AskAgentForm
+      repoRoot={r.props.repoRoot}
+      pr={r.props.pr}
+      currentFilePath={r.position.activeEntry?.path ?? null}
+      onStarted={() => r.ask.setAskOpen(false)}
+    />
+  )
+}
+
+function askAgentAboutPr(r: ReviewState): void {
+  r.ui.openAgentPanel(PR_SCOPE, 'review')
+  r.ask.setAskOpen(true)
 }
 
 function Header({ r, h }: { r: ReviewState; h: Handlers }) {
@@ -350,9 +366,13 @@ function Header({ r, h }: { r: ReviewState; h: Handlers }) {
       title={pr.title}
       isDraft={!!pr.isDraft}
       checks={pr.statusChecks ?? []}
-      {...progressOf(r)}
+      mustFixCount={mustFixCountOf(r)}
+      largeLineCount={largeLineCountOf(r)}
       onPause={h.pause}
-      onAskAgent={() => ui.openAgentPanel(PR_SCOPE, 'review')}
+      onAskAgent={() => askAgentAboutPr(r)}
+      askOpen={r.ask.askOpen}
+      onAskDismiss={() => r.ask.setAskOpen(false)}
+      askForm={askForm(r)}
       onShowOverview={r.props.onShowOverview}
       onPopOut={r.props.onPopOut}
       onRefresh={h.refresh}
@@ -387,11 +407,7 @@ function chapterProgressById(r: ReviewState) {
 /** The chapter rail of the stream and chapters bands: Only my files, then every chapter. */
 function ChapterRail({ r, h }: { r: ReviewState; h: Handlers }) {
   return (
-    <aside
-      aria-label="Chapters"
-      className="pr-review-panel pr-review-panel--left"
-      style={{ '--pr-left-width': `${r.left.size}px` } as React.CSSProperties}
-    >
+    <aside aria-label="Chapters" className="pr-review-panel pr-review-panel--left">
       <div className="pr-review-panel-header">
         <span className="pr-review-chapter-name">Chapters</span>
         <OwnedOnlyToggle r={r} />
@@ -470,15 +486,6 @@ function Resume({ r }: { r: ReviewState }) {
   )
 }
 
-/** "40% read" on one page, else "Chapter 2 of 5 · 40% read". */
-function positionText(r: ReviewState): string {
-  const files = r.displayPr.chapters.flatMap((c) => c.files)
-  const read = `${percentRead(filesHunkProgress(files, hunkSetsOf(r)))}% read`
-  if (r.band === 'page') return read
-  const { activeChapterIndex } = r.position
-  return `Chapter ${activeChapterIndex + 1} of ${r.displayPr.chapters.length} · ${read}`
-}
-
 function CentrePane({ r, h }: { r: ReviewState; h: Handlers }) {
   return (
     <main className="pr-review-panel pr-review-panel--centre">
@@ -490,30 +497,23 @@ function CentrePane({ r, h }: { r: ReviewState; h: Handlers }) {
       <Stream r={r} h={h} />
       {r.view.showResume && <Resume r={r} />}
       <ReviewFooter
-        position={positionText(r)}
+        readCount={reviewedCount(r)}
+        totalFiles={totalFilesOf(r.displayPr)}
         onOpenShortcuts={() => r.ui.setKeyboardHelpOpen(true)}
-      />
-      <Verdict r={r} />
+      >
+        <Verdict r={r} />
+      </ReviewFooter>
     </main>
   )
 }
 
 function InspectorPane({ r }: { r: ReviewState }) {
   const { repoRoot, pr } = r.props
-  const { ui } = r
-  const run = finishedRunFor(ui.agentRuns, pr.number, ui.agentPanelScope)
   return (
     <aside className="ri-drawer">
       <ReviewInspector
-        onClose={() => ui.openAgentPanel(null)}
-        agentFindingCount={openFindingCount(run)}
-        agent={
-          <AgentPanel
-            repoRoot={repoRoot}
-            pr={pr}
-            currentFilePath={r.position.activeEntry?.path ?? null}
-          />
-        }
+        onClose={() => r.ui.openAgentPanel(null)}
+        notes={<NotesRail repoRoot={repoRoot} pr={pr} onAsk={() => r.ask.setAskOpen(true)} />}
       />
     </aside>
   )
@@ -524,7 +524,6 @@ function Panels({ r, h }: { r: ReviewState; h: Handlers }) {
   return (
     <div className="pr-review-panels">
       {hasRail && <ChapterRail r={r} h={h} />}
-      {hasRail && <div className="pr-resize-handle" onMouseDown={r.left.handleMouseDown} />}
       <CentrePane r={r} h={h} />
       {r.ui.agentPanelScope && <InspectorPane r={r} />}
     </div>

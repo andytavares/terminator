@@ -846,6 +846,13 @@ function findingMovesTests() {
     await user.click(within(card).getByRole('radio', { name: 'Fix it my way' }))
     expect(within(card).getByRole('textbox')).toBeTruthy()
   })
+
+  it('tags a finding that waits on you as blocking', async () => {
+    withFinding()
+    await openForgeStep('Red team')
+    const card = await screen.findByRole('group', { name: 'the outcome restates the problem' })
+    expect(within(card).getByText('Blocking').getAttribute('data-state')).toBe('blocking')
+  })
 }
 
 function sendingAFixTests() {

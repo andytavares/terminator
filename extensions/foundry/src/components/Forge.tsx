@@ -1,5 +1,5 @@
-import { Button, Chip, Markdown, StatusDot } from '@terminator/extension-ui'
-import type { ChipTone } from '@terminator/extension-ui'
+import { Button, Chip, Markdown, StateTag, StatusDot } from '@terminator/extension-ui'
+import type { ChipTone, StateTagProps } from '@terminator/extension-ui'
 import { openInBrowser, recordUsage } from '@terminator/extension-sdk/renderer'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
@@ -319,11 +319,20 @@ const STEP_STATE_CLASS: Record<StepView['state'], string> = {
   'not-yet': 'not-yet',
 }
 
-const GROUP_META: Record<FindingGroup, { readonly heading: string; readonly cls: string }> = {
-  fixing: { heading: 'The architect is fixing', cls: 'work' },
-  'needs-you': { heading: 'Needs you', cls: 'you' },
-  notes: { heading: 'Notes, nothing to do', cls: 'note' },
-  resolved: { heading: 'Resolved', cls: 'done' },
+// A blocking finding blocks the hand-off until it is decided; once the architect
+// is fixing it, it only asks for attention.
+const GROUP_META: Record<
+  FindingGroup,
+  { readonly heading: string; readonly cls: string; readonly tag: StateTagProps }
+> = {
+  fixing: {
+    heading: 'The architect is fixing',
+    cls: 'work',
+    tag: { state: 'attention', label: 'Being fixed' },
+  },
+  'needs-you': { heading: 'Needs you', cls: 'you', tag: { state: 'blocking', label: 'Blocking' } },
+  notes: { heading: 'Notes, nothing to do', cls: 'note', tag: { state: 'neutral', label: 'Note' } },
+  resolved: { heading: 'Resolved', cls: 'done', tag: { state: 'ready', label: 'Resolved' } },
 }
 
 /** The id of a finding's text, which names its card. */
@@ -346,6 +355,7 @@ function FindingRows({
           role="group"
           aria-labelledby={findingTextId(finding)}
         >
+          <StateTag {...GROUP_META[finding.group].tag} />
           <span className="fdry-fnd-text" id={findingTextId(finding)}>
             <Markdown inline fetchesNothing className="fdry-md-inline" onOpenLink={openInBrowser}>
               {finding.text}
@@ -1742,6 +1752,7 @@ function NeedsYouFinding({ forge, finding }: ForgeProp & { readonly finding: Fin
     forge.setFindingChoice((current) => ({ ...current, [finding.id]: next }))
   return (
     <div className="fdry-fnd" role="group" aria-labelledby={findingTextId(finding)}>
+      <StateTag {...GROUP_META[finding.group].tag} />
       <span className="fdry-fnd-text" id={findingTextId(finding)}>
         <Markdown inline fetchesNothing className="fdry-md-inline" onOpenLink={openInBrowser}>
           {finding.text}

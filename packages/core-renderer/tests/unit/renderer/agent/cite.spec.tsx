@@ -50,6 +50,8 @@ function installAgents(): void {
       onPermissionSettled: noEvents,
       onEnd: noEvents,
       onQueueChanged: noEvents,
+      onBabysitChanged: noEvents,
+      babysitGet: async () => ({ data: { on: false, status: null } }),
     },
   })
 }

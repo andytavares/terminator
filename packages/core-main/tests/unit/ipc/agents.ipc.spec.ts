@@ -12,10 +12,13 @@ const service = vi.hoisted(() => ({
   queueOf: vi.fn(() => ['waiting']),
   cancel: vi.fn(),
   answer: vi.fn(),
+  answerQuestions: vi.fn(),
   setConfig: vi.fn(),
   close: vi.fn(),
   readHistory: vi.fn(),
   openAsks: vi.fn(),
+  setBabysit: vi.fn(),
+  babysitOf: vi.fn(() => ({ on: true, status: 'Waiting on 3 checks' })),
 }))
 
 vi.mock('electron', () => ({
@@ -47,6 +50,8 @@ describe('agents channels', () => {
     expect([...handlers.keys()].sort()).toEqual(
       [
         'agents:answer',
+        'agents:answer-questions',
+        'agents:babysit-get',
         'agents:cancel',
         'agents:close',
         'agents:history',
@@ -56,6 +61,7 @@ describe('agents channels', () => {
         'agents:prompt',
         'agents:queue-get',
         'agents:queue-set',
+        'agents:set-babysit',
         'agents:set-config',
         'agents:start',
         'agents:steer',
@@ -125,6 +131,17 @@ describe('agents answers and history', () => {
   })
 })
 
+describe('agents questions answers', () => {
+  it('answers a questions ask with each field by its key', async () => {
+    service.answerQuestions.mockResolvedValue(true)
+    const content = { question_0: 'Postgres', question_1: ['Lint', 'Tests'] }
+    expect(
+      await invoke('agents:answer-questions', { sessionId: 's1', requestId: 'r1', content })
+    ).toEqual({ data: true })
+    expect(service.answerQuestions).toHaveBeenCalledWith('s1', 'r1', content)
+  })
+})
+
 describe('agents steer, queue and images', () => {
   it('steers a session and replaces its queue', async () => {
     await invoke('agents:steer', { sessionId: 's1', text: 'instead' })
@@ -142,5 +159,26 @@ describe('agents steer, queue and images', () => {
     const images = [{ mimeType: 'image/png', data: 'aGk=' }]
     await invoke('agents:prompt', { sessionId: 's1', text: 'look', images })
     expect(service.prompt).toHaveBeenCalledWith('s1', 'look', images)
+  })
+})
+
+describe('agents babysit', () => {
+  it('turns Babysit mode on for the session', async () => {
+    expect(await invoke('agents:set-babysit', { sessionId: 's1', on: true })).toEqual({
+      data: true,
+    })
+    expect(service.setBabysit).toHaveBeenCalledWith('s1', true)
+  })
+
+  it('refuses a toggle that is not a boolean', async () => {
+    await invoke('agents:set-babysit', { sessionId: 's1', on: 'yes' })
+    expect(service.setBabysit).not.toHaveBeenCalled()
+  })
+
+  it('answers the Babysit mode of a session as it stands', async () => {
+    expect(await invoke('agents:babysit-get', { sessionId: 's1' })).toEqual({
+      data: { on: true, status: 'Waiting on 3 checks' },
+    })
+    expect(service.babysitOf).toHaveBeenCalledWith('s1')
   })
 })

@@ -4,6 +4,8 @@ import {
   ndJsonStream,
   type AgentApp,
   type AgentContext,
+  type CreateElicitationRequest,
+  type CreateElicitationResponse,
   type PromptRequest,
   type PromptResponse,
   type RequestPermissionRequest,
@@ -20,6 +22,7 @@ import type { AgentClient, AgentLink } from '../../../../src/agents/acp/agent-se
 interface ToClient {
   sessionUpdate(params: SessionNotification): Promise<void>
   requestPermission(params: RequestPermissionRequest): Promise<RequestPermissionResponse>
+  createElicitation(params: CreateElicitationRequest): Promise<CreateElicitationResponse>
 }
 
 export interface FakeAgent {
@@ -160,6 +163,7 @@ function toClientOf(client: AgentContext): ToClient {
   return {
     sessionUpdate: (params) => client.notify(methods.client.session.update, params),
     requestPermission: (params) => client.request(methods.client.session.requestPermission, params),
+    createElicitation: (params) => client.request(methods.client.elicitation.create, params),
   }
 }
 

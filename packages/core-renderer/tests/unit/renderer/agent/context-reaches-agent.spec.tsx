@@ -79,6 +79,8 @@ beforeEach(() => {
       onPermissionSettled: noEvents,
       onEnd: noEvents,
       onQueueChanged: noEvents,
+      onBabysitChanged: noEvents,
+      babysitGet: async () => ({ data: { on: false, status: null } }),
     },
   })
   useAttachedContextStore.setState({ byTab: new Map(), sendRequests: new Map() })

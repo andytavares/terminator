@@ -1,45 +1,38 @@
 import React, { useEffect, useState } from 'react'
-import { BookOpen, Copy, GitBranch, HeartPulse } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { Copy } from 'lucide-react'
 import { IconButton, RelativeTime } from '@terminator/extension-ui'
 import type { PrReviewDetail } from '../../schemas/pr-review.schema'
 import { insightsPending, overviewSignals, type Signal } from './overview-signals'
 import { IssueRefList } from './IssueRefs'
 import './properties-rail.css'
 
-const SIGNAL_ICONS: Record<Signal['kind'], LucideIcon> = {
-  complexity: GitBranch,
-  reading: BookOpen,
-  health: HeartPulse,
-}
-
 const COPIED_MILLISECONDS = 1500
 
-function SignalRow({ signal }: { signal: Signal }) {
-  const Icon = SIGNAL_ICONS[signal.kind]
+function SignalRows({ signal }: { signal: Signal }) {
   return (
-    <li className={`pr-rail-signal pr-rail-signal--${signal.tone}`} title={signal.source}>
-      <Icon className="pr-rail-signal-icon" aria-hidden data-testid="signal-icon" />
-      <span className="pr-rail-signal-label">{signal.label}</span>
-      <span className="pr-rail-signal-value">
-        {signal.value}
+    <>
+      <dt title={signal.source}>{signal.label}</dt>
+      <dd className={`pr-rail-signal--${signal.tone}`} title={signal.source}>
+        <span className="pr-rail-signal-value">{signal.value}</span>
         {signal.detail !== null && <small>{signal.detail}</small>}
-      </span>
-    </li>
+      </dd>
+    </>
   )
 }
 
-function SignalsSection({ pr }: { pr: PrReviewDetail }) {
+function SignalDetails({ pr }: { pr: PrReviewDetail }) {
   return (
-    <section>
-      <h2 className="pr-rail-heading">Signals</h2>
-      <ul className="pr-rail-signals">
-        {insightsPending(pr) && <li className="pr-rail-pending">Analysing this PR…</li>}
-        {overviewSignals(pr).map((signal) => (
-          <SignalRow key={signal.kind} signal={signal} />
-        ))}
-      </ul>
-    </section>
+    <>
+      {insightsPending(pr) && (
+        <>
+          <dt>Signals</dt>
+          <dd className="pr-rail-pending">Analysing this PR…</dd>
+        </>
+      )}
+      {overviewSignals(pr).map((signal) => (
+        <SignalRows key={signal.kind} signal={signal} />
+      ))}
+    </>
   )
 }
 
@@ -108,11 +101,12 @@ function OpenedDetails({ pr }: { pr: PrReviewDetail }) {
   )
 }
 
-function DetailsSection({ pr }: { pr: PrReviewDetail }) {
+export function PropertiesRail({ pr }: { pr: PrReviewDetail }) {
   return (
-    <section>
-      <h2 className="pr-rail-heading">Details</h2>
+    <aside className="pr-rail" aria-label="Pull request details">
+      <h2 className="pr-rail-heading">About this change</h2>
       <dl className="pr-rail-details">
+        <SignalDetails pr={pr} />
         <dt>Author</dt>
         <dd>{pr.author}</dd>
         <BranchDetails pr={pr} />
@@ -126,15 +120,6 @@ function DetailsSection({ pr }: { pr: PrReviewDetail }) {
           <LinkedIssues pr={pr} />
         </dd>
       </dl>
-    </section>
-  )
-}
-
-export function PropertiesRail({ pr }: { pr: PrReviewDetail }) {
-  return (
-    <aside className="pr-rail" aria-label="Pull request details">
-      <SignalsSection pr={pr} />
-      <DetailsSection pr={pr} />
     </aside>
   )
 }

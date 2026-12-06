@@ -10,6 +10,8 @@ import { reviewSessionChannels } from './github/sessions.js'
 import { dashboardChannels, runDashboardSearch, runMergedSearch } from './github/dashboard.js'
 import { contributionsChannels } from './github/contributions.js'
 import { viewedChannels } from './github/viewed.js'
+import { babysitReads } from './github/babysit-reads.js'
+import type { BabysitReads } from '../home/babysit-runner.js'
 
 export type { GithubHandlerOptions } from './github/context.js'
 
@@ -19,7 +21,11 @@ export function registerGithubHandlers(
   registerRaw: RegisterFn,
   access: GithubAccess,
   options: GithubHandlerOptions = {}
-): { refreshDashboard: () => Promise<unknown>; refreshMerged: () => Promise<unknown> } {
+): {
+  refreshDashboard: () => Promise<unknown>
+  refreshMerged: () => Promise<unknown>
+  babysitReads: BabysitReads
+} {
   const register = withTiming(registerRaw)
   const ctx = githubContext(access, options)
   const channels = [
@@ -37,5 +43,6 @@ export function registerGithubHandlers(
   return {
     refreshDashboard: () => runDashboardSearch(ctx),
     refreshMerged: () => runMergedSearch(ctx),
+    babysitReads: babysitReads(ctx),
   }
 }

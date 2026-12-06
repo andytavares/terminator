@@ -8,11 +8,6 @@
   flex: 1;
 }
 
-.rs-note {
-  font-size: var(--tm-font-size-sm);
-  color: var(--tm-text-muted);
-}
-
 .rs-chip {
   background: transparent;
 }
@@ -33,59 +28,8 @@
   color: var(--tm-on-accent);
 }
 
-.rs-thread {
-  margin: 6px 14px 8px 56px;
-  border: 1px solid var(--tm-border-strong);
-  border-radius: 8px;
-  background: var(--tm-bg-elevated);
-  font: var(--tm-font-size-md) / 1.5 var(--tm-font-ui);
-  white-space: normal;
-}
-
-.rs-thread .rs-thread-th,
-.comment-composer .rs-thread-th {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--tm-border);
-  font-size: var(--tm-font-size-sm);
-  color: var(--tm-text-secondary);
-}
-
-.rs-thread .rs-thread-bd {
-  padding: 8px 10px;
-}
-
 .rs-thread--resolved {
   border-style: dashed;
-}
-
-.rs-thread--agent {
-  border: 1px dashed var(--tm-agent);
-  background: var(--tm-agent-dim);
-}
-
-.rs-thread--agent .rs-thread-th {
-  color: var(--tm-agent);
-}
-
-.rs-thread-actions {
-  display: flex;
-  gap: 6px;
-  padding: 0 10px 8px;
-}
-
-.rs-av {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--tm-accent-dim);
-  color: var(--tm-accent-text);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font: 600 var(--tm-font-size-xs) / 1 var(--tm-font-ui);
 }
 
 .rs-float {
@@ -100,32 +44,6 @@
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
   margin: 4px 0 6px 56px;
   white-space: normal;
-}
-
-.rs-sev {
-  font: 600 var(--tm-font-size-xs) / 1 var(--tm-font-mono);
-  padding: 3px 5px;
-  border-radius: 3px;
-}
-
-.rs-sev--must-fix {
-  color: var(--tm-danger);
-  background: color-mix(in srgb, var(--tm-danger) 12%, transparent);
-}
-
-.rs-sev--suggestion {
-  color: var(--tm-accent-text);
-  background: var(--tm-accent-dim);
-}
-
-.rs-sev--nit {
-  color: var(--tm-text-muted);
-  background: var(--tm-bg-surface);
-}
-
-.rs-sev--question {
-  color: var(--tm-warning);
-  background: color-mix(in srgb, var(--tm-warning) 14%, transparent);
 }
 
 .rs-moved {
@@ -160,13 +78,42 @@
   gap: 16px;
 }
 
-.rs-gut {
-  width: 1%;
-  min-width: 18px;
-  padding: 0 4px;
-  text-align: center;
-  white-space: nowrap;
-  vertical-align: middle;
+/* The add-comment button sits over the number cell, shown on row hover and on the
+   selection's first line. It follows the complexity chip in the DOM, so it paints over it. */
+td.tmui-diff__num > .diff-gutter-btn {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: var(--tm-accent);
+  color: var(--tm-on-accent);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+
+.diff-gutter-btn svg {
+  width: 12px;
+  height: 12px;
+}
+
+.tmui-diff__line:hover td.tmui-diff__num > .diff-gutter-btn,
+.rs-line--selection-start td.tmui-diff__num > .diff-gutter-btn {
+  opacity: 1;
+}
+
+td.tmui-diff__num > .rs-gutter-chip {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  opacity: 1;
 }
 
 .rs-gutter-chip {
@@ -186,7 +133,7 @@
   background: var(--tm-agent-dim) !important;
 }
 
-.rs-line--selected td.diff-line__num-gutter {
+.rs-line--selected td.tmui-diff__num {
   box-shadow: inset 3px 0 0 var(--tm-agent);
 }
 
@@ -202,15 +149,9 @@
   font-size: var(--tm-font-size-sm);
 }
 
-tr.diff-gap-row {
-  display: table-row;
-}
-
-tr.diff-gap-row > td {
-  padding: 3px 12px;
-  background: var(--tm-bg-surface);
-  border-top: 1px solid var(--tm-border-strong);
-  border-bottom: 1px solid var(--tm-border-strong);
+.diff-gap-count {
+  margin-right: 6px;
+  font-family: var(--tm-font-ui);
 }
 
 .diff-gap-btn {
@@ -252,7 +193,7 @@ tr.diff-gap-row > td {
   margin-right: 8px;
 }
 
-.diff-line--expanded .diff-line__num-gutter {
+.rs-line--expanded td.tmui-diff__num {
   color: var(--tm-text-muted);
 }
 
@@ -267,19 +208,17 @@ tr.diff-gap-row > td {
   min-height: 22px;
 }
 
-.rs-hunk-viewed {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--tm-font-size-sm);
-  color: var(--tm-text-secondary);
-  cursor: pointer;
-}
-
 .rs-hunk-bar__text {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.rs-hunk-bar__text code {
+  padding: 0;
+  background: none;
+  color: var(--tm-text-primary);
+  font-family: var(--tm-font-mono);
 }
