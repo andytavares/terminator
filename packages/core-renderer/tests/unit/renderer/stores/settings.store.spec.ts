@@ -10,15 +10,40 @@ const mockElectronAPI = {
   },
 }
 
+/** The OS colour scheme as `matchMedia('(prefers-color-scheme: dark)')` reports it. */
+function systemScheme(prefersDark: boolean) {
+  const listeners = new Set<(event: { matches: boolean }) => void>()
+  const query = {
+    matches: prefersDark,
+    addEventListener: (_type: 'change', listener: (event: { matches: boolean }) => void) =>
+      listeners.add(listener),
+    removeEventListener: (_type: 'change', listener: (event: { matches: boolean }) => void) =>
+      listeners.delete(listener),
+  }
+  return {
+    matchMedia: (media: string) => {
+      if (media !== '(prefers-color-scheme: dark)') throw new Error(`unexpected query ${media}`)
+      return query
+    },
+    switchTo: (dark: boolean) => {
+      query.matches = dark
+      for (const listener of listeners) listener({ matches: dark })
+    },
+  }
+}
+
+let scheme = systemScheme(true)
+
 beforeEach(() => {
-  vi.stubGlobal('window', { electronAPI: mockElectronAPI })
+  scheme = systemScheme(true)
+  vi.stubGlobal('window', { electronAPI: mockElectronAPI, matchMedia: scheme.matchMedia })
 })
 
-import { useSettingsStore } from '../../../../src/stores/settings.store'
+import { useSettingsStore, watchSystemTheme } from '../../../../src/stores/settings.store'
 import type { GlobalSettings } from '../../../../../core-shared/src/schemas/settings.schema'
 
 const DEFAULT_SETTINGS: GlobalSettings = {
-  appearance: { theme: 'dark' },
+  appearance: { theme: 'system' },
   terminal: {
     scrollbackLimit: 10000,
     defaultShell: '/bin/zsh',
@@ -44,6 +69,7 @@ function resetStore() {
   useSettingsStore.setState({
     globalSettings: null,
     workspaceSettings: new Map(),
+    themeChoice: 'dark',
     resolvedTheme: 'dark',
   })
 }
@@ -87,6 +113,56 @@ describe('useSettingsStore — loadSettings', () => {
 
     await useSettingsStore.getState().loadSettings('ws-1')
     expect(useSettingsStore.getState().resolvedTheme).toBe('light')
+  })
+})
+
+describe('useSettingsStore — the system theme', () => {
+  it.each([
+    [true, 'dark'],
+    [false, 'light'],
+  ] as const)('resolves to the OS scheme (prefers dark: %s) on load', async (dark, resolved) => {
+    scheme.switchTo(dark)
+    mockElectronAPI.settings.getGlobal.mockResolvedValue({ settings: DEFAULT_SETTINGS })
+
+    await useSettingsStore.getState().loadSettings()
+
+    expect(useSettingsStore.getState().resolvedTheme).toBe(resolved)
+  })
+
+  it('resolves through the OS scheme when Match system is picked', async () => {
+    scheme.switchTo(false)
+    mockElectronAPI.settings.updateGlobal.mockResolvedValue({ settings: DEFAULT_SETTINGS })
+
+    await useSettingsStore.getState().updateGlobalTheme('system')
+
+    expect(useSettingsStore.getState().resolvedTheme).toBe('light')
+  })
+
+})
+
+describe('useSettingsStore — the system theme while the OS switches', () => {
+  it('flips when the OS scheme changes while the theme is system', async () => {
+    mockElectronAPI.settings.getGlobal.mockResolvedValue({ settings: DEFAULT_SETTINGS })
+    await useSettingsStore.getState().loadSettings()
+    const stop = watchSystemTheme()
+
+    scheme.switchTo(false)
+    expect(useSettingsStore.getState().resolvedTheme).toBe('light')
+    scheme.switchTo(true)
+    expect(useSettingsStore.getState().resolvedTheme).toBe('dark')
+    stop()
+  })
+
+  it('keeps a chosen theme when the OS scheme changes', async () => {
+    const dark = { ...DEFAULT_SETTINGS, appearance: { theme: 'dark' as const } }
+    mockElectronAPI.settings.getGlobal.mockResolvedValue({ settings: dark })
+    await useSettingsStore.getState().loadSettings()
+    const stop = watchSystemTheme()
+
+    scheme.switchTo(false)
+
+    expect(useSettingsStore.getState().resolvedTheme).toBe('dark')
+    stop()
   })
 })
 

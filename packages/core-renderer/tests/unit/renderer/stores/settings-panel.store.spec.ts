@@ -10,7 +10,7 @@ describe('useSettingsPanel', () => {
     expect(useSettingsPanel.getState().section).toBeNull()
   })
 
-  it('opens on Appearance & Terminal when no section is named', () => {
+  it('opens on Appearance when no section is named', () => {
     useSettingsPanel.getState().open()
     expect(useSettingsPanel.getState().section).toBe('global')
   })

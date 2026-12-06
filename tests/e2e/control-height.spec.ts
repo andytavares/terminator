@@ -29,7 +29,7 @@ test.afterAll(async () => {
 })
 
 async function showSidebarAs(page: Page, mode: 'inbox' | 'tree'): Promise<void> {
-  await openSettingsSection(page, 'Appearance & Terminal')
+  await openSettingsSection(page, 'Interface')
   await page.locator('#sidebar-mode').selectOption(mode)
   await closeSettingsPanel(page)
 }
@@ -55,8 +55,10 @@ async function screensOffHeight(page: Page): Promise<string[]> {
 async function settingsOffHeight(page: Page): Promise<string[]> {
   const found: string[] = []
   for (const section of [
-    'Appearance & Terminal',
-    'Workspace Settings',
+    'Appearance',
+    'Terminal',
+    'Interface',
+    'This workspace',
     'Integrations',
     'Extensions',
   ]) {

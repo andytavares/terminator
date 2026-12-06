@@ -390,8 +390,10 @@ async function settingsSectionsLineUp(): Promise<void> {
   const { page } = handle
   const found: string[] = []
   for (const section of [
-    'Appearance & Terminal',
-    'Workspace Settings',
+    'Appearance',
+    'Terminal',
+    'Interface',
+    'This workspace',
     'Integrations',
     'Extensions',
   ]) {

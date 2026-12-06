@@ -392,7 +392,7 @@ async function openRepoOnBranch(name: string, branch: string): Promise<string> {
 /** Workspace Settings of the workspace whose branch row `branch` is, opened. */
 async function openWorkspaceSettings(branch: string): Promise<Locator> {
   await projectGroup(handle.page, branch).click()
-  await openSettingsSection(handle.page, 'Workspace Settings')
+  await openSettingsSection(handle.page, 'This workspace')
   return handle.page.locator('.settings-panel__content')
 }
 

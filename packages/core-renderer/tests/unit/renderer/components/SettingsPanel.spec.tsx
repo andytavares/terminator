@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, waitFor, act } from '@testing-library/react'
+import { render, screen, waitFor, act, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useWorkspaceStore } from '../../../../src/stores/workspace.store'
 import { SettingsPanel } from '../../../../src/components/settings/SettingsPanel'
@@ -13,7 +13,9 @@ vi.mock('../../../../src/lib/notifications', () => ({
   dispatchNotification: mockDispatchNotification,
 }))
 vi.mock('../../../../src/components/settings/GlobalSettings', () => ({
-  GlobalSettings: () => <div data-testid="global-settings">GlobalSettings</div>,
+  GlobalSettings: ({ page }: { page: string }) => (
+    <div data-testid="global-settings">GlobalSettings {page}</div>
+  ),
 }))
 vi.mock('../../../../src/components/settings/WorkspaceSettings', () => ({
   WorkspaceSettings: ({ workspaceId }: { workspaceId: string }) => (
@@ -63,25 +65,60 @@ describe('SettingsPanel', () => {
     expect(screen.getByRole('dialog', { name: 'Settings' }).tagName).toBe('DIALOG')
   })
 
-  it('shows GlobalSettings by default', () => {
+  it('opens on the Appearance page by default', () => {
     render(<SettingsPanel onClose={vi.fn()} />)
-    expect(screen.getByTestId('global-settings')).toBeTruthy()
+    expect(screen.getByTestId('global-settings').textContent).toBe('GlobalSettings appearance')
   })
 
-  it('hides Workspace Settings nav when no active workspace', () => {
+})
+
+describe('SettingsPanel — the pages', () => {
+  it('offers Appearance, Terminal and Interface as their own pages', () => {
+    seedStore(useWorkspaceStore, { activeWorkspaceId: 'ws-1' })
     render(<SettingsPanel onClose={vi.fn()} />)
-    expect(screen.queryByText('Workspace Settings')).toBeNull()
+    const nav = within(screen.getByRole('navigation'))
+    expect(nav.getAllByRole('button').map((item) => item.textContent)).toEqual([
+      'Appearance',
+      'Terminal',
+      'Interface',
+      'This workspace',
+      'Integrations',
+      'Extensions',
+    ])
+  })
+
+  it.each([
+    ['Terminal', 'terminal'],
+    ['Interface', 'interface'],
+  ])('shows the %s page when its nav item is clicked', async (label, page) => {
+    const user = userEvent.setup()
+    render(<SettingsPanel onClose={vi.fn()} />)
+    await user.click(within(screen.getByRole('navigation')).getByRole('button', { name: label }))
+    expect(screen.getByTestId('global-settings').textContent).toBe(`GlobalSettings ${page}`)
+  })
+
+})
+
+describe('SettingsPanel — opening on a global page', () => {
+  it('opens on the Terminal page when asked to', () => {
+    render(<SettingsPanel onClose={vi.fn()} initialSection="terminal" />)
+    expect(screen.getByTestId('global-settings').textContent).toBe('GlobalSettings terminal')
+  })
+
+  it('hides This workspace nav when no active workspace', () => {
+    render(<SettingsPanel onClose={vi.fn()} />)
+    expect(screen.queryByText('This workspace')).toBeNull()
   })
 })
 
 describe('SettingsPanel — the workspace section and closing', () => {
-  it('switches to workspace section when Workspace Settings is clicked', async () => {
+  it('switches to workspace section when This workspace is clicked', async () => {
     const user = userEvent.setup()
     seedStore(useWorkspaceStore, {
       activeWorkspaceId: 'ws-1',
     })
     render(<SettingsPanel onClose={vi.fn()} />)
-    await user.click(screen.getByText('Workspace Settings'))
+    await user.click(screen.getByText('This workspace'))
     expect(screen.getByTestId('workspace-settings')).toBeTruthy()
   })
 
@@ -95,13 +132,13 @@ describe('SettingsPanel — the workspace section and closing', () => {
 })
 
 describe('SettingsPanel — opening on a section', () => {
-  it('opens on Workspace Settings when asked to and a workspace is active', () => {
+  it('opens on This workspace when asked to and a workspace is active', () => {
     seedStore(useWorkspaceStore, { activeWorkspaceId: 'ws-1' })
     render(<SettingsPanel onClose={vi.fn()} initialSection="workspace" />)
     expect(screen.getByTestId('workspace-settings').textContent).toContain('ws-1')
   })
 
-  it('opens on Appearance & Terminal when Workspace Settings is asked for with no workspace', () => {
+  it('opens on Appearance when This workspace is asked for with no workspace', () => {
     render(<SettingsPanel onClose={vi.fn()} initialSection="workspace" />)
     expect(screen.getByTestId('global-settings')).toBeTruthy()
   })
@@ -561,17 +598,17 @@ describe('ExtensionsSection — toggleSettingsExpand collapses panel when clicke
   })
 })
 
-describe('ExtensionsSection — switches to global section when Appearance & Terminal is clicked', () => {
+describe('ExtensionsSection — switches to the Appearance page when Appearance is clicked', () => {
   setUpExtensionsSection()
 
-  it('switches to global section when Appearance & Terminal is clicked', async () => {
+  it('switches to the Appearance page when Appearance is clicked', async () => {
     const user = userEvent.setup()
     seedStore(useWorkspaceStore, {
       activeWorkspaceId: 'ws-1',
     })
     render(<SettingsPanel onClose={vi.fn()} />)
     await user.click(screen.getByText('Extensions'))
-    await user.click(screen.getByText('Appearance & Terminal'))
+    await user.click(screen.getByText('Appearance'))
     expect(screen.getByTestId('global-settings')).toBeTruthy()
   })
 })

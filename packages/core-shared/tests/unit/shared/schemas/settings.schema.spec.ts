@@ -174,3 +174,21 @@ describe('GlobalSettingsSchema — sessions.deleteClosedAfterHours', () => {
     expect(withHours(1.5).success).toBe(false)
   })
 })
+
+describe('GlobalSettingsSchema — appearance.theme', () => {
+  it('matches the system theme in the shipped defaults', () => {
+    expect(defaultGlobalSettings('/bin/zsh').appearance.theme).toBe('system')
+  })
+
+  it.each(['system', 'dark', 'light'] as const)('keeps a stored %s theme', (theme) => {
+    expect(GlobalSettingsSchema.parse({ ...base, appearance: { theme } }).appearance.theme).toBe(
+      theme
+    )
+  })
+
+  it('rejects a theme that does not exist', () => {
+    expect(GlobalSettingsSchema.safeParse({ ...base, appearance: { theme: 'sepia' } }).success).toBe(
+      false
+    )
+  })
+})

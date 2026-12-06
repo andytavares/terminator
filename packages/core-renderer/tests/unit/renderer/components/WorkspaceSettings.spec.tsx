@@ -97,10 +97,11 @@ function installSettingsOnlyInMain(overrides: WorkspaceSettingsValue['overrides'
 }
 
 describe('WorkspaceSettings — the theme', () => {
-  it('offers dark, light and the global default', () => {
+  it('offers Match system, dark, light and the global default', () => {
     render(<WorkspaceSettings workspaceId="ws-1" />)
     const radios = within(fieldOf('Theme')).getAllByRole('radio')
     expect(radios.map((radio) => (radio as HTMLInputElement).labels?.[0]?.textContent)).toEqual([
+      'Match system',
       'Dark',
       'Light',
       'Use global default',
@@ -126,7 +127,7 @@ describe('WorkspaceSettings — the theme', () => {
 
 /** Types `value` into the scrollback field key by key, over an emptied field. */
 async function typeScrollback(user: ReturnType<typeof userEvent.setup>, value: string) {
-  const input = within(fieldOf('Scrollback Limit')).getByRole('spinbutton')
+  const input = within(fieldOf('Scrollback')).getByRole('spinbutton')
   await user.clear(input)
   await user.type(input, value)
 }
@@ -152,7 +153,7 @@ describe('WorkspaceSettings — the scrollback limit', () => {
   it('clears the scrollback override with "Use global default"', async () => {
     const user = userEvent.setup()
     render(<WorkspaceSettings workspaceId="ws-1" />)
-    const field = fieldOf('Scrollback Limit')
+    const field = fieldOf('Scrollback')
     await user.click(within(field).getByRole('button', { name: 'Use global default' }))
     // Only the scrollback: the workspace's own shell, if it sets one, stays.
     expect(updateWorkspace).toHaveBeenCalledWith('ws-1', {
@@ -186,7 +187,7 @@ describe('WorkspaceSettings — the worktree base directory', () => {
     const user = userEvent.setup()
     installSettings({ git: { worktreeBaseDir: '/custom' } })
     render(<WorkspaceSettings workspaceId="ws-1" />)
-    const field = fieldOf('Worktree Base Directory')
+    const field = fieldOf('Worktree base directory')
     await user.click(within(field).getByRole('button', { name: 'Use global default' }))
     expect(updateWorkspace).toHaveBeenCalledWith('ws-1', { git: { worktreeBaseDir: undefined } })
   })
@@ -221,7 +222,7 @@ describe('WorkspaceSettings — the branch exclude patterns override', () => {
     const user = userEvent.setup()
     installSettings({ git: { branchExcludePatterns: ['renovate/*'] } })
     render(<WorkspaceSettings workspaceId="ws-1" />)
-    const field = fieldOf('Branch Exclude Patterns')
+    const field = fieldOf('Branch exclude patterns')
     await user.click(within(field).getByRole('button', { name: 'Use global default' }))
     expect(updateWorkspace).toHaveBeenCalledWith('ws-1', {
       git: { branchExcludePatterns: undefined },
@@ -244,7 +245,7 @@ describe('WorkspaceSettings — mounts the Quick actions section scoped to the w
 })
 
 describe("WorkspaceSettings — the workspace's own default shell", () => {
-  const shellBox = () => screen.getByRole('textbox', { name: 'Default Shell' }) as HTMLInputElement
+  const shellBox = () => screen.getByRole('textbox', { name: 'Default shell' }) as HTMLInputElement
 
   it('shows the global shell until the workspace sets its own, then saves that one', async () => {
     const user = userEvent.setup()
@@ -266,7 +267,7 @@ describe("WorkspaceSettings — the workspace's own default shell", () => {
     render(<WorkspaceSettings workspaceId="ws-1" />)
     expect(shellBox().value).toBe('/bin/fish')
 
-    const field = fieldOf('Default Shell')
+    const field = fieldOf('Default shell')
     await user.click(within(field).getByRole('button', { name: 'Use global default' }))
 
     expect(updateWorkspace).toHaveBeenCalledWith('ws-1', { terminal: { defaultShell: undefined } })
