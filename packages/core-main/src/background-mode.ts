@@ -25,11 +25,13 @@ export function windowOptions(
 }
 
 /** A new window. In the background it is sized again once made: macOS creates a window no
- * larger than the screen, and only a later resize may exceed it. */
+ * larger than the screen, and only a later resize may exceed it. On Linux it is shown without
+ * focus: a hidden X11 window makes a frame only when asked, so each screenshot waits about 1s. */
 export function newWindow(options: BrowserWindowConstructorOptions): BrowserWindow {
   const win = new BrowserWindow(windowOptions(options))
   const { width, height } = options
   if (RUNS_IN_BACKGROUND && width !== undefined && height !== undefined) win.setSize(width, height)
+  if (RUNS_IN_BACKGROUND && process.platform === 'linux') win.showInactive()
   return win
 }
 
