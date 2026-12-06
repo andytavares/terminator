@@ -173,7 +173,7 @@ describe('AgentPanel — shows the running state and cancels the run', () => {
     render(<AgentPanel repoRoot="/repo" pr={makePr()} currentFilePath={null} />)
 
     expect(screen.getByText('2 findings · lines 309–317')).toBeTruthy()
-    expect(screen.getByText('suggestion')).toBeTruthy()
+    expect(screen.getByText('Suggestion')).toBeTruthy()
     expect(screen.getByText('Risk scored twice per file')).toBeTruthy()
     expect(screen.getByText('usePrReview.ts:317')).toBeTruthy()
   })

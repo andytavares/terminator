@@ -8,10 +8,10 @@ interface Props {
 }
 
 const SEVERITY_LABEL: Record<FindingSeverity, string> = {
-  'must-fix': 'must-fix',
-  suggestion: 'suggestion',
-  nit: 'nit',
-  question: 'question',
+  'must-fix': 'Must fix',
+  suggestion: 'Suggestion',
+  nit: 'Nit',
+  question: 'Question',
 }
 
 /** A dashed, agent-authored note in the diff (R5). Private to the reviewer. */

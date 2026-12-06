@@ -191,7 +191,7 @@ describe('ExtensionsSection', () => {
     await user.click(screen.getByText('Extensions'))
     await screen.findByText('Test Extension')
     expect(screen.getByText('v1.0.0')).toBeTruthy()
-    expect(screen.getByText('enabled')).toBeTruthy()
+    expect(screen.getByText('Enabled')).toBeTruthy()
   })
 })
 
@@ -210,7 +210,7 @@ describe('ExtensionsSection — shows a failed extension as error, with why on i
     api.extension.list.mockResolvedValue({ extensions: [ext] })
     render(<SettingsPanel onClose={vi.fn()} />)
     await user.click(screen.getByText('Extensions'))
-    const status = await screen.findByText('error')
+    const status = await screen.findByText('Error')
     expect(status.getAttribute('title')).toBe('Extension host exited with code 134')
     expect(screen.getByText('Enable')).toBeTruthy()
   })
@@ -232,7 +232,7 @@ describe('ExtensionsSection — reads the list again when main says it changed',
     extension.list.mockResolvedValue({ extensions: [running] })
     render(<SettingsPanel onClose={vi.fn()} />)
     await user.click(screen.getByText('Extensions'))
-    await screen.findByText('enabled')
+    await screen.findByText('Enabled')
 
     const failed = extensionOf({
       ...running,
@@ -243,7 +243,7 @@ describe('ExtensionsSection — reads the list again when main says it changed',
     const announce = extension.onListChanged.mock.calls[0][0] as () => void
     act(() => announce())
 
-    const status = await screen.findByText('error')
+    const status = await screen.findByText('Error')
     expect(status.getAttribute('title')).toBe('Extension host exited')
   })
 })
