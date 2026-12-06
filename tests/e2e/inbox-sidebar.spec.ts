@@ -116,7 +116,9 @@ test("the Inbox's Filter menu opens the repo's Git and Foundry tabs, asking whic
   const { page } = handle
   await createWorkspace(page, 'quicknote', gitFolder())
   await showInbox(page)
-  const filter = page.locator('.inbox__controls').getByRole('button', { name: 'Filter' })
+  const filter = page
+    .locator('.inbox__controls')
+    .getByRole('button', { name: 'Filter', exact: true })
   await filter.click()
   await page.getByRole('menu', { name: 'Filter' }).getByRole('menuitem', { name: 'Git' }).click()
   await page
@@ -141,7 +143,7 @@ test('the Inbox search has a row of its own above the Filter and Start work butt
   await showInbox(page)
   const controls = page.locator('.inbox__controls')
   const search = controls.locator('.sidebar-search')
-  const filter = controls.getByRole('button', { name: 'Filter' })
+  const filter = controls.getByRole('button', { name: 'Filter', exact: true })
 
   await expect
     .poll(async () => {

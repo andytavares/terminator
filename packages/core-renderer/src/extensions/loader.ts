@@ -41,6 +41,7 @@ function registerFullTabs(ext: Extension, contributes: Contributes, registry: Re
       component: makePortalComponent(ext, viewParam) as ComponentType<Record<string, never>>,
       sortOrder: 1,
       view: viewParam,
+      ownNavigation: globalTab.ownNavigation,
     })
   }
   if (workspaceTab) {

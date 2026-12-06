@@ -4,12 +4,14 @@ import { useSettingsStore } from '../stores/settings.store'
 
 const HOME_TAB_ID = 'core.home'
 
-/** Home hides the tree under `ui.hideSidebarOnHome`, and an extension's global tab always does;
- * core's other tabs leave it to the operator. */
-function tabHidesTree(tabId: string | null, hideOnHome: boolean): boolean {
+type Tabs = ReturnType<typeof useExtensionRegistry.getState>['globalTabs']
+
+/** Home hides the tree under `ui.hideSidebarOnHome`, and a tab with its own navigation column
+ * always does; other tabs leave it to the operator. */
+function tabHidesTree(tabId: string | null, tabs: Tabs, hideOnHome: boolean): boolean {
   if (tabId === null) return false
   if (tabId === HOME_TAB_ID) return hideOnHome
-  return !tabId.startsWith('core.')
+  return tabs.get(tabId)?.ownNavigation === true
 }
 
 /** The operator's own sidebar toggle, except on a global tab that hides the tree: there ⌘B
@@ -19,7 +21,7 @@ export function useSidebarVisibility(): { sidebarVisible: boolean; toggleSidebar
   const [revealedThisVisit, setRevealedThisVisit] = useState(false)
   const hideOnHome = useSettingsStore((s) => s.globalSettings?.ui?.hideSidebarOnHome ?? true)
   const hidingTabId = useExtensionRegistry((s) =>
-    tabHidesTree(s.activeGlobalTabId, hideOnHome) ? s.activeGlobalTabId : null
+    tabHidesTree(s.activeGlobalTabId, s.globalTabs, hideOnHome) ? s.activeGlobalTabId : null
   )
   const hiddenByTab = hidingTabId !== null
 

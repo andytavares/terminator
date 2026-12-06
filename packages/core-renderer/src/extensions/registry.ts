@@ -15,6 +15,8 @@ export interface GlobalTabRegistration {
   hidden?: boolean
   /** Higher values sort later in the sidebar. Core tabs default to 0, extensions to 1. */
   sortOrder?: number
+  /** Set from the manifest: the view has its own navigation column, so the branch tree hides. */
+  ownNavigation?: boolean
   /** Resolved manifest `view` param, used to tell this surface from the extension's others. */
   view?: string
 }

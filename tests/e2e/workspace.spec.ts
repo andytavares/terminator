@@ -56,14 +56,11 @@ async function overviewClosesOnSidebarClick(): Promise<void> {
   await expect(bandEntry('Overview')).not.toHaveAttribute('aria-current', 'page')
 }
 
-async function extensionHidesTheTreeUntilClosed(): Promise<void> {
-  const tree = handle.page.locator('.unified-sidebar')
+async function extensionClosesOnSidebarClick(): Promise<void> {
   await bandEntry('Notes').click()
   await expect(handle.page.locator('[data-extension-panel]')).toHaveCount(1)
-  await expect(tree).toHaveClass(/unified-sidebar--hidden/)
-  await bandEntry('Notes').click()
+  await clickSidebarSearch()
   await expect(handle.page.locator('[data-extension-panel]')).toHaveCount(0)
-  await expect(tree).not.toHaveClass(/unified-sidebar--hidden/)
 }
 
 async function createDialogAsksNameFolderColour(): Promise<void> {
@@ -185,10 +182,7 @@ async function theAppOpens(): Promise<void> {
   await test.step('each app band entry shows its label', bandEntriesShowLabels)
   await test.step('Home closes when the sidebar is clicked', homeClosesOnSidebarClick)
   await test.step('Overview closes when the sidebar is clicked', overviewClosesOnSidebarClick)
-  await test.step(
-    'an extension tab hides the tree until it is closed',
-    extensionHidesTheTreeUntilClosed
-  )
+  await test.step('an extension closes when the sidebar is clicked', extensionClosesOnSidebarClick)
 }
 
 async function aWorkspaceIsCreated(): Promise<void> {

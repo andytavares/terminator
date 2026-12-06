@@ -33,6 +33,10 @@ export function localDate(offsetDays = 0): string {
 export async function openVault(handle: AppHandle): Promise<ExtensionView> {
   const vault = await openFromAppBand(handle, 'Task Vault', VAULT_URL)
   await expect(vault.locator('.vault-sidebar')).toBeVisible()
+  // The vault has its own navigation, so the branch tree slides shut; a click mid-slide misses.
+  const tree = handle.page.locator('.unified-sidebar')
+  await expect(tree).toHaveClass(/unified-sidebar--hidden/)
+  await expect.poll(() => tree.evaluate((el) => el.getAnimations().length)).toBe(0)
   return vault
 }
 

@@ -18,9 +18,11 @@ The band now reaches eight entries: Home, Overview, Usage, the extensions' tabs,
 - Quick actions reads **Actions** and Notifications reads **Alerts**. Their accessible names stay "Quick actions (⌘P)" and "Notifications".
 - The band has two groups: core's tabs first, then a thin separator, then the extensions' tabs. A tab is core's when its id starts with `core.`, so the band names no extension (Principle II).
 - The current entry has the `--tm-bg-card` background and a 3px `--tm-accent-text` bar on its left edge, not an accent fill.
+- Some views have their own navigation column, like Task Vault. Their manifest sets `ownNavigation: true` on the global tab. The branch tree then hides while the view shows, as it does on Home. ⌘B shows it for that visit.
 
 ## Consequences
 
 - The rail is 64px wide, 24px wider than the icon-only band.
 - An operator can read every destination at a glance.
-- Both contribution contracts are unchanged. A contribution's `label` is what the band writes, so a long label is cut short in the band.
+- The global tab contribution gains one optional field, `ownNavigation`. Other tabs keep the tree, so a click on a branch still closes them.
+- The band writes a contribution's `label`, so a long label is cut short.
