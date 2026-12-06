@@ -128,7 +128,15 @@ export async function openFromAppBand(
   const entry = handle.page.locator(`.app-band__entry[aria-label="${bandLabel}"]`)
   if ((await entry.getAttribute('aria-current')) !== 'page') await entry.click()
   await expect(entry).toHaveAttribute('aria-current', 'page')
+  await treeSettled(handle.page)
   return extensionPage(handle, urlPart)
+}
+
+/** A tab with its own navigation slides the branch tree shut; a box read or a click mid-slide
+ * lands in the wrong place. Resolves once the tree has stopped moving. */
+export async function treeSettled(page: Page): Promise<void> {
+  const tree = page.locator('.unified-sidebar')
+  await expect.poll(() => tree.evaluate((el) => el.getAnimations().length)).toBe(0)
 }
 
 /** The pop-out window whose ext:// URL contains `urlPart`, once it exists. A
