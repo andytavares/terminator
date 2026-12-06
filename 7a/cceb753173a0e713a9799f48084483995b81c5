@@ -1,0 +1,19 @@
+tests/e2e/helpers.ts
+  s_07a61b45c60808::t_0745ce64cbccc5 236-237,241-247,250-251,254,259,265-276
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7acceb753173a0e713a9799f48084483995b81c5",
+  "prompts": {},
+  "sessions": {
+    "s_07a61b45c60808": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27dcd00f-8ad7-4718-81b3-15ab24cde628",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
