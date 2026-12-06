@@ -11,7 +11,7 @@ import {
   type Period,
   type StatedRow,
 } from './usage-model'
-import { StateChip } from './usage-columns'
+import { StateText } from './usage-columns'
 
 interface UsageDrawerProps {
   entry: StatedRow
@@ -67,7 +67,7 @@ function Facts({ entry, period }: Pick<UsageDrawerProps, 'entry' | 'period'>): R
     <dl className="usage-drawer__facts">
       <dt>State</dt>
       <dd>
-        <StateChip state={state} period={period} />
+        <StateText state={state} period={period} />
       </dd>
       <dt>Uses</dt>
       <dd>{`${row.usesInPeriod} ${periodWords(period)} · ${row.usesAllTime} all time`}</dd>
