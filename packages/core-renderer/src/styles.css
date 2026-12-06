@@ -4,10 +4,6 @@
    What follows is the core's own: values no other surface uses. */
 
 :root {
-  /* The core's own violet. It is not --tm-agent (#b39cf5), which the core's agent
-     chrome has never used. */
-  --agent-clr: #8b5cf6;
-
   /* agent-state emphasis — the one scale the sidebar gutter, the terminal tab
      and the board lanes all read, so the three surfaces cannot disagree about
      which state is loudest. Opacity, never hue: Constitution XII forbids
@@ -72,7 +68,7 @@ button {
 /* ── Focus ───────────────────────────────────────────────────── */
 /* Not on a text field: the design system's field draws its own focus (controls.css). */
 *:focus-visible:where(:not(textarea, select, input)) {
-  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline: 2px solid var(--tm-text-primary);
   outline-offset: 2px;
   border-radius: var(--tm-radius-sm);
 }
@@ -157,7 +153,7 @@ button {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.06) 50%,
+    var(--tm-overlay-soft) 50%,
     transparent 100%
   );
   background-size: 200% 100%;
@@ -178,9 +174,7 @@ button {
   background: var(--tm-bg-elevated);
   border: 1px solid var(--tm-border-strong);
   border-radius: var(--tm-radius-sm);
-  box-shadow:
-    0 8px 24px rgba(0, 0, 0, 0.5),
-    0 2px 8px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--tm-shadow-overlay);
   padding: 4px;
   user-select: none;
   overflow: hidden;
@@ -211,7 +205,7 @@ button {
 }
 
 .ctx-menu__item--danger:hover {
-  background: rgba(224, 92, 92, 0.12);
+  background: var(--tm-danger-dim);
   color: var(--tm-danger);
 }
 

@@ -93,11 +93,11 @@
 }
 
 .move-session-dialog__new-workspace-btn {
-  color: var(--tm-accent, #7c6af7);
+  color: var(--tm-accent);
 }
 
 .move-session-dialog__new-workspace-btn:hover {
-  color: var(--tm-accent, #7c6af7);
+  color: var(--tm-accent);
 }
 
 .move-session-dialog__new-project {

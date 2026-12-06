@@ -51,8 +51,8 @@
   --tm-accent-glow: rgba(92, 107, 192, 0.35);
   --tm-danger: #ec7676;
   --tm-success: #4ade80;
-  --tm-warning: #facc15;
-  --tm-warning-dim: rgba(250, 204, 21, 0.09);
+  --tm-warning: #f5b83d;
+  --tm-warning-dim: rgba(245, 184, 61, 0.09);
   --tm-danger-dim: rgba(228, 106, 106, 0.1);
   /* Progress tracks: the unfilled bar, the part already done, and a dot for something idle. */
   --tm-track: #2a2a36;
