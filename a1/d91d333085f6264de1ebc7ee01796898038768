@@ -1,0 +1,25 @@
+tests/e2e/extension-page.ts
+  s_07a61b45c60808::t_965260f285f964 131,135-139
+  s_07a61b45c60808::t_17557a816479b5 140-141
+tests/e2e/task-vault-harness.ts
+  s_07a61b45c60808::t_965260f285f964 36
+tests/e2e/extension-escape.spec.ts
+  s_07a61b45c60808::t_965260f285f964 90
+  s_07a61b45c60808::t_4ca53a246c147b 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a1d91d333085f6264de1ebc7ee01796898038768",
+  "prompts": {},
+  "sessions": {
+    "s_07a61b45c60808": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27dcd00f-8ad7-4718-81b3-15ab24cde628",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
