@@ -327,7 +327,9 @@ function LauncherBody(launcher: Launcher): React.JSX.Element {
  * they do what that control does. */
 const fromLauncherKeys = (target: EventTarget): boolean =>
   target instanceof HTMLTextAreaElement ||
-  (target as Element).closest?.('.start-work__input, [role="tab"]') != null
+  (target as Element).closest?.(
+    '.start-work__input, [role="tab"], .start-work__more-button[data-selected="true"]'
+  ) != null
 
 function keyMoves(e: React.KeyboardEvent, { view, actions, selectedIndex }: Launcher) {
   // The Prompt tab's box keeps the arrow keys for moving the caret between lines.
