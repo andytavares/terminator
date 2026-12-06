@@ -245,7 +245,8 @@
   gap: 8px;
 }
 
-.rd-error-body pre {
+.rd-error-body pre,
+.rd-failed pre {
   margin: 6px 0 0;
   white-space: pre-wrap;
   font: var(--tm-font-size-sm) / 1.45 var(--tm-font-mono);
@@ -269,6 +270,11 @@
   border-left: 3px solid var(--tm-warning);
   color: var(--tm-text-primary);
   font-size: var(--tm-font-size-sm);
+}
+
+.rd-failed summary {
+  color: var(--tm-text-secondary);
+  cursor: pointer;
 }
 
 .rd-failed svg {

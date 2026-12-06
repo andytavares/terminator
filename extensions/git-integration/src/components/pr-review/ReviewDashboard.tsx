@@ -61,10 +61,14 @@ function shortError(message: string): string {
   return (lines[lines.length - 1] ?? message).trim()
 }
 
+const SECTION_LIST = new Intl.ListFormat('en', { type: 'conjunction' })
+
 function failedSummary(failed: FailedSection[]): string {
-  const names = failed.map((f) => SECTION_LABEL[f.section]).join(', ')
-  const reasons = [...new Set(failed.map((f) => shortError(f.error)))].join('; ')
-  return `Couldn't load ${names}: ${reasons}.`
+  return `Couldn't load ${SECTION_LIST.format(failed.map((f) => SECTION_LABEL[f.section]))}.`
+}
+
+function failedReasons(failed: FailedSection[]): string {
+  return [...new Set(failed.map((f) => shortError(f.error)))].join('\n')
 }
 
 async function fetchDashboard(): Promise<DashboardResult> {
@@ -650,6 +654,10 @@ function LoadProblems({ dash, openPicker }: { dash: Dashboard; openPicker: () =>
     <div className="rd-failed" role="alert">
       <AlertTriangle aria-hidden="true" className="tm-icon" />
       <span>{failedSummary(failed)}</span>
+      <details>
+        <summary>Show details</summary>
+        <pre>{failedReasons(failed)}</pre>
+      </details>
       <span className="rd-sp" />
       {actions}
     </div>
