@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 import {
   Brain,
+  FilePlus,
   FileText,
   FolderInput,
   Globe,
@@ -12,7 +13,7 @@ import {
   Wrench,
   type LucideIcon,
 } from 'lucide-react'
-import { Button, Chip, DiffView, ToolCard } from '@terminator/extension-ui'
+import { Button, Chip, DiffSurface, ToolCard } from '@terminator/extension-ui'
 import { plural } from '@terminator/extension-sdk/plain'
 import type { AgentPermissionAsk } from '@terminator/extension-sdk'
 import { useSessionStore } from '../../stores/session.store'
@@ -79,15 +80,22 @@ function AskBand({
 
 type DiffEntry = Extract<ToolEntry['output'][number], { kind: 'diff' }>
 
-/** One file's change, open, named by its path for assistive tech as the summary shows it. */
+/** One file's change, named by its path for assistive tech as the summary shows it.
+ *  An edit starts open; a new file starts folded, because every line of it is added. */
 function DiffOutput({ diff, cwd }: { diff: DiffEntry; cwd: string }): React.JSX.Element {
   const path = relativeTo(cwd, diff.path)
+  const lines = diffLinesOf(diff)
+  const isNewFile = diff.oldText === null
+  const Icon = isNewFile ? FilePlus : Pencil
   return (
-    <details className="agent-diff" aria-label={path} open>
+    <details className="agent-diff" aria-label={path} open={!isNewFile}>
       <summary>
+        <Icon size={12} aria-hidden="true" />
         <span className="agent-diff__path">{path}</span>
+        <span className="agent-changes__added">{`+${lines.filter((line) => line.type === 'add').length}`}</span>
+        <span className="agent-changes__removed">{`−${lines.filter((line) => line.type === 'remove').length}`}</span>
       </summary>
-      <DiffView hunks={[{ header: '', lines: diffLinesOf(diff) }]} />
+      <DiffSurface hunks={[{ header: '', lines }]} density="compact" />
     </details>
   )
 }

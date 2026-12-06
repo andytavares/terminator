@@ -101,8 +101,7 @@ export type { LayerName } from './layers'
 
 export { useCloseOnOutsidePress } from './useCloseOnOutsidePress'
 
-export { DiffView, buildSplitRows, linesFromTexts } from './DiffView'
-export type { SplitRow, DiffViewHunk, DiffViewLine, DiffViewProps } from './DiffView'
+export { hunksFromUnifiedDiff, linesFromTexts } from './diff-lines'
 
 export { DiffSurface, LaneNote } from './DiffSurface'
 export type {
@@ -110,6 +109,7 @@ export type {
   DiffSurfaceHunk,
   DiffSurfaceLine,
   DiffSurfaceProps,
+  DiffSurfaceRowProps,
   DiffSurfaceSpan,
   Lane,
   LaneNoteProps,

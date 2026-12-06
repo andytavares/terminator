@@ -260,11 +260,46 @@ describe('AgentView tool calls', () => {
     })
     expect(screen.getByText('Edit file')).toBeTruthy()
     const diff = screen.getByRole('group', { name: 'src/a.ts' }) as HTMLDetailsElement
-    expect(within(diff).getByText('src/a.ts')).toBeTruthy()
     expect(diff.open).toBe(true)
+    expect(within(diff).getByRole('table').classList.contains('tmui-diff--compact')).toBe(true)
     expect(within(within(diff).getByRole('row', { name: /new line/ })).getByText('+')).toBeTruthy()
   })
 })
+
+describe('AgentView diff header', () => {
+  it('heads an edit diff with its path and its added and removed line counts', async () => {
+    await mountView()
+    act(() =>
+      updates.deliver({
+        sessionId: 'agent-1',
+        update: editOf('old\nkept', 'new\nkept'),
+        position: 1,
+      })
+    )
+    const diff = within(screen.getByRole('group', { name: 'src/a.ts' }))
+    expect(diff.getByText('src/a.ts')).toBeTruthy()
+    expect(diff.getByText('+1')).toBeTruthy()
+    expect(diff.getByText('−1')).toBeTruthy()
+  })
+
+  it('folds the diff of a new file, so its summary shows until it is opened', async () => {
+    await mountView()
+    act(() => updates.deliver({ sessionId: 'agent-1', update: editOf(null, 'a\nb'), position: 1 }))
+    const diff = screen.getByRole('group', { name: 'src/a.ts' }) as HTMLDetailsElement
+    expect(diff.open).toBe(false)
+    expect(within(diff).getByText('+2')).toBeTruthy()
+  })
+})
+
+function editOf(oldText: string | null, newText: string): AgentUpdate {
+  return {
+    sessionUpdate: 'tool_call',
+    toolCallId: 't1',
+    title: 'Edit file',
+    kind: 'edit',
+    content: [{ type: 'diff', path: '/r/src/a.ts', oldText, newText }],
+  }
+}
 
 describe('AgentView tool call labels', () => {
   it('shows a command the agent ran once, under the title "Ran"', async () => {

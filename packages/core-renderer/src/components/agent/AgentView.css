@@ -466,6 +466,13 @@
   color: var(--tm-danger);
 }
 
+.agent-diff summary {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  cursor: pointer;
+}
+
 .agent-diff__path {
   font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-sm);
