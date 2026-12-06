@@ -46,6 +46,24 @@
   color: var(--tm-text-primary);
 }
 
+.agent-babysit {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-3);
+  padding: var(--tm-space-2) var(--tm-space-4);
+  font-size: var(--tm-font-size-xs);
+}
+
+.agent-babysit__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+}
+
+.agent-babysit__status {
+  color: var(--tm-text-muted);
+}
+
 /* A person's answer blocks the agent, so it sits above everything else. */
 .agent-ask {
   flex-shrink: 0;

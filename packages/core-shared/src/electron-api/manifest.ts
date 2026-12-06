@@ -70,6 +70,7 @@ import type {
 import type {
   AgentAnswerInputSchema,
   AgentAnswerQuestionsInputSchema,
+  AgentBabysitInputSchema,
   AgentPromptInputSchema,
   AgentQueueInputSchema,
   AgentSteerInputSchema,
@@ -1866,6 +1867,34 @@ export const ELECTRON_API_MANIFEST = [
     remote: 'omit',
   }),
   method({
+    path: 'agents.setBabysit',
+    kind: 'invoke',
+    channel: 'agents:set-babysit',
+    mcp: false,
+    signature:
+      signature<
+        (
+          input: z.input<typeof AgentBabysitInputSchema>
+        ) => Promise<{ data: true } | { error: string; message: string }>
+      >(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'agents.babysitGet',
+    kind: 'invoke',
+    channel: 'agents:babysit-get',
+    mcp: false,
+    signature:
+      signature<
+        (
+          input: z.input<typeof AgentSessionInputSchema>
+        ) => Promise<
+          { data: { on: boolean; status: string | null } } | { error: string; message: string }
+        >
+      >(),
+    remote: 'omit',
+  }),
+  method({
     path: 'agents.answerQuestions',
     kind: 'invoke',
     channel: 'agents:answer-questions',
@@ -1983,6 +2012,23 @@ export const ELECTRON_API_MANIFEST = [
     signature:
       signature<
         (handler: (payload: { sessionId: string; messages: string[] }) => void) => Unsubscribe
+      >(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'agents.onBabysitChanged',
+    kind: 'event',
+    channel: 'agents:babysit',
+    signature:
+      signature<
+        (
+          handler: (payload: {
+            sessionId: string
+            cwd: string
+            on: boolean
+            status: string | null
+          }) => void
+        ) => Unsubscribe
       >(),
     remote: 'omit',
   }),

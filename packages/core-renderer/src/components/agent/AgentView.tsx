@@ -13,7 +13,7 @@ import {
   Wrench,
   type LucideIcon,
 } from 'lucide-react'
-import { Button, Chip, DiffSurface, ToolCard } from '@terminator/extension-ui'
+import { Button, Checkbox, Chip, DiffSurface, ToolCard } from '@terminator/extension-ui'
 import { plural } from '@terminator/extension-sdk/plain'
 import type { AgentPermissionAsk } from '@terminator/extension-sdk'
 import { useSessionStore } from '../../stores/session.store'
@@ -43,7 +43,7 @@ import {
   type FindControls,
   type FindState,
 } from './find'
-import { useAgentTranscript, type AgentAsk } from './use-agent-transcript'
+import { useAgentTranscript, useBabysit, type AgentAsk } from './use-agent-transcript'
 import { QuestionsBand } from './QuestionsBand'
 import { AgentMarkdown } from './AgentMarkdown'
 import { recordUse } from '../../usage/record'
@@ -413,6 +413,28 @@ function AskBands({ sessionId, asks }: { sessionId: string; asks: AgentAsk[] }) 
   )
 }
 
+const BABYSIT_TOOLTIP =
+  "Keep the agent working until this branch's pull request is green and every review comment is handled. It never merges."
+
+/** The toggle shows main's flag: a press asks main, and the change comes back as a push. */
+function BabysitToggle({ sessionId }: { sessionId: string }): React.JSX.Element {
+  const { on, status } = useBabysit(sessionId)
+  const toggle = (next: boolean) =>
+    void window.electronAPI.agents.setBabysit({ sessionId, on: next })
+  return (
+    <div className="agent-babysit">
+      <span className="agent-babysit__toggle" data-tooltip={BABYSIT_TOOLTIP}>
+        <Checkbox checked={on} label="Babysit PR" onChange={toggle} />
+        {/* The checkbox carries the name and the keyboard; the words are a larger click target. */}
+        <span aria-hidden="true" onClick={() => toggle(!on)}>
+          Babysit PR
+        </span>
+      </span>
+      {status && <span className="agent-babysit__status">{status}</span>}
+    </div>
+  )
+}
+
 export function AgentView({ sessionId }: { sessionId: string }): React.JSX.Element {
   const { transcript, asks, exited } = useAgentTranscript(sessionId)
   const running = useSessionStore((s) => s.sessions.get(sessionId)?.agentTurn === true)
@@ -426,6 +448,7 @@ export function AgentView({ sessionId }: { sessionId: string }): React.JSX.Eleme
   return (
     <section className="agent-view" aria-label="Agent session" onKeyDown={openFindOnKey(controls)}>
       {controls.find && <FindBar find={controls.find} controls={controls} />}
+      <BabysitToggle sessionId={sessionId} />
       <AskBands sessionId={sessionId} asks={asks} />
       <TranscriptLog {...{ transcript, cwd, log, marks }} />
       <CiteLayer log={log} tabId={sessionId} />

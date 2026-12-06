@@ -76,8 +76,12 @@ const agents = {
   steer: vi.fn(),
   queueSet: vi.fn(),
   queueGet: vi.fn(),
+  setBabysit: vi.fn(),
+  babysitGet: vi.fn(),
 }
 const queues = pushedEvent<[{ sessionId: string; messages: string[] }]>()
+const babysits =
+  pushedEvent<[{ sessionId: string; cwd: string; on: boolean; status: string | null }]>()
 const shell = { openExternal: vi.fn(async (_url: string) => ({ ok: true as const })) }
 
 async function mountView(): Promise<void> {
@@ -92,6 +96,7 @@ const agentsApi = {
   onPermissionSettled: settled.addListener,
   onEnd: ends.addListener,
   onQueueChanged: queues.addListener,
+  onBabysitChanged: babysits.addListener,
 }
 
 const box = (): HTMLTextAreaElement => screen.getByLabelText('Message the agent')
@@ -106,6 +111,8 @@ beforeEach(() => {
   agents.steer.mockResolvedValue({ data: true })
   agents.queueSet.mockResolvedValue({ data: true })
   agents.queueGet.mockResolvedValue({ data: [] })
+  agents.setBabysit.mockResolvedValue({ data: true })
+  agents.babysitGet.mockResolvedValue({ data: { on: false, status: null } })
   installElectronApi({ shell, agents: agentsApi })
   useSessionStore.setState(useSessionStore.getInitialState())
   useSessionStore.setState({
@@ -642,6 +649,40 @@ async function reply(body: string): Promise<HTMLElement> {
   await mountView()
   return screen.getByRole('log')
 }
+
+describe('AgentView Babysit PR', () => {
+  const babysitBox = () => screen.getByRole('checkbox', { name: 'Babysit PR' })
+
+  it('asks main to turn Babysit on when the toggle is pressed', async () => {
+    await mountView()
+    await userEvent.click(babysitBox())
+    expect(agents.setBabysit).toHaveBeenCalledWith({ sessionId: 'agent-1', on: true })
+  })
+
+  it('shows the state main holds, and follows a change made in another window', async () => {
+    agents.babysitGet.mockResolvedValue({ data: { on: true, status: null } })
+    await mountView()
+    expect(babysitBox().getAttribute('aria-checked')).toBe('true')
+    act(() => babysits.deliver({ sessionId: 'agent-1', cwd: '/r', on: false, status: null }))
+    expect(babysitBox().getAttribute('aria-checked')).toBe('false')
+  })
+
+  it('shows the status line an extension set, and clears it', async () => {
+    await mountView()
+    const change = { sessionId: 'agent-1', cwd: '/r', on: true }
+    act(() => babysits.deliver({ ...change, status: 'Waiting on 3 checks' }))
+    expect(screen.getByText('Waiting on 3 checks')).toBeTruthy()
+    act(() => babysits.deliver({ ...change, status: null }))
+    expect(screen.queryByText('Waiting on 3 checks')).toBeNull()
+  })
+
+  it('ignores another session’s Babysit change', async () => {
+    await mountView()
+    act(() => babysits.deliver({ sessionId: 'other', cwd: '/r', on: true, status: 'Stray' }))
+    expect(babysitBox().getAttribute('aria-checked')).toBe('false')
+    expect(screen.queryByText('Stray')).toBeNull()
+  })
+})
 
 describe('AgentView rich replies', () => {
   it('renders an agent reply as Markdown and keeps the user message plain', async () => {

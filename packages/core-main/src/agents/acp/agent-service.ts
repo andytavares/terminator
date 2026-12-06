@@ -121,9 +121,20 @@ export interface AgentService extends AgentsAPI {
     requestId: string,
     content: AgentQuestionsContent | null
   ): Promise<boolean>
+  /** Turns the session's Babysit mode on or off; it starts off and is not saved. */
+  setBabysit(sessionId: string, on: boolean): void
+  /** The Babysit mode and status line as they stand, for a tab that opens after they were set. */
+  babysitOf(sessionId: string): AgentBabysit
   readHistory(sessionId: string): AgentUpdate[]
   disposeAll(): Promise<void>
 }
+
+interface AgentBabysit {
+  on: boolean
+  status: string | null
+}
+
+type BabysitChange = Parameters<Parameters<AgentsAPI['onBabysit']>[0]>[0]
 
 interface OpenAsk {
   ask: AgentPermissionAsk
@@ -163,6 +174,8 @@ interface Session {
   permissionListeners: Set<(ask: AgentPermissionAsk) => void>
   settledListeners: Set<(settled: AgentPermissionSettled) => void>
   endListeners: Set<(exitCode: number | null) => void>
+  idleListeners: Set<() => void>
+  babysit: AgentBabysit
   /** The prompts asked for and not answered yet, sent or still waiting to be. */
   pending: Set<Promise<unknown>>
   /** How many of them the agent has now. */
@@ -276,6 +289,8 @@ function newSession(
     permissionListeners: new Set(),
     settledListeners: new Set(),
     endListeners: new Set(),
+    idleListeners: new Set(),
+    babysit: { on: false, status: null },
     pending: new Set(),
     sent: 0,
     cancelling: Promise.resolve(),
@@ -366,6 +381,7 @@ function collectReply(session: Session): () => string {
 class AcpAgentService implements AgentService {
   private readonly sessions = new Map<string, Session>()
   private readonly modelCache = new Map<string, Promise<AgentConfigOption | null>>()
+  private readonly babysitListeners = new Set<(change: BabysitChange) => void>()
 
   constructor(private readonly deps: AgentServiceDeps) {}
 
@@ -706,8 +722,15 @@ class AcpAgentService implements AgentService {
     session.lastTurn = turn.catch(() => undefined)
     session.pending.add(turn)
     void turn.finally(() => session.pending.delete(turn))
-    void turn.then(({ stopReason }) => this.sendNext(session, stopReason))
+    void turn.then(({ stopReason }) => this.turnEnded(session, stopReason))
     return turn
+  }
+
+  /** Idle when the turn ended on its own and no prompt, queued or asked, follows it. */
+  private turnEnded(session: Session, stopReason: string): void {
+    if (stopReason !== 'end_turn' || session.ended) return
+    if (session.queue.length > 0) return this.sendNext(session, stopReason)
+    if (session.pending.size === 0) notify(session.idleListeners, undefined)
   }
 
   /** The head of the queue follows a turn that ended on its own; a Stop leaves the queue alone. */
@@ -916,6 +939,36 @@ class AcpAgentService implements AgentService {
       ...[...session.asks.values()].map(({ ask }) => ask),
       ...[...session.questions.values()].map(({ ask }) => ask),
     ])
+  }
+
+  setBabysit(sessionId: string, on: boolean): void {
+    const session = this.live(sessionId)
+    if (!session) return
+    this.publishBabysit(session, { ...session.babysit, on })
+    notify(this.babysitListeners, { sessionId, cwd: session.cwd, on })
+  }
+
+  setBabysitStatus(sessionId: string, status: string | null): void {
+    const session = this.live(sessionId)
+    if (session) this.publishBabysit(session, { ...session.babysit, status })
+  }
+
+  private publishBabysit(session: Session, babysit: AgentBabysit): void {
+    session.babysit = babysit
+    this.deps.broadcast('agents:babysit', { sessionId: session.id, cwd: session.cwd, ...babysit })
+  }
+
+  babysitOf(sessionId: string): AgentBabysit {
+    return this.live(sessionId)?.babysit ?? { on: false, status: null }
+  }
+
+  onBabysit(listener: (change: BabysitChange) => void): () => void {
+    return disposer(this.babysitListeners, listener)
+  }
+
+  onIdle(sessionId: string, listener: () => void): () => void {
+    const session = this.live(sessionId)
+    return session ? disposer(session.idleListeners, listener) : () => undefined
   }
 
   readHistory(sessionId: string): AgentUpdate[] {

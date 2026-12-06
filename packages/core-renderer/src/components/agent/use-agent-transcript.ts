@@ -102,3 +102,23 @@ export function useFollowUpQueue(sessionId: string): [string[], (messages: strin
   }
   return [messages, change]
 }
+
+export interface BabysitState {
+  on: boolean
+  status: string | null
+}
+
+/** The session's Babysit mode and the status line an extension set. Main holds both, so a
+ * second window shows what the first one set. */
+export function useBabysit(sessionId: string): BabysitState {
+  const [babysit, setBabysit] = useState<BabysitState>({ on: false, status: null })
+  useEffect(() => {
+    void window.electronAPI.agents.babysitGet({ sessionId }).then((answer) => {
+      if ('data' in answer) setBabysit(answer.data)
+    })
+    return window.electronAPI.agents.onBabysitChanged((p) => {
+      if (p.sessionId === sessionId) setBabysit({ on: p.on, status: p.status })
+    })
+  }, [sessionId])
+  return babysit
+}
