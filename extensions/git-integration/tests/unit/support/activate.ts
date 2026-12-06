@@ -93,6 +93,7 @@ function capturingApi(
     log: { debug: () => {}, info: () => {}, warn: spies.warn, error: () => {} },
     commands: { register: () => disposable },
     home: { publish: vi.fn(), onAction: vi.fn(() => disposable) },
+    agents: partialFake<ExtensionAPI['agents']>({ onBabysit: () => () => undefined }),
     window: partialFake<ExtensionAPI['window']>({ broadcast: () => {}, openAuxiliary: () => {} }),
     nativeMenu: partialFake<ExtensionAPI['nativeMenu']>({ addViewMenuItem: () => disposable }),
     notifications: partialFake<ExtensionAPI['notifications']>({
