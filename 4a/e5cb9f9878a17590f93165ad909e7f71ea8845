@@ -1,0 +1,87 @@
+packages/extension-ui/src/DiffSurface.tsx
+  s_4c6b1f96f536c1::t_e56e23f455c8c1 137-138
+  s_4c6b1f96f536c1::t_fa252ef4b1060c 1-136,139-345,347,352-354
+  s_4c6b1f96f536c1::t_e5ec696471bf68 346,348-351
+packages/extension-ui/tests/unit/diff-surface.spec.tsx
+  s_4c6b1f96f536c1::t_0fb28d0d87488d 1-200
+extensions/git-integration/src/review/review-state.ts
+  s_4c6b1f96f536c1::t_86fca458aaceaf 5-41
+  s_4c6b1f96f536c1::t_291545de32f1c2 1-4
+packages/extension-ui/src/StateTag.tsx
+  s_4c6b1f96f536c1::t_9fa463ba0ce190 5-27
+  s_4c6b1f96f536c1::t_d0c9c2fe1de14f 3
+  s_4c6b1f96f536c1::t_4d8050dcf541d6 1-2,4,28
+packages/extension-ui/tests/unit/state-tag.spec.tsx
+  s_4c6b1f96f536c1::t_95d6de055f843b 1-30
+  s_4c6b1f96f536c1::t_60454909cf1bc0 31-36
+packages/extension-ui/src/index.ts
+  s_4c6b1f96f536c1::t_6f756d5b64e9c5 106-116
+  s_4c6b1f96f536c1::t_73e4ab2e02e9c8 43-44
+packages/extension-ui/stories/DiffSurface.stories.tsx
+  s_4c6b1f96f536c1::t_399c5fb294d23c 1-140
+  s_4c6b1f96f536c1::t_c1a92deb931af5 141-158
+packages/extension-ui/stories/StateTag.stories.tsx
+  s_4c6b1f96f536c1::t_808e67e2a37b05 1-59
+docs/adr/162-one-diff-surface.md
+  s_4c6b1f96f536c1::t_c0d0e38f574eba 1-46
+extensions/git-integration/tests/unit/review-state.spec.ts
+  s_4c6b1f96f536c1::t_55dd48cd23852c 1-36
+docs/adr/141-one-diff-view-in-extension-ui.md
+  s_4c6b1f96f536c1::t_b275b21ff11038 3
+extensions/foundry/src/components/Forge.tsx
+  s_4c6b1f96f536c1::t_4c21f0d2690198 1-2,322-335,358,1755
+extensions/foundry/src/components/foundry.css
+  s_4c6b1f96f536c1::t_159151921a8723 524-528
+extensions/foundry/tests/components/Forge.spec.tsx
+  s_4c6b1f96f536c1::t_5f1abb0171c244 849-855
+extensions/git-integration/src/components/pr-review/AgentNote.tsx
+  s_4c6b1f96f536c1::t_dc7a8c18f91834 2-3,18
+extensions/git-integration/src/components/pr-review/AgentPanel.tsx
+  s_4c6b1f96f536c1::t_19d6d558002968 3,9,368-369
+extensions/git-integration/src/components/pr-review/ReadinessStrip.tsx
+  s_4c6b1f96f536c1::t_55d1b9d509b244 14,17,46,50,81,84-89,95,104-106,137,139-140,148,167,171,174,182,189
+extensions/git-integration/src/components/pr-review/ResumeCard.tsx
+  s_4c6b1f96f536c1::t_07538dab283566 2,5-6,25-30,57-58,109,114-119
+extensions/git-integration/src/components/pr-review/ReviewHeader.tsx
+  s_4c6b1f96f536c1::t_6b4a068477a423 3-5,45,52,72-73,75
+extensions/git-integration/src/components/pr-review/StatusChecksBar.tsx
+  s_4c6b1f96f536c1::t_57c21e81ea89d1 12,15,86,88,116,168,173
+extensions/git-integration/src/components/pr-review/pr-review.css
+  s_4c6b1f96f536c1::t_facd1a3699f18a 188,238-239,241-242,244-245,247
+extensions/git-integration/src/components/pr-review/readiness-strip.css
+  s_4c6b1f96f536c1::t_f61055d3d14ae6 42,74,84,90,98-99,102-103,106-107,110
+extensions/git-integration/src/components/pr-review/review-header.css
+  s_4c6b1f96f536c1::t_41cb69e95cd5b7 62,65,67,72
+extensions/git-integration/tests/unit/AgentPanel.spec.tsx
+  s_4c6b1f96f536c1::t_d0e646cb3084ac 176-177
+extensions/git-integration/tests/unit/ReadinessStrip.spec.tsx
+  s_4c6b1f96f536c1::t_65c7256a3bb1c6 62,197-204,214-218,227,231-233
+extensions/git-integration/tests/unit/ResumeCard.spec.tsx
+  s_4c6b1f96f536c1::t_1fcc72727b5604 130
+extensions/git-integration/tests/unit/ReviewDiffPane.spec.tsx
+  s_4c6b1f96f536c1::t_922fea9eecdf66 719
+extensions/git-integration/tests/unit/ReviewHeader.spec.tsx
+  s_4c6b1f96f536c1::t_d0af92b919c1ba 78-81,83-84
+extensions/git-integration/tests/unit/StatusChecksBar.spec.tsx
+  s_4c6b1f96f536c1::t_623fc1506050c9 41-49
+packages/extension-ui/src/extension-ui.css
+  s_4c6b1f96f536c1::t_4c6ce933f499a1 950-1155
+packages/extension-ui/src/tokens.css
+  s_4c6b1f96f536c1::t_7f069d18643fb7 64-74,175-183
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4ae5cb9f9878a17590f93165ad909e7f71ea8845",
+  "prompts": {},
+  "sessions": {
+    "s_4c6b1f96f536c1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "beae1618-f3e6-4c1c-9ac4-8c420e2f57a7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
