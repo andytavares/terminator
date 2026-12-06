@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import {
   CircleCheck,
   CircleX,
@@ -42,16 +42,29 @@ function workLabel(workKey: WorkKey | null): string {
   return 'tracker' in workKey ? workKey.key : workKey.branch
 }
 
+/** Whether focus is inside the element that takes the handlers; key hints show only then. */
+export function useFocusWithin() {
+  const [focused, setFocused] = useState(false)
+  const handlers = {
+    onFocus: () => setFocused(true),
+    onBlur: (event: React.FocusEvent) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false)
+    },
+  }
+  return { focused, handlers }
+}
+
 /** Everything waiting on the operator, one row each, with its main action inline. */
 export function YourMove(props: YourMoveProps): React.JSX.Element | null {
   const { desk, cursor, handlers } = props
+  const focusWithin = useFocusWithin()
   if (desk.asks.length === 0) return null
   return (
-    <section className="move" aria-label="Your move">
+    <section className="move" aria-label="Your move" {...focusWithin.handlers}>
       <header className="move__header">
         <MessageCircleQuestion aria-hidden="true" className="move__header-icon" />
         <h2 className="move__title">Your move · {desk.asks.length}</h2>
-        <KeyHints expanded={cursor.expandedId !== null} />
+        {focusWithin.focused && <KeyHints expanded={cursor.expandedId !== null} />}
       </header>
       <ul className="move__list">
         {desk.asks.map((ask) => (
@@ -170,7 +183,7 @@ interface AskSummaryProps {
 }
 
 /** The Tasks layout's lead: the question itself; a finished turn is not one, so it says Finished. */
-/** Core's own asks have a stock title ("Agent is asking"); the question or the line says more. */
+/** Core's own asks have a stock title ("Needs you"); the question or the line says more. */
 const hasStockTitle = (ask: DeskAsk): boolean =>
   ask.source === 'core' && (ask.kind === 'answer' || ask.kind === 'finished')
 

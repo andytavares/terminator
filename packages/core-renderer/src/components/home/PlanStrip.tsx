@@ -1,6 +1,6 @@
 import React from 'react'
 import { plural } from '@terminator/extension-sdk/plain'
-import { Button, Kbd } from '@terminator/extension-ui'
+import { Button } from '@terminator/extension-ui'
 import { FOCUS_LIMIT, localDateKey } from '../../home/focus'
 import { useFocusStore } from '../../home/focus-store'
 import { usePlan } from './usePlan'
@@ -17,10 +17,11 @@ export function PlanStrip({ now }: { now: number }): React.JSX.Element | null {
     <span className="plan-strip__actions">
       <Button
         size="sm"
-        title={`${carriedNote}pick up to ${FOCUS_LIMIT} to focus on`}
+        title={`${carriedNote}pick up to ${FOCUS_LIMIT} to focus on · press P`}
+        aria-keyshortcuts="P"
         onClick={() => usePlanSheet.getState().show()}
       >
-        Plan today <Kbd>P</Kbd>
+        Plan today
       </Button>
       <Button size="sm" variant="ghost" onClick={() => dismissPlan(Date.now())}>
         Skip today

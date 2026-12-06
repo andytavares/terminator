@@ -1,6 +1,6 @@
 import React from 'react'
 import { MessageCircleQuestion, CircleCheck } from 'lucide-react'
-import { AskRow, QueueKeyHints } from './YourMove'
+import { AskRow, QueueKeyHints, useFocusWithin } from './YourMove'
 import { threadOfAsk } from '../../home/ask-threads'
 import type { AskHandlers, DeskCursor } from './use-desk-controller'
 import type { DeskState } from './useDeskModel'
@@ -34,14 +34,15 @@ function NothingNeedsYou({ running }: { running: number }): React.JSX.Element {
 
 /** Everything waiting on the operator, across every task, reported asks before guessed ones. */
 export function NeedsYou({ desk, cursor, handlers }: NeedsYouProps): React.JSX.Element {
+  const focusWithin = useFocusWithin()
   if (desk.asks.length === 0) return <NothingNeedsYou running={desk.counts.agentsWorking} />
   const shown = openCursor(desk, cursor)
   return (
-    <section className="move" aria-label="Needs you">
+    <section className="move" aria-label="Needs you" {...focusWithin.handlers}>
       <header className="move__header">
         <MessageCircleQuestion aria-hidden="true" className="move__header-icon" />
         <h2 className="move__title">Needs you · {desk.asks.length}</h2>
-        <QueueKeyHints />
+        {focusWithin.focused && <QueueKeyHints />}
       </header>
       <ul className="move__list">
         {desk.asks.map((ask) => (
