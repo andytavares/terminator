@@ -1,0 +1,34 @@
+packages/core-renderer/src/styles.css
+  s_07a61b45c60808::t_a4a742af64e6c8 71,156,208
+  s_07a61b45c60808::t_920cfdec579e24 177
+packages/core-renderer/src/components/sidebar/dialog-fields.css
+  s_07a61b45c60808::t_a4a742af64e6c8 84
+packages/core-renderer/src/components/overview/MetricsBar.css
+  s_07a61b45c60808::t_a4a742af64e6c8 36,54-56
+packages/extension-ui/src/tokens.css
+  s_07a61b45c60808::t_a4a742af64e6c8 54-55
+packages/core-renderer/tests/unit/renderer/theme-aware-colours.spec.ts
+  s_07a61b45c60808::t_003174b2b644a7 1-28
+packages/core-renderer/src/components/terminal/SplitContainer.css
+  s_07a61b45c60808::t_a4a742af64e6c8 27
+packages/core-renderer/src/components/sidebar/MoveSessionDialog.css
+  s_07a61b45c60808::t_a4a742af64e6c8 96,100
+packages/core-renderer/src/components/terminal/LeafPane.css
+  s_07a61b45c60808::t_a4a742af64e6c8 17-18,56-57,66,75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f9f0f2c9e1eb3b402c3ad9d2abc5c19fea13d085",
+  "prompts": {},
+  "sessions": {
+    "s_07a61b45c60808": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27dcd00f-8ad7-4718-81b3-15ab24cde628",
+        "model": "unknown"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
