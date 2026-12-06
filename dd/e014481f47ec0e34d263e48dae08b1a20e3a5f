@@ -1,0 +1,22 @@
+packages/core-main/tests/unit/agents/acp/agent-registry.spec.ts
+  s_4c6b1f96f536c1::t_40695d156bea49 48-55
+packages/core-main/src/agents/acp/agent-registry.ts
+  s_4c6b1f96f536c1::t_6304e640668f94 49-50
+  s_4c6b1f96f536c1::t_50b0d7776e3bf4 51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "dde014481f47ec0e34d263e48dae08b1a20e3a5f",
+  "prompts": {},
+  "sessions": {
+    "s_4c6b1f96f536c1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "beae1618-f3e6-4c1c-9ac4-8c420e2f57a7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
