@@ -1,0 +1,58 @@
+extensions/git-integration/src/home/babysit-runner.ts
+  s_4c6b1f96f536c1::t_bc59e038f64610 1-35
+  s_4c6b1f96f536c1::t_74f21b8f0672f1 36-165
+extensions/git-integration/README.md
+  s_4c6b1f96f536c1::t_f5bfb371705a08 11
+extensions/git-integration/tests/unit/babysit-reads.spec.ts
+  s_4c6b1f96f536c1::t_cef71d6104cfed 1-104
+  s_4c6b1f96f536c1::t_e2962796f853bc 105-110
+extensions/git-integration/src/home/babysit.ts
+  s_4c6b1f96f536c1::t_6a9662075665e4 1-80
+  s_4c6b1f96f536c1::t_9ad260cf900200 81-159
+docs/user-guide/USER-GUIDE.md
+  s_4c6b1f96f536c1::t_fa7d7fe3de82f6 605-620
+extensions/git-integration/tests/unit/babysit.spec.ts
+  s_4c6b1f96f536c1::t_196d0d70f9a882 1-160,167,173-174
+  s_4c6b1f96f536c1::t_bc7e373a414a22 161-166,168-172,175-192
+docs/adr/163-babysit-mode.md
+  s_4c6b1f96f536c1::t_77fdc94cdeca42 1-66
+extensions/git-integration/tests/unit/support/activate.ts
+  s_4c6b1f96f536c1::t_75ac6e3561acab 96
+docs/adr/142-a-pr-event-can-resume-an-agent.md
+  s_4c6b1f96f536c1::t_5751d5d7305325 7-8
+extensions/git-integration/tests/unit/babysit-runner.spec.ts
+  s_4c6b1f96f536c1::t_b7b3518bb86288 1-199
+  s_4c6b1f96f536c1::t_4b9cdac87c8a6b 200-265
+extensions/git-integration/src/github/dashboard-search.ts
+  s_4c6b1f96f536c1::t_e0162f5b17cc25 214
+extensions/git-integration/src/home/pr-watch-runner.ts
+  s_4c6b1f96f536c1::t_283de3a192966a 40-41,88,104
+extensions/git-integration/src/home/pr-watch.ts
+  s_4c6b1f96f536c1::t_7647c6f8d5fbc5 92-93,108-114
+extensions/git-integration/src/home/publisher.ts
+  s_4c6b1f96f536c1::t_75beef6be7f8ae 11-12,111-134,136,140,149,151,188,190-192
+extensions/git-integration/src/index.ts
+  s_4c6b1f96f536c1::t_5307b78294f600 263,267-269
+extensions/git-integration/src/ipc/github.ipc.ts
+  s_4c6b1f96f536c1::t_9a2192b5fcfa9b 13-14,24-28,46
+extensions/git-integration/src/ipc/github/babysit-reads.ts
+  s_4c6b1f96f536c1::t_50631c1c650940 1-108
+extensions/git-integration/src/ipc/github/pr-watch-reads.ts
+  s_4c6b1f96f536c1::t_fd7b1709ab4908 14,30,32-33,38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0c02be6b57fc368e29944fa384fa3abb6bd8a3ae",
+  "prompts": {},
+  "sessions": {
+    "s_4c6b1f96f536c1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "beae1618-f3e6-4c1c-9ac4-8c420e2f57a7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
