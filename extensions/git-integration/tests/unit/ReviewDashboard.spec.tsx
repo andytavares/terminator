@@ -419,13 +419,6 @@ describe('ReviewDashboard — does not show Clone and review when no clone folde
     expect(screen.queryByRole('button', { name: 'Clone and review' })).toBeNull()
   })
 
-  it('shows an error state with Retry', async () => {
-    mockInvoke({ error: 'network down' })
-    render(<ReviewDashboard />)
-    expect(await screen.findByText(/network down/)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
-  })
-
   it('labels the scope button from the saved selection', async () => {
     mockInvoke(
       { prs: [pr210], login: 'andytavares', fetchedAt: new Date().toISOString() },
@@ -433,6 +426,37 @@ describe('ReviewDashboard — does not show Clone and review when no clone folde
     )
     render(<ReviewDashboard />)
     expect(await screen.findByRole('button', { name: /3 repositories/ })).toBeTruthy()
+  })
+})
+
+describe('ReviewDashboard — a load that failed', () => {
+  it('says the pull requests did not load, how to fix it, and keeps the raw message in details', async () => {
+    mockInvoke({ error: 'network down' })
+    render(<ReviewDashboard />)
+    expect(
+      await screen.findByRole('heading', { name: "Couldn't load your pull requests" })
+    ).toBeTruthy()
+    expect(
+      screen.getByText('Check your connection and that gh works in a terminal, then try again.')
+    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Choose repositories' })).toBeTruthy()
+    const details = screen.getByRole('group')
+    expect(within(details).getByText('Show details')).toBeTruthy()
+    expect(within(details).getByText('network down')).toBeTruthy()
+  })
+
+  it('tells someone who is not signed in to gh to run gh auth login', async () => {
+    mockInvoke({ error: 'gh: To get started with GitHub CLI, please run: gh auth login' })
+    render(<ReviewDashboard />)
+    await screen.findByRole('heading', { name: "Couldn't load your pull requests" })
+    expect(screen.getByText('gh auth login', { selector: 'code' })).toBeTruthy()
+    expect(
+      screen.getByText(
+        (_, element) => element?.textContent === 'Run gh auth login in a terminal, then try again.',
+        { selector: 'p' }
+      )
+    ).toBeTruthy()
   })
 })
 
@@ -504,7 +528,7 @@ describe('ReviewDashboard — names the sections that failed and keeps the ones 
     expect(screen.getByText('REQUESTED OF YOU')).toBeTruthy()
     expect(screen.getByTestId('row-210')).toBeTruthy()
     expect(within(band).getByRole('button', { name: 'Choose repositories' })).toBeTruthy()
-    expect(within(band).getByRole('button', { name: 'Retry' })).toBeTruthy()
+    expect(within(band).getByRole('button', { name: 'Try again' })).toBeTruthy()
   })
 })
 
@@ -520,7 +544,7 @@ describe('ReviewDashboard — shows only the short message when every section fa
     await screen.findByText(/gh: HTTP 502/)
     expect(document.body.textContent).not.toContain('search(query')
     expect(screen.getByRole('button', { name: 'Choose repositories' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
   })
 
   it('trims an error result that carries the whole command', async () => {
