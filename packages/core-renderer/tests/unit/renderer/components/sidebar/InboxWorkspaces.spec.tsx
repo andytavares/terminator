@@ -30,15 +30,19 @@ const repos = workspaces.map((w) => ({
   color: w.color,
 }))
 
-function threadIn(key: string, root: string, state: TaskState = 'running'): WorkThread {
-  const lane = {
-    repoRoot: root,
-    repoName: root.split('/').pop(),
-    branch: key,
+function laneIn(repoName: string, state: TaskState) {
+  return {
+    repoRoot: `/repos/${repoName}`,
+    repoName,
+    branch: 'fix-login',
     repoColor: null,
     state,
     sessionIds: [],
   }
+}
+
+function threadIn(key: string, root: string, state: TaskState = 'running'): WorkThread {
+  const lane = { ...laneIn(root.split('/').pop() ?? root, state), repoRoot: root, branch: key }
   return {
     key,
     title: `Work ${key}`,
@@ -175,15 +179,6 @@ describe('InboxWorkspaces — a row', () => {
 })
 
 /** A lane of a task on the fix-login branch, in the named repo. */
-const laneIn = (repoName: string, state: TaskState) => ({
-  repoRoot: `/repos/${repoName}`,
-  repoName,
-  branch: 'fix-login',
-  repoColor: null,
-  state,
-  sessionIds: [],
-})
-
 describe('InboxWorkspaces — the needs-you marker in a task across workspaces', () => {
   it('marks only the workspace whose lane asks, in a task across three workspaces', async () => {
     const docs = { id: 'ws-docs', root: '/repos/docs', name: 'docs', color: '#333333' }

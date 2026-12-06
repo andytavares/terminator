@@ -625,7 +625,7 @@ function LikelyFix({ error }: { error: string }) {
   )
 }
 
-function LoadError({ error, actions }: { error: string; actions: React.ReactNode }) {
+function DashboardLoadError({ error, actions }: { error: string; actions: React.ReactNode }) {
   return (
     <div className="rd-error" role="alert">
       <span className="rd-error-icon">
@@ -648,7 +648,7 @@ function LoadProblems({ dash, openPicker }: { dash: Dashboard; openPicker: () =>
   const { error } = dash
   const { failed } = dash.data
   const actions = <ProblemActions onRetry={dash.load} openPicker={openPicker} />
-  if (error) return <LoadError error={error} actions={actions} />
+  if (error) return <DashboardLoadError error={error} actions={actions} />
   if (failed.length === 0) return null
   return (
     <div className="rd-failed" role="alert">

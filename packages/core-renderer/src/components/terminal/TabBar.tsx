@@ -302,15 +302,21 @@ function SessionTabs(props: SessionTabsProps): React.JSX.Element {
       {sessions.map((session) => (
         <SessionTab key={session.id} {...props} session={session} onDrop={dropOf(session.id)} />
       ))}
-      <button
-        className="tab-bar__new-tab"
-        onClick={props.onNewTab}
-        title="New tab (⌘T)"
-        aria-label="New tab"
-      >
-        +
-      </button>
+      <NewTabButton onClick={props.onNewTab} />
     </div>
+  )
+}
+
+function NewTabButton({ onClick }: { onClick: () => void }): React.JSX.Element {
+  return (
+    <button
+      className="tab-bar__new-tab"
+      onClick={onClick}
+      title="New tab (⌘T)"
+      aria-label="New tab"
+    >
+      +
+    </button>
   )
 }
 
