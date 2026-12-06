@@ -24,7 +24,6 @@ vi.mock('../../src/api/notifications', () => ({
 import { ConflictResolver } from '../../src/components/merge-flow/ConflictResolver'
 import { useMergeFlowStore } from '../../src/stores/merge-flow.store'
 import { ConflictPanel } from '../../src/components/merge-flow/ConflictPanel'
-import { ResultPreviewStrip } from '../../src/components/merge-flow/ResultPreviewStrip'
 
 function conflictBlock(index: number, overrides: Record<string, unknown> = {}) {
   return {
@@ -91,6 +90,13 @@ describe('ConflictResolver', () => {
     expect(container.textContent).toContain('const x = 100')
   })
 
+  it('asks for a side in the result before one is picked', () => {
+    renderResolver(1)
+    expect(screen.getByRole('group', { name: 'Result' }).textContent).toContain(
+      'Pick a side above to see the merged lines'
+    )
+  })
+
   it('previews the chosen side, and sends nothing until confirmed', async () => {
     const user = userEvent.setup()
     renderResolver(2)
@@ -98,6 +104,17 @@ describe('ConflictResolver', () => {
     await user.click(screen.getByRole('button', { name: /Keep incoming/ }))
     expect(screen.getByRole('group', { name: 'Result' }).textContent).toContain('const x = 100')
     expect(mockResolveConflict).not.toHaveBeenCalled()
+  })
+})
+
+describe('ConflictResolver — a rebase', () => {
+  // In a rebase, theirs holds your commits being replayed.
+  it("keeps your commits' side on Keep yours", async () => {
+    const user = userEvent.setup()
+    useMergeFlowStore.getState().startSession({ ...sessionWithBlocks(1), isRebase: true } as never)
+    render(<ConflictResolver repoRoot="/repo" onBack={vi.fn()} onComplete={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: /Keep yours/ }))
+    expect(screen.getByRole('group', { name: 'Result' }).textContent).toContain('const x = 100')
   })
 })
 
@@ -350,12 +367,5 @@ describe('ConflictPanel — selecting a side', () => {
     renderPanel({ onSelectMine })
     await user.click(screen.getByText('Yours'))
     expect(onSelectMine).toHaveBeenCalledOnce()
-  })
-})
-
-describe('ResultPreviewStrip', () => {
-  it('shows placeholder when no resolution selected', () => {
-    render(<ResultPreviewStrip resolvedText={null} />)
-    expect(screen.getByText(/Select a resolution/i)).toBeTruthy()
   })
 })

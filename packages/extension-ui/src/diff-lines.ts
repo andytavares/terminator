@@ -35,7 +35,7 @@ function lineDiffOps(a: string[], b: string[]): DiffSurfaceLine[] {
  *  it does not mean a new file (an agent sends it for an inserted snippet too). */
 export function linesFromTexts(oldText: string | null, newText: string): DiffSurfaceLine[] {
   // A final newline ends the last line; it does not start another one.
-  const split = (text: string): string[] => text.replace(/\n$/, '').split('\n')
+  const split = (text: string): string[] => (text === '' ? [] : text.replace(/\n$/, '').split('\n'))
   const before = oldText === null ? [] : split(oldText)
   const after = split(newText)
   if (before.length * after.length > MAX_COMPARED_CELLS) return replacedWhole(before, after)
@@ -63,7 +63,7 @@ function replacedWhole(before: string[], after: string[]): DiffSurfaceLine[] {
   ]
 }
 
-const HUNK_HEADER = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/
+const HUNK_HEADER = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/
 
 const LINE_TYPE: Record<string, DiffSurfaceLine['type']> = {
   ' ': 'context',
@@ -76,6 +76,9 @@ interface HunkCursor {
   hunk: DiffSurfaceHunk
   oldLine: number
   newLine: number
+  // Lines the header says are left on each side; at zero the hunk has ended.
+  oldLeft: number
+  newLeft: number
 }
 
 function lineAt(cursor: HunkCursor, type: DiffSurfaceLine['type'], content: string) {
@@ -87,6 +90,8 @@ function lineAt(cursor: HunkCursor, type: DiffSurfaceLine['type'], content: stri
     oldLineNumber: onOld ? cursor.oldLine++ : null,
     newLineNumber: onNew ? cursor.newLine++ : null,
   })
+  if (onOld) cursor.oldLeft--
+  if (onNew) cursor.newLeft--
 }
 
 /** The hunks of unified diff text, such as `git diff` prints. Lines above the first hunk header,
@@ -97,12 +102,19 @@ export function hunksFromUnifiedDiff(text: string): DiffSurfaceHunk[] {
   for (const raw of text.split('\n')) {
     const header = HUNK_HEADER.exec(raw)
     if (header) {
-      cursor = { hunk: { header: raw, lines: [] }, oldLine: +header[1], newLine: +header[2] }
+      cursor = {
+        hunk: { header: raw, lines: [] },
+        oldLine: +header[1],
+        newLine: +header[3],
+        oldLeft: +(header[2] ?? 1),
+        newLeft: +(header[4] ?? 1),
+      }
       hunks.push(cursor.hunk)
       continue
     }
     const type = LINE_TYPE[raw[0]]
-    if (cursor && type) lineAt(cursor, type, raw.slice(1))
+    const open = cursor && (cursor.oldLeft > 0 || cursor.newLeft > 0)
+    if (cursor && open && type) lineAt(cursor, type, raw.slice(1))
   }
   return hunks
 }

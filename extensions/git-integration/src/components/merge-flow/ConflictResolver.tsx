@@ -330,6 +330,7 @@ function ResolverActions({ view }: { view: ResolverView }) {
   return (
     <>
       <ActionBar
+        isRebase={view.session.isRebase}
         pendingResolution={pending}
         onKeepMine={() => keepSide(view, 'ours')}
         onKeepTheirs={() => keepSide(view, 'theirs')}

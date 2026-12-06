@@ -16,6 +16,12 @@ function isFileResolved(file: ConflictFile): boolean {
   return file.resolvedCount >= file.conflictCount
 }
 
+/** Files with the most conflicts left first; resolved files sink to the end. */
+function hardestFirst(files: ConflictFile[]): ConflictFile[] {
+  const left = (file: ConflictFile) => file.conflictCount - file.resolvedCount
+  return [...files].sort((a, b) => left(b) - left(a))
+}
+
 function sessionBranchNames(session: ConflictSession): { ours: string; theirs: string } {
   const fallback = choose(session.isRebase, 'upstream', 'incoming')
   return { ours: session.oursBranch ?? 'HEAD', theirs: session.theirsBranch ?? fallback }
@@ -42,7 +48,7 @@ function BlockingState({ session }: { session: ConflictSession }) {
 }
 
 function StartButton({ session, hub }: { session: ConflictSession; hub: Props }) {
-  const next = session.files.find((file) => !isFileResolved(file))
+  const next = hardestFirst(session.files).find((file) => !isFileResolved(file))
   if (!next) return null
   return (
     <Button variant="primary" onClick={() => hub.onSelectFile(session.files.indexOf(next))}>
@@ -115,6 +121,7 @@ interface FileRowProps {
   index: number
   isFirst: boolean
   branches: { ours: string; theirs: string }
+  isRebase: boolean
   onSelectFile: (i: number) => void
 }
 
@@ -125,8 +132,14 @@ function FileStateTag({ file }: { file: ConflictFile }) {
 }
 
 function FileInfo({ row }: { row: FileRowProps }) {
-  const { file, branches } = row
+  const { file, branches, isRebase } = row
   const { dir, name } = splitPath(file.filePath)
+  // In a rebase, ours is the branch being rebased onto: the incoming side.
+  const [yours, incoming] = choose(
+    isRebase,
+    [branches.theirs, branches.ours],
+    [branches.ours, branches.theirs]
+  )
   return (
     <div className="conflict-hub__file-info">
       <span className="conflict-hub__file-path">
@@ -134,10 +147,8 @@ function FileInfo({ row }: { row: FileRowProps }) {
         <span className="conflict-hub__file-name">{name}</span>
       </span>
       <span className="conflict-hub__file-sides">
-        <span className="conflict-hub__side conflict-hub__side--you">Yours: {branches.ours}</span>
-        <span className="conflict-hub__side conflict-hub__side--people">
-          Incoming: {branches.theirs}
-        </span>
+        <span className="conflict-hub__side conflict-hub__side--you">Yours: {yours}</span>
+        <span className="conflict-hub__side conflict-hub__side--people">Incoming: {incoming}</span>
       </span>
       {file.conflictDescription && (
         <span className="conflict-hub__file-desc">{file.conflictDescription}</span>
@@ -168,17 +179,21 @@ function ConflictFileRow(props: FileRowProps) {
 
 function FileList({ session, hub }: { session: ConflictSession; hub: Props }) {
   const branches = sessionBranchNames(session)
-  const first = session.files.find((file) => !isFileResolved(file))
+  const files = hardestFirst(session.files)
+  const first = files.find((file) => !isFileResolved(file))
   return (
     <div className="conflict-hub__list">
-      <div className="conflict-hub__list-head">Files</div>
-      {session.files.map((file, index) => (
+      <div className="conflict-hub__list-head">
+        Files <span className="conflict-hub__list-order">hardest first</span>
+      </div>
+      {files.map((file) => (
         <ConflictFileRow
           key={file.filePath}
           file={file}
-          index={index}
+          index={session.files.indexOf(file)}
           isFirst={file === first}
           branches={branches}
+          isRebase={session.isRebase}
           onSelectFile={hub.onSelectFile}
         />
       ))}

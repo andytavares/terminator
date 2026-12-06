@@ -24,7 +24,9 @@ export function ResultPreviewStrip({ resolvedText, blockId, isExistingResolution
           <code dangerouslySetInnerHTML={{ __html: html }} />
         </pre>
       ) : (
-        <div className="result-preview-strip__placeholder">Select a resolution above</div>
+        <div className="result-preview-strip__placeholder">
+          Pick a side above to see the merged lines
+        </div>
       )}
     </div>
   )

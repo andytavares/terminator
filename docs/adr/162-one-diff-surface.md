@@ -41,6 +41,6 @@ The styles use new `tmui-diff` and `tmui-lane-note` class names and `--tm-*` tok
 ## Consequences
 
 - A change to how a diff looks is made once, and shows in the Reviews tab, the Git tab, the agent tab and the conflict solver.
-- Callers move one at a time. Until they all have, `DiffView`, `DiffLineRows` and the `diff-line` styles stay, so `DiffSurface` keeps a copy of `escapeHtml`, the split pairing and the word-mark function. Those copies go when `DiffView` and `diff-pane/word-diff.ts` are deleted.
+- Every caller now draws with `DiffSurface`, so `DiffView` and `DiffLineRows` are gone. `DiffSurface` keeps its own `escapeHtml` and word-mark function, because a shared package can't import from an extension. `diff-pane/word-diff.ts` stays in git-integration, because the review pane and the conflict solver build their word spans with it.
 - The new class names don't collide with `diff-table` and `diff-line`, so moving a caller can't restyle one that hasn't moved.
 - Highlight caching is the caller's job, inside `toHtml`. The Reviews tab keeps its module cache.

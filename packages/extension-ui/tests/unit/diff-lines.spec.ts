@@ -16,6 +16,13 @@ describe('linesFromTexts', () => {
     ])
   })
 
+  it('shows only removed lines when the new text is empty', () => {
+    expect(linesFromTexts('a\nb', '')).toEqual([
+      { type: 'remove', content: 'a', oldLineNumber: 1, newLineNumber: null },
+      { type: 'remove', content: 'b', oldLineNumber: 2, newLineNumber: null },
+    ])
+  })
+
   it('marks a changed middle line removed then added', () => {
     expect(linesFromTexts('a\nb\nc', 'a\nB\nc')).toEqual([
       { type: 'context', content: 'a', oldLineNumber: 1, newLineNumber: 1 },
@@ -64,6 +71,29 @@ describe('hunksFromUnifiedDiff', () => {
         header: '@@ -20 +20,2 @@',
         lines: [{ type: 'add', content: 'return a', oldLineNumber: null, newLineNumber: 20 }],
       },
+    ])
+  })
+})
+
+describe('hunksFromUnifiedDiff — two files', () => {
+  it('ends a hunk at its line counts, so the next file header is not read as lines', () => {
+    const text = [
+      '@@ -1,2 +1,2 @@',
+      '-old',
+      '+new',
+      ' same',
+      'diff --git a/src/b.ts b/src/b.ts',
+      '--- a/src/b.ts',
+      '+++ b/src/b.ts',
+      '@@ -7 +7 @@',
+      '-b',
+      '+B',
+    ].join('\n')
+    expect(
+      hunksFromUnifiedDiff(text).map((hunk) => hunk.lines.map((line) => line.content))
+    ).toEqual([
+      ['old', 'new', 'same'],
+      ['b', 'B'],
     ])
   })
 })

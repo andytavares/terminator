@@ -23,6 +23,7 @@ import type { PrReviewDetail, Chapter } from '../../schemas/pr-review.schema'
 import type { AgentScope } from '../../schemas/review-agent.schema'
 import { orderedFiles as orderedFilesOf, startAtChapter } from './file-rows'
 import { visiblePr } from '../../review/visible-pr'
+import { openFindingsOfLatestRun } from '../../review/review-state'
 import { overviewTotals } from './overview-signals'
 import {
   chapterHunkProgress,
@@ -327,12 +328,10 @@ function totalFilesOf(displayPr: PrReviewDetail): number {
   return displayPr.chapters.flatMap((c) => c.files).length
 }
 
-/** Open must-fix findings across the pull request's finished agent runs. */
 function mustFixCountOf(r: ReviewState): number {
-  return r.ui.agentRuns
-    .filter((run) => run.prNumber === r.props.pr.number && run.status === 'done')
-    .flatMap((run) => run.findings)
-    .filter((finding) => finding.severity === 'must-fix' && !finding.dismissed).length
+  return openFindingsOfLatestRun(r.ui.agentRuns, r.props.pr.number).filter(
+    (finding) => finding.severity === 'must-fix'
+  ).length
 }
 
 /** The changed lines of a pull request read in chapters; undefined for one that is not. */

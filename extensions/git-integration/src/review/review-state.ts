@@ -1,5 +1,5 @@
 import type { StateTagState } from '@terminator/extension-ui'
-import type { FindingSeverity } from '../schemas/review-agent.schema'
+import type { AgentFinding, AgentRun, FindingSeverity } from '../schemas/review-agent.schema'
 import type { StatusCheck } from '../schemas/pr-review.schema'
 
 // Suggestions and nits block nothing, so they carry no state colour.
@@ -38,4 +38,10 @@ export function findingLabel(severity: FindingSeverity): string {
 /** Whether a status check, or the summary of several, blocks the merge. */
 export function checkState(state: StatusCheck['state']): StateTagState {
   return CHECK_STATE[state]
+}
+
+/** The open findings of the pull request's newest finished run. Runs are stored newest first. */
+export function openFindingsOfLatestRun(runs: AgentRun[], prNumber: number): AgentFinding[] {
+  const run = runs.find((r) => r.prNumber === prNumber && r.status === 'done')
+  return run ? run.findings.filter((f) => !f.dismissed) : []
 }

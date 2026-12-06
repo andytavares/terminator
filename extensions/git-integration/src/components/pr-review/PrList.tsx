@@ -13,7 +13,15 @@ const LANE_LABEL: Record<PrLane, string> = {
 const TONE_CLASS = { warning: 'rd-warn', danger: 'rd-bad', success: 'rd-good' } as const
 
 export interface PrListRow {
-  pr: { number: number; title: string; additions: number; deletions: number; fileCount: number }
+  pr: {
+    number: number
+    title: string
+    additions: number
+    deletions: number
+    fileCount: number
+    /** Set on the cross-repository dashboard, where two repositories can share a number. */
+    repo?: string
+  }
   text: PrRowText
   onOpen: () => void
   testId?: string
@@ -119,7 +127,7 @@ export function PrList(props: { heading: React.ReactNode; rows: PrListRow[] }): 
     <div className="rd-rows">
       {props.heading}
       {props.rows.map((row) => (
-        <React.Fragment key={row.pr.number}>
+        <React.Fragment key={`${row.pr.repo ?? ''}#${row.pr.number}`}>
           <PrListItem row={row} />
           {row.after}
         </React.Fragment>

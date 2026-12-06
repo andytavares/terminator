@@ -113,6 +113,18 @@ describe('ConflictHub — file rows', () => {
     expect(row.getByText('Yours: main')).toBeTruthy()
     expect(row.getByText('Incoming: feature')).toBeTruthy()
   })
+
+  // In a rebase, ours is the branch being rebased onto, so it is the incoming side.
+  it('names your branch Yours in a rebase, where git calls it theirs', () => {
+    mockStoreState = {
+      session: { ...twoFileSession(), isRebase: true },
+      setActiveFile: mockSetActiveFile,
+    }
+    render(<ConflictHub onSelectFile={vi.fn()} />)
+    const row = within(fileRow('alpha.ts'))
+    expect(row.getByText('Yours: feature')).toBeTruthy()
+    expect(row.getByText('Incoming: main')).toBeTruthy()
+  })
 })
 
 describe('ConflictHub — file row state', () => {
@@ -176,5 +188,26 @@ describe('ConflictHub — renders null when session is null', () => {
   it('does not show exit button when onExit is not provided', () => {
     render(<ConflictHub onSelectFile={vi.fn()} />)
     expect(screen.queryByLabelText(/exit merge flow/i)).toBeNull()
+  })
+})
+
+describe('ConflictHub — hardest first', () => {
+  function easyThenHard() {
+    const files = [
+      makeFile({ filePath: 'src/easy.ts', conflictCount: 1 }),
+      makeFile({ filePath: 'src/hard.ts', conflictCount: 3 }),
+    ]
+    return { ...makeSession(files), oursBranch: 'main', theirsBranch: 'feature' }
+  }
+
+  it('lists the file with the most conflicts left first, and starts with it', async () => {
+    const onSelectFile = vi.fn()
+    mockStoreState = { session: easyThenHard(), setActiveFile: mockSetActiveFile }
+    render(<ConflictHub onSelectFile={onSelectFile} />)
+    const rows = screen.getAllByTestId('conflict-file-row').map((row) => row.textContent)
+    expect(rows[0]).toContain('hard.ts')
+    expect(screen.getByText('hardest first')).toBeTruthy()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Start with hard.ts' }))
+    expect(onSelectFile).toHaveBeenCalledWith(1)
   })
 })

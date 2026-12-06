@@ -192,6 +192,12 @@
   color: var(--tm-text-secondary);
 }
 
+.conflict-hub__list-order {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--tm-text-muted);
+}
+
 .conflict-hub__file-row {
   display: grid;
   grid-template-columns: 12px 1fr auto auto;

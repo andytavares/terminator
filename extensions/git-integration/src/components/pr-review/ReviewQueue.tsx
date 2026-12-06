@@ -8,6 +8,7 @@ import { SortSelect } from './SortSelect'
 import type { ReviewQueuePR } from '../../schemas/pr-review.schema'
 import { PrList, PrListLegend, type PrListRow } from './PrList'
 import { prRowText } from '../../review/pr-row-text'
+import { openFindingsOfLatestRun } from '../../review/review-state'
 import type { AgentRun } from '../../schemas/review-agent.schema'
 import { choose } from '../text'
 import { pullRequestUrl, type OpenStatus } from '../../review/open-status'
@@ -169,18 +170,12 @@ function isMine(pr: ReviewQueuePR, login: string | null): boolean {
   return pr.requestedReviewers.includes(login) || pr.assigneeLogins.includes(login)
 }
 
-/** Open agent findings on the pull request, from the runs this window has loaded. */
-function agentFindingsFor(runs: AgentRun[], prNumber: number): number {
-  const run = runs.filter((r) => r.prNumber === prNumber && r.status === 'done').at(-1)
-  return run ? run.findings.filter((f) => !f.dismissed).length : 0
-}
-
 function queueRowText(pr: ReviewQueuePR, row: QueueRowContext) {
   return prRowText({
     ...pr,
     conflicts: pr.mergeStateStatus === 'dirty',
     waitsOnYou: isMine(pr, row.currentUserLogin),
-    agentFindingCount: agentFindingsFor(row.agentRuns, pr.number),
+    agentFindingCount: openFindingsOfLatestRun(row.agentRuns, pr.number).length,
   })
 }
 

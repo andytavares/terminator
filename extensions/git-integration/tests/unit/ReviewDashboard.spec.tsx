@@ -242,6 +242,20 @@ describe('ReviewDashboard — repository name on the second line', () => {
     expect(within(row).getByTestId('pr-meta').textContent!.startsWith('acme/api')).toBe(true)
   })
 
+  it("keeps two repositories' pull requests with the same number apart", async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const ours = makePr({ number: 12, title: 'Ours twelve' })
+    const theirs = makePr({ repo: 'acme/api', number: 12, title: 'Theirs twelve' })
+    mockInvoke({ prs: [ours, theirs], login: 'a', fetchedAt: new Date().toISOString() })
+    render(<ReviewDashboard />)
+    await screen.findByText('Theirs twelve')
+    const keyWarnings = consoleError.mock.calls.filter((call) =>
+      String(call[0]).includes('same key')
+    )
+    consoleError.mockRestore()
+    expect(keyWarnings).toEqual([])
+  })
+
   it('leaves the repository name out when only one repository shows', async () => {
     mockInvoke({ prs: [pr210], login: 'a', fetchedAt: new Date().toISOString() })
     render(<ReviewDashboard />)
