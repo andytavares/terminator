@@ -1,0 +1,19 @@
+tests/e2e/notepad-library.spec.ts
+  s_4c6b1f96f536c1::t_872ca3018d325e 192-193
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8b6011c46608679c712effe8fa3824fa553c2a63",
+  "prompts": {},
+  "sessions": {
+    "s_4c6b1f96f536c1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "beae1618-f3e6-4c1c-9ac4-8c420e2f57a7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
