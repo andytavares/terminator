@@ -1,0 +1,29 @@
+extensions/git-integration/src/components/pr-review/ReviewQueue.tsx
+  s_07a61b45c60808::t_263544835e3769 69,74
+extensions/foundry/tests/forge/readiness.spec.ts
+  s_07a61b45c60808::t_47ab99d8afa576 1265
+extensions/foundry/tests/components/ForgeChecks.spec.tsx
+  s_07a61b45c60808::t_47ab99d8afa576 136,296
+extensions/foundry/src/renderer/App.tsx
+  s_07a61b45c60808::t_c48eb946d7ae10 337-339
+extensions/git-integration/tests/unit/ReviewQueue.spec.tsx
+  s_07a61b45c60808::t_6f65df2220f4c7 89
+extensions/foundry/src/forge/readiness.ts
+  s_07a61b45c60808::t_c48eb946d7ae10 848-852
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "57ad499393dfb727146cb5a5bab5a25e9a8649c8",
+  "prompts": {},
+  "sessions": {
+    "s_07a61b45c60808": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27dcd00f-8ad7-4718-81b3-15ab24cde628",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
