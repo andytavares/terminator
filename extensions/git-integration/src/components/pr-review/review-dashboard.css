@@ -35,19 +35,96 @@
   color: var(--tm-text-muted);
 }
 
-.rd-tabs {
+.rd-tools {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 10px;
+  padding: 6px 14px;
   background: var(--tm-bg-surface);
   border-bottom: 1px solid var(--tm-border);
 }
 
-/* The row draws the line under the tabs, so the list does not draw its own. */
-.rd-tabs .rd-tablist {
-  align-self: stretch;
-  border-bottom: 0;
+/* The lists as a segmented control in the decision bar. */
+.rd-seg {
+  border: 1px solid var(--tm-border-strong);
+  border-radius: 6px;
+  border-bottom: 1px solid var(--tm-border-strong);
+  overflow: hidden;
+}
+
+.rd-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-text-secondary);
+}
+
+.rd-chip {
+  padding: 1px 8px;
+  border: 1px solid var(--tm-border-strong);
+  border-radius: 999px;
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-text-secondary);
+}
+
+/* Lane dots say who a row waits on; state dots say whether it blocks. Colour is taught once,
+   in the legend under the list. */
+.rd-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  display: inline-block;
+}
+.rd-dot[data-lane='people'] {
+  background: var(--tm-lane-people);
+}
+.rd-dot[data-lane='you'] {
+  background: var(--tm-lane-you);
+}
+.rd-dot[data-lane='agent'] {
+  background: var(--tm-lane-agent);
+}
+.rd-dot[data-state='blocking'] {
+  background: var(--tm-state-blocking);
+}
+.rd-dot[data-state='attention'] {
+  background: var(--tm-state-attention);
+}
+.rd-dot[data-state='ready'] {
+  background: var(--tm-state-ready);
+}
+.rd-dot[data-state='neutral'] {
+  background: var(--tm-text-faint);
+}
+
+.rd-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.rd-findings {
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-lane-agent);
+}
+
+.rd-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: auto 0 0;
+  padding: 8px 14px;
+  list-style: none;
+  border-top: 1px solid var(--tm-border);
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-muted);
+}
+.rd-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .rd-sort {
@@ -64,10 +141,6 @@
   font-variant-numeric: tabular-nums;
   color: var(--tm-text-muted);
   margin-left: 4px;
-}
-
-.rd-band b {
-  font-weight: 600;
 }
 
 /* A section heading is a band, not a label: it must stay readable while the
@@ -122,10 +195,15 @@
 }
 
 .rd-row .rd-ti {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
   font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+.rd-row .rd-tx {
+  min-width: 0;
 }
 
 .rd-row .rd-t1,
@@ -182,16 +260,6 @@
   justify-content: flex-end;
   gap: 6px;
   white-space: nowrap;
-}
-
-/* The action appears on hover or focus; a started session keeps its own. */
-.rd-row .rd-actions .rd-row-action:not(.rd-always) {
-  opacity: 0;
-}
-
-.rd-row:hover .rd-actions .rd-row-action,
-.rd-row:focus-within .rd-actions .rd-row-action {
-  opacity: 1;
 }
 
 .rd-clone-error {

@@ -67,7 +67,7 @@ The extension has the two halves that every extension has ([Extension Developmen
 The code comments point to this reasoning (`src/components/pr-review/`).
 
 - **The queue pages itself** (`PrReviewTab.tsx`, `useAutoPaging`). The queue is meant to be worked from top to bottom. A "Load more pull requests" button made finishing it a manual chore. The summary above the queue could count only the rows already held, so it reported the page size as the total. Pages now follow on their own. A bound stops a repository with thousands of open pull requests from turning one screen into hundreds of API calls. Past the bound, the summary still states the real total from `totalCount`, and search reaches any pull request the list has not reached.
-- **Triage is one line, not four tiles** (`ReviewQueue.tsx`, `TriageBand`). Two of the four tiles routinely read "0", so half the row said that nothing was wrong. Two labels carried instructions inside them. A label names a metric. The grouping below already says what to do with a metric.
+- **Triage is one line, not four tiles** (`ReviewQueue.tsx`, `QueueHeader`). Two of the four tiles routinely read "0", so half the row said that nothing was wrong. Two labels carried instructions inside them. A label names a metric. The grouping below already says what to do with a metric.
 
 ## Development
 

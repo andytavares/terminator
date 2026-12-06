@@ -82,7 +82,7 @@ describe('review queue rows never lead with approval', () => {
 
     const row = screen.getByRole('group', { name: '#7 Some change' })
     expect(within(row).queryByText(/approve/i)).toBeNull()
-    expect(within(row).getByRole('button', { name: 'Review' })).toBeTruthy()
+    expect(within(row).getByRole('button', { name: 'Open' })).toBeTruthy()
   })
 })
 
@@ -98,6 +98,6 @@ describe('the queue summary reports the real total', () => {
       hasMorePrs: true,
     })
     render(<ReviewQueue {...props} />)
-    expect(screen.getByText('47', { selector: 'b' })).toBeTruthy()
+    expect(screen.getByText('47 open, 0 need you')).toBeTruthy()
   })
 })
