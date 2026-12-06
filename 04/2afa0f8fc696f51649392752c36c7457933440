@@ -1,0 +1,23 @@
+packages/core-renderer/src/components/sidebar/workspace-colors.ts
+  s_07a61b45c60808::t_d74d56d8887fd0 13-15,17-21
+packages/core-renderer/src/components/sidebar/CreateWorkspaceDialog.tsx
+  s_07a61b45c60808::t_d74d56d8887fd0 4,38
+packages/core-renderer/tests/unit/renderer/components/CreateWorkspaceDialog.spec.tsx
+  s_07a61b45c60808::t_9967b776592ed5 279-304
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "042afa0f8fc696f51649392752c36c7457933440",
+  "prompts": {},
+  "sessions": {
+    "s_07a61b45c60808": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27dcd00f-8ad7-4718-81b3-15ab24cde628",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
