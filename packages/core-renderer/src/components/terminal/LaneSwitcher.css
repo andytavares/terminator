@@ -2,9 +2,9 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  flex: 1;
+  min-width: 0;
   padding: 4px 12px;
-  background: var(--tm-bg-base);
-  border-bottom: 1px solid var(--tm-border);
   font-size: var(--tm-font-size-sm);
   overflow-x: auto;
 }

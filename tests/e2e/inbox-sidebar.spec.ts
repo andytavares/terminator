@@ -198,7 +198,7 @@ async function askInLane(page: Page, repo: string): Promise<void> {
   const lanes = page.getByRole('group', { name: `Lanes of ${TASK}` })
   await expect(async () => {
     await lanes.getByRole('button', { name: repo }).click()
-    await expect(page.locator('.tab-bar__scope')).toHaveText(`${repo} · rate-limits`)
+    await expect(lanes.getByRole('button', { name: repo, pressed: true })).toBeVisible()
   }).toPass()
   await runInVisibleTerminal(page, QUESTION)
 }
@@ -217,7 +217,11 @@ test('an ask card names the lane that asks, and its number key answers in that t
   await page.keyboard.press('1')
   await expect(page.locator('.inbox-ask')).toHaveCount(0)
   await inboxCards(page).filter({ hasText: TASK }).locator('.inbox-card__open').click()
-  await expect(page.locator('.tab-bar__scope')).toHaveText('api-gateway · rate-limits')
+  await expect(
+    page
+      .getByRole('group', { name: `Lanes of ${TASK}` })
+      .getByRole('button', { name: 'api-gateway', pressed: true })
+  ).toBeVisible()
   await expect
     .poll(async () => (await readTerminalRowsIn(visibleTerminalScreen(page))).join('\n'))
     .toMatch(/\$ 1\s*$/m)

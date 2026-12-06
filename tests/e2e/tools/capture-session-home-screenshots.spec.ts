@@ -69,7 +69,7 @@ async function showLane(page: Page, repo: string): Promise<void> {
   const lanes = page.getByRole('group', { name: `Lanes of ${TITLE}` })
   await expect(async () => {
     await lanes.getByRole('button', { name: repo }).click()
-    await expect(page.locator('.tab-bar__scope')).toHaveText(`${repo} · ${BRANCH}`)
+    await expect(lanes.getByRole('button', { name: repo, pressed: true })).toBeVisible()
   }).toPass()
 }
 
