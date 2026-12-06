@@ -845,7 +845,11 @@ function checksStep({ input: { checks } }: StepContext): BaseStep {
   if (checks === undefined)
     return { state: 'not-yet', mark: 'number', word: 'Reading the repository' }
   if (checks.waiting === 0) return { state: 'done', mark: 'check', word: 'Nothing needs you' }
-  return { state: 'you', mark: 'alert', word: `${checks.waiting} need you` }
+  return {
+    state: 'you',
+    mark: 'alert',
+    word: `${checks.waiting} ${checks.waiting === 1 ? 'needs' : 'need'} you`,
+  }
 }
 
 function handOffStep({ input: { intake }, canHandOff, holder }: StepContext): BaseStep {

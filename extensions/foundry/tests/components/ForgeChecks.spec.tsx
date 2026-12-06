@@ -133,7 +133,7 @@ describe('the Checks step moves', () => {
     await openChecks()
     const rail = screen.getByRole('navigation', { name: 'Steps' })
     expect(within(rail).getByRole('button', { name: /^Checks/ }).textContent).toContain(
-      '1 need you'
+      '1 needs you'
     )
   })
 })
@@ -293,7 +293,7 @@ describe('when no way to check was found', () => {
     await openForgeStep('Checks')
     const rail = screen.getByRole('navigation', { name: 'Steps' })
     const checks = () => within(rail).getByRole('button', { name: /^Checks/ })
-    await waitFor(() => expect(checks().textContent).toContain('1 need you'))
+    await waitFor(() => expect(checks().textContent).toContain('1 needs you'))
     await user.click(await screen.findByRole('button', { name: 'Continue with nothing measured' }))
     await waitFor(() => expect(checks().textContent).toContain('Nothing needs you'))
     expect(payloadsSentOn(invoke, 'foundry:forge.environment')).toEqual([

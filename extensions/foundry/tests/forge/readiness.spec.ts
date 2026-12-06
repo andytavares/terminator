@@ -1262,7 +1262,7 @@ describe('readiness — the Checks step', () => {
     )
 
   it('counts the rows waiting on the operator in the rail', () => {
-    expect(checksStep(1)).toMatchObject({ state: 'you', mark: 'alert', word: '1 need you' })
+    expect(checksStep(1)).toMatchObject({ state: 'you', mark: 'alert', word: '1 needs you' })
     expect(checksStep(3)?.word).toBe('3 need you')
   })
 
