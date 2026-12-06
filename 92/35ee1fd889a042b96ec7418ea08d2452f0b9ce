@@ -1,0 +1,51 @@
+packages/core-shared/src/types/index.ts
+  s_4c6b1f96f536c1::t_04731ce474f320 318-319
+  s_4c6b1f96f536c1::t_03632aa0ba29e4 300-317,320-330
+packages/core-renderer/src/components/agent/QuestionsBand.tsx
+  s_4c6b1f96f536c1::t_29664acd361d80 1-115
+  s_4c6b1f96f536c1::t_201766a3c55ccd 116-124
+packages/core-main/src/agents/acp/agent-questions.ts
+  s_4c6b1f96f536c1::t_91d381aadfad30 1-55
+  s_4c6b1f96f536c1::t_a3230051b5729e 56-59
+packages/core-main/tests/unit/agents/acp/agent-questions.spec.ts
+  s_4c6b1f96f536c1::t_06c099c17ad86c 1-203
+  s_4c6b1f96f536c1::t_d59e1df78f3f2e 204-219
+packages/core-main/src/agents/acp/agent-connection.ts
+  s_4c6b1f96f536c1::t_e98641267127ca 60
+packages/core-main/src/agents/acp/agent-service.ts
+  s_4c6b1f96f536c1::t_a27b07c79eaeb4 7-8,41-45,48,71,74,117-123,133-137,159,273,299-308,374,419-434,441-442,479-499,518,829-840,914-918
+packages/core-main/src/ipc/agents.ipc.ts
+  s_4c6b1f96f536c1::t_24e552783aa485 8,90-97
+packages/core-main/tests/unit/agents/acp/fake-agent.ts
+  s_4c6b1f96f536c1::t_b1845dc19d5184 7-8,25,166
+packages/core-main/tests/unit/ipc/agents.ipc.spec.ts
+  s_4c6b1f96f536c1::t_bcb00a82739734 15,51,130-140
+packages/core-renderer/src/components/agent/AgentView.css
+  s_4c6b1f96f536c1::t_4006a79489b59e 80-119
+packages/core-renderer/src/components/agent/AgentView.tsx
+  s_4c6b1f96f536c1::t_06a17e21316737 45-46,384-407,421
+packages/core-renderer/src/components/agent/use-agent-transcript.ts
+  s_4c6b1f96f536c1::t_63e1f92e8833c1 3,6-8,11,46-47,50
+packages/core-renderer/tests/unit/renderer/agent/AgentView.spec.tsx
+  s_4c6b1f96f536c1::t_cfc8eec7ccdd6b 6,29-57,64-65,73,458-510
+packages/core-shared/src/electron-api/manifest.ts
+  s_4c6b1f96f536c1::t_472e864794d439 31,72,1868-1880,1935-1938,1960-1965
+packages/core-shared/src/schemas/agents.schema.ts
+  s_4c6b1f96f536c1::t_8ebea9fe1db5bd 37-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9235ee1fd889a042b96ec7418ea08d2452f0b9ce",
+  "prompts": {},
+  "sessions": {
+    "s_4c6b1f96f536c1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "beae1618-f3e6-4c1c-9ac4-8c420e2f57a7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
