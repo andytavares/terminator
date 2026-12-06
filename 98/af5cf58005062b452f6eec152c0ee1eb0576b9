@@ -1,0 +1,19 @@
+packages/core-renderer/tests/unit/renderer/components/SettingsPanel.spec.tsx
+  s_07a61b45c60808::t_fcaaf7cccdd300 192,211,233,244
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "98af5cf58005062b452f6eec152c0ee1eb0576b9",
+  "prompts": {},
+  "sessions": {
+    "s_07a61b45c60808": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27dcd00f-8ad7-4718-81b3-15ab24cde628",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
