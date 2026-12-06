@@ -223,3 +223,39 @@ describe('LaneNote', () => {
     expect(within(note).getByRole('button', { name: 'Post as my comment' })).toBeTruthy()
   })
 })
+
+describe('DiffSurface word marks', () => {
+  it('splits a mark at the tags of highlighted code, never across them', () => {
+    const toHtml = () => 'const b = <span class="hljs-number">31</span>'
+    const words = [
+      { text: 'const b ', changed: false },
+      { text: '= 3', changed: true },
+      { text: '1', changed: false },
+    ]
+    const line = { ...ADDED, content: 'const b = 31', words }
+    render(<DiffSurface hunks={[{ header: '', lines: [line] }]} toHtml={toHtml} />)
+    expect(screen.getByText('=').className).toBe('tmui-diff__word--add')
+    expect(screen.getByText('3').className).toBe('tmui-diff__word--add')
+    const number = (_: string, node: Element | null) => node?.className === 'hljs-number'
+    expect(screen.getByText(number).textContent).toBe('31')
+  })
+})
+
+describe('DiffSurface word marks, drawn again', () => {
+  it('marks only the new words when the same line is drawn with other words', () => {
+    const first = [
+      { text: 'const b = ', changed: false },
+      { text: '3', changed: true },
+    ]
+    const second = [
+      { text: 'const ', changed: false },
+      { text: 'b', changed: true },
+      { text: ' = 3', changed: false },
+    ]
+    const hunk = (words: typeof first) => [{ header: '', lines: [{ ...ADDED, words }] }]
+    const { rerender } = render(<DiffSurface hunks={hunk(first)} />)
+    rerender(<DiffSurface hunks={hunk(second)} />)
+    expect(screen.getByText('b').className).toBe('tmui-diff__word--add')
+    expect(screen.queryByText('3')).toBeNull()
+  })
+})

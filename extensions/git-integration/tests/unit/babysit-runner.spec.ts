@@ -98,7 +98,7 @@ function setup(initial: BabysitFacts | null = factsOf()) {
   const statusIs = (status: string | null) =>
     eventually(() => expect(lastStatus()).toEqual([SESSION, status]))
   const prompts = () => agents.prompt.mock.calls as unknown as Array<[string, string]>
-  return { babysit, agents, pr, reads, saved, turn, idle, end, statusIs, prompts }
+  return { babysit, api, agents, pr, reads, saved, turn, idle, end, statusIs, prompts }
 }
 
 beforeEach(() => {
@@ -261,5 +261,19 @@ describe('a pull request event while babysit is on', () => {
     await context.statusIs('Working on 1 items')
     expect(context.prompts()).toHaveLength(1)
     expect(context.prompts()[0][1]).toContain('babysit round 1')
+  })
+})
+
+describe('a read that fails', () => {
+  it('logs a warning and sends nothing', async () => {
+    const { turn, api, reads, prompts } = setup()
+    vi.mocked(reads.pullRequestIn).mockRejectedValueOnce(new Error('gh: HTTP 502'))
+    turn(true)
+    await eventually(() =>
+      expect(api.log.warn).toHaveBeenCalledWith(
+        `home: babysit failed for session ${SESSION}: Error: gh: HTTP 502`
+      )
+    )
+    expect(prompts()).toHaveLength(0)
   })
 })

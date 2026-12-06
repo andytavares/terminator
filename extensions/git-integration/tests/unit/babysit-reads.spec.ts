@@ -108,3 +108,35 @@ describe('babysitReads.pullRequestIn: no pull request', () => {
     expect(api).not.toHaveBeenCalled()
   })
 })
+
+describe('babysitReads.failedLog', () => {
+  const failedCheck = (detailsUrl: string | undefined) =>
+    ({ name: 'E2E', state: 'failed', detailsUrl }) as Parameters<
+      ReturnType<typeof babysitReads>['failedLog']
+    >[1]
+
+  it("reads the log of the check's job in the session's folder", async () => {
+    const { ctx, api } = contextAnswering([])
+    api.mockResolvedValueOnce('AssertionError: expected 1 to be 2')
+    const url = 'https://github.com/acme/widgets/actions/runs/9/job/4242'
+    expect(await babysitReads(ctx).failedLog(CWD, failedCheck(url))).toBe(
+      'AssertionError: expected 1 to be 2'
+    )
+    expect(api).toHaveBeenCalledWith(CWD, {
+      path: 'repos/{owner}/{repo}/actions/jobs/4242/logs',
+    })
+  })
+
+  it('is empty, without asking GitHub, when the check links to no job', async () => {
+    const { ctx, api } = contextAnswering([])
+    expect(await babysitReads(ctx).failedLog(CWD, failedCheck(undefined))).toBe('')
+    expect(api).not.toHaveBeenCalled()
+  })
+
+  it('is empty when GitHub refuses the log', async () => {
+    const { ctx, api } = contextAnswering([])
+    api.mockRejectedValueOnce(new Error('HTTP 410: logs expired'))
+    const url = 'https://github.com/acme/widgets/actions/runs/9/job/4242'
+    expect(await babysitReads(ctx).failedLog(CWD, failedCheck(url))).toBe('')
+  })
+})

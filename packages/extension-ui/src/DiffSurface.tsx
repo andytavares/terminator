@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React, { useLayoutEffect, useMemo, useRef } from 'react'
 import './extension-ui.css'
 
 /** A run of a line's text, and whether it changed against the line it replaces. */
@@ -79,38 +79,44 @@ function escapeHtml(code: string): string {
 
 // ── Word marks ────────────────────────────────────────────────────────────────
 
-const HTML_UNIT = /<[^>]*>|&#?\w+;|[^<&]|&/gu
-
-/** UTF-16 units a unit stands for in the span text: an entity is one character, an astral character two. */
-function textWidth(unit: string): number {
-  return unit.startsWith('&') && unit.length > 1 ? 1 : unit.length
-}
-
-function markBoundary(marking: boolean, wantMark: boolean, className: string): string {
-  if (marking === wantMark) return ''
-  return wantMark ? `<span class="${className}">` : '</span>'
-}
-
-/** Wraps the changed characters of the line's HTML in `<span class>`; a mark never spans a tag. */
-function markChangedWords(html: string, spans: DiffSurfaceSpan[], className: string): string {
-  const changedAt = spans.flatMap((span) => new Array<boolean>(span.text.length).fill(span.changed))
-  let position = 0
-  let marking = false
-  let marked = ''
-  for (const unit of html.match(HTML_UNIT) ?? []) {
-    const isTag = unit.startsWith('<')
-    const wantMark = !isTag && changedAt[position] === true
-    marked += markBoundary(marking, wantMark, className) + unit
-    marking = wantMark
-    if (!isTag) position += textWidth(unit)
+/** One line of text split where its changed state flips: `[text, changed]` runs. */
+function runsOf(text: string, changedAt: boolean[], from: number): Array<[string, boolean]> {
+  const runs: Array<[string, boolean]> = []
+  for (let i = 0; i < text.length; i++) {
+    const changed = changedAt[from + i] === true
+    const last = runs[runs.length - 1]
+    if (last && last[1] === changed) last[0] += text[i]
+    else runs.push([text[i], changed])
   }
-  return marking ? `${marked}</span>` : marked
+  return runs
 }
 
-function codeHtml(line: DiffSurfaceLine, toHtml: ToHtml): string {
-  const html = toHtml(line.content)
-  if (!line.words) return html
-  return markChangedWords(html, line.words, `tmui-diff__word--${line.type}`)
+/** Swaps a text node for its runs, each changed run in a `<span class>`. */
+function markTextNode(text: Text, runs: Array<[string, boolean]>, className: string): void {
+  if (!runs.some(([, changed]) => changed)) return
+  const document = text.ownerDocument
+  const parts = runs.map(([part, changed]) => {
+    if (!changed) return document.createTextNode(part)
+    const mark = document.createElement('span')
+    mark.className = className
+    mark.textContent = part
+    return mark
+  })
+  text.replaceWith(...parts)
+}
+
+/** Wraps the changed characters of the rendered code in `<span class>`. It works on the DOM's
+ *  text nodes, so a mark never spans a tag and no HTML is built from the line. */
+function markChangedWords(root: HTMLElement, spans: DiffSurfaceSpan[], className: string): void {
+  const changedAt = spans.flatMap((span) => new Array<boolean>(span.text.length).fill(span.changed))
+  const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  const texts: Text[] = []
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) texts.push(node as Text)
+  let position = 0
+  for (const text of texts) {
+    markTextNode(text, runsOf(text.data, changedAt, position), className)
+    position += text.data.length
+  }
 }
 
 // ── Cells ─────────────────────────────────────────────────────────────────────
@@ -136,14 +142,30 @@ function NumberCell(props: { value: number | null; action?: React.ReactNode }) {
   )
 }
 
+/** The line's code; its word marks go on after React draws the highlighted HTML. */
+function CodePre({ line, toHtml }: { line: DiffSurfaceLine; toHtml: ToHtml }) {
+  const html = useMemo(() => toHtml(line.content), [line.content, toHtml])
+  const pre = useRef<HTMLPreElement>(null)
+  const { words, type } = line
+  useLayoutEffect(() => {
+    if (pre.current && words) markChangedWords(pre.current, words, `tmui-diff__word--${type}`)
+  }, [html, words, type])
+  // A new key redraws the HTML, so marks from other words never stack.
+  return <pre key={wordsKey(words)} ref={pre} dangerouslySetInnerHTML={{ __html: html }} />
+}
+
+function wordsKey(words: DiffSurfaceSpan[] | undefined): string {
+  return words
+    ? words.map((span) => `${span.changed ? '+' : '='}${span.text.length}`).join(',')
+    : ''
+}
+
 function SignAndCode({ line, ctx }: { line: DiffSurfaceLine; ctx: RowContext }) {
-  const { toHtml } = ctx
-  const html = useMemo(() => codeHtml(line, toHtml), [line, toHtml])
   return (
     <>
       <td className={`tmui-diff__sign tmui-diff__sign--${line.type}`}>{SIGN[line.type]}</td>
       <td className={`tmui-diff__code tmui-diff__code--${line.type}`}>
-        <pre dangerouslySetInnerHTML={{ __html: html }} />
+        <CodePre line={line} toHtml={ctx.toHtml} />
       </td>
     </>
   )
