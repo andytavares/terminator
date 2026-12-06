@@ -1,0 +1,45 @@
+extensions/git-integration/src/components/merge-flow/ConflictHub.tsx
+  s_4c6b1f96f536c1::t_7645e79013462f 2-3,15-16,19-21,24-27,29-31,35,37-39,44-46,48-50,54,57-60,62-63,65-66,77,83,86,97-98,101-102,113-118,121-129,131-140,142-144,149-166,169-171,173-176
+  s_4c6b1f96f536c1::t_47fb483828d07b 179-182,194-196
+extensions/git-integration/src/components/merge-flow/ConflictPanel.tsx
+  s_4c6b1f96f536c1::t_2b2cd4249aa8e3 1-3,6,9-18,21-28,31,33-39,42-48,52-60,63-73,76-79,82,84-86,91-99,101-106
+  s_4c6b1f96f536c1::t_a6de45f0e5ce09 115,122-123,130,133,135,142,144
+extensions/git-integration/src/components/merge-flow/ActionBar.tsx
+  s_4c6b1f96f536c1::t_e677209c6717a5 13,19-20,30,47-48
+extensions/git-integration/src/components/merge-flow/ConflictHeader.tsx
+  s_4c6b1f96f536c1::t_c54b2fafbbaa6b 84,103,131
+extensions/git-integration/src/components/merge-flow/ConflictResolver.tsx
+  s_4c6b1f96f536c1::t_7576701aeb5b76 267,300-301,340-344
+extensions/git-integration/src/components/merge-flow/KeepBothModal.tsx
+  s_4c6b1f96f536c1::t_c47e48f28763a2 243
+extensions/git-integration/src/components/merge-flow/ManualEditor.tsx
+  s_4c6b1f96f536c1::t_375cb6c38b8429 109,125
+extensions/git-integration/src/components/merge-flow/ResultPreviewStrip.tsx
+  s_4c6b1f96f536c1::t_c1a7b4ed26e63c 15,17
+extensions/git-integration/src/components/merge-flow/merge-flow.css
+  s_4c6b1f96f536c1::t_4d78eeed0679cb 58-59,63,68-76,78-87,122-127,130-131,134-139,142-147,149-152,157-158,162-163,182,187-189,191,195-197,200-201,225,228-230,234-235,238-239,242-245,314-316,318,323-329,347,351,353,355-356,362,365-366,369-370,373-374,377-378,381-385,393,396-398,401-402,407,415-417,428-430,432,467-468,475,484,492-493,496-497,1066
+extensions/git-integration/tests/unit/ConflictHub.spec.tsx
+  s_4c6b1f96f536c1::t_065837adace878 1,51-65,67-68,71-85,87-90,93-101,103,109-110,112-114,118-129,131-132,135-140,143,145-146,148,150
+extensions/git-integration/tests/unit/ConflictResolver.spec.tsx
+  s_4c6b1f96f536c1::t_f4dc7116fb285c 1,98-99,108,125,137,177,188,201,204-205,216,243-282,284-296,301-338,340,343-344,350-351
+extensions/git-integration/tests/unit/KeepBothModal.spec.tsx
+  s_4c6b1f96f536c1::t_dc57834e61f6ef 108
+tests/e2e/merge-flow.spec.ts
+  s_4c6b1f96f536c1::t_3107f1abeb4129 96,103-108,114-115,117-119,170,187,189,195-196,202-204
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1717991586fd43416cc34d54f8bd544bad6af6cc",
+  "prompts": {},
+  "sessions": {
+    "s_4c6b1f96f536c1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "beae1618-f3e6-4c1c-9ac4-8c420e2f57a7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
