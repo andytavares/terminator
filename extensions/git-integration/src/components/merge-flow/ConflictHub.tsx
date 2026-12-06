@@ -1,6 +1,7 @@
 import React from 'react'
-import { ArrowRight, RotateCcw, X } from 'lucide-react'
-import { Button, IconButton, StateTag } from '@terminator/extension-ui'
+import { RotateCcw } from 'lucide-react'
+import { Button, StateTag } from '@terminator/extension-ui'
+import { DecisionBar } from '../pr-review/DecisionBar'
 import { useMergeFlowStore } from '../../stores/merge-flow.store'
 import type { ConflictFile, ConflictSession } from '../../schemas/merge-flow.schema'
 import { plural } from '@terminator/extension-sdk'
@@ -57,19 +58,9 @@ function StartButton({ session, hub }: { session: ConflictSession; hub: Props })
   )
 }
 
-function DecisionBar({ session, hub }: { session: ConflictSession; hub: Props }) {
-  const branches = sessionBranchNames(session)
+function HubActions({ session, hub }: { session: ConflictSession; hub: Props }) {
   return (
-    <div className="conflict-hub__bar">
-      <h2 className="conflict-hub__title">Resolve conflicts</h2>
-      <span className="conflict-hub__branches">
-        {branches.theirs}
-        <ArrowRight aria-hidden="true" className="conflict-hub__branch-arrow" />
-        {branches.ours}
-      </span>
-      {session.isRebase && <span className="conflict-hub__rebase-badge">rebase</span>}
-      <BlockingState session={session} />
-      <span className="conflict-hub__grow" />
+    <>
       {hub.onStartOver && session.totalResolved > 0 && (
         <Button
           variant="ghost"
@@ -81,8 +72,26 @@ function DecisionBar({ session, hub }: { session: ConflictSession; hub: Props })
         </Button>
       )}
       <StartButton session={session} hub={hub} />
-      {hub.onExit && <IconButton icon={X} label="Exit merge flow" onClick={hub.onExit} />}
-    </div>
+    </>
+  )
+}
+
+function HubBar({ session, hub }: { session: ConflictSession; hub: Props }) {
+  const branches = sessionBranchNames(session)
+  return (
+    <DecisionBar
+      title="Resolve conflicts"
+      states={
+        <>
+          {session.isRebase && <StateTag state="neutral" label="Rebase" />}
+          <BlockingState session={session} />
+        </>
+      }
+      branch={`${branches.theirs} → ${branches.ours}`}
+      actions={<HubActions session={session} hub={hub} />}
+      onClose={hub.onExit}
+      closeLabel="Exit merge flow"
+    />
   )
 }
 
@@ -206,7 +215,7 @@ export function ConflictHub(props: Props) {
   if (!session) return null
   return (
     <div className="conflict-hub">
-      <DecisionBar session={session} hub={props} />
+      <HubBar session={session} hub={props} />
       <ProgressRow session={session} />
       <FileList session={session} hub={props} />
     </div>

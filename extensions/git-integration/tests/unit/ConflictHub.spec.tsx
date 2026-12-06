@@ -64,8 +64,10 @@ describe('ConflictHub — decision bar', () => {
   it('states how many conflicts in how many files block the merge', () => {
     mockStoreState = { session: twoFileSession(), setActiveFile: mockSetActiveFile }
     render(<ConflictHub onSelectFile={vi.fn()} />)
-    expect(screen.getByRole('heading', { name: 'Resolve conflicts' })).toBeTruthy()
-    expect(screen.getByText('3 conflicts in 2 files block the merge')).toBeTruthy()
+    const bar = within(screen.getByRole('region', { name: 'Decision bar' }))
+    expect(bar.getByRole('heading', { name: 'Resolve conflicts' })).toBeTruthy()
+    expect(bar.getByText('3 conflicts in 2 files block the merge')).toBeTruthy()
+    expect(bar.getByText('feature → main')).toBeTruthy()
   })
 
   it('starts with the first unresolved file', async () => {

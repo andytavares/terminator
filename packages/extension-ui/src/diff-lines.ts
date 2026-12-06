@@ -94,6 +94,21 @@ function lineAt(cursor: HunkCursor, type: DiffSurfaceLine['type'], content: stri
   if (onNew) cursor.newLeft--
 }
 
+/** A cursor at the start of the hunk a header opens. */
+function openHunk(raw: string, header: RegExpExecArray): HunkCursor {
+  return {
+    hunk: { header: raw, lines: [] },
+    oldLine: +header[1],
+    newLine: +header[3],
+    oldLeft: +(header[2] ?? 1),
+    newLeft: +(header[4] ?? 1),
+  }
+}
+
+function hunkIsOpen(cursor: HunkCursor | null): cursor is HunkCursor {
+  return cursor !== null && (cursor.oldLeft > 0 || cursor.newLeft > 0)
+}
+
 /** The hunks of unified diff text, such as `git diff` prints. Lines above the first hunk header,
  *  such as the file header, are left out. */
 export function hunksFromUnifiedDiff(text: string): DiffSurfaceHunk[] {
@@ -102,19 +117,12 @@ export function hunksFromUnifiedDiff(text: string): DiffSurfaceHunk[] {
   for (const raw of text.split('\n')) {
     const header = HUNK_HEADER.exec(raw)
     if (header) {
-      cursor = {
-        hunk: { header: raw, lines: [] },
-        oldLine: +header[1],
-        newLine: +header[3],
-        oldLeft: +(header[2] ?? 1),
-        newLeft: +(header[4] ?? 1),
-      }
+      cursor = openHunk(raw, header)
       hunks.push(cursor.hunk)
       continue
     }
     const type = LINE_TYPE[raw[0]]
-    const open = cursor && (cursor.oldLeft > 0 || cursor.newLeft > 0)
-    if (cursor && open && type) lineAt(cursor, type, raw.slice(1))
+    if (type && hunkIsOpen(cursor)) lineAt(cursor, type, raw.slice(1))
   }
   return hunks
 }

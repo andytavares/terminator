@@ -176,7 +176,7 @@ function BeforeRow({ line, ctx }: { line: DiffSurfaceLine | null; ctx: RowContex
 
 // ── Unified layout ────────────────────────────────────────────────────────────
 
-function UnifiedLine({ line, ctx }: { line: DiffSurfaceLine; ctx: RowContext }) {
+function UnifiedRow({ line, ctx }: { line: DiffSurfaceLine; ctx: RowContext }) {
   const action = ctx.slots.gutterAction?.(line)
   const onOldSide = line.type === 'remove'
   const { className, ...rowProps } = ctx.slots.lineProps?.(line) ?? {}
@@ -201,7 +201,7 @@ function UnifiedHunk(props: { hunk: DiffSurfaceHunk; index: number; ctx: RowCont
     <>
       <HunkHeaderRow hunk={hunk} index={props.index} ctx={ctx} />
       {hunk.lines.map((line, li) => (
-        <UnifiedLine key={li} line={line} ctx={ctx} />
+        <UnifiedRow key={li} line={line} ctx={ctx} />
       ))}
     </>
   )

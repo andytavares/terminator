@@ -56,36 +56,6 @@
 }
 
 /* Decision bar: title, branches, the blocking state and the one primary action. */
-.conflict-hub__bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--tm-border);
-  flex-shrink: 0;
-}
-
-.conflict-hub__title {
-  margin: 0;
-  font-size: var(--tm-font-size-lg);
-  font-weight: 600;
-  color: var(--tm-text-primary);
-}
-
-.conflict-hub__branches {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--tm-font-size-sm);
-  font-family: var(--tm-font-mono);
-  color: var(--tm-text-muted);
-}
-
-.conflict-hub__branch-arrow {
-  width: 12px;
-  height: 12px;
-  flex-shrink: 0;
-}
 
 .completion-screen__brand-logo {
   width: 28px;
@@ -111,24 +81,12 @@
   margin-left: 8px;
 }
 
-.conflict-hub__rebase-badge {
-  font-size: var(--tm-font-size-xs);
-  background: var(--tm-bg-elevated);
-  color: var(--tm-warning);
-  border-radius: 10px;
-  padding: 2px 8px;
-}
-
 .conflict-hub__state {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-size: var(--tm-font-size-sm);
   color: var(--tm-text-secondary);
-}
-
-.conflict-hub__grow {
-  flex: 1;
 }
 
 .conflict-hub__dot {
