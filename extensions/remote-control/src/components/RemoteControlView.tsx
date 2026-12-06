@@ -44,11 +44,16 @@ export function RemoteControlView(): React.JSX.Element {
 
   return (
     <div className="rc">
-      <StatusBand status={status} setStatus={setStatus} />
-      {status.kind === 'on' && (
-        <ConnectedDevices devices={devices} maxViewers={maxViewers} onDisconnect={disconnect} />
-      )}
-      <SettingsSection status={status} maxViewers={maxViewers} onViewersSaved={setMaxViewers} />
+      <header className="rc-bar">
+        <h1 className="rc-bar__title">Remote Control</h1>
+      </header>
+      <div className="rc-body">
+        <StatusBand status={status} setStatus={setStatus} />
+        {status.kind === 'on' && (
+          <ConnectedDevices devices={devices} maxViewers={maxViewers} onDisconnect={disconnect} />
+        )}
+        <SettingsSection status={status} maxViewers={maxViewers} onViewersSaved={setMaxViewers} />
+      </div>
     </div>
   )
 }

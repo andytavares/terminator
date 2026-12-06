@@ -129,7 +129,7 @@ function EmptyNotepad({ search }: { search: React.ReactNode }): React.JSX.Elemen
       <EmptyState
         icon={Pencil}
         heading="No notes yet"
-        description="Capture your first note from anywhere in Terminator — even mid-command. Notes are kept on this machine and export to plain markdown whenever you want."
+        description="Capture a note from anywhere, even mid-command."
         actions={[
           { label: 'New note', tone: 'primary', onSelect: () => setShowQuickCreate(true) },
           {
@@ -137,7 +137,6 @@ function EmptyNotepad({ search }: { search: React.ReactNode }): React.JSX.Elemen
             onSelect: () => void importNotes(() => void reloadNoteList()),
           },
         ]}
-        hint="Tip: press ⌘⇧N anytime — the overlay opens over your terminal."
       />
     </div>
   )
