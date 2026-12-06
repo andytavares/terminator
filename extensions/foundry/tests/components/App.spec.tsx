@@ -212,7 +212,7 @@ function theForgeTests() {
     render(<App />)
     await screen.findByText(/no orders yet/i)
     await waitFor(() => expect(mockBridgeInvoke).toHaveBeenCalledWith('foundry:inbox.list', {}))
-    expect(screen.queryByRole('region', { name: 'Waiting on you' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Needs you' })).toBeNull()
   })
 }
 
@@ -220,7 +220,7 @@ function whatIsWaitingTests() {
   it('puts what is waiting above the Forge, before anything else on it', async () => {
     inboxWaiting = [waitingRow]
     render(<App />)
-    const band = await screen.findByRole('region', { name: 'Waiting on you' })
+    const band = await screen.findByRole('region', { name: 'Needs you' })
     const forge = await screen.findByText(/no orders yet/i)
     expect(band.textContent).toContain('render html in comments')
     expect(band.compareDocumentPosition(forge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -235,17 +235,17 @@ function whatIsWaitingTests() {
         screen.getByRole('button', { name: 'Factory view' }).getAttribute('aria-pressed')
       ).toBe('true')
     )
-    expect(await screen.findByRole('region', { name: 'Waiting on you' })).toBeTruthy()
+    expect(await screen.findByRole('region', { name: 'Needs you' })).toBeTruthy()
   })
 
   it('does not put it over the Ledger', async () => {
     const user = userEvent.setup()
     inboxWaiting = [waitingRow]
     render(<App />)
-    await screen.findByRole('region', { name: 'Waiting on you' })
+    await screen.findByRole('region', { name: 'Needs you' })
     await user.click(await screen.findByRole('tab', { name: 'Ledger' }))
     await screen.findByRole('heading', { name: 'Nothing recorded yet' })
-    expect(screen.queryByRole('region', { name: 'Waiting on you' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Needs you' })).toBeNull()
   })
 }
 
@@ -360,11 +360,11 @@ async function expectLastCountKeptWhenAReadFails(): Promise<void> {
     return { inbox: 2, forge: 1 }
   })
   render(<App />)
-  await screen.findByRole('tab', { name: 'Forge, 3 waiting on you' })
+  await screen.findByRole('tab', { name: 'Forge, 3 need you' })
 
   everyHandler['foundry:changed'].forEach((handler) => handler({ kind: 'gates', orderId: 'WO-1' }))
   await waitFor(() => expect(reads).toBe(2))
-  expect(screen.getByRole('tab', { name: 'Forge, 3 waiting on you' })).toBeTruthy()
+  expect(screen.getByRole('tab', { name: 'Forge, 3 need you' })).toBeTruthy()
 }
 
 describe('the counts on the chrome', () => {
@@ -650,7 +650,7 @@ function aGatedHallTests() {
     })
     await openWorkingHall()
     await screen.findByText('Halted — your move')
-    expect(screen.getByRole('region', { name: 'Waiting on you' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Needs you' })).toBeTruthy()
   })
 }
 

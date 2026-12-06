@@ -5,7 +5,7 @@
   min-height: 0;
 }
 
-/* Search takes the first row; Filter and Start work share the second. */
+/* Search takes the first row; the count line, Filter and Start work share the second. */
 .inbox__controls {
   flex-shrink: 0;
   display: flex;
@@ -14,6 +14,7 @@
   justify-content: flex-end;
   gap: 8px 5px;
   padding: 14px 10px 8px;
+  border-bottom: 1px solid var(--tm-border);
 }
 
 .inbox__controls > .sidebar-search {
@@ -44,25 +45,16 @@
   background: var(--tm-border);
 }
 
-/* The count line, and the repo chip when a repo is picked. */
+/* The count line, and the repo chip when a repo is picked; it takes the row's room left of the buttons. */
 .inbox__summary {
   display: flex;
-  flex-shrink: 0;
+  flex: 1;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 0 12px 10px;
-  border-bottom: 1px solid var(--tm-border);
+  min-width: 0;
+  padding-left: 2px;
   color: var(--tm-text-muted);
-  font-size: var(--tm-font-size-xs);
-}
-
-.inbox__keys {
-  flex-shrink: 0;
-  padding: 8px 12px;
-  border-top: 1px solid var(--tm-border);
-  color: var(--tm-text-faint);
-  font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
 }
 
@@ -79,8 +71,6 @@
   color: var(--tm-text-muted);
   font-size: var(--tm-font-size-xs);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .inbox__heading span {
@@ -195,7 +185,7 @@
   white-space: nowrap;
 }
 
-/* An ask card: the open button holds the question; the choices wrap under it. */
+/* An ask card: the open button holds the question and its one line; the choices wrap under it. */
 .inbox-ask {
   flex-wrap: wrap;
   border-color: color-mix(in srgb, var(--tm-warning) 30%, transparent);
@@ -206,32 +196,16 @@
   grid-template-columns: 16px minmax(0, 1fr);
 }
 
-.inbox-ask__top,
 .inbox-ask__question,
-.inbox-ask__task {
+.inbox-ask__meta {
   grid-column: 2;
 }
 
-.inbox-ask__top {
-  display: flex;
-  gap: 8px;
+.inbox-ask__meta {
+  overflow: hidden;
   color: var(--tm-text-muted);
   font-size: var(--tm-font-size-xs);
-}
-
-.inbox-ask__lane {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--tm-text-primary);
   text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The terminal that asks, between the lane and the wait; the lane gives way first. */
-.inbox-ask__terminal {
-  flex-shrink: 0;
-  color: var(--tm-text-primary);
   white-space: nowrap;
 }
 
@@ -245,17 +219,18 @@
   -webkit-line-clamp: 3;
 }
 
-.inbox-ask__task {
-  color: var(--tm-text-muted);
-  font-size: var(--tm-font-size-xs);
-}
-
 .inbox-ask__actions {
   display: flex;
   flex-basis: 100%;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
   padding: 0 8px 8px 30px;
+}
+
+.inbox-ask__elsewhere {
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-xs);
 }
 
 .inbox-card__end {
@@ -420,6 +395,11 @@
 }
 
 /* Last on the row, as the tree's counts are. */
+.inbox__workspace-state {
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-muted);
+}
+
 .inbox__workspace-count {
   flex: 0 0 24px;
   margin-left: auto;

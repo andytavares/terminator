@@ -25,8 +25,11 @@ export interface ControlsProps {
   onSelectWorkspaceTab: SelectWorkspaceTab
 }
 
-export function InboxControls(props: ControlsProps): React.JSX.Element {
-  const { filter, onChange } = props
+/** Search on a row of its own; under it the count line (`children`), Filter and Start work. */
+export function InboxControls(
+  props: ControlsProps & { children: React.ReactNode }
+): React.JSX.Element {
+  const { filter, onChange, children } = props
   return (
     <div className="inbox__controls">
       <SidebarSearch
@@ -35,6 +38,7 @@ export function InboxControls(props: ControlsProps): React.JSX.Element {
         onChange={(text) => onChange({ ...filter, text })}
         onClear={() => onChange({ ...filter, text: '' })}
       />
+      {children}
       <FilterButton {...props} />
       <IconButton
         icon={Plus}

@@ -99,7 +99,7 @@ export function Inbox({
   if (quiet) return null
 
   return (
-    <section className="fdry-inbox" aria-label="Waiting on you">
+    <section className="fdry-inbox" aria-label="Needs you">
       <RecordShown feature="inbox" />
       {answers.problem !== null ? <p className="fdry-problem">{answers.problem}</p> : null}
       <WaitingOrders waiting={waiting} onOpenOrder={onOpenOrder} />
@@ -161,7 +161,7 @@ function WaitingOrders({
 }) {
   if (waiting.length === 0) return null
   return (
-    <ul className="fdry-queue" aria-label="Orders waiting on you">
+    <ul className="fdry-queue" aria-label="Orders that need you">
       {waiting.map((row) => (
         <WaitingRow key={row.orderId} row={row} onOpen={() => onOpenOrder?.(row.orderId)} />
       ))}

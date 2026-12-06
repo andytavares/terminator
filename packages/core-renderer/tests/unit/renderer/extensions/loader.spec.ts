@@ -310,3 +310,12 @@ describe('Quick Actions group allocation at init — says in the log why a group
     ])
   })
 })
+
+describe('initExtensions — a global tab with its own navigation', () => {
+  it('carries ownNavigation from the manifest onto the global tab', async () => {
+    await callInit([
+      { id: 'com.test.ext', contributes: { globalTab: { label: 'Vault', ownNavigation: true } } },
+    ])
+    expect(registryState().globalTabs.get('com.test.ext')?.ownNavigation).toBe(true)
+  })
+})

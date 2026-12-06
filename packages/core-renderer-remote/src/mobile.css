@@ -203,8 +203,6 @@ button.mobile-list__terminal {
   color: var(--tm-text-muted);
   margin: 0;
   padding: 6px 12px 4px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .mobile-context-menu__item {

@@ -30,7 +30,7 @@ async function screenText(page: Page): Promise<string> {
 }
 
 async function activeWorkspaceName(page: Page): Promise<string> {
-  await openSettingsSection(page, 'Workspace Settings')
+  await openSettingsSection(page, 'This workspace')
   const title = (await page.locator('.settings-section__title').first().textContent()) ?? ''
   await closeSettingsPanel(page)
   return title.replace('Settings for: ', '')
@@ -98,8 +98,8 @@ async function nextWaitingRevealsRungSession(page: Page): Promise<void> {
     await to.click()
     await runInVisibleTerminal(page, "sleep 2; printf '\\a'")
     await from.click()
-    await expect(to.locator('.tab-bar__state[aria-label="Waiting on you"]')).toBeVisible()
-    await runQuickActionFromPanel(page, 'Next waiting on you')
+    await expect(to.locator('.tab-bar__state[aria-label="Needs you"]')).toBeVisible()
+    await runQuickActionFromPanel(page, 'Next that needs you')
     await expect(to).toHaveClass(/tab-bar__tab--active/)
   }
 }
@@ -124,7 +124,7 @@ async function sessionActions(page: Page): Promise<void> {
   await test.step('Previous tab moves to the tab on the left', () => previousTabMovesLeft(page))
   await test.step('Next and previous recent session switch to the session attended before', () =>
     recentSessionSwitches(page))
-  await test.step('Next waiting on you reveals a session that rang, in either direction', () =>
+  await test.step('Next that needs you reveals a session that rang, in either direction', () =>
     nextWaitingRevealsRungSession(page))
   await test.step('Edit session note writes the note the tab then shows', () =>
     editSessionNoteShowsOnTab(page))

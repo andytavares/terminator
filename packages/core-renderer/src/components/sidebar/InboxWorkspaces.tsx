@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { ChevronRight, Ellipsis, Pause, Plus } from 'lucide-react'
+import { ChevronRight, Ellipsis, Plus } from 'lucide-react'
 import { Button, IconButton } from '@terminator/extension-ui'
 import { useExtensionRegistry } from '../../extensions/registry'
 import { readStoredJson, writeStoredJson } from '../../home/local-storage'
@@ -7,6 +7,8 @@ import { useSettingsPanel } from '../../stores/settings-panel.store'
 import { useWorkspaceStore } from '../../stores/workspace.store'
 import { useDragReorder, type DragItemProps } from '../../hooks/useDragReorder'
 import type { WorkThread } from '../../home/work-threads'
+import { askingLaneOf } from '../../home/ask-threads'
+import { StateGlyph } from '../home/StateGlyph'
 import { ContextMenu, type ContextMenuItem } from '../ContextMenu'
 import { filterInbox, useInboxFilter } from './inbox'
 import type { Repo, SelectWorkspaceTab } from './InboxControls'
@@ -153,7 +155,8 @@ interface ButtonProps extends Pick<RowProps, 'repo' | 'threads'> {
   onClick: () => void
 }
 
-/** The swatch, name, the waiting marker and the count; a click filters the Inbox to it. */
+/** The swatch, name, the needs-you marker and the count; a click filters the Inbox to it. Only the
+ *  repo whose lane asks gets the marker, not every repo the asking work touches. */
 function WorkspaceButton({ repo, threads, filtered, onClick }: ButtonProps): React.JSX.Element {
   const here = filterInbox(threads, { text: '', repoRoot: repo.root })
   return (
@@ -165,20 +168,37 @@ function WorkspaceButton({ repo, threads, filtered, onClick }: ButtonProps): Rea
     >
       <span className="inbox__workspace-swatch" aria-hidden="true" />
       <span className="inbox__workspace-name">{repo.name}</span>
-      {here.some((t) => t.state === 'needs-you') && <NeedsYouMarker />}
+      {here.some((t) => asksIn(t, repo.root)) ? (
+        <NeedsYouMarker />
+      ) : (
+        <span className="inbox__workspace-state">
+          {runsIn(here, repo.root) ? 'running' : 'idle'}
+        </span>
+      )}
       <span className="inbox__workspace-count">{here.length}</span>
     </button>
   )
 }
 
+/** Whether a lane of this repo is the one that asks. An ask no lane claims, such as an
+ *  extension's, goes to the lane `askingLaneOf` picks. */
+function asksIn(thread: WorkThread, root: string): boolean {
+  if (thread.state !== 'needs-you') return false
+  const asking = thread.lanes.filter((lane) => lane.state === 'needs-you')
+  if (asking.length > 0) return asking.some((lane) => lane.repoRoot === root)
+  return askingLaneOf(thread)?.repoRoot === root
+}
+
+function runsIn(threads: readonly WorkThread[], root: string): boolean {
+  return threads.some((t) =>
+    t.lanes.some((lane) => lane.repoRoot === root && lane.state === 'running')
+  )
+}
+
 function NeedsYouMarker(): React.JSX.Element {
   return (
-    <span
-      className="inbox__workspace-needs-you"
-      role="img"
-      aria-label="A branch here is waiting on you"
-    >
-      <Pause aria-hidden="true" />
+    <span className="inbox__workspace-needs-you" role="img" aria-label="A branch here needs you">
+      <StateGlyph state="needs-you" />
     </span>
   )
 }

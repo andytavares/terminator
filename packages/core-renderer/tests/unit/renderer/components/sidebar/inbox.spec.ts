@@ -99,6 +99,11 @@ describe('countLineOf', () => {
     const sections = inboxSections([threadOf('a', { state: 'waiting' })], noMarks, NOW)
     expect(countLineOf(sections)).toBe('1 waiting')
   })
+
+  it('is empty when only needs you has work, which its heading already counts', () => {
+    const sections = inboxSections([threadOf('a', { state: 'needs-you' })], noMarks, NOW)
+    expect(countLineOf(sections)).toBe('')
+  })
 })
 
 describe('inboxSections — auto-settle', () => {

@@ -161,13 +161,13 @@ function labelsTests() {
   it('labels the most urgent entry as the run waiting on you, when it is waiting', async () => {
     await addRunAndWaitForPalette({ sessionId: 'a', branch: 'feat/a', state: 'waiting' })
     const entry = registered.get('run.a')!.command
-    expect(entry.label).toBe('Go to the run waiting on you')
+    expect(entry.label).toBe('Go to the run that needs you')
     expect(entry.mnemonic).toBe('w')
   })
 
   it('labels the most urgent entry the same way when it is stalled', async () => {
     await addRunAndWaitForPalette({ sessionId: 'a', branch: 'feat/a', state: 'stalled' })
-    expect(registered.get('run.a')!.command.label).toBe('Go to the run waiting on you')
+    expect(registered.get('run.a')!.command.label).toBe('Go to the run that needs you')
   })
 
   it('keeps today’s label when the most urgent entry is only working, but still gives it the mnemonic', async () => {

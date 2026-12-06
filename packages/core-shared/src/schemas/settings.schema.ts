@@ -1,8 +1,9 @@
 import { z } from 'zod'
 import { defaultGlobalSettings } from '../settings-defaults'
 
-/** @internal */
-const ThemeSchema = z.enum(['dark', 'light'])
+/** System follows the OS colour scheme; dark and light stay fixed. */
+const ThemeSchema = z.enum(['system', 'dark', 'light'])
+export type Theme = z.infer<typeof ThemeSchema>
 const NotificationTargetSchema = z.enum(['system', 'center', 'toast'])
 const CustomActionKindSchema = z.enum(['shell', 'prompt'])
 const CustomActionTargetSchema = z.enum(['focused', 'new-tab', 'agent'])

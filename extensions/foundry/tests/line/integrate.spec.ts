@@ -418,7 +418,7 @@ function integrateHoldingTests() {
       deps({ decide: vi.fn(async () => 'hold') })
     )
     expect(result.reason).toBe(
-      'The elevated risk shipping decision is waiting on you, so nothing was pushed yet.'
+      'The elevated risk shipping decision needs you, so nothing was pushed yet.'
     )
   })
 }

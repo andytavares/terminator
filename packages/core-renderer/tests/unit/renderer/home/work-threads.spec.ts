@@ -244,7 +244,7 @@ describe('thread fields: what is happening', () => {
         ],
       })
     )
-    expect(thread.nowLine).toBe('Asking: Allow Bash?')
+    expect(thread.nowLine).toBe('Needs you: Allow Bash?')
     expect(thread.agentsLabel).toBe('2 working, 1 asking')
   })
 

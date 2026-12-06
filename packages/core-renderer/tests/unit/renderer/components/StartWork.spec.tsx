@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { act, render, screen, within, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, within, waitFor } from '@testing-library/react'
 import { StartWork } from '../../../../src/components/home/StartWork'
 import { startingWhen, whenProblem } from '../../../../src/components/home/WhenChoices'
 import { useIntegrationsStore } from '../../../../src/stores/integrations.store'
@@ -172,6 +172,7 @@ beforeEach(() => {
   stubStarts()
   seedStartWorkStores()
   useStartWorkStore.getState().closeLauncher()
+  localStorage.clear()
 })
 
 /** Every start succeeds, the agent names fix/dev-build, and the launcher opens blank. */
@@ -193,8 +194,18 @@ const open = async (onClose = vi.fn()) => {
   return onClose
 }
 const goToTab = (user: UserEvent, name: string) => user.click(screen.getByRole('tab', { name }))
-const useRepoFolder = (user: UserEvent) =>
-  user.click(screen.getByRole('checkbox', { name: 'Use the workspace folder' }))
+/** Opens a tab that sits in the More menu at the end of the tab row. */
+const goToMoreTab = async (user: UserEvent, name: string) => {
+  await user.click(screen.getByRole('button', { name: 'More' }))
+  await user.click(screen.getByRole('menuitem', { name }))
+}
+/** Expands the run-as summary into the full panel. */
+const showRunAs = (user: UserEvent) =>
+  user.click(screen.getByRole('button', { name: 'Change how it runs' }))
+const useRepoFolder = async (user: UserEvent) => {
+  await user.click(screen.getByRole('button', { name: 'Change where it runs' }))
+  await user.click(screen.getByRole('checkbox', { name: 'Use the workspace folder' }))
+}
 /** Puts the cursor in the field the person types in, checks it is there, and presses `keys`. */
 const pressInBox = async (user: UserEvent, keys: string) => {
   await user.click(searchBox())
@@ -271,12 +282,82 @@ describe('StartWork — opening and closing', () => {
   })
 })
 
+describe('StartWork — the tab row', () => {
+  it('shows four modes and a More menu button', async () => {
+    await open()
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([
+      'My tickets',
+      'Prompt',
+      'Branch',
+      'Terminal',
+    ])
+    expect(screen.getByRole('button', { name: 'More' }).getAttribute('aria-haspopup')).toBe('menu')
+  })
+
+  it('lists Across workspaces and Scratch terminal under More, and names the one chosen', async () => {
+    const user = userEvent.setup()
+    await open()
+    await user.click(screen.getByRole('button', { name: 'More' }))
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Across workspaces',
+      'Scratch terminal',
+    ])
+    await user.click(screen.getByRole('menuitem', { name: 'Scratch terminal' }))
+    expect(screen.getByText('A terminal that belongs to no branch. Enter opens it.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'More' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Scratch terminal' })).toBeTruthy()
+  })
+})
+
+describe('StartWork — run it as, collapsed', () => {
+  it('opens as a summary of how and where it runs, each with a Change button', async () => {
+    await open()
+    const summary = screen.getByRole('group', { name: 'How it runs' })
+    expect(within(summary).getByText('Claude Code in an agent tab')).toBeTruthy()
+    expect(
+      await within(summary).findByText('terminator · tav-33-retry · .worktrees/tav-33-retry')
+    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Change where it runs' })).toBeTruthy()
+    expect(screen.queryByRole('radiogroup', { name: 'Run it as' })).toBeNull()
+  })
+
+  it('expands to every run-as choice on Change', async () => {
+    const user = userEvent.setup()
+    await open()
+    await showRunAs(user)
+    expect(screen.getByRole('radiogroup', { name: 'Run it as' })).toBeTruthy()
+    expect(screen.queryByRole('group', { name: 'How it runs' })).toBeNull()
+  })
+})
+
+describe('StartWork — run it as, remembered', () => {
+  it('opens next time on the run-as the last start used', async () => {
+    const user = userEvent.setup()
+    const onClose = await open()
+    await pressInBox(user, '{Tab}{Tab}')
+    await pressInBox(user, '{Enter}')
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    cleanup()
+    await open()
+    const summary = screen.getByRole('group', { name: 'How it runs' })
+    expect(within(summary).getByText('Terminal only')).toBeTruthy()
+  })
+
+  it('falls back to the agent tab when the remembered run-as is no longer offered', async () => {
+    localStorage.setItem('terminator.start-work.run-as', JSON.stringify('x:new-order'))
+    await open()
+    const summary = screen.getByRole('group', { name: 'How it runs' })
+    expect(within(summary).getByText('Claude Code in an agent tab')).toBeTruthy()
+  })
+})
+
 describe('StartWork — run it as', () => {
   const checked = () => screen.getByRole('radio', { checked: true }).getAttribute('aria-label')
 
   it('offers the agent tab, Claude in a terminal and Terminal only when no extension adds one', async () => {
     const user = userEvent.setup()
     await open()
+    await showRunAs(user)
     expect(screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual([
       'Claude Code in an agent tab',
       'Claude in a terminal',
@@ -293,6 +374,7 @@ describe('StartWork — run it as, with the arrow keys', () => {
     const user = userEvent.setup()
     await open()
     await goToTab(user, 'Prompt')
+    await showRunAs(user)
     const choices = screen.getByRole('radiogroup', { name: 'Run it as' })
     const [first, second] = within(choices).getAllByRole('radio')
     const runAs = () =>
@@ -317,6 +399,7 @@ describe('StartWork — run it as, with an extension option', () => {
     const user = userEvent.setup()
     registerFoundryOption()
     await open()
+    await showRunAs(user)
     expect(screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual([
       'Claude Code in an agent tab',
       'Claude in a terminal',
@@ -331,6 +414,7 @@ describe('StartWork — run it as, with an extension option', () => {
 
   it('summarises the branch and worktree of the selected ticket', async () => {
     await open()
+    await showRunAs(userEvent.setup())
     const summary = screen.getByRole('group', { name: 'Where it runs' })
     expect(await within(summary).findByText('main')).toBeTruthy()
     expect(within(summary).getByText('tav-33-retry')).toBeTruthy()
@@ -598,6 +682,7 @@ describe('StartWork — other tabs, the agent picker', () => {
     const onClose = await open()
     await goToTab(user, 'Prompt')
     await user.type(searchBox(), 'fix it')
+    await showRunAs(user)
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Agent' }), 'opencode')
     expect(screen.getByRole('radio', { name: 'OpenCode in an agent tab' })).toBeTruthy()
     await pressInBox(user, '{Enter}')
@@ -609,6 +694,7 @@ describe('StartWork — other tabs, the agent picker', () => {
 
   it('shows no picker when only one agent exists', async () => {
     await open()
+    await showRunAs(userEvent.setup())
     expect(screen.queryByRole('combobox', { name: 'Agent' })).toBeNull()
   })
 })
@@ -617,8 +703,8 @@ describe('StartWork — scratch and branch tabs', () => {
   it('Scratch terminal tab starts a scratch session', async () => {
     const user = userEvent.setup()
     const onClose = await open()
-    await goToTab(user, 'Scratch terminal')
-    expect(screen.getByRole('tab', { name: 'Scratch terminal' }).matches(':focus')).toBe(true)
+    await goToMoreTab(user, 'Scratch terminal')
+    expect(screen.getByRole('button', { name: /^Scratch terminal/ }).matches(':focus')).toBe(true)
     await user.keyboard('{Enter}')
     await waitFor(() => expect(launched.scratch).toHaveBeenCalledTimes(1))
     expect(onClose).toHaveBeenCalled()
@@ -820,7 +906,7 @@ describe('StartWork — workspace picker, where it shows', () => {
   it('is not offered on the Scratch terminal tab', async () => {
     const user = userEvent.setup()
     await open()
-    await goToTab(user, 'Scratch terminal')
+    await goToMoreTab(user, 'Scratch terminal')
     expect(screen.queryByRole('button', { name: /^Workspace:/ })).toBeNull()
   })
 
@@ -919,6 +1005,7 @@ describe('StartWork — the branch summary of a prompt', () => {
     // Testing Library's own waits need the clock to move; the 800 ms naming pause is jumped below.
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true })
     await user.paste("fix the dev's build")
+    await showRunAs(user)
     const summary = screen.getByRole('group', { name: 'Where it runs' })
     expect(within(summary).getByText('a new worktree')).toBeTruthy()
     expect(within(summary).getByText('prompt/fix-the-dev-s')).toBeTruthy()
@@ -1302,6 +1389,7 @@ describe('StartWork — Global chosen', () => {
     const user = userEvent.setup()
     await open()
     await typePrompt(user, 'sum up the PRs')
+    await showRunAs(user)
     await user.click(screen.getByRole('radio', { name: 'Terminal only' }))
     await pickGlobal(user)
     expect(pickerButton().textContent).toMatch(/Global/)
@@ -1342,6 +1430,7 @@ describe('StartWork — Global, starting', () => {
     const onClose = await open()
     await typePrompt(user, 'x'.repeat(2000))
     await pickGlobal(user)
+    await showRunAs(user)
     await user.click(screen.getByRole('radio', { name: 'Claude in a terminal' }))
     await pressInBox(user, '{Enter}')
     expect((await screen.findByRole('alert')).textContent).toBe(

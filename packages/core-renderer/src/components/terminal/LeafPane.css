@@ -14,8 +14,8 @@
   align-items: center;
   gap: 6px;
   padding: 0 4px 0 8px;
-  background: rgba(255, 255, 255, 0.04);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--tm-overlay-subtle);
+  border-bottom: 1px solid var(--tm-overlay);
 }
 
 /* The way out of a pane. Held at low opacity rather than hidden, so it is
@@ -53,8 +53,8 @@
 }
 
 .leaf-pane--focused .leaf-pane__titlebar {
-  background: rgba(255, 255, 255, 0.07);
-  border-bottom-color: rgba(255, 255, 255, 0.18);
+  background: var(--tm-overlay-soft);
+  border-bottom-color: var(--tm-border);
 }
 
 .leaf-pane__title {
@@ -63,7 +63,7 @@
     system-ui,
     -apple-system,
     sans-serif;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--tm-text-muted);
   letter-spacing: 0.02em;
   white-space: nowrap;
   overflow: hidden;
@@ -72,7 +72,7 @@
 }
 
 .leaf-pane--focused .leaf-pane__title {
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--tm-text-secondary);
 }
 
 .leaf-pane__container {

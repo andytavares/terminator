@@ -66,11 +66,12 @@ type QueueRefresh = ReturnType<typeof useQueueRefresh>
  *  the grouping below. Why: README.md, "Why the review screen works as it does". */
 function TriageBand({ store, refresh }: { store: QueueStore; refresh: QueueRefresh }) {
   const { prQueue, totalPrCount } = store
+  const waiting = totalPrCount ?? prQueue.length
   const inProgressCount = prQueue.filter((p) => p.sessionStatus !== 'not-started').length
   return (
     <div className="rd-band">
       <span>
-        <b>{totalPrCount ?? prQueue.length}</b> waiting on you
+        <b>{waiting}</b> {choose(waiting === 1, 'needs', 'need')} you
       </span>
       {inProgressCount > 0 && <span>{inProgressCount} already started</span>}
       <span className="rd-sp" />

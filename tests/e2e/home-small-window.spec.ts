@@ -32,6 +32,7 @@ async function theRepeatFormKeepsScheduleOnScreen(): Promise<void> {
   await page.keyboard.press('ControlOrMeta+n')
   const launcher = page.getByRole('dialog', { name: 'Start work' })
   await launcher.getByRole('tab', { name: 'Prompt' }).click()
+  await launcher.getByRole('button', { name: 'Change where it runs' }).click()
   await launcher.getByRole('checkbox', { name: 'Use the workspace folder' }).check()
   await launcher.getByLabel('What should it do?').fill(PROMPT)
   await launcher.getByRole('radio', { name: 'Repeat' }).click()

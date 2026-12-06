@@ -14,11 +14,8 @@ export interface AppBandProps {
 }
 
 /**
- * The sidebar's app-level surfaces, in one compact row of icons.
- *
- * The 8px text label under each icon became an accessible name and a tooltip,
- * which is what an icon strip at this size can actually carry. This component
- * names no extension: it renders registry data (Principle II).
+ * The app-level surfaces, each an icon with its label written under it (ADR 161):
+ * core's tabs, a separator, then the extensions', split by sortOrder (Principle II).
  */
 export function AppBand({
   globalTabs,
@@ -31,21 +28,45 @@ export function AppBand({
   const tabs = globalTabs.filter((t) => !t.hidden)
   if (tabs.length === 0 && onBellClick === undefined && onOpenQuickActions === undefined)
     return null
+  const coreTabs = tabs.filter((t) => !sortsAfterCore(t))
+  const extensionTabs = tabs.filter(sortsAfterCore)
+  const tabEntry = (tab: GlobalTabRegistration) => (
+    <TabEntry key={tab.id} tab={tab} active={activeId === tab.id} onSelect={onSelect} />
+  )
 
   return (
     <div className="app-band">
-      {tabs.map((tab) => (
-        <Entry
-          key={tab.id}
-          label={entryLabel(tab)}
-          icon={tab.icon}
-          active={activeId === tab.id}
-          badge={tab.badge}
-          onClick={() => onSelect(tab.id)}
-        />
-      ))}
+      {coreTabs.map(tabEntry)}
+      {coreTabs.length > 0 && extensionTabs.length > 0 && (
+        <span className="app-band__separator" role="separator" />
+      )}
+      {extensionTabs.map(tabEntry)}
       <AppEntries {...{ unreadNotifications, onBellClick, onOpenQuickActions }} />
     </div>
+  )
+}
+
+/** The registry gives an extension's tab sortOrder 1 and core's 0, so the band names no extension. */
+const sortsAfterCore = (tab: GlobalTabRegistration): boolean => (tab.sortOrder ?? 0) >= 1
+
+function TabEntry({
+  tab,
+  active,
+  onSelect,
+}: {
+  tab: GlobalTabRegistration
+  active: boolean
+  onSelect: (id: string) => void
+}): React.JSX.Element {
+  return (
+    <Entry
+      label={entryLabel(tab)}
+      caption={tab.label}
+      icon={tab.icon}
+      active={active}
+      badge={tab.badge}
+      onClick={() => onSelect(tab.id)}
+    />
   )
 }
 
@@ -59,7 +80,12 @@ function AppEntries({
     <>
       {(onOpenQuickActions || onBellClick) && <span className="app-band__spacer" />}
       {onOpenQuickActions && (
-        <Entry label="Quick actions (⌘P)" icon={<Command />} onClick={onOpenQuickActions} />
+        <Entry
+          label="Quick actions (⌘P)"
+          caption="Actions"
+          icon={<Command />}
+          onClick={onOpenQuickActions}
+        />
       )}
       {onBellClick && <BellEntry unread={unreadNotifications} onClick={onBellClick} />}
     </>
@@ -81,6 +107,7 @@ function BellEntry({
   return (
     <Entry
       label={`Notifications${unread > 0 ? ` (${unread} unread)` : ''}`}
+      caption="Alerts"
       icon={<Bell />}
       badge={unread}
       onClick={onClick}
@@ -88,19 +115,24 @@ function BellEntry({
   )
 }
 
-function Entry({
-  label,
-  icon,
-  active,
-  badge = 0,
-  onClick,
-}: {
+interface EntryProps {
   label: string
+  /** The short name written under the icon; `label` stays the full accessible name. */
+  caption: string
   icon?: React.ReactNode
   active?: boolean
   badge?: number
   onClick: () => void
-}): React.JSX.Element {
+}
+
+function Entry({
+  label,
+  caption,
+  icon,
+  active,
+  badge = 0,
+  onClick,
+}: EntryProps): React.JSX.Element {
   return (
     <button
       className={`app-band__entry${active ? ' app-band__entry--active' : ''}`}
@@ -114,6 +146,7 @@ function Entry({
       <span className="app-band__icon" aria-hidden="true">
         {icon ?? <Puzzle />}
       </span>
+      <span className="app-band__label">{caption}</span>
       {badge > 0 && <span className="count-badge app-band__badge">{badge > 9 ? '9+' : badge}</span>}
     </button>
   )

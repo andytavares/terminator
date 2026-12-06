@@ -32,6 +32,16 @@ async function sidebarRendersPromptly(): Promise<void> {
   await expect(handle.page.locator('.unified-sidebar')).toBeVisible()
 }
 
+async function bandEntriesShowLabels(): Promise<void> {
+  await expect(handle.page.locator('.app-band__entry')).toContainText([
+    'Home',
+    'Overview',
+    'Usage',
+    'Actions',
+    'Alerts',
+  ])
+}
+
 async function homeClosesOnSidebarClick(): Promise<void> {
   const home = handle.page.getByRole('region', { name: 'Home' })
   await expect(home).toBeVisible()
@@ -169,6 +179,7 @@ async function removeTakesWorkspaceAway(): Promise<void> {
 
 async function theAppOpens(): Promise<void> {
   await test.step('the app renders the sidebar', sidebarRendersPromptly)
+  await test.step('each app band entry shows its label', bandEntriesShowLabels)
   await test.step('Home closes when the sidebar is clicked', homeClosesOnSidebarClick)
   await test.step('Overview closes when the sidebar is clicked', overviewClosesOnSidebarClick)
   await test.step('an extension closes when the sidebar is clicked', extensionClosesOnSidebarClick)

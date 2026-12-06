@@ -114,16 +114,67 @@ describe('UsageScreen', () => {
   it('states each feature and orders a group by uses, highest first', async () => {
     render(<UsageScreen />)
     await shown()
-    const core = screen.getAllByRole('row').filter((r) => /core\./.test(r.textContent ?? ''))
+    const features = screen
+      .getAllByRole('row')
+      .filter((r) => within(r).queryAllByRole('cell').length > 0)
+    const core = features.slice(0, 3)
     expect(core.map((r) => within(r).getAllByRole('cell')[0].textContent)).toEqual([
-      'Home core.home',
-      'Start work core.start-work',
-      'Overview core.overview',
+      'Home',
+      'Start work',
+      'Overview',
     ])
     expect(within(core[2]).getByText('Not used in 30 days')).toBeTruthy()
     expect(
       within(screen.getByRole('row', { name: /Export note/ })).getByText('Never used')
     ).toBeTruthy()
+  })
+})
+
+describe('UsageScreen — columns', () => {
+  it('shows six columns, with failures and last used left to the drawer', async () => {
+    render(<UsageScreen />)
+    await shown()
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
+      'Feature',
+      'State',
+      'Uses↓',
+      'Daily, 30 days',
+      'How it was reached',
+      'Active time',
+    ])
+  })
+
+  it('keeps the feature id out of the row, as the name tooltip only', async () => {
+    render(<UsageScreen />)
+    await shown()
+    const home = screen.getByRole('row', { name: /^Home/ })
+    expect(within(home).queryByText('core.home')).toBeNull()
+    expect(within(home).getByTitle('core.home').textContent).toBe('Home')
+  })
+
+  it('writes the state as plain text, with no success colour', async () => {
+    render(<UsageScreen />)
+    await shown()
+    const used = within(screen.getByRole('row', { name: /^Home/ })).getByText('Used')
+    expect(used.className).not.toMatch(/tmui-chip/)
+  })
+})
+
+describe('UsageScreen — path legend', () => {
+  it('shows the path legend when a row draws how it was reached', async () => {
+    render(<UsageScreen />)
+    await shown()
+    expect(screen.getByRole('list', { name: 'Paths' })).toBeTruthy()
+  })
+
+  it('hides the path legend when no row has a path to show', async () => {
+    stubApi({
+      countingSince: '2026-01-01',
+      features: [row({ id: 'core.home', label: 'Home', usesInPeriod: 3, usesAllTime: 3 })],
+    })
+    render(<UsageScreen />)
+    await shown()
+    expect(screen.queryByRole('list', { name: 'Paths' })).toBeNull()
   })
 })
 
@@ -158,6 +209,22 @@ describe('UsageScreen — summary', () => {
     expect(screen.getByRole('row', { name: /Export note/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: /^Never used/ }).getAttribute('aria-pressed')).toBe(
       'true'
+    )
+  })
+})
+
+describe('UsageScreen — active time', () => {
+  it('says there is no active time yet when it rounds to zero minutes', async () => {
+    stubApi({
+      countingSince: '2026-01-01',
+      features: [
+        row({ id: 'core.home', label: 'Home', usesInPeriod: 3, usesAllTime: 3, activeMs: 20_000 }),
+      ],
+    })
+    render(<UsageScreen />)
+    await shown()
+    expect(screen.getByRole('group', { name: 'Active time' }).textContent).toBe(
+      'Active time in 30 daysNo active time yet'
     )
   })
 })
@@ -213,6 +280,7 @@ describe('UsageScreen — drawer', () => {
     await shown()
     await user.click(screen.getByRole('row', { name: /Notes/ }))
     const drawer = await screen.findByRole('dialog', { name: 'Notes' })
+    expect(within(drawer).getByText('Notepad · surface · terminator.notepad')).toBeTruthy()
     expect(within(drawer).getByText('8 in 30 days · 8 all time')).toBeTruthy()
     expect(within(drawer).getByRole('heading', { name: 'Inside Notes' })).toBeTruthy()
     expect(within(drawer).getByText('Search notes')).toBeTruthy()

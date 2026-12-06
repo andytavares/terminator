@@ -589,8 +589,6 @@
   margin-left: 2px;
   padding: 0 5px;
   font-size: var(--tm-font-size-xs);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--tm-accent);
   border: 1px solid var(--tm-accent);
   border-radius: 4px;
@@ -2345,8 +2343,6 @@
   margin: 3px 0 14px;
   font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--tm-text-muted);
 }
 
@@ -3234,8 +3230,6 @@
   color: #06202a;
   font-size: var(--tm-font-size-xs);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .fdry-hall-hud__note {

@@ -321,7 +321,7 @@ const STEP_STATE_CLASS: Record<StepView['state'], string> = {
 
 const GROUP_META: Record<FindingGroup, { readonly heading: string; readonly cls: string }> = {
   fixing: { heading: 'The architect is fixing', cls: 'work' },
-  'needs-you': { heading: 'Needs your decision', cls: 'you' },
+  'needs-you': { heading: 'Needs you', cls: 'you' },
   notes: { heading: 'Notes, nothing to do', cls: 'note' },
   resolved: { heading: 'Resolved', cls: 'done' },
 }

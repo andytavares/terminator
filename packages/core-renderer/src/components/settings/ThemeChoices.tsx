@@ -1,29 +1,34 @@
 import React from 'react'
 import { recordUse } from '../../usage/record'
+import type { Theme } from '../../../../core-shared/src/schemas/settings.schema'
 
-type Theme = 'dark' | 'light'
+const THEMES: Array<{ value: Theme; label: string }> = [
+  { value: 'system', label: 'Match system' },
+  { value: 'dark', label: 'Dark' },
+  { value: 'light', label: 'Light' },
+]
 
 interface ThemeChoicesProps {
   checked: Theme | undefined
   onChange: (theme: Theme) => void
 }
 
-/** The Dark and Light radios of a settings section's theme field. */
+/** The Match system, Dark and Light radios of a settings section's theme field. */
 export function ThemeChoices({ checked, onChange }: ThemeChoicesProps): React.JSX.Element {
   return (
     <>
-      {(['dark', 'light'] as const).map((t) => (
-        <label key={t} className="settings-section__radio">
+      {THEMES.map(({ value, label }) => (
+        <label key={value} className="settings-section__radio">
           <input
             type="radio"
-            value={t}
-            checked={checked === t}
+            value={value}
+            checked={checked === value}
             onChange={() => {
               recordUse('core.settings.theme')
-              onChange(t)
+              onChange(value)
             }}
           />
-          {t.charAt(0).toUpperCase() + t.slice(1)}
+          {label}
         </label>
       ))}
     </>

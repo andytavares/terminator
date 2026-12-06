@@ -526,14 +526,14 @@ describe('a held tool call', () => {
 function theAskTests() {
   it('shows what is being asked, and which tool is asking', async () => {
     mount(reply(), { pending: [ASK] })
-    await screen.findByText('Waiting on you — 1')
+    await screen.findByText('Needs you — 1')
     expect(screen.getByText('Write src/auth/session.ts')).toBeTruthy()
     expect(screen.getByText('Write')).toBeTruthy()
   })
 
   it('shows the ask in full, not only its one-line summary', async () => {
     mount(reply(), { pending: [ASK] })
-    await screen.findByText('Waiting on you — 1')
+    await screen.findByText('Needs you — 1')
     expect(screen.getByText(/file_path/)).toBeTruthy()
   })
 }
@@ -547,7 +547,7 @@ function answeringAndRefusingTests() {
     async ({ button, decision }) => {
       const user = userEvent.setup()
       mount(reply(), { pending: [ASK] })
-      await screen.findByText('Waiting on you — 1')
+      await screen.findByText('Needs you — 1')
       await user.click(await screen.findByRole('button', { name: button }))
       await waitFor(() =>
         expect(invoke).toHaveBeenCalledWith('foundry:permission-resolve', {
@@ -566,7 +566,7 @@ function silentClicksAndTheTerminalTests() {
       pending: [ASK],
       resolve: { ok: false, reason: 'that request is no longer waiting' },
     })
-    await screen.findByText('Waiting on you — 1')
+    await screen.findByText('Needs you — 1')
     await user.click(await screen.findByRole('button', { name: 'Allow' }))
     await screen.findByText(/no longer waiting/)
   })
@@ -574,7 +574,7 @@ function silentClicksAndTheTerminalTests() {
   it('hands one back to the terminal and goes there', async () => {
     const user = userEvent.setup()
     mount(reply(), { pending: [ASK] })
-    await screen.findByText('Waiting on you — 1')
+    await screen.findByText('Needs you — 1')
     await user.click(await screen.findByRole('button', { name: /In the agent tab/ }))
     await waitFor(() =>
       expect(invoke).toHaveBeenCalledWith('foundry:permission-hand-back', { requestId: 'r-1' })
@@ -587,7 +587,7 @@ function floorNothingWaitingTests() {
   it('shows no panel when nothing is waiting', async () => {
     mount(reply())
     await screen.findByText(/WO-1/)
-    expect(screen.queryByText(/Waiting on you/)).toBeNull()
+    expect(screen.queryByText(/Needs you/)).toBeNull()
   })
 }
 

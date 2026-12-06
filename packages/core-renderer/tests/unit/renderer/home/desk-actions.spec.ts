@@ -33,7 +33,7 @@ function ask(patch: Partial<DeskAsk> = {}): DeskAsk {
     id: 'core:answer:s1:1',
     kind: 'answer',
     source: 'core',
-    title: 'Agent is asking',
+    title: 'Needs you',
     detail: 'Run it?',
     facts: [],
     workKey: null,

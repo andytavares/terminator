@@ -10,6 +10,7 @@ import { forgetGitHookEnvironment } from './src/git-hook-env'
 import { installNetworkGuard } from './src/network-guard'
 import { installUnitIoGuard } from './src/unit-io-guard'
 import { createLeakGuard } from './src/leak-guard'
+import { partialFake } from './src/fakes'
 
 forgetGitHookEnvironment()
 
@@ -61,6 +62,18 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
     unobserve() {}
     disconnect() {}
   }
+}
+
+// jsdom has no matchMedia. The theme follows the OS by default; a test sees a dark OS, the
+// default before that, unless it stubs matchMedia itself.
+if (typeof window !== 'undefined' && !window.matchMedia) {
+  window.matchMedia = (media: string) =>
+    partialFake<MediaQueryList>({
+      media,
+      matches: media === '(prefers-color-scheme: dark)',
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })
 }
 
 if (typeof window !== 'undefined') installNativeDialog(window)

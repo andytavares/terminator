@@ -31,7 +31,10 @@ const QuickActionsGroupSchema = z.object({
 /** @internal */
 export const ExtensionContributesSchema = z
   .object({
-    globalTab: SurfaceContributionSchema.optional(),
+    // ownNavigation: the view has its own navigation column, so the branch tree hides while it shows.
+    globalTab: SurfaceContributionSchema.extend({
+      ownNavigation: z.boolean().optional(),
+    }).optional(),
     workspaceTab: SurfaceContributionSchema.optional(),
     projectTab: SurfaceContributionSchema.optional(),
     sidebarPanel: SurfaceContributionSchema.optional(),

@@ -5,10 +5,31 @@
 .rc {
   display: flex;
   flex-direction: column;
-  gap: var(--tm-space-4);
-  padding: var(--tm-space-5);
   font-family: var(--tm-font-ui);
   color: var(--tm-text-primary);
+}
+
+/* The screen title, the same bar Reviews and Usage open with. */
+.rc-bar {
+  display: flex;
+  align-items: center;
+  padding: var(--tm-space-3) var(--tm-space-4);
+  background: var(--tm-bg-card);
+  border-bottom: 1px solid var(--tm-border);
+}
+
+.rc-bar__title {
+  margin: 0;
+  font-size: var(--tm-font-size-lg);
+  font-weight: 600;
+  color: var(--tm-text-primary);
+}
+
+.rc-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-4);
+  padding: var(--tm-space-5);
 }
 
 /* ── The status band ──────────────────────────────────────────────────── */

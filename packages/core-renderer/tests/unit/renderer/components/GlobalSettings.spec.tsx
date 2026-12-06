@@ -47,7 +47,7 @@ vi.mock('../../../../src/usage/record', () => ({ recordUse }))
 describe('GlobalSettings — Usage in the sidebar', () => {
   it('is checked by default and saves an off', async () => {
     const user = userEvent.setup()
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="interface" />)
     const checkbox = screen.getByRole('checkbox', { name: 'Show Usage in the sidebar' })
     expect((checkbox as HTMLInputElement).checked).toBe(true)
     await user.click(checkbox)
@@ -58,7 +58,7 @@ describe('GlobalSettings — Usage in the sidebar', () => {
 describe('GlobalSettings — Home layout', () => {
   it('offers Classic and Tasks, shows the saved one, and saves a change', async () => {
     const user = userEvent.setup()
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="interface" />)
     const layout = screen.getByRole('combobox', { name: 'Home layout' }) as HTMLSelectElement
     expect(
       within(layout)
@@ -74,7 +74,7 @@ describe('GlobalSettings — Home layout', () => {
 describe('GlobalSettings — Sidebar', () => {
   it('offers Tree and Inbox, starts on Tree, and saves a change', async () => {
     const user = userEvent.setup()
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="interface" />)
     const mode = screen.getByRole('combobox', { name: 'Sidebar' }) as HTMLSelectElement
     expect(
       within(mode)
@@ -90,22 +90,76 @@ describe('GlobalSettings — Sidebar', () => {
 describe('GlobalSettings', () => {
   it('shows loading when globalSettings is null', () => {
     resetStore(useSettingsStore, { globalSettings: null })
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="appearance" />)
     expect(screen.getByText('Loading...')).toBeTruthy()
+  })
+
+  it('offers Match system, Dark and Light, with the saved one checked', () => {
+    render(<GlobalSettings page="appearance" />)
+    const theme = within(screen.getByRole('group', { name: 'Theme' }))
+    expect(theme.getAllByRole('radio').map((radio) => radio.parentElement?.textContent)).toEqual([
+      'Match system',
+      'Dark',
+      'Light',
+    ])
+    expect(theme.getByRole('radio', { name: 'Dark', checked: true })).toBeTruthy()
+  })
+
+  it('saves the system theme when Match system is picked', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    const user = userEvent.setup()
+    render(<GlobalSettings page="appearance" />)
+    await user.click(screen.getByRole('radio', { name: 'Match system' }))
+    expect(mockUpdateGlobal).toHaveBeenCalledWith({ appearance: { theme: 'system' } })
   })
 
   it('saves the Light theme when it is picked', async () => {
     const user = userEvent.setup()
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="appearance" />)
     await user.click(screen.getByRole('radio', { name: 'Light' }))
     expect(mockUpdateGlobal).toHaveBeenCalledWith({ appearance: { theme: 'light' } })
+  })
+})
+
+describe('GlobalSettings — pages', () => {
+  it('shows only the Terminal fields on the Terminal page', () => {
+    render(<GlobalSettings page="terminal" />)
+    expect(screen.getByRole('heading', { name: 'Terminal' })).toBeTruthy()
+    expect(screen.queryByRole('group', { name: 'Theme' })).toBeNull()
+    expect(screen.queryByRole('checkbox', { name: /show cpu/i })).toBeNull()
+  })
+
+  it('shows only the Interface fields on the Interface page', () => {
+    render(<GlobalSettings page="interface" />)
+    expect(screen.getByRole('heading', { name: 'Interface' })).toBeTruthy()
+    expect(screen.queryByRole('group', { name: 'Scrollback' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Theme' })).toBeNull()
+  })
+})
+
+describe('GlobalSettings — sentence-case labels', () => {
+  it('labels the scrollback field Scrollback and puts the range in its help', () => {
+    render(<GlobalSettings page="terminal" />)
+    const scrollback = within(screen.getByRole('group', { name: 'Scrollback' }))
+    expect(scrollback.getByText('1,000 to 100,000 lines')).toBeTruthy()
+  })
+
+  it.each([
+    ['terminal', 'Default shell'],
+    ['terminal', 'Worktree base directory'],
+    ['terminal', 'Branch exclude patterns'],
+    ['interface', 'Default delivery targets'],
+    ['interface', 'Per-notification overrides'],
+  ] as const)('labels a %s field "%s"', (page, label) => {
+    render(<GlobalSettings page={page} />)
+    expect(screen.getByText(label, { selector: 'label' })).toBeTruthy()
   })
 })
 
 describe('GlobalSettings — the scrollback limit', () => {
   it('keeps each digit typed and saves the limit when Enter commits it', async () => {
     const user = userEvent.setup()
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="terminal" />)
     const input = screen.getByDisplayValue('5000')
     await user.clear(input)
     await user.type(input, '8000')
@@ -120,7 +174,7 @@ describe('GlobalSettings — the scrollback limit', () => {
     ['above the maximum', '200000'],
   ])('refuses a limit %s when the field loses focus and says why', async (_case, limit) => {
     const user = userEvent.setup()
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="terminal" />)
     const input = screen.getByDisplayValue('5000')
     await user.clear(input)
     await user.type(input, limit)
@@ -133,7 +187,7 @@ describe('GlobalSettings — the scrollback limit', () => {
 describe('GlobalSettings — text fields', () => {
   it('saves the worktree base directory when the field loses focus', async () => {
     const user = userEvent.setup()
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="terminal" />)
     const worktreeInput = screen.getByPlaceholderText('Leave empty to use <repo>/.worktrees')
     await user.type(worktreeInput, '/my/worktrees')
     await user.tab()
@@ -142,8 +196,8 @@ describe('GlobalSettings — text fields', () => {
 
   it('saves a changed default shell when the field loses focus', async () => {
     const user = userEvent.setup()
-    render(<GlobalSettings />)
-    const shellInput = screen.getAllByRole('textbox')[0]
+    render(<GlobalSettings page="terminal" />)
+    const shellInput = screen.getByRole('textbox', { name: 'Default shell' })
     await user.clear(shellInput)
     await user.type(shellInput, '/bin/bash')
     await user.tab()
@@ -154,7 +208,7 @@ describe('GlobalSettings — text fields', () => {
 describe('GlobalSettings — terminal and branch preferences', () => {
   it('saves the metrics bar as shown when its checkbox is checked', async () => {
     const user = userEvent.setup()
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="interface" />)
     const checkbox = screen.getByRole('checkbox', { name: /show cpu/i })
     await user.click(checkbox)
     expect(mockUpdateGlobal).toHaveBeenCalledWith({ ui: { showMetricsBar: true } })
@@ -162,7 +216,7 @@ describe('GlobalSettings — terminal and branch preferences', () => {
 
   it('saves the trimmed, non-empty branch patterns when the textarea loses focus', async () => {
     const user = userEvent.setup()
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="terminal" />)
     const textarea = screen.getByPlaceholderText(/gh-readonly-queue/i)
     await user.clear(textarea)
     await user.type(textarea, 'renovate/*{Enter}{Enter}  release/*  ')
@@ -174,7 +228,7 @@ describe('GlobalSettings — terminal and branch preferences', () => {
 
   it('saves prompt-for-name as on when its checkbox is checked', async () => {
     const user = userEvent.setup()
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="terminal" />)
     const checkbox = screen.getByRole('checkbox', { name: /prompt for session name/i })
     await user.click(checkbox)
     expect(mockUpdateGlobal).toHaveBeenCalledWith({ terminal: { promptForName: true } })
@@ -183,15 +237,15 @@ describe('GlobalSettings — terminal and branch preferences', () => {
 
 describe('GlobalSettings — Notifications', () => {
   it('renders the default target checkboxes, all checked by default', () => {
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="interface" />)
     expect(screen.getAllByRole('checkbox', { name: 'System' })[0]).toHaveProperty('checked', true)
-    expect(screen.getAllByRole('checkbox', { name: 'In-App' })[0]).toHaveProperty('checked', true)
+    expect(screen.getAllByRole('checkbox', { name: 'In-app' })[0]).toHaveProperty('checked', true)
     expect(screen.getAllByRole('checkbox', { name: 'Toast' })[0]).toHaveProperty('checked', true)
   })
 
   it('unchecking a default target removes it from the array', async () => {
     const user = userEvent.setup()
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="interface" />)
     await user.click(screen.getAllByRole('checkbox', { name: 'System' })[0])
     expect(mockUpdateGlobal).toHaveBeenCalledWith({
       notifications: { defaultTargets: ['center', 'toast'] },
@@ -208,7 +262,7 @@ describe('GlobalSettings — Notifications — checking an absent default target
         notifications: { defaultTargets: ['toast'], overrides: {} },
       },
     })
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="interface" />)
     await user.click(screen.getAllByRole('checkbox', { name: 'System' })[0])
     expect(mockUpdateGlobal).toHaveBeenCalledWith({
       notifications: { defaultTargets: ['toast', 'system'] },
@@ -216,7 +270,7 @@ describe('GlobalSettings — Notifications — checking an absent default target
   })
 
   it('renders a per-notification override row for each core notification kind', () => {
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="interface" />)
     expect(screen.getByText('Terminal bell (session needs attention)')).toBeTruthy()
     expect(screen.getByText('Branch switch failed')).toBeTruthy()
     expect(screen.getByText('Extension install failed')).toBeTruthy()
@@ -226,7 +280,7 @@ describe('GlobalSettings — Notifications — checking an absent default target
 describe('GlobalSettings — Notifications — checking a target on a core notification override row saves that override', () => {
   it('checking a target on a core notification override row saves that override', async () => {
     const user = userEvent.setup()
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="interface" />)
     const row = screen.getByRole('group', { name: 'Terminal bell (session needs attention)' })
     const systemCheckbox = within(row).getAllByRole('checkbox')[0]
     await user.click(systemCheckbox)
@@ -238,7 +292,7 @@ describe('GlobalSettings — Notifications — checking a target on a core notif
 
 describe('GlobalSettings — mounts the Quick actions section', () => {
   it('mounts the Quick actions section', () => {
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="terminal" />)
     expect(screen.getByText('Quick actions')).toBeTruthy()
     expect(screen.getByText('Add action')).toBeTruthy()
   })
@@ -248,13 +302,13 @@ const field = () => screen.getByLabelText('Mark sessions stale after (minutes)')
 
 describe('GlobalSettings — staleness threshold (FR-020)', () => {
   it('shows the current threshold in minutes', () => {
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="interface" />)
     expect((field() as HTMLInputElement).value).toBe('120')
   })
 
   it('saves a changed threshold as milliseconds', async () => {
     const user = userEvent.setup()
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="interface" />)
     await user.clear(field())
     await user.type(field(), '30')
     await user.tab()
@@ -263,7 +317,7 @@ describe('GlobalSettings — staleness threshold (FR-020)', () => {
 
   it('accepts the one-minute minimum', async () => {
     const user = userEvent.setup()
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="interface" />)
     await user.clear(field())
     await user.type(field(), '1')
     await user.tab()
@@ -274,7 +328,7 @@ describe('GlobalSettings — staleness threshold (FR-020)', () => {
 describe('GlobalSettings — staleness threshold (FR-020) — out of range', () => {
   it('rejects zero rather than making every session stale', async () => {
     const user = userEvent.setup()
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="interface" />)
     await user.clear(field())
     await user.type(field(), '0')
     await user.tab()
@@ -283,7 +337,7 @@ describe('GlobalSettings — staleness threshold (FR-020) — out of range', () 
 
   it('rejects a value beyond thirty days', async () => {
     const user = userEvent.setup()
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="interface" />)
     await user.clear(field())
     await user.type(field(), '43201')
     await user.tab()
@@ -294,7 +348,7 @@ describe('GlobalSettings — staleness threshold (FR-020) — out of range', () 
 describe('GlobalSettings — staleness threshold (FR-020) — rejects a non-numeric entry', () => {
   it('rejects a non-numeric entry', async () => {
     const user = userEvent.setup()
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="interface" />)
     await user.clear(field())
     await user.tab()
     expect(mockUpdateGlobal).not.toHaveBeenCalled()
@@ -302,7 +356,7 @@ describe('GlobalSettings — staleness threshold (FR-020) — rejects a non-nume
 
   it('rounds a fractional entry to whole minutes', async () => {
     const user = userEvent.setup()
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="interface" />)
     await user.clear(field())
     await user.type(field(), '2.6')
     await user.tab()
@@ -313,8 +367,8 @@ describe('GlobalSettings — staleness threshold (FR-020) — rejects a non-nume
 describe('GlobalSettings — values left unset', () => {
   it('keeps the default shell when the field is cleared', async () => {
     const user = userEvent.setup()
-    render(<GlobalSettings />)
-    const shellInput = screen.getAllByRole('textbox')[0]
+    render(<GlobalSettings page="terminal" />)
+    const shellInput = screen.getByRole('textbox', { name: 'Default shell' })
     await user.clear(shellInput)
     await user.type(shellInput, '   ')
     await user.tab()
@@ -325,7 +379,7 @@ describe('GlobalSettings — values left unset', () => {
 describe('GlobalSettings — hide the branch tree on home', () => {
   it('is checked by default and writes the unchecked value when toggled', async () => {
     const user = userEvent.setup()
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="interface" />)
     const checkbox = screen.getByRole('checkbox', { name: /hide the branch tree on home/i })
     expect((checkbox as HTMLInputElement).checked).toBe(true)
     expect(screen.getByText('Press ⌘B to show it')).toBeTruthy()
@@ -340,7 +394,7 @@ describe('GlobalSettings — Delete closed sessions after', () => {
 
   it('shows the 24-hour default and saves a new number of hours', async () => {
     const user = userEvent.setup()
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="terminal" />)
     expect(hoursField().value).toBe('24')
     await user.clear(hoursField())
     await user.type(hoursField(), '48')
@@ -349,7 +403,7 @@ describe('GlobalSettings — Delete closed sessions after', () => {
 
   it.each(['0', '721'])('never saves %s hours, outside one hour to thirty days', async (hours) => {
     const user = userEvent.setup()
-    render(<GlobalSettings />)
+    render(<GlobalSettings page="terminal" />)
     await user.clear(hoursField())
     await user.type(hoursField(), hours)
     expect(mockUpdateGlobal).not.toHaveBeenCalledWith({

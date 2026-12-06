@@ -317,7 +317,7 @@ describe('UnifiedSidebar — the list is branches, not terminals (US1) — shows
   it('shows a branch state folded from its terminals', () => {
     setSessions(new Map([['s1', sidebarSession('s1', 'p1', { bellCount: 1 })]]))
     renderSidebar()
-    expect(within(branchRows()[0]).getByRole('img', { name: 'Waiting on you' })).toBeTruthy()
+    expect(within(branchRows()[0]).getByRole('img', { name: 'Needs you' })).toBeTruthy()
   })
 
   it('renders an empty state only when there is no repo either', () => {
@@ -430,7 +430,7 @@ describe('UnifiedSidebar — collapse', () => {
     setSessions(new Map([['s1', sidebarSession('s1', 'p1', { bellCount: 1 })]]))
     renderSidebar()
     await user.click(repoHeaders()[0])
-    expect(screen.getByLabelText('A branch here is waiting on you')).toBeTruthy()
+    expect(screen.getByLabelText('A branch here needs you')).toBeTruthy()
   })
 })
 

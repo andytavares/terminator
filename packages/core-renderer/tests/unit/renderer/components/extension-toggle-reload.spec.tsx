@@ -44,3 +44,14 @@ describe('ExtensionsSection — switching a bundled extension off', () => {
     await eventually(() => expect(reload).toHaveBeenCalledTimes(1))
   })
 })
+
+describe('ExtensionsSection — the status of an extension', () => {
+  it('writes the status in sentence case', async () => {
+    installMain({ extension: notepad })
+    const user = userEvent.setup()
+    render(<SettingsPanel onClose={() => {}} />)
+    await user.click(screen.getByText('Extensions'))
+    expect(await screen.findByText('Enabled')).toBeTruthy()
+    expect(screen.queryByText('enabled')).toBeNull()
+  })
+})

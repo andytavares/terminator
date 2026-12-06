@@ -86,7 +86,7 @@ describe('ReviewQueue — summarises the queue in one line instead of four tiles
       totalPrCount: 1,
     })
     render(<ReviewQueue {...defaultProps} />)
-    expect(screen.getByText(/waiting on you/)).toBeTruthy()
+    expect(screen.getByText(/needs you/).textContent).toBe('1 needs you')
     expect(screen.getByText('1 already started')).toBeTruthy()
   })
 

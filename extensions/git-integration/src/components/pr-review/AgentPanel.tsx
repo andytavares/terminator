@@ -13,10 +13,10 @@ import './agent-panel.css'
 type AgentRequestKind = 'review' | 'explain' | 'ask'
 
 const SEV_LABEL: Record<AgentFinding['severity'], string> = {
-  'must-fix': 'must-fix',
-  suggestion: 'suggestion',
-  nit: 'nit',
-  question: 'question',
+  'must-fix': 'Must fix',
+  suggestion: 'Suggestion',
+  nit: 'Nit',
+  question: 'Question',
 }
 
 const SEV_CLASS: Record<AgentFinding['severity'], string> = {

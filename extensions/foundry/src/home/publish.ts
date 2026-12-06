@@ -117,7 +117,7 @@ function homeActionHandlerOf(
     }
     const gateId = itemId.startsWith('gate:') ? itemId.slice('gate:'.length) : null
     // An item with no gate offers no move but Open, so anything else is a stale click.
-    if (gateId === null) throw new Error('That is no longer waiting on you.')
+    if (gateId === null) throw new Error('That no longer needs you.')
     const result = (await deps.decide({ gateId, option: actionId })) as { error?: string }
     if (result.error !== undefined) throw new Error(result.error)
   }

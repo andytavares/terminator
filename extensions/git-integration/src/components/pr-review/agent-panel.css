@@ -92,8 +92,6 @@
   font: 600 var(--tm-font-size-xs) / 1 monospace;
   padding: 3px 5px;
   border-radius: 3px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .ap-sev.ap-must {

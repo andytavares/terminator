@@ -213,7 +213,43 @@
 }
 
 .rd-error {
+  align-items: flex-start;
+}
+
+.rd-error-icon {
+  display: flex;
+  flex: none;
   color: var(--tm-danger);
+}
+
+.rd-error-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rd-error-t {
+  margin: 0;
+  color: var(--tm-text-primary);
+  font-size: var(--tm-font-size-md);
+  font-weight: 600;
+}
+
+.rd-error-body p {
+  margin: 0;
+}
+
+.rd-error-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.rd-error-body pre,
+.rd-failed pre {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  font: var(--tm-font-size-sm) / 1.45 var(--tm-font-mono);
 }
 
 .rd-warn {
@@ -236,13 +272,14 @@
   font-size: var(--tm-font-size-sm);
 }
 
+.rd-failed summary {
+  color: var(--tm-text-secondary);
+  cursor: pointer;
+}
+
 .rd-failed svg {
   flex: none;
   color: var(--tm-warning);
-}
-
-.rd-error {
-  flex-wrap: wrap;
 }
 
 /* ─── Repository picker ───────────────────────────────────────────────── */

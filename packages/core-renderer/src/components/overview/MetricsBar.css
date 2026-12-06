@@ -33,7 +33,7 @@
 .metrics-bar__bar-track {
   width: 64px;
   height: 4px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--tm-track);
   border-radius: 2px;
   overflow: hidden;
 }
@@ -51,9 +51,9 @@
   border-radius: 4px;
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.04) 25%,
-    rgba(255, 255, 255, 0.08) 50%,
-    rgba(255, 255, 255, 0.04) 75%
+    var(--tm-overlay-subtle) 25%,
+    var(--tm-overlay) 50%,
+    var(--tm-overlay-subtle) 75%
   );
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.4s infinite;

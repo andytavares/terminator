@@ -21,7 +21,8 @@ import { agentStateOf } from '../../sidebar/agent-state'
 import './TabBar.css'
 import { useSessionFacts } from '../session/useSessionFacts'
 import { useSessionRecordsStore } from '../../stores/session-records.store'
-import { LaneSwitcher } from './LaneSwitcher'
+import { LaneSwitcher, useLaneSwitch } from './LaneSwitcher'
+import type { LaneSwitch } from '../../sidebar/task-groups'
 import { laneOfBranch, openAddToTask } from '../tasks/add-to-task'
 import { SessionLinkDialog } from '../session/SessionLinkDialog'
 import { DESCRIPTION_MAX_LENGTH } from '../../../../core-shared/src/session-description'
@@ -174,17 +175,18 @@ export function TabBar(props: Props): React.JSX.Element {
   useEditNoteRequest(props.editNoteSessionId, { allSessions: tabs.allSessions, factsById, editing })
   const menus = useTabMenus()
   const wsColor = useRepoColor()
+  const laneSwitch = useLaneSwitch(projectId)
 
   return (
     <div
       className="tab-bar-stack"
       style={wsColor ? { ['--ws-color' as string]: wsColor } : undefined}
     >
-      <LaneSwitcher projectId={projectId} />
-      <PrimaryTabs {...props} />
+      <BranchHeader {...props} laneSwitch={laneSwitch} />
       {props.activeProjectTabId === null && (
         <SessionTabs
           {...{ projectId, tabs, factsById, editing, onNewTab }}
+          showScope={laneSwitch === null}
           onContextMenu={menus.openCtxMenu}
         />
       )}
@@ -193,6 +195,18 @@ export function TabBar(props: Props): React.JSX.Element {
         sessions={tabs.sessions}
         onScratchDeactivate={props.onScratchDeactivate}
       />
+    </div>
+  )
+}
+
+/** In a multi-repo task the lanes and the Terminal / extension tabs share one row; otherwise the
+ * tabs are the row. */
+function BranchHeader(props: Props & { laneSwitch: LaneSwitch | null }): React.JSX.Element {
+  if (props.laneSwitch === null) return <PrimaryTabs {...props} />
+  return (
+    <div className="tab-bar-header" role="group" aria-label="Task header">
+      <LaneSwitcher switcher={props.laneSwitch} />
+      <PrimaryTabs {...props} />
     </div>
   )
 }
@@ -232,6 +246,8 @@ interface SessionTabsProps {
   editing: TabEditing
   onContextMenu: (e: React.MouseEvent, sessionId: string) => void
   onNewTab: () => void
+  /** False when the lane header above already names the repo and branch. */
+  showScope: boolean
 }
 
 /** The saved order after the drawn tabs were rearranged: every tab that is not drawn keeps the
@@ -282,19 +298,25 @@ function SessionTabs(props: SessionTabsProps): React.JSX.Element {
       role="tablist"
       className={`tab-bar tab-bar--sessions${sessions.length > SCROLL_AFTER ? ' tab-bar--scrollable' : ''}`}
     >
-      <ScopeLabel projectId={props.projectId} />
+      {props.showScope && <ScopeLabel projectId={props.projectId} />}
       {sessions.map((session) => (
         <SessionTab key={session.id} {...props} session={session} onDrop={dropOf(session.id)} />
       ))}
-      <button
-        className="tab-bar__new-tab"
-        onClick={props.onNewTab}
-        title="New tab (⌘T)"
-        aria-label="New tab"
-      >
-        +
-      </button>
+      <NewTabButton onClick={props.onNewTab} />
     </div>
+  )
+}
+
+function NewTabButton({ onClick }: { onClick: () => void }): React.JSX.Element {
+  return (
+    <button
+      className="tab-bar__new-tab"
+      onClick={onClick}
+      title="New tab (⌘T)"
+      aria-label="New tab"
+    >
+      +
+    </button>
   )
 }
 

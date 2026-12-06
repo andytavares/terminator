@@ -16,6 +16,7 @@ import type { AppHandle } from './helpers'
 import {
   describeAndLearnId,
   openHome,
+  openOverview,
   reportConversation,
   runInVisibleTerminal,
 } from './session-views'
@@ -48,7 +49,7 @@ const inboxCards = (page: Page) => page.getByRole('list', { name: 'Inbox' }).get
 const terminalTabs = (page: Page) => page.locator('.tab-bar__tab--session')
 
 async function showInbox(page: Page): Promise<void> {
-  await openSettingsSection(page, 'Appearance & Terminal')
+  await openSettingsSection(page, 'Interface')
   await page.locator('#sidebar-mode').selectOption('inbox')
   await closeSettingsPanel(page)
 }
@@ -87,6 +88,7 @@ async function openAgentTab(page: Page): Promise<void> {
   await page.getByRole('button', { name: /^Start work/ }).click()
   const launcher = page.getByRole('dialog', { name: 'Start work' })
   await launcher.getByRole('tab', { name: 'Prompt' }).click()
+  await launcher.getByRole('button', { name: 'Change where it runs' }).click()
   await launcher.getByRole('checkbox', { name: 'Use the workspace folder' }).check()
   await launcher.getByLabel('What should it do?').fill('Read the attached terminal')
   await launcher.getByRole('radio', { name: /in an agent tab$/ }).click()
@@ -114,7 +116,9 @@ test("the Inbox's Filter menu opens the repo's Git and Foundry tabs, asking whic
   const { page } = handle
   await createWorkspace(page, 'quicknote', gitFolder())
   await showInbox(page)
-  const filter = page.locator('.inbox__controls').getByRole('button', { name: 'Filter' })
+  const filter = page
+    .locator('.inbox__controls')
+    .getByRole('button', { name: 'Filter', exact: true })
   await filter.click()
   await page.getByRole('menu', { name: 'Filter' }).getByRole('menuitem', { name: 'Git' }).click()
   await page
@@ -139,7 +143,7 @@ test('the Inbox search has a row of its own above the Filter and Start work butt
   await showInbox(page)
   const controls = page.locator('.inbox__controls')
   const search = controls.locator('.sidebar-search')
-  const filter = controls.getByRole('button', { name: 'Filter' })
+  const filter = controls.getByRole('button', { name: 'Filter', exact: true })
 
   await expect
     .poll(async () => {
@@ -186,7 +190,8 @@ async function startTaskAcrossRepos(page: Page): Promise<void> {
   await openHome(page)
   await page.getByRole('button', { name: /^Start work/ }).click()
   const launcher = page.getByRole('dialog', { name: 'Start work' })
-  await launcher.getByRole('tab', { name: 'Across workspaces' }).click()
+  await launcher.getByRole('button', { name: 'More' }).click()
+  await launcher.getByRole('menuitem', { name: 'Across workspaces' }).click()
   await launcher.getByRole('textbox', { name: 'Task title' }).fill(TASK)
   await launcher.getByRole('textbox', { name: 'Branch in every workspace' }).fill('rate-limits')
   await launcher.getByRole('radio', { name: 'Terminal only' }).click()
@@ -198,7 +203,7 @@ async function askInLane(page: Page, repo: string): Promise<void> {
   const lanes = page.getByRole('group', { name: `Lanes of ${TASK}` })
   await expect(async () => {
     await lanes.getByRole('button', { name: repo }).click()
-    await expect(page.locator('.tab-bar__scope')).toHaveText(`${repo} · rate-limits`)
+    await expect(lanes.getByRole('button', { name: repo, pressed: true })).toBeVisible()
   }).toPass()
   await runInVisibleTerminal(page, QUESTION)
 }
@@ -210,14 +215,26 @@ test('an ask card names the lane that asks, and its number key answers in that t
   await askInLane(page, 'api-gateway')
   await openHome(page)
   await expect(page.getByRole('region', { name: 'Needs you' })).toContainText('BoardScreen.tsx')
+  // On Home the Inbox's ask cards leave answering to Home's Needs you, so the key works only away.
+  await openOverview(page)
   await showInbox(page)
   const card = page.locator('.inbox-ask', { hasText: 'Do you want to create BoardScreen.tsx?' })
   await expect(card).toContainText('api-gateway · rate-limits')
   await card.locator('.inbox-card__open').focus()
   await page.keyboard.press('1')
   await expect(page.locator('.inbox-ask')).toHaveCount(0)
-  await inboxCards(page).filter({ hasText: TASK }).locator('.inbox-card__open').click()
-  await expect(page.locator('.tab-bar__scope')).toHaveText('api-gateway · rate-limits')
+  // The question stays on screen, so an ask may be guessed again; its card names the task only in
+  // its accessible name.
+  await page
+    .getByRole('list', { name: 'Inbox' })
+    .getByRole('listitem', { name: TASK })
+    .locator('.inbox-card__open')
+    .click()
+  await expect(
+    page
+      .getByRole('group', { name: `Lanes of ${TASK}` })
+      .getByRole('button', { name: 'api-gateway', pressed: true })
+  ).toBeVisible()
   await expect
     .poll(async () => (await readTerminalRowsIn(visibleTerminalScreen(page))).join('\n'))
     .toMatch(/\$ 1\s*$/m)

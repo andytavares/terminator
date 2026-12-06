@@ -195,7 +195,7 @@ function shippedAndCancelledTests() {
   it('1. a shipped order that is waiting on you says so in the pill', () => {
     const order = wo0928Order({ status: 'shipped', agreedAt: T1 })
     const waiting = readiness(baseInput({ order, agreed: { at: T1, by: 'you' }, turn: 'you' }))
-    expect(waiting.runState).toBe('Shipped · waiting on you')
+    expect(waiting.runState).toBe('Shipped · needs you')
     // The strip's sentence reads "Shipped with the ... shape" and keeps doing so.
     expect(waiting.strip.detail).toBe('Shipped with the Direct shape, 1 unit.')
     const foundry = readiness(baseInput({ order, agreed: { at: T1, by: 'you' }, turn: 'foundry' }))
@@ -881,7 +881,7 @@ function aPlanGoneBadTests() {
 
     // handOff is exempt: it keeps its own branch, never forced to not-yet generically.
     expect(byId.handOff.mark).toBe('number')
-    expect(byId.handOff.word).toBe('Waiting on you')
+    expect(byId.handOff.word).toBe('Needs you')
   })
 }
 
@@ -1262,12 +1262,12 @@ describe('readiness — the Checks step', () => {
     )
 
   it('counts the rows waiting on the operator in the rail', () => {
-    expect(checksStep(1)).toMatchObject({ state: 'you', mark: 'alert', word: '1 waiting on you' })
-    expect(checksStep(3)?.word).toBe('3 waiting on you')
+    expect(checksStep(1)).toMatchObject({ state: 'you', mark: 'alert', word: '1 needs you' })
+    expect(checksStep(3)?.word).toBe('3 need you')
   })
 
   it('has nothing waiting when every row is settled', () => {
-    expect(checksStep(0)).toMatchObject({ state: 'done', word: 'Nothing waiting on you' })
+    expect(checksStep(0)).toMatchObject({ state: 'done', word: 'Nothing needs you' })
   })
 
   it('does not hold the later steps back while checks wait', () => {

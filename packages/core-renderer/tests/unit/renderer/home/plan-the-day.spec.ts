@@ -42,9 +42,7 @@ describe('planSentence', () => {
         focusDone: 2,
         waiting: { questions: 0, agents: 2, reviews: 1 },
       })
-    ).toBe(
-      'Yesterday you finished 2 of 3 focus items. Waiting on you: 2 agents finished and 1 review.'
-    )
+    ).toBe('Yesterday you finished 2 of 3 focus items. Needs you: 2 agents finished and 1 review.')
   })
 
   it('leaves out yesterday when nothing was picked, and says when nothing waits', () => {
@@ -54,14 +52,14 @@ describe('planSentence', () => {
         focusDone: 0,
         waiting: { questions: 0, agents: 0, reviews: 0 },
       })
-    ).toBe('Nothing is waiting on you.')
+    ).toBe('Nothing needs you.')
     expect(
       planSentence({
         focusTotal: 1,
         focusDone: 1,
         waiting: { questions: 0, agents: 0, reviews: 0 },
       })
-    ).toBe('Yesterday you finished 1 of 1 focus item. Nothing is waiting on you.')
+    ).toBe('Yesterday you finished 1 of 1 focus item. Nothing needs you.')
   })
 })
 
@@ -73,14 +71,14 @@ describe('planSentence — questions', () => {
         focusDone: 0,
         waiting: { questions: 1, agents: 0, reviews: 0 },
       })
-    ).toBe('Waiting on you: 1 question.')
+    ).toBe('Needs you: 1 question.')
     expect(
       planSentence({
         focusTotal: 0,
         focusDone: 0,
         waiting: { questions: 2, agents: 1, reviews: 1 },
       })
-    ).toBe('Waiting on you: 2 questions, 1 agent finished and 1 review.')
+    ).toBe('Needs you: 2 questions, 1 agent finished and 1 review.')
   })
 })
 

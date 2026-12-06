@@ -101,6 +101,8 @@ function startElectron(
   env: Record<string, string>
 ): Promise<ElectronApplication> {
   return electron.launch({
+    // The theme follows the system by default, and Playwright emulates light unless told.
+    colorScheme: 'dark',
     // closeApp SIGKILLs an app that will not close, and macOS then shows a
     // modal "reopen windows?" alert on the next launch of the same bundle,
     // which blocks startup until firstWindow times out. The argument domain

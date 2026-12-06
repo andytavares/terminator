@@ -61,10 +61,14 @@ function shortError(message: string): string {
   return (lines[lines.length - 1] ?? message).trim()
 }
 
+const SECTION_LIST = new Intl.ListFormat('en', { type: 'conjunction' })
+
 function failedSummary(failed: FailedSection[]): string {
-  const names = failed.map((f) => SECTION_LABEL[f.section]).join(', ')
-  const reasons = [...new Set(failed.map((f) => shortError(f.error)))].join('; ')
-  return `Couldn't load ${names}: ${reasons}.`
+  return `Couldn't load ${SECTION_LIST.format(failed.map((f) => SECTION_LABEL[f.section]))}.`
+}
+
+function failedReasons(failed: FailedSection[]): string {
+  return [...new Set(failed.map((f) => shortError(f.error)))].join('\n')
 }
 
 async function fetchDashboard(): Promise<DashboardResult> {
@@ -599,7 +603,7 @@ function ProblemActions(props: { onRetry: () => void; openPicker: () => void }) 
   return (
     <>
       <Button size="sm" onClick={props.onRetry}>
-        Retry
+        Try again
       </Button>
       <Button size="sm" onClick={props.openPicker}>
         Choose repositories
@@ -608,23 +612,52 @@ function ProblemActions(props: { onRetry: () => void; openPicker: () => void }) 
   )
 }
 
+const SIGNED_OUT = /not logged in|gh auth login|bad credentials|HTTP 401/i
+
+function LikelyFix({ error }: { error: string }) {
+  if (!SIGNED_OUT.test(error)) {
+    return <p>Check your connection and that gh works in a terminal, then try again.</p>
+  }
+  return (
+    <p>
+      Run <code>gh auth login</code> in a terminal, then try again.
+    </p>
+  )
+}
+
+function DashboardLoadError({ error, actions }: { error: string; actions: React.ReactNode }) {
+  return (
+    <div className="rd-error" role="alert">
+      <span className="rd-error-icon">
+        <AlertTriangle aria-hidden="true" className="tm-icon" />
+      </span>
+      <div className="rd-error-body">
+        <h2 className="rd-error-t">Couldn&apos;t load your pull requests</h2>
+        <LikelyFix error={error} />
+        <div className="rd-error-actions">{actions}</div>
+        <details>
+          <summary>Show details</summary>
+          <pre>{error}</pre>
+        </details>
+      </div>
+    </div>
+  )
+}
+
 function LoadProblems({ dash, openPicker }: { dash: Dashboard; openPicker: () => void }) {
   const { error } = dash
   const { failed } = dash.data
   const actions = <ProblemActions onRetry={dash.load} openPicker={openPicker} />
-  if (error) {
-    return (
-      <div className="rd-error">
-        {error}
-        {actions}
-      </div>
-    )
-  }
+  if (error) return <DashboardLoadError error={error} actions={actions} />
   if (failed.length === 0) return null
   return (
     <div className="rd-failed" role="alert">
       <AlertTriangle aria-hidden="true" className="tm-icon" />
       <span>{failedSummary(failed)}</span>
+      <details>
+        <summary>Show details</summary>
+        <pre>{failedReasons(failed)}</pre>
+      </details>
       <span className="rd-sp" />
       {actions}
     </div>

@@ -28,6 +28,8 @@ const TARGET_OPTIONS: Record<
 
 const VARIABLES = ['cwd', 'branch', 'worktree', 'repo', 'issue', 'selection']
 
+const KIND_LABEL = Object.fromEntries(KIND_OPTIONS.map((o) => [o.value, o.label]))
+
 function targetLabel(a: CustomAction): string {
   if (a.kind === 'prompt') return 'Focused agent session'
   return a.target === 'new-tab' ? 'New tab on branch' : 'Focused terminal'
@@ -165,7 +167,7 @@ function ActionList({ custom, onEdit, onRemove }: ActionListProps): React.JSX.El
         <li key={a.id} className="qa-settings-list__row">
           <span className="qa-settings-list__key">{a.mnemonic ?? ''}</span>
           <span className="qa-settings-list__label">{a.label}</span>
-          <span className="qa-settings-list__chip">{a.kind}</span>
+          <span className="qa-settings-list__chip">{KIND_LABEL[a.kind]}</span>
           <span className="qa-settings-list__target">{targetLabel(a)}</span>
           <code className="qa-settings-list__body" title={a.body}>
             {a.body}

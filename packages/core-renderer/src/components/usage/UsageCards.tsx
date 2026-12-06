@@ -18,6 +18,9 @@ interface UsageCardsProps {
 
 type CardProps = UsageCardsProps
 
+/** What `formatActive` writes for under a minute. */
+const NO_ACTIVE_TIME = '—'
+
 const countOf = (rows: readonly StatedRow[], state: StatedRow['state']): number =>
   rows.filter((entry) => entry.state === state).length
 
@@ -33,7 +36,7 @@ function usedBySource(current: readonly StatedRow[]): string {
 /** "Home 38 h 10 m · Foundry 9 h", the features that held the most active time. */
 function topActive(rows: readonly StatedRow[]): string {
   return rows
-    .filter(({ row }) => row.activeMs > 0)
+    .filter(({ row }) => formatActive(row.activeMs) !== NO_ACTIVE_TIME)
     .sort((a, b) => b.row.activeMs - a.row.activeMs)
     .slice(0, 3)
     .map(({ row }) => `${row.label} ${formatActive(row.activeMs)}`)
@@ -58,7 +61,17 @@ function FeaturesUsedCard({ rows, period }: CardProps): React.JSX.Element {
 }
 
 function ActiveTimeCard({ rows, period }: CardProps): React.JSX.Element {
-  const active = activeCardValue(rows.reduce((sum, { row }) => sum + row.activeMs, 0))
+  const total = rows.reduce((sum, { row }) => sum + row.activeMs, 0)
+  if (formatActive(total) === NO_ACTIVE_TIME) {
+    return (
+      <MetricCard
+        question="Active time"
+        qualifier={periodWords(period)}
+        value={<span className="usage__none">No active time yet</span>}
+      />
+    )
+  }
+  const active = activeCardValue(total)
   return (
     <MetricCard
       question="Active time"

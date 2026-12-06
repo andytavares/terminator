@@ -1,7 +1,7 @@
 import type { JSX } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useWorkspaceStore } from '../../stores/workspace.store'
-import { WORKSPACE_PRESET_COLORS as PRESET_COLORS } from './workspace-colors'
+import { nextPresetColor } from './workspace-colors'
 import { recordUse } from '../../usage/record'
 import { WorkspaceDialog, showSaveError, useWorkspaceForm } from './workspace-form'
 
@@ -35,7 +35,7 @@ function useCreateWorkspace(onClose: () => void) {
     useShallow((s) => ({ createWorkspace: s.createWorkspace, workspaces: s.workspaces }))
   )
   const form = useWorkspaceForm(
-    { name: '', folderPath: '', color: PRESET_COLORS[0], tags: '' },
+    { name: '', folderPath: '', color: nextPresetColor(workspaces.length), tags: '' },
     (value) => workspaces.some((w) => w.name.toLowerCase() === value.toLowerCase())
   )
 

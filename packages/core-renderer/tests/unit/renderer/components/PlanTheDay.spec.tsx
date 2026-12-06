@@ -104,14 +104,14 @@ describe('PlanTheDay: when it shows', () => {
     render(<PlanTheDay />)
     expect(
       within(band()).getByText(
-        'Yesterday you finished 1 of 2 focus items. Waiting on you: 1 agent finished and 1 review.'
+        'Yesterday you finished 1 of 2 focus items. Needs you: 1 agent finished and 1 review.'
       )
     ).toBeTruthy()
   })
 
   it('says nothing waits when the queue is empty', () => {
     render(<PlanTheDay />)
-    expect(within(band()).getByText('Nothing is waiting on you.')).toBeTruthy()
+    expect(within(band()).getByText('Nothing needs you.')).toBeTruthy()
   })
 })
 

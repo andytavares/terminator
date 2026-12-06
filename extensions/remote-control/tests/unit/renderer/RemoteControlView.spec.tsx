@@ -74,6 +74,12 @@ function remoteViewTests() {
 }
 
 function remoteViewBandTests() {
+  it('names the screen above the status band', async () => {
+    render(<RemoteControlView />)
+    await screen.findByText('Off')
+    expect(screen.getByRole('heading', { level: 1, name: 'Remote Control' })).toBeTruthy()
+  })
+
   it('says it is off, and offers one control to turn it on', async () => {
     render(<RemoteControlView />)
     await screen.findByText('Off')

@@ -413,9 +413,8 @@ function NoNotesYet(): React.JSX.Element {
     <EmptyState
       icon={Pencil}
       heading="No notes yet"
-      description="Capture your first note from anywhere in Terminator — even mid-command. Notes are kept on this machine and export to plain markdown whenever you want."
+      description="Capture a note from anywhere, even mid-command."
       actions={[{ label: 'New note', tone: 'primary', onSelect: () => setShowQuickCreate(true) }]}
-      hint="Tip: press ⌘⇧N anytime — the overlay opens over your terminal."
     />
   )
 }
