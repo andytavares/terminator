@@ -1,0 +1,31 @@
+extensions/git-integration/tests/unit/AgentPanel.spec.tsx
+  s_07a61b45c60808::t_57cd70814a99a9 176
+extensions/git-integration/src/components/pr-review/AgentPanel.tsx
+  s_07a61b45c60808::t_67a9e320bfcc47 16-19
+extensions/git-integration/src/components/pr-review/AgentNote.tsx
+  s_07a61b45c60808::t_67a9e320bfcc47 11-14
+packages/core-renderer/tests/unit/renderer/components/extension-toggle-reload.spec.tsx
+  s_07a61b45c60808::t_aa626e41eeebbc 47-57
+packages/core-renderer/src/components/settings/ExtensionsSection.tsx
+  s_07a61b45c60808::t_bc4668b83d2986 21-26,213
+packages/core-renderer/src/components/settings/QuickActionsSettings.tsx
+  s_07a61b45c60808::t_bc4668b83d2986 31-32,170
+packages/core-renderer/tests/unit/renderer/components/QuickActionsSettings.spec.tsx
+  s_07a61b45c60808::t_ad9bcea2df4c37 106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4b4fc1bbf76abd29dfd5c0d4757c05515bdc6109",
+  "prompts": {},
+  "sessions": {
+    "s_07a61b45c60808": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27dcd00f-8ad7-4718-81b3-15ab24cde628",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
