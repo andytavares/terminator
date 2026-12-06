@@ -13,8 +13,15 @@ const globalTabs = [
     component: noop,
     icon: <svg data-testid="i-overview" />,
   },
-  { id: 'notes', label: 'Notes', component: noop, icon: <svg data-testid="i-notes" /> },
-  { id: 'vault', label: 'Task Vault', component: noop },
+  // Extensions' tabs sort after core's: the loader gives them sortOrder 1.
+  {
+    id: 'notes',
+    label: 'Notes',
+    component: noop,
+    sortOrder: 1,
+    icon: <svg data-testid="i-notes" />,
+  },
+  { id: 'vault', label: 'Task Vault', component: noop, sortOrder: 1 },
 ]
 
 let onSelect: Mock<(id: string) => void>
@@ -72,6 +79,13 @@ describe('AppBand — core and extension groups', () => {
     expect(names).toEqual(['Overview', 'Notes', 'Task Vault'])
     expect(precedes(screen.getByRole('button', { name: 'Overview' }), separator)).toBe(true)
     expect(precedes(separator, screen.getByRole('button', { name: 'Notes' }))).toBe(true)
+  })
+
+  it('keeps a tab that asked for an earlier place in the first group', () => {
+    const early = { id: 'early', label: 'Early', component: noop, sortOrder: -1 }
+    renderBand({ globalTabs: [early, ...globalTabs] })
+    const separator = screen.getByRole('separator')
+    expect(precedes(screen.getByRole('button', { name: 'Early' }), separator)).toBe(true)
   })
 
   it('draws no separator when only core tabs are contributed', () => {

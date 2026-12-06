@@ -15,8 +15,7 @@ export interface AppBandProps {
 
 /**
  * The app-level surfaces, each an icon with its label written under it (ADR 161):
- * core's tabs, a separator, then the extensions'. A tab is core's when its id
- * starts with `core.`, so this component names no extension (Principle II).
+ * core's tabs, a separator, then the extensions', split by sortOrder (Principle II).
  */
 export function AppBand({
   globalTabs,
@@ -29,8 +28,8 @@ export function AppBand({
   const tabs = globalTabs.filter((t) => !t.hidden)
   if (tabs.length === 0 && onBellClick === undefined && onOpenQuickActions === undefined)
     return null
-  const coreTabs = tabs.filter((t) => t.id.startsWith('core.'))
-  const extensionTabs = tabs.filter((t) => !t.id.startsWith('core.'))
+  const coreTabs = tabs.filter((t) => !sortsAfterCore(t))
+  const extensionTabs = tabs.filter(sortsAfterCore)
   const tabEntry = (tab: GlobalTabRegistration) => (
     <TabEntry key={tab.id} tab={tab} active={activeId === tab.id} onSelect={onSelect} />
   )
@@ -46,6 +45,9 @@ export function AppBand({
     </div>
   )
 }
+
+/** The registry gives an extension's tab sortOrder 1 and core's 0, so the band names no extension. */
+const sortsAfterCore = (tab: GlobalTabRegistration): boolean => (tab.sortOrder ?? 0) >= 1
 
 function TabEntry({
   tab,
