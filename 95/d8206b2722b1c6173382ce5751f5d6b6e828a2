@@ -1,0 +1,40 @@
+packages/core-renderer/src/components/home/start-work-edit.ts
+  s_07a61b45c60808::t_882a39fbe8094b 6,21-28,33
+packages/core-renderer/src/components/home/StartWork.tsx
+  s_07a61b45c60808::t_081f3d0ebcaa43 3-14,24,59-63,86-87,92
+  s_07a61b45c60808::t_74936f364c541b 143
+  s_07a61b45c60808::t_1f2c9c675d98e1 187,266,343-346,399,406-435,602,616-642,645
+  s_07a61b45c60808::t_3937abba7acaad 255,260-265
+  s_07a61b45c60808::t_49c66be8aea983 148
+  s_07a61b45c60808::t_b369b6a105467b 267,643-644,646
+tests/e2e/tools/capture-session-home-screenshots.spec.ts
+  s_07a61b45c60808::t_10a174e289e729 59-60
+packages/core-renderer/src/components/home/StartWork.css
+  s_07a61b45c60808::t_4f3ba2530f34d7 68-69,74-88,179-180,226-247,250
+  s_07a61b45c60808::t_c26a781ec01054 248-249,251
+packages/core-renderer/tests/unit/renderer/components/StartWork.spec.tsx
+  s_07a61b45c60808::t_b00dc064122700 3,175,197-208,285-353,360,377,402,417,685,697,706-707,908,1007,1391,1432
+tests/e2e/inbox-sidebar.spec.ts
+  s_07a61b45c60808::t_10a174e289e729 90,190-191
+packages/core-renderer/tests/unit/renderer/components/StartWorkAcrossRepos.spec.tsx
+  s_07a61b45c60808::t_b00dc064122700 99-100,129
+  s_07a61b45c60808::t_6a6794d8d3cc0d 130
+tests/e2e/home-small-window.spec.ts
+  s_07a61b45c60808::t_10a174e289e729 35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "95d8206b2722b1c6173382ce5751f5d6b6e828a2",
+  "prompts": {},
+  "sessions": {
+    "s_07a61b45c60808": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27dcd00f-8ad7-4718-81b3-15ab24cde628",
+        "model": "unknown"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
