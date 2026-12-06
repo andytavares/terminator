@@ -182,6 +182,11 @@ const OLD_STATE_NAME_CASES: [string, string, string][] = [
   ['visible text', 'export const A = () => <h3>Waiting on you — 2</h3>\n', STATE_EXTENSION],
   ['a lowercase count', 'export const A = () => <b>3 waiting on you</b>\n', STATE_EXTENSION],
   [
+    'an extension sentence in a .ts file',
+    'export const s = (n: string) => `${n} is waiting on you.`\n',
+    'extensions/foundry/src/factory/case.ts',
+  ],
+  [
     'a fact line',
     "export const s = 'Waiting on you · mark ready?'\n",
     'packages/core-renderer/src/Case.tsx',

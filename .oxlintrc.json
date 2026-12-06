@@ -597,6 +597,12 @@
       "rules": {
         "terminator/restricted-syntax": ["error", "extension-ui", "work-vocabulary", "needs-you"]
       }
+    },
+    {
+      "files": ["extensions/*/src/**/*.ts"],
+      "rules": {
+        "terminator/restricted-syntax": ["error", "needs-you"]
+      }
     }
   ]
 }
