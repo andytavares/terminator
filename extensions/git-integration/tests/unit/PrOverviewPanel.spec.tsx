@@ -311,7 +311,7 @@ describe('PrOverviewPanel — the tabs', () => {
     renderPanel()
     await openDiscussion(user)
     const rail = screen.getByRole('complementary', { name: 'Pull request details' })
-    expect(within(rail).getByRole('heading', { name: 'Signals' })).toBeTruthy()
+    expect(within(rail).getByRole('heading', { name: 'About this change' })).toBeTruthy()
   })
 
   it('keeps only the selected tab in the document', async () => {
@@ -509,13 +509,11 @@ describe('PrOverviewPanel — replying and posting', () => {
 })
 
 describe('PrOverviewPanel — writing a comment', () => {
-  it('shows Write and Preview, and an empty preview', async () => {
+  it('says the comment goes to the conversation at once', async () => {
     const user = userEvent.setup()
     renderPanel()
     await openDiscussion(user)
-    await user.click(screen.getByRole('tab', { name: 'Preview' }))
-    expect(screen.getByText('Nothing to preview.')).toBeTruthy()
-    expect(screen.queryByPlaceholderText('Leave a comment…')).toBeNull()
+    expect(screen.getByText('Posted to the conversation now')).toBeTruthy()
   })
 
   it('posts a comment from the composer', async () => {
@@ -703,8 +701,7 @@ describe('PrOverviewPanel — a narrow pane', () => {
     expect(screen.queryByRole('complementary', { name: 'Pull request details' })).toBeNull()
     await user.click(screen.getByRole('tab', { name: 'Properties' }))
     const panel = screen.getByRole('tabpanel', { name: 'Properties' })
-    expect(within(panel).getByRole('heading', { name: 'Signals' })).toBeTruthy()
-    expect(within(panel).getByRole('heading', { name: 'Details' })).toBeTruthy()
+    expect(within(panel).getByRole('heading', { name: 'About this change' })).toBeTruthy()
   })
 
   it('offers no Properties tab at 900px', () => {

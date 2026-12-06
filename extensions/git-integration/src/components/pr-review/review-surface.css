@@ -8,11 +8,6 @@
   flex: 1;
 }
 
-.rs-note {
-  font-size: var(--tm-font-size-sm);
-  color: var(--tm-text-muted);
-}
-
 .rs-chip {
   background: transparent;
 }
@@ -33,30 +28,8 @@
   color: var(--tm-on-accent);
 }
 
-.comment-composer .rs-thread-th {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--tm-border);
-  font-size: var(--tm-font-size-sm);
-  color: var(--tm-text-secondary);
-}
-
 .rs-thread--resolved {
   border-style: dashed;
-}
-
-.rs-av {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--tm-accent-dim);
-  color: var(--tm-accent-text);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font: 600 var(--tm-font-size-xs) / 1 var(--tm-font-ui);
 }
 
 .rs-float {
@@ -233,15 +206,6 @@ td.tmui-diff__num > .rs-gutter-chip {
   align-items: center;
   gap: 8px;
   min-height: 22px;
-}
-
-.rs-hunk-viewed {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--tm-font-size-sm);
-  color: var(--tm-text-secondary);
-  cursor: pointer;
 }
 
 .rs-hunk-bar__text {

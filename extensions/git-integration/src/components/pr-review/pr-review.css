@@ -484,7 +484,7 @@
   color: var(--tm-text-muted);
 }
 
-/* ─── CommentComposer ─────────────────────────────────────────────────────── */
+/* ─── Composer ─────────────────────────────────────────────────────── */
 
 /* The composer renders inside the monospace diff table, so it sets its own UI font. */
 .comment-composer {
@@ -534,8 +534,15 @@
   border-top: 1px solid var(--tm-border);
 }
 
-.comment-composer-actions .rs-note {
+.comment-composer-hint {
   margin-right: auto;
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-text-muted);
+}
+
+/* Your draft sits in its lane note, which already lines up with the code. */
+.tmui-lane-note .comment-composer {
+  margin: 0;
 }
 
 .comment-composer-actions button {

@@ -201,36 +201,16 @@ function HunkContext({ header }: { header: string }) {
   return hunkContextText(header)
 }
 
-function HunkViewedToggle(props: { ctx: PaneContext; header: string; viewed: boolean }) {
-  const { ctx, header, viewed } = props
+/** The hunk's context band, or nothing when git gave the hunk no context. */
+function PaneHunkHeader({ hunk }: { hunk: DiffHunk }) {
+  if (!hunkContextText(hunk.header)) return null
   return (
-    <label className="rs-hunk-viewed">
-      <input
-        type="checkbox"
-        checked={viewed}
-        onChange={() => ctx.actions.toggleHunkViewed(ctx.head, ctx.file.path, header)}
-      />
-      Section viewed
-    </label>
-  )
-}
-
-function HunkBar(props: { ctx: PaneContext; hunk: DiffHunk; viewed: boolean }) {
-  const { ctx, hunk, viewed } = props
-  return (
-    <div className="rs-hunk-bar">
-      <span className="rs-hunk-bar__text">
-        <HunkContext header={hunk.header} />
-      </span>
-      <HunkViewedToggle ctx={ctx} header={hunk.header} viewed={viewed} />
-    </div>
-  )
-}
-
-function PaneHunkHeader(props: { ctx: PaneContext; hunk: DiffHunk; viewed: boolean }) {
-  return (
-    <HeaderSurface header={props.hunk.header}>
-      <HunkBar {...props} />
+    <HeaderSurface header={hunk.header}>
+      <div className="rs-hunk-bar">
+        <span className="rs-hunk-bar__text">
+          <HunkContext header={hunk.header} />
+        </span>
+      </div>
     </HeaderSurface>
   )
 }
@@ -285,7 +265,7 @@ function Hotspot(props: { message: string }) {
 
 const ITEM_RENDERERS: ItemRenderers = {
   notice: (ctx, item) => <FormattingNotice ctx={ctx} hiddenCount={item.hiddenCount} />,
-  'hunk-header': (ctx, item) => <PaneHunkHeader ctx={ctx} hunk={item.hunk} viewed={item.viewed} />,
+  'hunk-header': (_ctx, item) => <PaneHunkHeader hunk={item.hunk} />,
   line: (ctx, item) => (
     <UnifiedLine ctx={ctx} line={item.line} moved={item.moved} expanded={false} />
   ),

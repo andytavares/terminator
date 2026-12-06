@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CommentComposer } from '../../src/components/pr-review/CommentComposer'
 
@@ -40,6 +40,8 @@ const newCommentProps = {
   side: 'RIGHT' as const,
   onSubmitted: vi.fn(),
   onCancel: vi.fn(),
+  onAskAgent: vi.fn(),
+  onExplain: vi.fn(),
 }
 
 const replyProps = {
@@ -51,19 +53,21 @@ const replyProps = {
 }
 
 describe('CommentComposer (new comment)', () => {
-  it('switches to preview tab', async () => {
-    const user = userEvent.setup()
+  it('sits in your lane, as your draft on its line', () => {
     render(<CommentComposer {...newCommentProps} />)
-    await user.click(screen.getByRole('tab', { name: 'Preview' }))
-    expect(screen.getByText('Nothing to preview.')).toBeTruthy()
+    const note = screen.getByRole('note')
+    expect(note.dataset.lane).toBe('you')
+    expect(within(note).getByText(/Your draft · line 10/)).toBeTruthy()
   })
 
-  it('shows RichContent when body is non-empty in preview', async () => {
+  it('offers Ask agent instead and Explain beside Save draft', async () => {
     const user = userEvent.setup()
-    render(<CommentComposer {...newCommentProps} />)
-    await user.type(screen.getByRole('textbox'), 'Hello')
-    await user.click(screen.getByRole('tab', { name: 'Preview' }))
-    expect(screen.getByTestId('rich-content')).toBeTruthy()
+    const onAskAgent = vi.fn()
+    const onExplain = vi.fn()
+    render(<CommentComposer {...newCommentProps} onAskAgent={onAskAgent} onExplain={onExplain} />)
+    await user.click(screen.getByRole('button', { name: 'Ask agent instead' }))
+    await user.click(screen.getByRole('button', { name: 'Explain' }))
+    expect([onAskAgent.mock.calls.length, onExplain.mock.calls.length]).toEqual([1, 1])
   })
 })
 
@@ -79,7 +83,7 @@ describe('CommentComposer (new comment) — calls onCancel when Cancel is clicke
   it('disables the submit button when body is empty', () => {
     render(<CommentComposer {...newCommentProps} />)
     const commentBtn = screen.getByRole<HTMLButtonElement>('button', {
-      name: 'Save draft',
+      name: 'Save draft ⌘↵',
     })
     expect(commentBtn.disabled).toBe(true)
   })
@@ -89,14 +93,14 @@ describe('CommentComposer (new comment) — calls onCancel when Cancel is clicke
     render(<CommentComposer {...newCommentProps} />)
     await user.type(screen.getByRole('textbox'), 'LGTM')
     const commentBtn = screen.getByRole<HTMLButtonElement>('button', {
-      name: 'Save draft',
+      name: 'Save draft ⌘↵',
     })
     expect(commentBtn.disabled).toBe(false)
   })
 
-  it('shows the "sent when you submit your review" note', () => {
+  it('says the draft waits until the review is submitted', () => {
     render(<CommentComposer {...newCommentProps} />)
-    expect(screen.getByText('Sent when you submit your review')).toBeTruthy()
+    expect(screen.getByText('Saved as a draft. Teammates see it when you submit.')).toBeTruthy()
   })
 })
 
@@ -106,7 +110,7 @@ describe('CommentComposer (new comment) — adds the comment to the pending revi
     const onSubmitted = vi.fn()
     render(<CommentComposer {...newCommentProps} onSubmitted={onSubmitted} />)
     await user.type(screen.getByRole('textbox'), 'Nice!')
-    await user.click(screen.getByRole('button', { name: 'Save draft' }))
+    await user.click(screen.getByRole('button', { name: 'Save draft ⌘↵' }))
     await waitFor(() => expect(mockAddDraft).toHaveBeenCalled())
     expect(mockAddDraft).toHaveBeenCalledWith(
       { repoRoot: '/repo', prNumber: 42, headSHA: 'abc123' },
@@ -123,10 +127,9 @@ describe('CommentComposer (new comment) — adds the comment to the pending revi
   })
 })
 
-describe('CommentComposer (new comment) — shows New comment · line N header, and edited from agent finding when fromFindingId is set', () => {
-  it('shows "New comment · line N" header, and "edited from agent finding" when fromFindingId is set', () => {
+describe('CommentComposer (new comment) — says when the draft was edited from an agent finding', () => {
+  it('shows "edited from agent finding" when fromFindingId is set', () => {
     render(<CommentComposer {...newCommentProps} fromFindingId="finding-1" />)
-    expect(screen.getByText(/New comment · line 10/)).toBeTruthy()
     expect(screen.getByText(/edited from agent finding/)).toBeTruthy()
   })
 
@@ -139,9 +142,9 @@ describe('CommentComposer (new comment) — shows New comment · line N header, 
 })
 
 describe('CommentComposer (new comment) — names the line range of a multi-line comment', () => {
-  it('shows "New comment · lines N–M" when startLine is set', () => {
+  it('shows "Your draft · lines N–M" when startLine is set', () => {
     render(<CommentComposer {...newCommentProps} startLine={4} line={12} />)
-    expect(screen.getByText(/New comment · lines 4–12/)).toBeTruthy()
+    expect(screen.getByText(/Your draft · lines 4–12/)).toBeTruthy()
   })
 })
 

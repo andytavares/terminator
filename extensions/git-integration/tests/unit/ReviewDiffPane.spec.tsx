@@ -69,7 +69,13 @@ vi.mock('../../src/components/pr-review/InlineCommentThread', () => ({
   InlineCommentThread: () => <div data-testid="thread" />,
 }))
 vi.mock('../../src/components/pr-review/CommentComposer', () => ({
-  CommentComposer: (props: { onCancel?: () => void; startLine?: number; line?: number }) => (
+  CommentComposer: (props: {
+    onCancel?: () => void
+    onAskAgent?: () => void
+    onExplain?: () => void
+    startLine?: number
+    line?: number
+  }) => (
     <div
       className="comment-composer"
       data-testid="composer"
@@ -77,6 +83,8 @@ vi.mock('../../src/components/pr-review/CommentComposer', () => ({
       data-line={props.line}
     >
       <button onClick={props.onCancel}>Cancel</button>
+      {props.onAskAgent && <button onClick={props.onAskAgent}>Ask agent instead</button>}
+      {props.onExplain && <button onClick={props.onExplain}>Explain</button>}
     </div>
   ),
 }))
@@ -288,8 +296,12 @@ async function renderDiffPane(diff: unknown, props: Partial<typeof defaultProps>
   return view
 }
 
-/** Waits for the pane to mount its first hunk header, which carries a "Section viewed" box. */
-const findFirstHunk = () => screen.findAllByRole('checkbox', { name: 'Section viewed' })
+/** Waits for the pane to mount its first list entry. */
+const findFirstHunk = () => screen.findAllByTestId('diff-entry')
+
+/** The list entries that are hunk headers, top to bottom. */
+const hunkEntries = () =>
+  screen.getAllByTestId('diff-entry').filter((entry) => entry.dataset.kind === 'hunk-header')
 
 /** The mounted code rows, top to bottom: gap and hunk rows are left out. */
 const codeRows = () =>
@@ -526,17 +538,41 @@ describe('ReviewDiffPane — shows loading diff message while fetching', () => {
   })
 })
 
-describe('ReviewDiffPane — section viewed toggle', () => {
-  it('labels each hunk checkbox "Section viewed" on screen, apart from the file Viewed box', async () => {
-    await renderTwoHunks()
-    const boxes = await findFirstHunk()
-    expect(screen.getAllByText('Section viewed')).toHaveLength(boxes.length)
-    expect(screen.queryByText('Viewed')).toBeNull()
+describe('ReviewDiffPane — hunk headers', () => {
+  it('draws no band for a hunk with no context, and only the context for one with it', async () => {
+    await renderDiffPane({
+      path: 'src/foo.ts',
+      isBinary: false,
+      hunks: [
+        { header: '@@ -1,1 +1,1 @@', lines: [ctxLine(1, 'a')] },
+        { header: '@@ -10,1 +10,1 @@ function total()', lines: [ctxLine(10, 'b')] },
+      ],
+    })
+    expect(hunkEntries().map((entry) => entry.textContent)).toEqual(['', 'in total'])
+    expect(screen.queryByText('Section viewed')).toBeNull()
   })
 })
 
-describe("ReviewDiffPane — a click on a line's + offers Comment, Ask agent and Explain", () => {
-  it("a click on a line's + selects the line and shows the float bar, not the composer", async () => {
+describe('ReviewDiffPane — the file read tick', () => {
+  it('marks the file read from Mark read in its header', async () => {
+    await renderDiffPane(oneLineDiff())
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Mark read v' }))
+    expect(mockMarkFileViewed).toHaveBeenCalledWith(
+      { repoRoot: '/repo', prNumber: 1, headSHA: expect.any(String) },
+      'src/foo.ts'
+    )
+  })
+
+  it('marks the active file read on v', async () => {
+    const prStore = await useRealPrStore()
+    await renderDiffPane(oneLineDiff())
+    window.dispatchEvent(new CustomEvent('review:mark-file-read'))
+    await waitFor(() => expect(prStore.getState().viewedFiles.has('src/foo.ts')).toBe(true))
+  })
+})
+
+describe("ReviewDiffPane — a click on a line's + opens your draft", () => {
+  it("a click on a line's + selects the line and opens the draft with both agent actions", async () => {
     const user = userEvent.setup()
     const uiStore = await useRealUiStore()
     await renderDiffPane(oneLineDiff())
@@ -549,14 +585,16 @@ describe("ReviewDiffPane — a click on a line's + offers Comment, Ask agent and
       startLine: 1,
       endLine: 1,
     })
-    expect(await screen.findByRole('button', { name: 'Ask agent' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Explain' })).toBeTruthy()
-    expect(screen.queryByTestId('composer')).toBeNull()
+    const composer = await screen.findByTestId('composer')
+    expect([composer.dataset.startLine, composer.dataset.line]).toEqual([undefined, '1'])
+    expect(within(composer).getByRole('button', { name: 'Ask agent instead' })).toBeTruthy()
+    expect(within(composer).getByRole('button', { name: 'Explain' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Ask agent' })).toBeNull()
   })
 })
 
-describe('ReviewDiffPane — a gutter drag across rows selects them, and Comment opens the composer on them', () => {
-  it('a gutter drag across rows selects them, and Comment opens the composer on the dragged lines', async () => {
+describe('ReviewDiffPane — a gutter drag across rows selects them and opens the draft on them', () => {
+  it('a gutter drag across rows selects them and opens the draft on the dragged lines', async () => {
     const user = userEvent.setup()
     const uiStore = await useRealUiStore()
     const diff = oneHunk(
@@ -575,8 +613,6 @@ describe('ReviewDiffPane — a gutter drag across rows selects them, and Comment
     ])
 
     await waitFor(() => expect(selectedRows()).toHaveLength(3))
-    expect(screen.queryByTestId('composer')).toBeNull()
-    await user.click(screen.getByRole('button', { name: /Comment/ }))
     const composer = await screen.findByTestId('composer')
     expect([composer.dataset.startLine, composer.dataset.line]).toEqual(['1', '3'])
     expect(uiStore.getState().selection).toEqual({
@@ -637,23 +673,8 @@ describe('ReviewDiffPane — a background click after the drag has settled still
   })
 })
 
-describe('ReviewDiffPane — shows the float bar under a selection, with Comment opening the composer', () => {
-  it('shows the float bar under a selection, with Comment opening the composer', async () => {
-    const user = userEvent.setup()
-    selectLineOne()
-    await renderDiffPane(oneLineDiff())
-
-    expect(screen.queryByTestId('composer')).toBeNull()
-    await user.click(screen.getByRole('button', { name: /^Comment/ }))
-    await screen.findByTestId('composer')
-
-    await user.click(await screen.findByRole('button', { name: 'Cancel' }))
-    await waitFor(() => expect(screen.queryByTestId('composer')).toBeNull())
-  })
-})
-
-describe('ReviewDiffPane — opens the agent panel on the selected lines when Ask agent is clicked', () => {
-  it('opens the agent panel on the selected lines when Ask agent is clicked', async () => {
+describe('ReviewDiffPane — Cancel closes the draft and drops the selection', () => {
+  it('closes the draft and drops the selection on Cancel', async () => {
     const user = userEvent.setup()
     const uiStore = await useRealUiStore()
     uiStore.setState({
@@ -661,7 +682,25 @@ describe('ReviewDiffPane — opens the agent panel on the selected lines when As
     })
     await renderDiffPane(oneLineDiff())
 
-    await user.click(screen.getByRole('button', { name: /Ask agent/ }))
+    await user.click(
+      within(await screen.findByTestId('composer')).getByRole('button', { name: 'Cancel' })
+    )
+
+    await waitFor(() => expect(screen.queryByTestId('composer')).toBeNull())
+    expect(uiStore.getState().selection).toBeNull()
+  })
+})
+
+describe('ReviewDiffPane — opens the agent panel on the selected lines from Ask agent instead', () => {
+  it('opens the agent panel on the selected lines from Ask agent instead', async () => {
+    const user = userEvent.setup()
+    const uiStore = await useRealUiStore()
+    uiStore.setState({
+      selection: { path: 'src/foo.ts', side: 'RIGHT', startLine: 1, endLine: 1 },
+    })
+    await renderDiffPane(oneLineDiff())
+
+    await user.click(await screen.findByRole('button', { name: 'Ask agent instead' }))
     expect(uiStore.getState()).toMatchObject({
       agentPanelScope: {
         kind: 'lines',
@@ -795,9 +834,9 @@ describe('ReviewDiffPane — formatting-only hunks', () => {
     const user = userEvent.setup()
     await renderDiffPane(formattingDiff)
     expect(screen.getByText(/1 formatting-only hunk hidden/)).toBeTruthy()
-    expect(screen.getAllByRole('checkbox', { name: 'Section viewed' })).toHaveLength(1)
+    expect(hunkEntries()).toHaveLength(1)
     await user.click(screen.getByRole('button', { name: 'show all' }))
-    expect(screen.getAllByRole('checkbox', { name: 'Section viewed' })).toHaveLength(2)
+    expect(hunkEntries()).toHaveLength(2)
     expect(screen.queryByText(/formatting-only/)).toBeNull()
   })
 })
@@ -932,10 +971,7 @@ const renderTwoHunks = (props: Partial<typeof defaultProps> = {}) =>
 
 /** The scroll position of the entry holding the hunk at `hunkIndex`. */
 const topOfHunk = (hunkIndex: number) => {
-  const hunkEntries = screen
-    .getAllByTestId('diff-entry')
-    .filter((entry) => within(entry).queryByRole('checkbox', { name: 'Section viewed' }))
-  return Number(hunkEntries[hunkIndex].dataset.index) * ROW_PX
+  return Number(hunkEntries()[hunkIndex].dataset.index) * ROW_PX
 }
 
 describe('ReviewDiffPane — keyboard events (REVIEW_KEY_EVENTS)', () => {
@@ -1010,18 +1046,6 @@ describe('ReviewDiffPane — coming back to a later hunk', () => {
     expect(scroller.scrollTo).toHaveBeenLastCalledWith(
       expect.objectContaining({ top: topOfHunk(1) })
     )
-  })
-})
-
-describe('ReviewDiffPane — keyboard events (REVIEW_KEY_EVENTS) — composer keys', () => {
-  useOneRowViewport()
-
-  it('comment opens the composer on the selection', async () => {
-    selectLineOne()
-    await renderTwoHunks()
-    expect(screen.queryByTestId('composer')).toBeNull()
-    window.dispatchEvent(new CustomEvent('review:comment'))
-    await screen.findByTestId('composer')
   })
 })
 
@@ -1173,10 +1197,7 @@ const clickGap = (index: number, label: string) =>
   userEvent.setup().click(within(gaps()[index]).getByRole('button', { name: label }))
 
 /** The unified view's hunk header cells. */
-const unifiedHunkHeaders = () =>
-  screen
-    .queryAllByRole('row')
-    .filter((row) => within(row).queryByRole('checkbox', { name: 'Section viewed' }))
+const unifiedHunkHeaders = hunkEntries
 
 /** The PR head's file text is the 100 numbered lines. */
 const useFileContent = () =>
@@ -1306,7 +1327,6 @@ describe('ReviewDiffPane expandable context — hides Comment but keeps the othe
     await renderLoaded()
     const user = userEvent.setup()
     await user.click(gutterButton(rowOfLine(11)))
-    await user.click(await screen.findByRole('button', { name: /Comment/ }))
     await screen.findByTestId('composer')
   })
 })
@@ -1530,7 +1550,7 @@ describe('ReviewDiffPane — hunk rows read as prose', () => {
   it('names the enclosing symbol and hides the line ranges', async () => {
     const diff = oneHunk('@@ -1,3 +1,3 @@ def add(a, b):', [ctxLine(1, 'return a + b')])
     const { container } = await renderDiffPane(diff)
-    expect(screen.getByText(wholeText('in add'))).toBeTruthy()
+    expect(hunkEntries()[0].textContent).toBe('in add')
     expect(screen.getByRole('code').textContent).toBe('add')
     expect(container.textContent).not.toContain('@@')
   })

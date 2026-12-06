@@ -10,6 +10,7 @@ import {
   TabsRoot,
 } from '@terminator/extension-ui'
 import { DecisionBar } from './DecisionBar'
+import { Composer } from './Composer'
 import { ExternalLink, RefreshCw } from 'lucide-react'
 import { plural } from '@terminator/extension-sdk'
 import { usePrReviewStore } from '../../stores/pr-review.store'
@@ -178,7 +179,6 @@ async function postPullRequestComment(props: Props, body: string): Promise<void>
 /** The discussion's comment box: its text, tab, sending state and the reply-by-quoting action. */
 function useIssueComment(props: Props, loadIssueComments: (prNumber: number) => Promise<void>) {
   const [commentBody, setCommentBody] = useState('')
-  const [commentTab, setCommentTab] = useState<'write' | 'preview'>('write')
   const send = useBusyAction()
   const composerRef = useRef<HTMLTextAreaElement>(null)
   const handleCommentSubmit = async () => {
@@ -197,8 +197,6 @@ function useIssueComment(props: Props, loadIssueComments: (prNumber: number) => 
   const box = {
     commentBody,
     setCommentBody,
-    commentTab,
-    setCommentTab,
     submitting: send.busy,
     commentError: send.error,
     handleCommentSubmit,
@@ -215,50 +213,6 @@ function focusAtEnd(box: HTMLTextAreaElement | null): void {
   const len = box?.value.length ?? 0
   box?.setSelectionRange(len, len)
 }
-function WriteBox({ box, composerRef }: { box: IssueCommentBox; composerRef: ComposerRef }) {
-  return (
-    <textarea
-      ref={composerRef}
-      className="comment-composer-textarea"
-      value={box.commentBody}
-      onChange={(e) => box.setCommentBody(e.target.value)}
-      placeholder="Leave a comment…"
-      rows={4}
-      disabled={box.submitting}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) box.handleCommentSubmit()
-      }}
-    />
-  )
-}
-
-function IssueComposerTabs({
-  box,
-  composerRef,
-}: {
-  box: IssueCommentBox
-  composerRef: ComposerRef
-}) {
-  const { commentBody } = box
-  return (
-    <TabsRoot selectedId={box.commentTab} onSelect={box.setCommentTab}>
-      <TabList label="Comment">
-        <Tab id="write">Write</Tab>
-        <Tab id="preview">Preview</Tab>
-      </TabList>
-      <TabPanel id="write">
-        <WriteBox box={box} composerRef={composerRef} />
-      </TabPanel>
-      <TabPanel id="preview">
-        <div className="comment-composer-preview">
-          {commentBody.trim() && <RichContent>{commentBody}</RichContent>}
-          {!commentBody.trim() && <em>Nothing to preview.</em>}
-        </div>
-      </TabPanel>
-    </TabsRoot>
-  )
-}
-
 function DiscussionComposer({
   box,
   composerRef,
@@ -267,20 +221,17 @@ function DiscussionComposer({
   composerRef: ComposerRef
 }) {
   return (
-    <div className="comment-composer pr-issue-composer">
-      <IssueComposerTabs box={box} composerRef={composerRef} />
-      {box.commentError && <p className="comment-composer-error">{box.commentError}</p>}
-      <div className="comment-composer-actions">
-        <span className="pr-issue-composer-hint">⌘↵ to submit</span>
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={box.handleCommentSubmit}
-          disabled={box.submitting || !box.commentBody.trim()}
-        >
-          {choose(box.submitting, 'Submitting…', 'Comment')}
-        </Button>
-      </div>
+    <div className="pr-issue-composer">
+      <Composer
+        value={box.commentBody}
+        onChange={box.setCommentBody}
+        onSubmit={box.handleCommentSubmit}
+        submitLabel={choose(box.submitting, 'Submitting…', 'Comment')}
+        hint="Posted to the conversation now"
+        busy={box.submitting}
+        error={box.commentError}
+        textareaRef={composerRef}
+      />
     </div>
   )
 }

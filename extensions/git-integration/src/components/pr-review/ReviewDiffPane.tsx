@@ -235,7 +235,26 @@ function peekFirstDefinition(
   if (use?.definedInPath) goToPath(use.definedInPath)
 }
 
-/** The review key events the surface raises for this pane: hunk moves, Space, `l` and `c`. */
+/** Marks the file read, or unread again. */
+function toggleFileRead(w: Wiring): void {
+  const { store, head } = w
+  const { path } = w.props.file
+  if (store.viewedFiles.has(path)) store.unmarkFileViewed(head, path)
+  else store.markFileViewed(head, path)
+}
+
+/** What Space and `l` do to the pane's current hunk. */
+function paneHunkMarks(w: Wiring, nav: Parameters<typeof hunkMarks>[0]) {
+  return hunkMarks(nav, {
+    head: w.head,
+    path: w.props.file.path,
+    laterKey: laterKey(w.head.repoRoot, w.head.prNumber),
+    toggleHunkViewed: w.store.toggleHunkViewed,
+    deferHunk: w.ui.deferHunk,
+  })
+}
+
+/** The review key events the surface raises for this pane: hunk moves, Space, `l`, `c` and `v`. */
 function useHunkKeys(w: Wiring, listRef: React.RefObject<VirtualDiffListHandle | null>): void {
   const { props, ui, view } = w
   const path = props.file.path
@@ -249,19 +268,13 @@ function useHunkKeys(w: Wiring, listRef: React.RefObject<VirtualDiffListHandle |
     revisitHunk: ui.revisitHunk,
     clearRevisitHunk: ui.clearRevisitHunk,
   })
-  const marks = hunkMarks(nav, {
-    head: w.head,
-    path,
-    laterKey: laterKey(w.head.repoRoot, w.head.prNumber),
-    toggleHunkViewed: w.store.toggleHunkViewed,
-    deferHunk: ui.deferHunk,
-  })
   useReviewKeyEvents({
+    toggleFileRead: () => toggleFileRead(w),
     enabled: props.active,
     selection: ui.selection,
     path,
     scrollHunkIntoView: nav.scrollHunkIntoView,
-    ...marks,
+    ...paneHunkMarks(w, nav),
     selectionTouchesRevealed: view.gaps.selectionTouchesRevealed,
     setComposerAnchor: w.lines.annot.setComposerAnchor,
   })
@@ -289,7 +302,7 @@ function paneActions(w: Wiring, extra: ActionExtras) {
     removeDraft: store.removeDraft,
     toggleMoved: w.view.moved.toggleMoved,
     toggleFold: w.view.folds.toggleFold,
-    toggleHunkViewed: store.toggleHunkViewed,
+    clearSelection: () => ui.setSelection(null),
   }
 }
 
@@ -377,6 +390,7 @@ function PaneHeader({ pane, props }: { pane: PaneState; props: Props }) {
       usesWithDef={pane.usesWithDef}
       menuNote={menuNote(pane)}
       onPeekDefinition={pane.nav.peekDefinition}
+      onToggleRead={() => toggleFileRead(pane.w)}
     />
   )
 }

@@ -120,7 +120,11 @@ async function anOpenedReviewStaysInProgressUntilDismissed(view: ExtensionView):
 async function aConflictedPullRequestIsMergedInAWorktree(view: ExtensionView): Promise<void> {
   await openFromQueue(view, 'Rework greeting')
   await view.getByRole('button', { name: 'Resolve conflicts' }).click()
-  await view.getByTestId('conflict-file-row').filter({ hasText: 'README.md' }).click()
+  await view
+    .getByTestId('conflict-file-row')
+    .filter({ hasText: 'README.md' })
+    .getByRole('button', { name: 'Resolve', exact: true })
+    .click()
   await view.getByRole('button', { name: /^Keep incoming/ }).click()
   await view.getByRole('button', { name: /^Confirm/ }).click()
   await view.getByRole('button', { name: 'Commit merge' }).click()
@@ -135,7 +139,10 @@ async function anApprovalFromThePopOutReachesGitHub(view: ExtensionView): Promis
   await view.getByRole('button', { name: 'Pop out' }).click()
   const popout = await popoutPage(handle, 'view=pr-review')
   await queueRow(popout, 'Add subtract').click()
-  await popout.getByRole('button', { name: /^(Start|Continue|Resume) review/ }).click()
+  await popout
+    .getByRole('region', { name: 'Decision bar' })
+    .getByRole('button', { name: /^(Start|Continue|Resume) review/ })
+    .click()
   const verdictBar = popout.getByRole('region', { name: 'Review verdict' })
   await verdictBar.getByRole('button', { name: 'Approve' }).click()
   await popout.waitForEvent('close')

@@ -49,7 +49,7 @@ interface PaneActions {
   removeDraft: (head: PrHead, id: string) => void
   toggleMoved: (key: string) => void
   toggleFold: (hunkIndex: number) => void
-  toggleHunkViewed: (head: PrHead, path: string, hunkHeader: string) => void
+  clearSelection: () => void
   goToPath: (path: string) => void
 }
 

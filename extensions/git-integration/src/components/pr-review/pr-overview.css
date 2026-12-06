@@ -338,13 +338,9 @@
   margin: 0 0 14px 38px;
 }
 
-.pr-issue-composer {
+.pr-issue-composer .comment-composer {
   margin: 0;
-}
-
-.pr-issue-composer-hint {
-  font-size: var(--tm-font-size-xs);
-  color: var(--tm-text-muted);
+  max-width: none;
 }
 
 /* Narrower than 900px the rail is the Properties tab (RAIL_MIN_PANE_WIDTH in PrOverviewPanel). */
