@@ -1,0 +1,25 @@
+extensions/git-integration/tests/unit/babysit-reads.spec.ts
+  s_4c6b1f96f536c1::t_6ecc408d9faea7 111-142
+extensions/git-integration/tests/unit/babysit-runner.spec.ts
+  s_4c6b1f96f536c1::t_71d80cf2b2dbbd 101,266-279
+packages/extension-ui/src/DiffSurface.tsx
+  s_4c6b1f96f536c1::t_585155564dd175 1,82-110,112-114,116-118,145-162,168
+packages/extension-ui/tests/unit/diff-surface.spec.tsx
+  s_4c6b1f96f536c1::t_bd44e3aaee81eb 226-261
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7b535dc0990b825f7bfc3d6f0c5b0d6a80ed6147",
+  "prompts": {},
+  "sessions": {
+    "s_4c6b1f96f536c1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "beae1618-f3e6-4c1c-9ac4-8c420e2f57a7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
