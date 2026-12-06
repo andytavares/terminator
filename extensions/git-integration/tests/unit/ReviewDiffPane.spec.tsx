@@ -37,23 +37,15 @@ vi.mock('../../src/utils/syntax', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../src/utils/syntax')>()
   return { ...actual, highlight: highlightSpy }
 })
-// Counts renders inside each row's memo boundary, keeping the real component and its comparison.
-vi.mock('../../src/components/pr-review/DiffLineRows', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('../../src/components/pr-review/DiffLineRows')>()
-  const counted = <
-    P extends { line: { newLineNumber: number | null; oldLineNumber: number | null } },
-  >(
-    row: React.NamedExoticComponent<P> & { type?: (props: P) => React.ReactNode }
-  ) =>
-    React.memo((props: P) => {
-      rowRenderSpy(props.line.newLineNumber ?? props.line.oldLineNumber)
-      return row.type!(props)
-    })
-  return {
-    ...actual,
-    UnifiedLineRow: counted(actual.UnifiedLineRow),
+// Counts renders of each code line's surface, keeping the real surface.
+vi.mock('@terminator/extension-ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@terminator/extension-ui')>()
+  const CountedSurface = (props: React.ComponentProps<typeof actual.DiffSurface>) => {
+    const line = props.hunks[0]?.lines[0]
+    if (line) rowRenderSpy(line.newLineNumber ?? line.oldLineNumber)
+    return <actual.DiffSurface {...props} />
   }
+  return { ...actual, DiffSurface: CountedSurface }
 })
 vi.mock('../../src/components/pr-review/UsesPopover', () => ({
   UsesPopover: ({
@@ -301,7 +293,7 @@ const findFirstHunk = () => screen.findAllByRole('checkbox', { name: 'Section vi
 
 /** The mounted code rows, top to bottom: gap and hunk rows are left out. */
 const codeRows = () =>
-  screen.queryAllByRole('row').filter((row) => row.classList.contains('diff-line'))
+  screen.queryAllByRole('row').filter((row) => row.classList.contains('tmui-diff__line'))
 
 /** The mounted code row of new-side line `line`. */
 const rowOfLine = (line: number) =>
@@ -613,7 +605,7 @@ describe('ReviewDiffPane — a gutter drag marks only its first row', () => {
       { target: rows[0] },
     ])
 
-    const starts = codeRows().filter((row) => row.classList.contains('diff-line--selection-start'))
+    const starts = codeRows().filter((row) => row.classList.contains('rs-line--selection-start'))
     expect(starts.map((row) => row.getAttribute('data-new-line'))).toEqual(['1'])
   })
 })
@@ -717,6 +709,71 @@ describe('ReviewDiffPane — agent notes (R5)', () => {
     await screen.findByText(/calls computeRiskScore again/)
     expect(screen.getByText(/Agent note ·/)).toBeTruthy()
     expect(screen.getByText('Suggestion').getAttribute('data-state')).toBe('neutral')
+  })
+})
+
+/** The lane colour of a code row's 4px edge, or null when the line has none. */
+const laneOf = (row: HTMLElement) => {
+  const edge = within(row).getAllByRole('cell')[0]
+  const lane = [...edge.classList].find((name) => name.startsWith('tmui-diff__edge--'))
+  return lane?.replace('tmui-diff__edge--', '') ?? null
+}
+
+/** The row drawn straight under a code row, where its notes go. */
+const rowUnder = (row: HTMLElement) => {
+  const rows = screen.getAllByRole('row')
+  return rows[rows.indexOf(row) + 1]
+}
+
+describe('ReviewDiffPane — agent notes sit in the agent lane', () => {
+  const agentRun = doneAgentRun([317, 317], { startLine: 317, endLine: 317, body: 'Called twice.' })
+
+  it('draws an agent edge on the line and the note in a dashed agent box under it', async () => {
+    uiStoreMock.mockReturnValue({ ...baseReviewUiStoreState(), agentRuns: [agentRun] })
+    await renderDiffPane(oneHunk('@@ fetchFileMetrics @@', [ctxLine(316), ctxLine(317)]))
+
+    expect(laneOf(rowOfLine(317))).toBe('agent')
+    expect(laneOf(rowOfLine(316))).toBeNull()
+    const note = within(rowUnder(rowOfLine(317))).getByRole('note')
+    expect(note.dataset.lane).toBe('agent')
+    expect(note.textContent).toContain('Called twice.')
+  })
+
+  it('draws a blocking edge on a line with a must-fix finding', async () => {
+    const mustFix = doneAgentRun([1, 1], { startLine: 1, endLine: 1, severity: 'must-fix' })
+    uiStoreMock.mockReturnValue({ ...baseReviewUiStoreState(), agentRuns: [mustFix] })
+    await renderDiffPane(oneLineDiff())
+
+    expect(laneOf(rowOfLine(1))).toBe('blocking')
+  })
+})
+
+describe('ReviewDiffPane — comment lanes', () => {
+  it('draws a people edge on a line with a thread someone else started', async () => {
+    storeThreads([threadOnLineOne('thread-1')])
+    await renderDiffPane(oneLineDiff())
+
+    expect(laneOf(rowOfLine(1))).toBe('people')
+    expect(within(rowUnder(rowOfLine(1))).getByTestId('thread')).toBeTruthy()
+  })
+
+  it('draws a you edge on a line with a thread the signed-in reviewer started', async () => {
+    prStoreMock.mockReturnValue({
+      ...basePrReviewStoreState(),
+      currentUserLogin: 'alice',
+      threads: { 'src/foo.ts': [threadOnLineOne('thread-1')] },
+    })
+    await renderDiffPane(oneLineDiff())
+
+    expect(laneOf(rowOfLine(1))).toBe('you')
+  })
+
+  it('draws a you edge on the selected line and the float bar under it', async () => {
+    selectLineOne()
+    await renderDiffPane(oneLineDiff())
+
+    expect(laneOf(rowOfLine(1))).toBe('you')
+    expect(within(rowUnder(rowOfLine(1))).getByRole('button', { name: /Ask agent/ })).toBeTruthy()
   })
 })
 
@@ -853,6 +910,8 @@ describe('ReviewDiffPane — pending drafts (S5)', () => {
     })
     await renderPane()
     await screen.findByText(/sent when you submit your review/)
+    expect(laneOf(rowOfLine(62))).toBe('you')
+    expect(within(rowUnder(rowOfLine(62))).getByRole('note').dataset.lane).toBe('you')
     expect(screen.getAllByRole('code').map((code) => code.textContent)).toContain('fetch(filter)')
   })
 })
@@ -1069,10 +1128,7 @@ describe('ReviewDiffPane — insight gutter chips (R4)', () => {
     await renderDiffPane(chipDiff, { pr: { ...mockPr, insights } })
     expect(screen.getByText('+6')).toBeTruthy()
     expect(screen.queryByText('untested')).toBeNull()
-    // The gutter column is sized to its widest chip, so it never overlaps code.
-    const gut = screen.getAllByRole('cell').find((cell) => within(cell).queryByText('+3'))!
-    expect(gut.className).toBe('rs-gut')
-    expect(gut.style.width).toBe('36px')
+    expect(within(rowOfLine(89)).getByText('+3')).toBeTruthy()
   })
 })
 
@@ -1118,7 +1174,9 @@ const clickGap = (index: number, label: string) =>
 
 /** The unified view's hunk header cells. */
 const unifiedHunkHeaders = () =>
-  screen.queryAllByRole('cell').filter((cell) => cell.classList.contains('diff-hunk-header'))
+  screen
+    .queryAllByRole('row')
+    .filter((row) => within(row).queryByRole('checkbox', { name: 'Section viewed' }))
 
 /** The PR head's file text is the 100 numbered lines. */
 const useFileContent = () =>
@@ -1169,7 +1227,6 @@ describe('ReviewDiffPane expandable context — fetches once on the first click 
     expect(rows[0].getAttribute('data-old-line')).toBe('13')
     expect(rows[0].getAttribute('data-new-line')).toBe('13')
     expect(rows[19].getAttribute('data-new-line')).toBe('32')
-    expect(rows[0].classList.contains('diff-line--expanded')).toBe(true)
     expect(rows[0].textContent).toContain('line 13')
 
     await clickGap(1, 'Show 17 unchanged lines')
@@ -1511,9 +1568,9 @@ describe('ReviewDiffPane — changed words in the unified view', () => {
     const { container } = await renderDiffPane(replaced)
     // The marks sit inside the highlighted HTML and carry no role, so they are found by class.
     // eslint-disable-next-line testing-library/no-node-access -- see above
-    const added = container.querySelectorAll('.diff-word--add')
+    const added = container.querySelectorAll('.tmui-diff__word--add')
     // eslint-disable-next-line testing-library/no-node-access -- see above
-    const removed = container.querySelectorAll('.diff-word--remove')
+    const removed = container.querySelectorAll('.tmui-diff__word--remove')
     expect(Array.from(added).map((n) => n.textContent)).toEqual(['pull_up', 'True'])
     expect(Array.from(removed).map((n) => n.textContent)).toEqual(['bounce_time', '0.05'])
   })
@@ -1521,7 +1578,7 @@ describe('ReviewDiffPane — changed words in the unified view', () => {
   it('leaves an unpaired added line unmarked', async () => {
     await renderDiffPane(replaced)
     const unpaired = rowOfLine(44)
-    expect(unpaired.innerHTML).not.toContain('diff-word--add')
+    expect(unpaired.innerHTML).not.toContain('tmui-diff__word--add')
     expect(unpaired.textContent).toContain('self.contact = settings.contact')
   })
 })

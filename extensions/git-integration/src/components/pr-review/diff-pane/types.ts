@@ -36,10 +36,6 @@ export interface Annotating {
   setReplyTarget: (target: ReplyTarget | null) => void
 }
 
-interface PaneLayout {
-  numColWidth: number
-}
-
 /** The store actions the rows use. */
 interface PaneActions {
   revealFormattingHunks: () => void
@@ -64,12 +60,12 @@ export interface PaneContext {
   file: PrChangedFile
   head: PrHead
   diff: FileDiff | null
-  lang: string | undefined
+  /** The file's highlighter, cached per line. */
+  toHtml: (code: string) => string
   selection: LineSelection | null
   lookups: LineLookups
   drag: LineDrag
   annot: Annotating
-  layout: PaneLayout
   gaps: GapControl
   actions: PaneActions
 }

@@ -77,7 +77,7 @@ The remote browser chooses the checkout a channel runs git or gh in. Declare a p
 
 ### Rendering untrusted text
 
-Render PR descriptions, templates and comments only through `src/components/pr-review/RichContent.tsx`, which wraps the design system's `Markdown` (`packages/extension-ui`: react-markdown + rehype-sanitize, ADR 091). Never add a second markdown renderer: this view can run shell commands. `dangerouslySetInnerHTML` is set in two places: RichContent's highlight.js output for fenced code, and the diff rows (`DiffLineRows.tsx`), whose input is hljs output or `escapeHtml` (`src/utils/syntax.ts`). `markChangedWords` only re-emits those units plus fixed-class spans. Keep that invariant.
+Render PR descriptions, templates and comments only through `src/components/pr-review/RichContent.tsx`, which wraps the design system's `Markdown` (`packages/extension-ui`: react-markdown + rehype-sanitize, ADR 091). Never add a second markdown renderer: this view can run shell commands. `dangerouslySetInnerHTML` is set in two places: RichContent's highlight.js output for fenced code, and the diff rows, drawn by `DiffSurface` in `packages/extension-ui` (ADR 162), whose input is the `toHtml` the caller passes (hljs output through `cachedHighlight` in `src/components/pr-review/diff-pane/lines.ts`) or its own `escapeHtml`. Its word marking only re-emits those units plus fixed-class spans. Keep that invariant.
 
 ### Lint and typecheck
 

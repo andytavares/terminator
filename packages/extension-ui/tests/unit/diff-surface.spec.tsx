@@ -1,6 +1,7 @@
 import React from 'react'
 import { describe, it, expect } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { DiffSurface, LaneNote } from '../../src/DiffSurface'
 import type { DiffSurfaceHunk, DiffSurfaceLine } from '../../src/DiffSurface'
 
@@ -163,6 +164,30 @@ describe('DiffSurface gutter and edge', () => {
     render(<DiffSurface hunks={HUNKS} edgeFor={() => undefined} />)
     const [edge] = within(rowOf('const a = 1')).getAllByRole('cell')
     expect(edge.className).toBe('tmui-diff__edge')
+  })
+})
+
+describe('DiffSurface line row props', () => {
+  it("puts the caller's class, attributes and handlers on the line's row", async () => {
+    const entered: number[] = []
+    render(
+      <DiffSurface
+        hunks={HUNKS}
+        lineProps={(line) => ({
+          className: 'picked',
+          'aria-selected': line.type === 'add',
+          'data-new-line': String(line.newLineNumber ?? ''),
+          onMouseEnter: () => entered.push(line.newLineNumber ?? 0),
+        })}
+      />
+    )
+    const row = rowOf('const b = 3')
+    await userEvent.setup().hover(row)
+
+    expect([...row.classList]).toEqual(['tmui-diff__line', 'tmui-diff__line--add', 'picked'])
+    expect(row.getAttribute('data-new-line')).toBe('2')
+    expect(screen.getAllByRole('row', { selected: true })).toEqual([row])
+    expect(entered).toContain(2)
   })
 })
 

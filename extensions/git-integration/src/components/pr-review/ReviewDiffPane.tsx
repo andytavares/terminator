@@ -30,7 +30,7 @@ import {
   useSameShapeFolds,
   useViewedHunks,
 } from './diff-pane/usePaneState'
-import { maxLineNumber, numColWidthFor } from './diff-pane/lines'
+import { cachedHighlight } from './diff-pane/lines'
 import { renderDiffItem } from './diff-pane/rows'
 import { FileHeader } from './diff-pane/FileHeader'
 import type { PaneContext } from './diff-pane/types'
@@ -74,7 +74,7 @@ interface ActionExtras {
 
 interface ContextParts {
   w: Wiring
-  layout: PaneContext['layout']
+  toHtml: PaneContext['toHtml']
   actions: PaneContext['actions']
 }
 
@@ -122,16 +122,10 @@ function useGoToPath(pr: PrReviewDetail, store: ReviewStore) {
   )
 }
 
-function useNumColWidth(diff: FileDiff | null, fileLineCount: number): number {
-  return useMemo(() => {
-    if (!diff) return 44
-    return numColWidthFor(maxLineNumber(diff.hunks, fileLineCount))
-  }, [diff, fileLineCount])
-}
-
-function readyLineCount(fileText: PaneContext['gaps']['fileText']): number {
-  if (fileText.status !== 'ready') return 0
-  return fileText.lines.length
+/** The file's highlighter. Stable per language, so memoised line entries skip re-rendering. */
+function useToHtml(path: string): PaneContext['toHtml'] {
+  const language = extensionOf(path)
+  return useCallback((code: string) => cachedHighlight(code, language), [language])
 }
 
 /** Formatting-only hunks stay hidden until the reviewer reveals them for the open file. */
@@ -215,6 +209,7 @@ function useLineState(src: { props: Props; store: ReviewStore; ui: UiStore }) {
     agentRuns: ui.agentRuns,
     drafts: store.drafts,
     insights: pr.insights,
+    currentUserLogin: store.currentUserLogin,
   })
   const annot = useAnnotating()
   const drag = useLineSelection({
@@ -299,7 +294,7 @@ function paneActions(w: Wiring, extra: ActionExtras) {
 }
 
 function paneContext(parts: ContextParts): PaneContext {
-  const { w, layout, actions } = parts
+  const { w, toHtml, actions } = parts
   const { props, ui, lines, view } = w
   return {
     repoRoot: props.repoRoot,
@@ -307,12 +302,11 @@ function paneContext(parts: ContextParts): PaneContext {
     file: props.file,
     head: w.head,
     diff: view.loaded.diff,
-    lang: extensionOf(props.file.path),
+    toHtml,
     selection: ui.selection,
     lookups: lines.lookups,
     drag: lines.drag,
     annot: lines.annot,
-    layout,
     gaps: view.gaps,
     actions,
   }
@@ -338,10 +332,9 @@ function useReviewDiffPane(props: Props, listRef: ListRef) {
   const usesWithDef = useUsesWithDefinition(pr, file.path)
   const nav = useNavigation(w, usesWithDef, listRef)
   const refreshComments = useLoadInlineComments(props.repoRoot)
-  const { diff } = w.view.loaded
-  const layout = { numColWidth: useNumColWidth(diff, readyLineCount(w.view.gaps.fileText)) }
+  const toHtml = useToHtml(file.path)
   const actions = paneActions(w, { refreshComments, goToPath: nav.goToPath })
-  return { ctx: paneContext({ w, layout, actions }), w, usesWithDef, nav }
+  return { ctx: paneContext({ w, toHtml, actions }), w, usesWithDef, nav }
 }
 
 function PaneDiffBody(props: { pane: PaneState; scrollRef: Props['scrollRef']; listRef: ListRef }) {

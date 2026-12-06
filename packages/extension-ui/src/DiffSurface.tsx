@@ -30,6 +30,11 @@ export type DiffSurfaceEdge = Lane | 'blocking'
 
 type ToHtml = (code: string) => string
 
+/** Extra props for a line's row: a class, `data-*` attributes, ARIA state, pointer handlers. */
+export type DiffSurfaceRowProps = React.HTMLAttributes<HTMLTableRowElement> & {
+  [attribute: `data-${string}`]: string | undefined
+}
+
 /** What a caller draws into the surface. Every slot is optional; none gives a read-only diff. */
 interface DiffSurfaceSlots {
   /** Full-width row under the line, for its notes. */
@@ -41,6 +46,8 @@ interface DiffSurfaceSlots {
   edgeFor?: (line: DiffSurfaceLine) => DiffSurfaceEdge | undefined
   /** Replaces the header text of a hunk, such as a gap expander or a fold. */
   hunkHeader?: (hunk: DiffSurfaceHunk, index: number) => React.ReactNode
+  /** Unified layout only: props merged onto the line's row, such as selection state. */
+  lineProps?: (line: DiffSurfaceLine) => DiffSurfaceRowProps
 }
 
 export interface DiffSurfaceProps extends DiffSurfaceSlots {
@@ -172,10 +179,12 @@ function BeforeRow({ line, ctx }: { line: DiffSurfaceLine | null; ctx: RowContex
 function UnifiedLine({ line, ctx }: { line: DiffSurfaceLine; ctx: RowContext }) {
   const action = ctx.slots.gutterAction?.(line)
   const onOldSide = line.type === 'remove'
+  const { className, ...rowProps } = ctx.slots.lineProps?.(line) ?? {}
+  const classes = `tmui-diff__line tmui-diff__line--${line.type}${className ? ` ${className}` : ''}`
   return (
     <>
       <BeforeRow line={line} ctx={ctx} />
-      <tr className={`tmui-diff__line tmui-diff__line--${line.type}`}>
+      <tr {...rowProps} className={classes}>
         <EdgeCell line={line} ctx={ctx} />
         <NumberCell value={line.oldLineNumber} action={onOldSide ? action : undefined} />
         <NumberCell value={line.newLineNumber} action={onOldSide ? undefined : action} />

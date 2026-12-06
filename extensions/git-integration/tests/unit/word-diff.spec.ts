@@ -3,7 +3,6 @@ import {
   tokenize,
   wordSpans,
   pairReplacedLines,
-  markChangedWords,
 } from '../../src/components/pr-review/diff-pane/word-diff'
 import type { DiffLine } from '../../src/schemas/git.schema'
 
@@ -79,31 +78,6 @@ describe('pairReplacedLines', () => {
   })
 })
 
-describe('markChangedWords', () => {
-  it('wraps changed text, keeping highlight tags and entities intact', () => {
-    const html = '<span class="hljs-keyword">if</span> a &amp;&amp; b'
-    const spans = [
-      { text: 'if a ', changed: false },
-      { text: '&&', changed: true },
-      { text: ' b', changed: false },
-    ]
-    expect(markChangedWords(html, spans, 'w')).toBe(
-      '<span class="hljs-keyword">if</span> a <span class="w">&amp;&amp;</span> b'
-    )
-  })
-
-  it('puts the mark inside a highlight tag that opens within the change', () => {
-    const html = 'x = <span class="hljs-string">"ab"</span>'
-    const spans = [
-      { text: 'x = ', changed: false },
-      { text: '"ab"', changed: true },
-    ]
-    expect(markChangedWords(html, spans, 'w')).toBe(
-      'x = <span class="hljs-string"><span class="w">"ab"</span></span>'
-    )
-  })
-})
-
 describe('astral characters', () => {
   const loneSurrogate = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/
 
@@ -111,12 +85,5 @@ describe('astral characters', () => {
     const { old, new: next } = wordSpans('ready 😀 now', 'ready 😃 now')
     expect([...old, ...next].filter((span) => loneSurrogate.test(span.text))).toEqual([])
     expect(next.find((span) => span.changed)?.text).toBe('😃')
-  })
-
-  it('marks the emoji whole in highlighted HTML', () => {
-    const { new: next } = wordSpans('ready 😀 now', 'ready 😃 now')
-    const marked = markChangedWords('ready 😃 now', next, 'w')
-    expect(marked).toBe('ready <span class="w">😃</span> now')
-    expect(marked).not.toMatch(loneSurrogate)
   })
 })

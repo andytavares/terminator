@@ -1,4 +1,5 @@
 import React from 'react'
+import { LaneNote, type DiffSurfaceEdge } from '@terminator/extension-ui'
 import { InlineCommentThread } from '../InlineCommentThread'
 import { RichContent } from '../RichContent'
 import { CommentComposer } from '../CommentComposer'
@@ -88,25 +89,24 @@ function editDraftComment(ctx: PaneContext, draft: DraftComment): void {
 
 function PendingDraft(props: { ctx: PaneContext; draft: DraftComment }) {
   const { ctx, draft } = props
+  const actions = (
+    <>
+      <button type="button" className="rs-btn" onClick={() => editDraftComment(ctx, draft)}>
+        Edit
+      </button>
+      <button
+        type="button"
+        className="rs-btn"
+        onClick={() => ctx.actions.removeDraft(ctx.head, draft.id)}
+      >
+        Delete
+      </button>
+    </>
+  )
   return (
-    <div className="rs-thread">
-      <div className="rs-thread-th">Pending · sent when you submit your review</div>
-      <div className="rs-thread-bd">
-        <RichContent>{draft.body}</RichContent>
-      </div>
-      <div className="rs-thread-actions">
-        <button type="button" className="rs-btn" onClick={() => editDraftComment(ctx, draft)}>
-          Edit
-        </button>
-        <button
-          type="button"
-          className="rs-btn"
-          onClick={() => ctx.actions.removeDraft(ctx.head, draft.id)}
-        >
-          Delete
-        </button>
-      </div>
-    </div>
+    <LaneNote lane="you" header="Pending · sent when you submit your review" actions={actions}>
+      <RichContent>{draft.body}</RichContent>
+    </LaneNote>
   )
 }
 
@@ -127,18 +127,6 @@ function AnnotationContent(at: LineRef) {
         <PendingDraft key={d.id} ctx={ctx} draft={d} />
       ))}
     </>
-  )
-}
-
-/** The annotations under a unified row, when the line has any. */
-export function LineAnnotations(at: LineRef) {
-  if (!hasAnnotations(at)) return null
-  return (
-    <tr>
-      <td colSpan={5}>
-        <AnnotationContent ctx={at.ctx} lineNum={at.lineNum} side={at.side} />
-      </td>
-    </tr>
   )
 }
 
@@ -171,15 +159,37 @@ function barAt(props: LineRef): LineSelection | null {
   return sel
 }
 
-/** Under a line: the float bar for a selection ending there. */
-export function SelectionExtras(at: LineRef) {
+/** Under a line: the float bar for a selection ending there, then the line's annotations.
+ *  Null when it has neither, so the memoised line entry skips rendering. */
+export function lineNotes(at: LineRef): React.ReactNode {
   const sel = barAt(at)
-  if (!sel) return null
+  const annotated = hasAnnotations(at)
+  if (!sel && !annotated) return null
   return (
-    <tr>
-      <td colSpan={5} className="rs-hunk-anchor">
-        <FloatBar ctx={at.ctx} sel={sel} />
-      </td>
-    </tr>
+    <div className="rs-hunk-anchor">
+      {sel && <FloatBar ctx={at.ctx} sel={sel} />}
+      {annotated && <AnnotationContent ctx={at.ctx} lineNum={at.lineNum} side={at.side} />}
+    </div>
   )
+}
+
+/** Whether the line holds something of yours: the selection, the open composer or a draft. */
+function yoursAt(at: LineRef): boolean {
+  const { ctx, lineNum, side } = at
+  return (
+    ctx.drag.isLineSelected(lineNum, side) ||
+    composerOpenAt(at) ||
+    ctx.lookups.draftsForLine(lineNum, side).length > 0
+  )
+}
+
+/** The line's 4px edge: a must-fix finding blocks, then your work, the agent's, other people's. */
+export function laneAt(at: LineRef): DiffSurfaceEdge | undefined {
+  const { lookups } = at.ctx
+  const findings = lookups.findingsForLine(at.lineNum, at.side)
+  const threadLane = lookups.threadLaneAt(at.lineNum, at.side)
+  if (findings.some((finding) => finding.severity === 'must-fix')) return 'blocking'
+  if (yoursAt(at) || threadLane === 'you') return 'you'
+  if (findings.length > 0) return 'agent'
+  return threadLane
 }
