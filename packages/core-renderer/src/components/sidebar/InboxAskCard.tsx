@@ -7,6 +7,7 @@ import { useExtensionRegistry } from '../../extensions/registry'
 import { openAsk, runAskAction } from '../home/desk-actions'
 import { ageLabel } from '../../home/desk-order'
 import { StateGlyph } from '../home/StateGlyph'
+import { useAsksOnHome } from '../home/asks-on-home'
 import { laneLabel } from './inbox'
 
 const MAX_CHOICES = 4
@@ -22,9 +23,14 @@ function questionOf(thread: WorkThread, ask: DeskAsk | undefined): string {
   return ask?.detail || thread.nowLine.replace(ASKING_PREFIX, '')
 }
 
-/** Whether Home is on screen, where its Needs you section shows the same asks with their answers. */
-export const isHomeShown = (s: { activeGlobalTabId: string | null }): boolean =>
-  s.activeGlobalTabId === 'core.home'
+/** Whether Home is on screen and lists this ask with its answers, so the Inbox leaves it to Home. */
+export function answeredOnHome(
+  ask: DeskAsk | undefined,
+  tabId: string | null,
+  listed: ReadonlySet<string>
+): boolean {
+  return ask !== undefined && tabId === 'core.home' && listed.has(ask.id)
+}
 
 interface AskBodyProps {
   thread: WorkThread
@@ -56,7 +62,9 @@ interface AskActionsProps {
 /** What the card can do in place: each numbered choice (or an extension ask's primary action), then
  *  Open. On Home the answers stay on Home, so one question shows one set of answers. */
 export function AskActions({ ask, onOpenThread }: AskActionsProps): React.JSX.Element {
-  const homeShown = useExtensionRegistry(isHomeShown)
+  const tabId = useExtensionRegistry((s) => s.activeGlobalTabId)
+  const listed = useAsksOnHome((s) => s.ids)
+  const homeShown = answeredOnHome(ask, tabId, listed)
   return (
     <div className="inbox-ask__actions">
       {homeShown ? (

@@ -18,6 +18,7 @@ import { eventually } from '../../../../../../test-support/src/eventually'
 import type { WorkThread } from '../../../../../src/home/work-threads'
 import type { TaskState } from '../../../../../src/home/task-state'
 import type { DeskAsk } from '../../../../../src/home/core-asks'
+import { useAsksOnHome } from '../../../../../src/components/home/asks-on-home'
 
 const revealSession = vi.hoisted(() => vi.fn())
 vi.mock('../../../../../src/terminal/navigate-to-session', () => ({ revealSession }))
@@ -798,9 +799,15 @@ describe('InboxList — an ask card answers and opens', () => {
   })
 })
 
+/** Home is the active tab, and lists these asks with their answers. */
+function showHome(shown: string[] = ['core:answer:s1']): void {
+  useExtensionRegistry.setState({ activeGlobalTabId: 'core.home' })
+  useAsksOnHome.getState().show(shown)
+}
+
 describe('InboxList — ask cards while Home is shown', () => {
   const asking = askingThread
-  const showHome = () => useExtensionRegistry.setState({ activeGlobalTabId: 'core.home' })
+  afterEach(() => useAsksOnHome.getState().show([]))
 
   it('shows "Answer on Home" in place of the answer buttons, and keeps Open', () => {
     showHome()
@@ -811,6 +818,14 @@ describe('InboxList — ask cards while Home is shown', () => {
     expect(card.getByRole('button', { name: 'Open' })).toBeTruthy()
   })
 
+  it('keeps the answer buttons on Home when Home does not list that ask', () => {
+    showHome([])
+    renderInbox([asking()], NOW, [askOf('s1', { picks: ['Yes', 'No'] })])
+    const card = within(cardFor('Rate limits'))
+    expect(card.getByRole('button', { name: /Yes$/ })).toBeTruthy()
+    expect(card.queryByText('Answer on Home')).toBeNull()
+  })
+
   it('keeps the answer buttons away from Home', () => {
     useExtensionRegistry.setState({ activeGlobalTabId: 'terminator.git' })
     renderInbox([asking()], NOW, [askOf('s1', { picks: ['Yes', 'No'] })])
@@ -818,6 +833,11 @@ describe('InboxList — ask cards while Home is shown', () => {
     expect(card.getByRole('button', { name: /Yes$/ })).toBeTruthy()
     expect(card.queryByText('Answer on Home')).toBeNull()
   })
+})
+
+describe('InboxList — number keys while Home is shown', () => {
+  const asking = askingThread
+  afterEach(() => useAsksOnHome.getState().show([]))
 
   it('does not answer with a number key on Home', async () => {
     const user = userEvent.setup()

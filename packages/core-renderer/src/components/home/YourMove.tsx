@@ -19,6 +19,7 @@ import { ageLabel, isHot } from '../../home/desk-order'
 import { ASK_SIGNAL_REASONS, type DeskAsk } from '../../home/core-asks'
 import { StateGlyph } from './StateGlyph'
 import type { HomeAsk, WorkKey } from '../../../../core-shared/src/schemas/home-feed.schema'
+import { useListedOnHome } from './asks-on-home'
 import './YourMove.css'
 
 const KIND_ICONS: Record<HomeAsk['kind'], LucideIcon> = {
@@ -58,6 +59,7 @@ export function useFocusWithin() {
 export function YourMove(props: YourMoveProps): React.JSX.Element | null {
   const { desk, cursor, handlers } = props
   const focusWithin = useFocusWithin()
+  useListedOnHome(desk.asks)
   if (desk.asks.length === 0) return null
   return (
     <section className="move" aria-label="Your move" {...focusWithin.handlers}>

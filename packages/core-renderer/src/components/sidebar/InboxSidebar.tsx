@@ -39,7 +39,8 @@ import {
 } from './inbox'
 import { InboxWorkspaces } from './InboxWorkspaces'
 import type { SidebarDialog } from './SidebarDialogs'
-import { AskActions, AskBody, isHomeShown, visibleChoices } from './InboxAskCard'
+import { AskActions, AskBody, answeredOnHome, visibleChoices } from './InboxAskCard'
+import { useAsksOnHome } from '../home/asks-on-home'
 import { InboxControls, type Repo, type SelectWorkspaceTab } from './InboxControls'
 import type { WorkThread } from '../../home/work-threads'
 import './InboxSidebar.css'
@@ -268,6 +269,9 @@ function answerWithKey(event: React.KeyboardEvent, askOf: ReadonlyMap<string, De
   if (!card.matches(`.inbox-ask > ${CARD}`) || !CHOICE_KEY.test(event.key)) return
   const ask = askOf.get(card.dataset.threadKey ?? '')
   if (!ask || !visibleChoices(ask).some((choice) => choice.number === Number(event.key))) return
+  // An ask Home lists is answered there, so its number keys here do nothing.
+  const { activeGlobalTabId } = useExtensionRegistry.getState()
+  if (answeredOnHome(ask, activeGlobalTabId, useAsksOnHome.getState().ids)) return
   event.preventDefault()
   void runAskAction(ask, `choice-${event.key}`)
 }
@@ -292,8 +296,7 @@ function settleWithKey(event: React.KeyboardEvent, active: readonly WorkThread[]
  * anything else (a menu, a Snooze menu) are theirs. Number keys answer the focused ask card, and E
  * settles the focused card. */
 function onInboxKey(event: React.KeyboardEvent<HTMLDivElement>, keys: KeyContext): void {
-  // On Home its Needs you section answers, so number keys here do nothing.
-  if (!isHomeShown(useExtensionRegistry.getState())) answerWithKey(event, keys.askOf)
+  answerWithKey(event, keys.askOf)
   settleWithKey(event, keys.active)
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
   const from = event.target as HTMLElement
