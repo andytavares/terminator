@@ -223,7 +223,13 @@ test('an ask card names the lane that asks, and its number key answers in that t
   await card.locator('.inbox-card__open').focus()
   await page.keyboard.press('1')
   await expect(page.locator('.inbox-ask')).toHaveCount(0)
-  await inboxCards(page).filter({ hasText: TASK }).locator('.inbox-card__open').click()
+  // The question stays on screen, so an ask may be guessed again; its card names the task only in
+  // its accessible name.
+  await page
+    .getByRole('list', { name: 'Inbox' })
+    .getByRole('listitem', { name: TASK })
+    .locator('.inbox-card__open')
+    .click()
   await expect(
     page
       .getByRole('group', { name: `Lanes of ${TASK}` })
