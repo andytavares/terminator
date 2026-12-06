@@ -608,7 +608,7 @@ function ProblemActions(props: { onRetry: () => void; openPicker: () => void }) 
   )
 }
 
-const SIGNED_OUT = /not logged in|auth/i
+const SIGNED_OUT = /not logged in|gh auth login|bad credentials|HTTP 401/i
 
 function LikelyFix({ error }: { error: string }) {
   if (!SIGNED_OUT.test(error)) {

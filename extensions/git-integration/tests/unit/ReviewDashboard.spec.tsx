@@ -471,6 +471,15 @@ describe('ReviewDashboard — says "1 repository" for a selection of one', () =>
       await screen.findByRole('button', { name: '1 repository, choose repositories' })
     ).toBeTruthy()
   })
+
+  it('sends an error that only mentions an author to the connection advice', async () => {
+    mockInvoke({ error: 'GraphQL: Could not resolve to a User with the author login ghost' })
+    render(<ReviewDashboard />)
+    await screen.findByRole('heading', { name: "Couldn't load your pull requests" })
+    expect(
+      screen.getByText('Check your connection and that gh works in a terminal, then try again.')
+    ).toBeTruthy()
+  })
 })
 
 describe('ReviewDashboard — labels the scope button All repositories when nothing is selected', () => {
