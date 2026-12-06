@@ -287,9 +287,7 @@ const DESCRIBE: { readonly [K in FactoryEvent['kind']]: Describer<K> } = {
   'node-state': (event, named) => `${named(event.nodeId)} is now ${event.to}.`,
   orphaned: (event, named) => `${named(event.nodeId)}'s agent is gone.`,
   stranded: (event, named) =>
-    event.on
-      ? `${named(event.nodeId)} needs you.`
-      : `${named(event.nodeId)} is back to work.`,
+    event.on ? `${named(event.nodeId)} needs you.` : `${named(event.nodeId)} is back to work.`,
   tool: (event, named) =>
     event.open
       ? `${named(event.nodeId)} is using the ${event.prop}.`

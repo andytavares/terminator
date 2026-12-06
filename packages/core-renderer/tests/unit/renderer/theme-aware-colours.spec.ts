@@ -5,7 +5,10 @@ import { fileURLToPath } from 'node:url'
 // A fixed white alpha vanishes on the light theme's ground, so these stylesheets
 // take their translucent layers from the --tm-overlay-* and --tm-border tokens.
 function readSource(relativePath: string): string {
-  return readFileSync(fileURLToPath(new URL(`../../../src/${relativePath}`, import.meta.url)), 'utf8')
+  return readFileSync(
+    fileURLToPath(new URL(`../../../src/${relativePath}`, import.meta.url)),
+    'utf8'
+  )
 }
 
 const THEMED_STYLESHEETS = [

@@ -137,7 +137,6 @@ describe('useSettingsStore — the system theme', () => {
 
     expect(useSettingsStore.getState().resolvedTheme).toBe('light')
   })
-
 })
 
 describe('useSettingsStore — the system theme while the OS switches', () => {

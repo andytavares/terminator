@@ -69,7 +69,6 @@ describe('SettingsPanel', () => {
     render(<SettingsPanel onClose={vi.fn()} />)
     expect(screen.getByTestId('global-settings').textContent).toBe('GlobalSettings appearance')
   })
-
 })
 
 describe('SettingsPanel — the pages', () => {
@@ -96,7 +95,6 @@ describe('SettingsPanel — the pages', () => {
     await user.click(within(screen.getByRole('navigation')).getByRole('button', { name: label }))
     expect(screen.getByTestId('global-settings').textContent).toBe(`GlobalSettings ${page}`)
   })
-
 })
 
 describe('SettingsPanel — opening on a global page', () => {

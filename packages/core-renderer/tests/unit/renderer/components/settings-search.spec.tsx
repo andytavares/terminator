@@ -48,7 +48,6 @@ describe('SettingsPanel — search', () => {
     expect(terminal.getByRole('group', { name: 'Scrollback' })).toBeTruthy()
     expect(terminal.queryByRole('textbox', { name: 'Default shell' })).toBeNull()
   })
-
 })
 
 describe('SettingsPanel — search with no match', () => {

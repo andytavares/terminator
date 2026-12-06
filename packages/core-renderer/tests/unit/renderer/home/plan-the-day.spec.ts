@@ -42,9 +42,7 @@ describe('planSentence', () => {
         focusDone: 2,
         waiting: { questions: 0, agents: 2, reviews: 1 },
       })
-    ).toBe(
-      'Yesterday you finished 2 of 3 focus items. Needs you: 2 agents finished and 1 review.'
-    )
+    ).toBe('Yesterday you finished 2 of 3 focus items. Needs you: 2 agents finished and 1 review.')
   })
 
   it('leaves out yesterday when nothing was picked, and says when nothing waits', () => {

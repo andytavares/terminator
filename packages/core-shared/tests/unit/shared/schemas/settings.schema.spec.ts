@@ -187,8 +187,8 @@ describe('GlobalSettingsSchema — appearance.theme', () => {
   })
 
   it('rejects a theme that does not exist', () => {
-    expect(GlobalSettingsSchema.safeParse({ ...base, appearance: { theme: 'sepia' } }).success).toBe(
-      false
-    )
+    expect(
+      GlobalSettingsSchema.safeParse({ ...base, appearance: { theme: 'sepia' } }).success
+    ).toBe(false)
   })
 })
