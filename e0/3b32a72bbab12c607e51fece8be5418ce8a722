@@ -1,0 +1,53 @@
+packages/core-main/tests/unit/agents/acp/agent-babysit.spec.ts
+  s_4c6b1f96f536c1::t_748255b771e616 1-132
+packages/core-main/src/agents/acp/agent-service.ts
+  s_4c6b1f96f536c1::t_73a5e7b1921cdf 124-127,132-138,177-178,292-293,384,725,729-735,944-973
+packages/core-main/src/extensions/api.ts
+  s_4c6b1f96f536c1::t_7fa73485bd2f0e 893-895
+packages/core-main/src/extensions/host/api-server.ts
+  s_4c6b1f96f536c1::t_45ed147c06d16d 75-77
+packages/core-main/src/extensions/host/host-api.ts
+  s_4c6b1f96f536c1::t_dffc210baa6b0c 176-182
+packages/core-main/src/ipc/agents.ipc.ts
+  s_4c6b1f96f536c1::t_fa2aaffbb80914 9,19-20,75-89
+packages/core-main/tests/unit/ipc/agents.ipc.spec.ts
+  s_4c6b1f96f536c1::t_f6ea6a0e8c6350 20-21,54,64,164-184
+packages/core-main/tests/unit/main/extensions/host/host-agents.spec.ts
+  s_4c6b1f96f536c1::t_56761923dda58f 44-52,69-70,99,103-116,197-229
+packages/core-renderer/src/components/agent/AgentView.css
+  s_4c6b1f96f536c1::t_92195c231555c5 49-66
+packages/core-renderer/src/components/agent/AgentView.tsx
+  s_4c6b1f96f536c1::t_1ff9336391e158 16,46,416-437,451
+packages/core-renderer/src/components/agent/use-agent-transcript.ts
+  s_4c6b1f96f536c1::t_e99390e0ebebda 105-124
+packages/core-renderer/tests/unit/renderer/agent/AgentView.spec.tsx
+  s_4c6b1f96f536c1::t_50f6b6a5cb9b35 79-80,83-84,99,114-115,653-686
+packages/core-renderer/tests/unit/renderer/agent/cite.spec.tsx
+  s_4c6b1f96f536c1::t_b1dd6f9f6d6061 53-54
+packages/core-renderer/tests/unit/renderer/agent/context-reaches-agent.spec.tsx
+  s_4c6b1f96f536c1::t_cc36b3b95db0fb 82-83
+packages/core-shared/src/electron-api/manifest.ts
+  s_4c6b1f96f536c1::t_648d8ed9692aa5 73,1869-1896,2018-2034
+packages/core-shared/src/schemas/agents.schema.ts
+  s_4c6b1f96f536c1::t_8a3f5adf984175 31-32
+packages/extension-sdk/CHANGELOG.md
+  s_4c6b1f96f536c1::t_69290c9966dbe5 11-13
+packages/extension-sdk/types/api.d.ts
+  s_4c6b1f96f536c1::t_e621a3013858e2 371-376
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e03b32a72bbab12c607e51fece8be5418ce8a722",
+  "prompts": {},
+  "sessions": {
+    "s_4c6b1f96f536c1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "beae1618-f3e6-4c1c-9ac4-8c420e2f57a7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
