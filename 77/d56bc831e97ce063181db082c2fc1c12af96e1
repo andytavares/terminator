@@ -1,0 +1,36 @@
+packages/core-renderer/src/components/usage/UsageScreen.tsx
+  s_07a61b45c60808::t_4ae877656d8323 84-85,107,136-142,169-183,186
+  s_07a61b45c60808::t_201dda5446dbef 80-81
+  s_07a61b45c60808::t_9c42beb35239d3 25
+  s_07a61b45c60808::t_c502973f213780 184-185,187
+packages/core-renderer/src/components/usage/UsageScreen.css
+  s_07a61b45c60808::t_9c42beb35239d3 83-90
+packages/core-renderer/src/components/usage/UsageDrawer.tsx
+  s_07a61b45c60808::t_9c42beb35239d3 14,70
+packages/core-renderer/tests/unit/renderer/components/UsageScreen.spec.tsx
+  s_07a61b45c60808::t_4ae877656d8323 133,216
+  s_07a61b45c60808::t_42588aff3519e4 117-120,122-124,134-179,217-231,283
+  s_07a61b45c60808::t_b46271dfc3bc45 180
+packages/core-renderer/src/components/usage/usage-columns.tsx
+  s_07a61b45c60808::t_9c42beb35239d3 2,14,21,37-39,46
+packages/core-renderer/src/components/usage/UsageCards.tsx
+  s_07a61b45c60808::t_9c42beb35239d3 21-23,39,64-74
+tests/e2e/usage.spec.ts
+  s_07a61b45c60808::t_7598b592ca6ed3 15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "77d56bc831e97ce063181db082c2fc1c12af96e1",
+  "prompts": {},
+  "sessions": {
+    "s_07a61b45c60808": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27dcd00f-8ad7-4718-81b3-15ab24cde628",
+        "model": "unknown"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
