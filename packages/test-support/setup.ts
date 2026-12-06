@@ -10,6 +10,7 @@ import { forgetGitHookEnvironment } from './src/git-hook-env'
 import { installNetworkGuard } from './src/network-guard'
 import { installUnitIoGuard } from './src/unit-io-guard'
 import { createLeakGuard } from './src/leak-guard'
+import { partialFake } from './src/fakes'
 
 forgetGitHookEnvironment()
 
@@ -67,16 +68,12 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
 // default before that, unless it stubs matchMedia itself.
 if (typeof window !== 'undefined' && !window.matchMedia) {
   window.matchMedia = (media: string) =>
-    ({
+    partialFake<MediaQueryList>({
       media,
       matches: media === '(prefers-color-scheme: dark)',
-      onchange: null,
       addEventListener: () => {},
       removeEventListener: () => {},
-      addListener: () => {},
-      removeListener: () => {},
-      dispatchEvent: () => false,
-    }) as MediaQueryList
+    })
 }
 
 if (typeof window !== 'undefined') installNativeDialog(window)
