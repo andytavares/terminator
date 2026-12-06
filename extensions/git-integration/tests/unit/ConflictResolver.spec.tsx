@@ -1,4 +1,4 @@
-import { render, screen, waitFor, act } from '@testing-library/react'
+import { render, screen, waitFor, act, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import React from 'react'
@@ -40,8 +40,6 @@ function conflictBlock(index: number, overrides: Record<string, unknown> = {}) {
     ...overrides,
   }
 }
-
-const baseBlock = conflictBlock(0, { oursText: 'const x = 1', theirsText: 'const x = 2' })
 
 function sessionWithBlocks(blockCount: number) {
   return {
@@ -97,8 +95,8 @@ describe('ConflictResolver', () => {
     const user = userEvent.setup()
     renderResolver(2)
     expect(screen.queryByRole('button', { name: /Confirm/ })).toBeNull()
-    await user.click(screen.getByRole('button', { name: /Keep theirs/ }))
-    expect(screen.getByRole('group', { name: 'Preview' }).textContent).toContain('const x = 100')
+    await user.click(screen.getByRole('button', { name: /Keep incoming/ }))
+    expect(screen.getByRole('group', { name: 'Result' }).textContent).toContain('const x = 100')
     expect(mockResolveConflict).not.toHaveBeenCalled()
   })
 })
@@ -107,7 +105,7 @@ describe('ConflictResolver — resolves with the chosen side and moves to the ne
   it('resolves with the chosen side and moves to the next conflict', async () => {
     const user = userEvent.setup()
     renderResolver(2)
-    await user.click(screen.getByRole('button', { name: /Keep mine/ }))
+    await user.click(screen.getByRole('button', { name: /Keep yours/ }))
     await user.click(screen.getByRole('button', { name: /Confirm/ }))
     await waitFor(() => expect(useMergeFlowStore.getState().activeBlockIndex).toBe(1))
     expect(mockResolveConflict).toHaveBeenCalledWith({
@@ -124,7 +122,7 @@ describe('ConflictResolver — resolves with the chosen side and moves to the ne
   it('calls onComplete when the last unresolved conflict is resolved', async () => {
     const user = userEvent.setup()
     const { onComplete } = renderResolver(1)
-    await user.click(screen.getByRole('button', { name: /Keep theirs/ }))
+    await user.click(screen.getByRole('button', { name: /Keep incoming/ }))
     await user.click(screen.getByRole('button', { name: /Confirm/ }))
     await waitFor(() => expect(onComplete).toHaveBeenCalledOnce())
     expect(mockResolveConflict.mock.calls[0][0].resolvedText).toBe('const x = 100')
@@ -136,7 +134,7 @@ describe('ConflictResolver — keeps the conflict unresolved and reports the err
     const user = userEvent.setup()
     mockResolveConflict.mockResolvedValue({ error: 'git add failed' })
     const { onComplete } = renderResolver(1)
-    await user.click(screen.getByRole('button', { name: /Keep mine/ }))
+    await user.click(screen.getByRole('button', { name: /Keep yours/ }))
     await user.click(screen.getByRole('button', { name: /Confirm/ }))
     await waitFor(() => expect(mockNotify).toHaveBeenCalled())
     expect(mockNotify).toHaveBeenCalledWith({
@@ -176,7 +174,7 @@ describe('ConflictResolver — navigates between conflicts with the arrow keys',
   it('clears a pending choice when moving to another conflict', async () => {
     const user = userEvent.setup()
     renderResolver(2)
-    await user.click(screen.getByRole('button', { name: /Keep mine/ }))
+    await user.click(screen.getByRole('button', { name: /Keep yours/ }))
     expect(screen.getByRole('button', { name: /Confirm/ })).toBeTruthy()
     await user.keyboard('{ArrowRight}')
     expect(screen.queryByRole('button', { name: /Confirm/ })).toBeNull()
@@ -187,7 +185,7 @@ describe('ConflictResolver — resolves with the edited text and strategy manual
   it('resolves with the edited text and strategy manual from the editor', async () => {
     const user = userEvent.setup()
     renderResolver(1)
-    await user.click(screen.getByRole('button', { name: /Edit manually/ }))
+    await user.click(screen.getByRole('button', { name: /Edit by hand/ }))
     const view = EditorView.findFromDOM(screen.getByRole('textbox'))!
     act(() => {
       view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: 'const x = 42' } })
@@ -200,11 +198,11 @@ describe('ConflictResolver — resolves with the edited text and strategy manual
     })
   })
 
-  it('pushes the other side into the open editor on Keep theirs, without resolving', async () => {
+  it('pushes the other side into the open editor on Keep incoming, without resolving', async () => {
     const user = userEvent.setup()
     renderResolver(1)
-    await user.click(screen.getByRole('button', { name: /Edit manually/ }))
-    await user.click(screen.getByRole('button', { name: /Keep theirs/ }))
+    await user.click(screen.getByRole('button', { name: /Edit by hand/ }))
+    await user.click(screen.getByRole('button', { name: /Keep incoming/ }))
     const view = EditorView.findFromDOM(screen.getByRole('textbox'))!
     expect(view.state.doc.toString()).toBe('const x = 100')
     expect(mockResolveConflict).not.toHaveBeenCalled()
@@ -215,7 +213,7 @@ describe('ConflictResolver — undoes the last decision and tells the main proce
   it('undoes the last decision and tells the main process', async () => {
     const user = userEvent.setup()
     renderResolver(2)
-    await user.click(screen.getByRole('button', { name: /Keep mine/ }))
+    await user.click(screen.getByRole('button', { name: /Keep yours/ }))
     await user.click(screen.getByRole('button', { name: /Confirm/ }))
     await waitFor(() => expect(useMergeFlowStore.getState().activeBlockIndex).toBe(1))
     await user.click(screen.getByRole('button', { name: 'Undo last decision' }))
@@ -242,57 +240,115 @@ describe('ConflictResolver — undoes the last decision and tells the main proce
   })
 })
 
-describe('ConflictPanel — side labels', () => {
+const panelBlock = conflictBlock(0, {
+  baseText: 'const x = 0',
+  oursText: 'const x = 1',
+  theirsText: 'const x = 2',
+})
+
+function renderPanel(overrides: Partial<React.ComponentProps<typeof ConflictPanel>> = {}) {
+  render(
+    <ConflictPanel
+      block={panelBlock}
+      isRebase={false}
+      pendingStrategy={null}
+      oursAuthor={{ name: 'Alice', commitHash: '57f6c77aa', timestamp: '' }}
+      theirsAuthor={{ name: 'Bob', commitHash: 'c2d0349bb', timestamp: '' }}
+      oursBranch="main"
+      theirsBranch="feature"
+      onSelectMine={vi.fn()}
+      onSelectTheirs={vi.fn()}
+      {...overrides}
+    />
+  )
+}
+
+/** Each diff row as its sign and code, as a reader sees it. */
+function diffRows(side: HTMLElement): string[] {
+  return within(side)
+    .getAllByRole('row')
+    .map((row) => {
+      const cells = within(row).getAllByRole('cell')
+      return `${cells[3].textContent}${cells[4].textContent}`
+    })
+}
+
+function addedRow(side: HTMLElement): HTMLElement {
+  return within(side)
+    .getAllByRole('row')
+    .find((row) => within(row).getAllByRole('cell')[3].textContent === '+')!
+}
+
+describe('ConflictPanel — side headers', () => {
   it.each([
-    { isRebase: false, labels: ['Your version', 'Incoming changes'] },
-    { isRebase: true, labels: ['Theirs (branch)', 'Your version'] },
-  ])('labels ours and theirs $labels when isRebase is $isRebase', ({ isRebase, labels }) => {
-    render(
-      <ConflictPanel
-        block={baseBlock}
-        isRebase={isRebase}
-        pendingStrategy={null}
-        onSelectMine={vi.fn()}
-        onSelectTheirs={vi.fn()}
-      />
+    { isRebase: false, headers: ['Yours', 'Incoming'] },
+    { isRebase: true, headers: ['Incoming', 'Yours'] },
+  ])('heads ours and theirs $headers when isRebase is $isRebase', ({ isRebase, headers }) => {
+    renderPanel({ isRebase })
+    const sideHeaders = screen.getAllByText(/^(Yours|Incoming)$/)
+    expect(sideHeaders.map((header) => header.textContent)).toEqual(headers)
+  })
+
+  it('names the branch and short commit of each side', () => {
+    renderPanel()
+    expect(screen.getByRole('button', { name: /^Yours/ }).textContent).toContain('main · 57f6c77')
+    expect(screen.getByRole('button', { name: /^Incoming/ }).textContent).toContain(
+      'feature · c2d0349'
     )
-    const sideLabels = screen.getAllByText(/^(Your version|Theirs \(branch\)|Incoming changes)$/)
-    expect(sideLabels.map((label) => label.textContent)).toEqual(labels)
   })
 })
 
-describe('ConflictPanel — marks ours side selected when pendingStrategy is ours', () => {
+describe('ConflictPanel — each side is a diff against the common base', () => {
+  it('draws the base line removed and the side line added, between the context lines', () => {
+    renderPanel()
+    expect(diffRows(screen.getByRole('button', { name: /^Yours/ }))).toEqual([
+      ' // before',
+      '-const x = 0',
+      '+const x = 1',
+      ' // after',
+    ])
+    expect(diffRows(screen.getByRole('button', { name: /^Incoming/ }))).toEqual([
+      ' // before',
+      '-const x = 0',
+      '+const x = 2',
+      ' // after',
+    ])
+  })
+})
+
+describe('ConflictPanel — lanes and word marks on changed lines', () => {
+  it.each([
+    { side: /^Yours/, edge: 'tmui-diff__edge--you' },
+    { side: /^Incoming/, edge: 'tmui-diff__edge--people' },
+  ])('edges the changed line of $side in its lane', ({ side, edge }) => {
+    renderPanel()
+    const cells = within(addedRow(screen.getByRole('button', { name: side }))).getAllByRole('cell')
+    expect(cells[0].classList.contains(edge)).toBe(true)
+  })
+
+  it('marks only the changed word of a changed line', () => {
+    renderPanel()
+    const row = addedRow(screen.getByRole('button', { name: /^Incoming/ }))
+    const code = within(row).getAllByRole('cell')[4].innerHTML
+    expect(code.match(/tmui-diff__word--add/g)).toHaveLength(1)
+    expect(code).toContain('<span class="tmui-diff__word--add">2</span>')
+  })
+})
+
+describe('ConflictPanel — selecting a side', () => {
   it('marks ours side selected when pendingStrategy is ours', () => {
-    render(
-      <ConflictPanel
-        block={baseBlock}
-        isRebase={false}
-        pendingStrategy="ours"
-        onSelectMine={vi.fn()}
-        onSelectTheirs={vi.fn()}
-      />
-    )
+    renderPanel({ pendingStrategy: 'ours' })
     const pressed = (label: RegExp) =>
       screen.getByRole('button', { name: label }).getAttribute('aria-pressed')
-    expect(pressed(/^Your version/)).toBe('true')
-    expect(pressed(/^Incoming changes/)).toBe('false')
+    expect(pressed(/^Yours/)).toBe('true')
+    expect(pressed(/^Incoming/)).toBe('false')
   })
-})
 
-describe('ConflictPanel — calls onSelectMine when ours side clicked', () => {
   it('calls onSelectMine when ours side clicked', async () => {
     const user = userEvent.setup()
     const onSelectMine = vi.fn()
-    render(
-      <ConflictPanel
-        block={baseBlock}
-        isRebase={false}
-        pendingStrategy={null}
-        onSelectMine={onSelectMine}
-        onSelectTheirs={vi.fn()}
-      />
-    )
-    await user.click(screen.getByText('Your version'))
+    renderPanel({ onSelectMine })
+    await user.click(screen.getByText('Yours'))
     expect(onSelectMine).toHaveBeenCalledOnce()
   })
 })

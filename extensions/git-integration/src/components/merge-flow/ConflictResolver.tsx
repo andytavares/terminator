@@ -264,7 +264,7 @@ function choiceText(block: ConflictBlock, strategy: 'ours' | 'theirs'): string {
   return block.theirsText
 }
 
-/** "Keep mine" or "Keep theirs": in the editor it replaces the text, otherwise it is the pending choice. */
+/** "Keep yours" or "Keep incoming": in the editor it replaces the text, otherwise it is the pending choice. */
 function keepSide(view: ResolverView, strategy: 'ours' | 'theirs'): void {
   if (!view.state.manualMode) return pickStrategy(view, strategy)
   view.state.setManualSuggestedText(stripConflictMarkers(choiceText(view.block, strategy)))
@@ -297,6 +297,8 @@ function ResolverBody({ view }: { view: ResolverView }) {
       pendingStrategy={state.pendingResolution?.strategy ?? null}
       oursAuthor={file.oursAuthor}
       theirsAuthor={file.theirsAuthor}
+      oursBranch={view.session.oursBranch}
+      theirsBranch={view.session.theirsBranch}
       onSelectMine={() => pickStrategy(view, 'ours')}
       onSelectTheirs={() => pickStrategy(view, 'theirs')}
     />
@@ -327,11 +329,6 @@ function ResolverActions({ view }: { view: ResolverView }) {
   const pending = state.pendingResolution
   return (
     <>
-      <ResultPreviewStrip
-        resolvedText={pending?.text ?? block.resolvedText ?? null}
-        blockId={block.blockId}
-        isExistingResolution={!pending && block.isResolved}
-      />
       <ActionBar
         pendingResolution={pending}
         onKeepMine={() => keepSide(view, 'ours')}
@@ -339,6 +336,11 @@ function ResolverActions({ view }: { view: ResolverView }) {
         onKeepBoth={view.store.openKeepBoth}
         onEdit={() => state.setManualMode(true)}
         onConfirm={() => confirmPending(view)}
+      />
+      <ResultPreviewStrip
+        resolvedText={pending?.text ?? block.resolvedText ?? null}
+        blockId={block.blockId}
+        isExistingResolution={!pending && block.isResolved}
       />
     </>
   )

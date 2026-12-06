@@ -81,7 +81,7 @@ function ConflictNav({ nav }: { nav: Props }) {
         disabled={!nav.canPrev}
         aria-label="Previous conflict"
       >
-        Prev
+        Previous
       </Button>
       <Button size="sm" onClick={nav.onNext} disabled={!nav.canNext} aria-label="Next conflict">
         Next <ChevronRight aria-hidden="true" className="tmui-button__icon" />
@@ -100,7 +100,7 @@ function HeaderActions({ nav }: { nav: Props }) {
         disabled={!nav.canUndo}
         aria-label="Undo last decision"
       >
-        Undo last
+        Undo
       </Button>
       {nav.onStartOver && (
         <Button
@@ -128,6 +128,7 @@ export function ConflictHeader(props: Props) {
       <Breadcrumb filePath={activeFile?.filePath ?? ''} onBack={props.onBack} />
       <BlockDots file={activeFile} activeBlock={activeBlockIndex} />
       <span className="conflict-header__counter">
+        <span className="conflict-header__state-dot" aria-hidden="true" />
         Conflict {position.number} of {position.total}
       </span>
       <ConflictNav nav={props} />
