@@ -15,6 +15,7 @@ class FakeBrowserWindow {
   getSize(): number[] {
     return this.size
   }
+  showInactive = vi.fn()
 }
 vi.mock('electron', () => ({ app, BrowserWindow: FakeBrowserWindow }))
 
@@ -28,6 +29,11 @@ async function loadWith(value: string | undefined) {
 }
 
 const preload = { preload: '/preload.js', contextIsolation: true }
+
+const realPlatform = process.platform
+const onPlatform = (platform: NodeJS.Platform) =>
+  Object.defineProperty(process, 'platform', { value: platform })
+afterEach(() => onPlatform(realPlatform))
 
 describe('a window created in the background', () => {
   afterEach(() => delete process.env.TERMINATOR_RUN_IN_BACKGROUND)
@@ -49,6 +55,18 @@ describe('a window created in the background', () => {
     const { newWindow } = await loadWith('1')
     expect(newWindow({ width: 1280, height: 800 }).getSize()).toEqual([1280, 800])
     expect(created.at(-1)).toMatchObject({ enableLargerThanScreen: true, show: false })
+  })
+
+  // On Linux a hidden window makes a frame only when asked, so each screenshot waited about 1s.
+  it('shows the window on Linux without taking focus, and keeps it hidden elsewhere', async () => {
+    const { newWindow } = await loadWith('1')
+    onPlatform('linux')
+    expect(newWindow({ width: 1280 }).showInactive).toHaveBeenCalledOnce()
+    onPlatform('darwin')
+    expect(newWindow({ width: 1280 }).showInactive).not.toHaveBeenCalled()
+    onPlatform('linux')
+    const normal = await loadWith(undefined)
+    expect(normal.newWindow({ width: 1280 }).showInactive).not.toHaveBeenCalled()
   })
 })
 
