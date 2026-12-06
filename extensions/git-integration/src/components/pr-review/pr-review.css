@@ -18,15 +18,6 @@
   overflow: hidden;
 }
 
-.pr-review-tab-toolbar {
-  display: flex;
-  justify-content: flex-end;
-  padding: 4px 8px;
-  border-bottom: 1px solid var(--tm-border);
-  background: var(--tm-bg-base);
-  flex-shrink: 0;
-}
-
 /* ─── ReviewQueue ─────────────────────────────────────────────────────────── */
 
 .pr-review-queue {
@@ -203,9 +194,6 @@
   font-weight: 600;
   color: var(--tm-text-secondary);
 }
-.pr-checks-item--fail {
-  background: color-mix(in srgb, var(--tm-danger) 6%, transparent);
-}
 
 .pr-checks-list {
   list-style: none;
@@ -354,7 +342,7 @@
 /* Row 1: number, name, counts, risk dot, check. Row 2: the summary, under the name, full width. */
 .chapter-nav-header {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: baseline;
   column-gap: 8px;
   row-gap: 2px;
@@ -377,17 +365,14 @@
   box-shadow: inset 3px 0 0 var(--tm-accent);
   color: var(--tm-text-primary);
 }
-.chapter-nav-num {
-  min-width: 14px;
-  color: var(--tm-text-faint);
-  font-variant-numeric: tabular-nums;
-}
 .chapter-nav-main {
   display: contents;
 }
-/* Level 2: the chapter's name. A directory path has no spaces, so it breaks anywhere. */
+/* Level 2: the chapter's name, cut with an ellipsis; its title holds the whole path. */
 .chapter-nav-name {
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--tm-font-size-lg);
   font-weight: 600;
   color: var(--tm-text-primary);
@@ -403,14 +388,6 @@
   font-size: var(--tm-font-size-sm);
   color: var(--tm-text-muted);
   font-variant-numeric: tabular-nums;
-}
-.chapter-nav-check {
-  display: inline-flex;
-  color: var(--tm-success);
-}
-.chapter-nav-check svg {
-  width: 12px;
-  height: 12px;
 }
 
 /* ─── ReviewDiffPane ──────────────────────────────────────────────────────── */

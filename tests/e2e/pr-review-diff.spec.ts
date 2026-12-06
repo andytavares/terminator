@@ -78,7 +78,7 @@ test('a pull request over 800 lines shows one chapter at a time and folds repeat
   await expect(view.getByRole('button', { name: 'Done, next chapter' })).toBeVisible()
 })
 
-test("a chapter's long path name wraps instead of running under its hunk count", async () => {
+test("a chapter's long path name ends in an ellipsis inside the fixed-width rail", async () => {
   // Under 1100px the review view folds the chapter rail to a strip with no names.
   await handle.app.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()[0].setSize(1600, 800)
@@ -86,16 +86,18 @@ test("a chapter's long path name wraps instead of running under its hunk count",
   const view = await openCodeReviews(handle, 'Review Diff')
   await view.locator('.rd-row').filter({ hasText: 'Add settings' }).click()
   await view.getByRole('button', { name: /^(Start|Continue|Resume) review/ }).click()
-  const name = view
-    .getByRole('navigation', { name: 'PR chapters' })
-    .getByRole('button', { name: /^python\/klaviyo/ })
-    .locator('.chapter-nav-name')
+  const rail = view.getByRole('navigation', { name: 'PR chapters' })
+  const name = rail.getByRole('button', { name: /^python\/klaviyo/ }).locator('.chapter-nav-name')
   await expect(name).toBeVisible()
-  const spill = await name.evaluate((el) => el.scrollWidth - el.clientWidth)
+  const fit = await name.evaluate((el) => {
+    const nameBox = el.getBoundingClientRect()
+    const railBox = el.closest('nav')!.getBoundingClientRect()
+    return { overflow: getComputedStyle(el).textOverflow, inside: nameBox.right <= railBox.right }
+  })
   await handle.app.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()[0].setSize(1280, 800)
   )
-  expect(spill).toBe(0)
+  expect(fit).toEqual({ overflow: 'ellipsis', inside: true })
 })
 
 test("a click on a line's + offers Comment, Ask agent and Explain, and Comment opens the composer", async () => {

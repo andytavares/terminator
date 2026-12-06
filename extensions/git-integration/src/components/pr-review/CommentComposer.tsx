@@ -99,7 +99,7 @@ function useComposer(props: Props) {
 type ComposerState = ReturnType<typeof useComposer>
 
 function submitLabel(props: Props, submitting: boolean): string {
-  if (!isReply(props)) return 'Add to pending review'
+  if (!isReply(props)) return 'Save draft'
   return choose(submitting, 'Submitting…', 'Reply')
 }
 

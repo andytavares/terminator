@@ -1,6 +1,6 @@
 /*
- * ReviewHeader: the single 44px row that replaces the old top bar, the
- * StatusChecksBar band, the progress track and the large-PR banner.
+ * DecisionBar: the single 44px row on top of the overview and the review
+ * screen. Title, states as dot plus words, branch, then the actions.
  * Class prefix `rh-`. Tokens only from EXTENSION_BASE_CSS's --tm-* set.
  */
 
@@ -32,16 +32,6 @@
   flex-shrink: 0;
 }
 
-.rh-draft-badge {
-  font-size: var(--tm-font-size-xs);
-  font-weight: 600;
-  color: var(--tm-text-muted);
-  border: 1px solid var(--tm-border-strong);
-  border-radius: 4px;
-  padding: 1px 5px;
-  flex-shrink: 0;
-}
-
 /* Level 1: the title. */
 .rh-title {
   font-size: var(--tm-font-size-lg);
@@ -52,6 +42,27 @@
   white-space: nowrap;
   min-width: 0;
   flex: 0 1 auto;
+  margin: 0;
+}
+
+.rh-states {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.rh-branch {
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-text-muted);
+  white-space: nowrap;
+}
+
+/* Ask agent wears the agent lane: an outline, never a fill. */
+.rh-ask-agent {
+  color: var(--tm-lane-agent);
+  border: 1px dashed var(--tm-lane-agent);
 }
 
 .rh-pill-wrap {
@@ -76,39 +87,6 @@
 .rh-spacer {
   flex: 1;
   min-width: 8px;
-}
-
-.rh-progress {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
-.rh-segments {
-  display: flex;
-  gap: 3px;
-  width: 140px;
-}
-
-.rh-segments i {
-  display: block;
-  flex-basis: 0;
-  min-width: 6px;
-  height: 4px;
-  border-radius: 2px;
-  background: linear-gradient(
-    90deg,
-    var(--tm-success) var(--filled),
-    var(--tm-overlay-strong) var(--filled)
-  );
-}
-
-.rh-progress-text {
-  font-size: var(--tm-font-size-sm);
-  color: var(--tm-text-muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 .rh-popover {
@@ -156,24 +134,9 @@
   background: none;
 }
 
-@container rh-bar (max-width: 1200px) {
-  .rh-progress-text {
-    display: none;
-  }
-}
-
 @container rh-bar (max-width: 1000px) {
-  .rh-ask-label {
-    display: none;
-  }
-
-  .rh-segments {
-    width: 72px;
-  }
-}
-
-@container rh-bar (max-width: 760px) {
-  .rh-progress {
+  .rh-ask-label,
+  .rh-branch {
     display: none;
   }
 }

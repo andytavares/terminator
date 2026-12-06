@@ -1,27 +1,21 @@
 import React, { useState } from 'react'
-import { ArrowLeft, Sparkles, MoreHorizontal, X } from 'lucide-react'
+import { MoreHorizontal, Sparkles } from 'lucide-react'
 import { Button, IconButton, Menu, Popover, StateTag } from '@terminator/extension-ui'
 import { checkState } from '../../review/review-state'
 import { StatusChecksBar, countChecks, summaryStatus } from './StatusChecksBar'
 import type { StatusCheck } from '../../schemas/pr-review.schema'
-import './review-header.css'
+import { DecisionBar } from './DecisionBar'
 import './review-layout.css'
-
-/** One chapter's slice of the progress bar. */
-export interface ChapterProgress {
-  id: string
-  fileCount: number
-  viewedCount: number
-}
 
 export interface ReviewHeaderProps {
   prNumber: number
   title: string
   isDraft: boolean
   checks: StatusCheck[]
-  viewedCount: number
-  totalFiles: number
-  chapters: ChapterProgress[]
+  /** Open must-fix findings from the agent; above zero they block at tier 1. */
+  mustFixCount: number
+  /** Changed lines of a pull request read in chapters; absent on one that fits a page. */
+  largeLineCount?: number
   onPause: () => void
   onAskAgent: () => void
   onShowOverview?: () => void
@@ -75,58 +69,6 @@ function ChecksPill({ checks }: { checks: StatusCheck[] }) {
     <PillPopover pill={pill} label="Status checks">
       <StatusChecksBar checks={checks} defaultExpanded />
     </PillPopover>
-  )
-}
-
-function filledPercent(chapter: ChapterProgress): number {
-  if (chapter.fileCount <= 0) return 0
-  return (chapter.viewedCount / chapter.fileCount) * 100
-}
-
-/** One segment per chapter, as wide as the chapter has files. */
-function ChapterSegments(props: {
-  chapters: ChapterProgress[]
-  viewedCount: number
-  totalFiles: number
-}) {
-  return (
-    <div
-      role="progressbar"
-      aria-label="Files viewed"
-      aria-valuemin={0}
-      aria-valuemax={props.totalFiles}
-      aria-valuenow={props.viewedCount}
-      className="rh-segments"
-    >
-      {props.chapters.map((chapter) => (
-        <i
-          key={chapter.id}
-          data-testid="progress-segment"
-          style={
-            {
-              flexGrow: chapter.fileCount,
-              '--filled': `${filledPercent(chapter)}%`,
-            } as React.CSSProperties
-          }
-        />
-      ))}
-    </div>
-  )
-}
-
-function ReviewProgress(props: ReviewHeaderProps) {
-  const { viewedCount, totalFiles } = props
-  return (
-    <div className="rh-progress">
-      <ChapterSegments
-        chapters={props.chapters}
-        viewedCount={viewedCount}
-        totalFiles={totalFiles}
-      />
-      <span className="rh-progress-text">
-        {viewedCount} of {totalFiles} viewed
-      </span>
-    </div>
   )
 }
 
@@ -193,32 +135,46 @@ function MoreMenu({ header }: { header: ReviewHeaderProps }) {
   )
 }
 
-/** One 44px row holding everything that is not the diff, in place of the old top bar, checks band,
- *  and progress track (design: docs/research/review-screen-declutter.md). */
+function ReviewStates(props: ReviewHeaderProps) {
+  return (
+    <>
+      {props.isDraft && <StateTag state="neutral" label="Draft" />}
+      {props.checks.length > 0 && <ChecksPill checks={props.checks} />}
+      {props.mustFixCount > 0 && (
+        <StateTag state="blocking" label={`${props.mustFixCount} must fix`} />
+      )}
+      {props.largeLineCount !== undefined && (
+        <StateTag state="attention" label={`${props.largeLineCount} lines, read in chapters`} />
+      )}
+    </>
+  )
+}
+
+/** The review screen's decision bar: the same bar as the overview, with the review's states. */
 export function ReviewHeader(props: ReviewHeaderProps): React.JSX.Element {
   return (
-    <div className="rh-row">
-      {props.onShowOverview && (
-        <IconButton icon={ArrowLeft} label="Back to overview" onClick={props.onShowOverview} />
-      )}
-      <span className="rh-title">{props.title}</span>
-      <span className="rh-num">#{props.prNumber}</span>
-      {props.isDraft && <span className="rh-draft-badge">Draft</span>}
-      {props.checks.length > 0 && <ChecksPill checks={props.checks} />}
-      <div className="rh-spacer" />
-      <ReviewProgress {...props} />
-      <div className="rh-actions">
-        <Button
-          aria-label="Ask agent about this PR"
-          variant="ghost"
-          icon={Sparkles}
-          onClick={props.onAskAgent}
-        >
-          <span className="rh-ask-label">Ask agent</span>
-        </Button>
-      </div>
-      <MoreMenu header={props} />
-      <IconButton icon={X} label="Close review" onClick={props.onClose} />
-    </div>
+    <DecisionBar
+      title={props.title}
+      prNumber={props.prNumber}
+      states={<ReviewStates {...props} />}
+      onBack={props.onShowOverview}
+      backLabel="Back to overview"
+      actions={
+        <>
+          <Button
+            aria-label="Ask agent about this PR"
+            variant="ghost"
+            icon={Sparkles}
+            className="rh-ask-agent"
+            onClick={props.onAskAgent}
+          >
+            <span className="rh-ask-label">Ask agent</span>
+          </Button>
+          <MoreMenu header={props} />
+        </>
+      }
+      onClose={props.onClose}
+      closeLabel="Close review"
+    />
   )
 }

@@ -79,7 +79,7 @@ describe('CommentComposer (new comment) — calls onCancel when Cancel is clicke
   it('disables the submit button when body is empty', () => {
     render(<CommentComposer {...newCommentProps} />)
     const commentBtn = screen.getByRole<HTMLButtonElement>('button', {
-      name: 'Add to pending review',
+      name: 'Save draft',
     })
     expect(commentBtn.disabled).toBe(true)
   })
@@ -89,7 +89,7 @@ describe('CommentComposer (new comment) — calls onCancel when Cancel is clicke
     render(<CommentComposer {...newCommentProps} />)
     await user.type(screen.getByRole('textbox'), 'LGTM')
     const commentBtn = screen.getByRole<HTMLButtonElement>('button', {
-      name: 'Add to pending review',
+      name: 'Save draft',
     })
     expect(commentBtn.disabled).toBe(false)
   })
@@ -106,7 +106,7 @@ describe('CommentComposer (new comment) — adds the comment to the pending revi
     const onSubmitted = vi.fn()
     render(<CommentComposer {...newCommentProps} onSubmitted={onSubmitted} />)
     await user.type(screen.getByRole('textbox'), 'Nice!')
-    await user.click(screen.getByRole('button', { name: 'Add to pending review' }))
+    await user.click(screen.getByRole('button', { name: 'Save draft' }))
     await waitFor(() => expect(mockAddDraft).toHaveBeenCalled())
     expect(mockAddDraft).toHaveBeenCalledWith(
       { repoRoot: '/repo', prNumber: 42, headSHA: 'abc123' },

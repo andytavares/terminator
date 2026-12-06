@@ -1,23 +1,26 @@
 /*
- * VerdictBar: draft count, summary and the three verdicts, docked under ReviewFooter.
+ * VerdictBar: draft count, summary and the three verdicts, inside ReviewFooter's line.
  * Class prefix `vb-`.
  */
 
 .vb-bar {
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   gap: 8px;
-  padding: 8px 12px;
-  background: var(--tm-bg-elevated);
-  border-top: 1px solid var(--tm-border);
+  padding: 6px 0;
   font-size: var(--tm-font-size-sm);
+  white-space: normal;
 }
 
 .vb-drafts {
-  align-self: center;
   color: var(--tm-text-muted);
   white-space: nowrap;
+}
+
+.vb-drafts--some {
+  color: var(--tm-lane-you);
 }
 
 .vb-summary {

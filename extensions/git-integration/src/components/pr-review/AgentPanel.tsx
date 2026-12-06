@@ -376,7 +376,7 @@ function FindingCard({ ctx, finding }: { ctx: FindingContext; finding: AgentFind
       </div>
       <div className="ap-acts">
         <Button size="sm" onClick={() => postAsComment(ctx.store, finding)}>
-          Post as comment
+          Post as my comment
         </Button>
         <Button size="sm" onClick={() => dismissFindingInPanel(ctx, finding)}>
           Dismiss

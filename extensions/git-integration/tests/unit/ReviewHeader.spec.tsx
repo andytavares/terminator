@@ -26,12 +26,7 @@ function baseProps(overrides: Partial<ReviewHeaderProps> = {}): ReviewHeaderProp
     title: 'Fix the thing',
     isDraft: false,
     checks: [],
-    viewedCount: 2,
-    totalFiles: 10,
-    chapters: [
-      { id: 'c1', fileCount: 6, viewedCount: 2 },
-      { id: 'c2', fileCount: 4, viewedCount: 0 },
-    ],
+    mustFixCount: 0,
     onPause: vi.fn(),
     onAskAgent: vi.fn(),
     onRefresh: vi.fn(),
@@ -95,33 +90,34 @@ describe('ReviewHeader (continued) — checks pill — opens a popover with the 
   })
 })
 
-describe('ReviewHeader (continued)', () => {
-  describe('progress', () => {
-    it('draws one segment per chapter, named by the viewed total', () => {
-      render(<ReviewHeader {...baseProps({ viewedCount: 3, totalFiles: 12 })} />)
-      const segments = screen.getByRole('progressbar', { name: 'Files viewed' })
-      expect(within(segments).getAllByTestId('progress-segment')).toHaveLength(2)
-      expect(segments.getAttribute('aria-valuemin')).toBe('0')
-      expect(segments.getAttribute('aria-valuemax')).toBe('12')
-      expect(segments.getAttribute('aria-valuenow')).toBe('3')
-    })
+describe('ReviewHeader — the decision bar states', () => {
+  it('holds the title, number and close in the shared decision bar', () => {
+    render(<ReviewHeader {...baseProps()} />)
+    const bar = within(screen.getByRole('region', { name: 'Decision bar' }))
+    expect(bar.getByRole('heading', { name: /Fix the thing/ }).textContent).toContain('#42')
+    expect(bar.getByRole('button', { name: 'Close review' })).toBeTruthy()
+  })
 
-    it('sizes each segment by its file count and fills the viewed share', () => {
-      render(<ReviewHeader {...baseProps()} />)
-      const [first, second] = within(
-        screen.getByRole('progressbar', { name: 'Files viewed' })
-      ).getAllByTestId('progress-segment')
-      expect(first.style.flexGrow).toBe('6')
-      expect(first.style.getPropertyValue('--filled')).toBe('33.33333333333333%')
-      expect(second.style.flexGrow).toBe('4')
-      expect(second.style.getPropertyValue('--filled')).toBe('0%')
-    })
+  it('raises must-fix findings as a blocking state', () => {
+    render(<ReviewHeader {...baseProps({ mustFixCount: 2 })} />)
+    expect(screen.getByText('2 must fix').getAttribute('data-state')).toBe('blocking')
+  })
 
-    it('says how many files are viewed, with no reading time', () => {
-      render(<ReviewHeader {...baseProps({ viewedCount: 4, totalFiles: 23 })} />)
-      expect(screen.getByText('4 of 23 viewed')).toBeTruthy()
-      expect(screen.queryByText(/min/)).toBeNull()
-    })
+  it('shows no must-fix state when the agent found none', () => {
+    render(<ReviewHeader {...baseProps({ mustFixCount: 0 })} />)
+    expect(screen.queryByText(/must fix/)).toBeNull()
+  })
+
+  it('warns a large pull request is read in chapters', () => {
+    render(<ReviewHeader {...baseProps({ largeLineCount: 915 })} />)
+    expect(screen.getByText('915 lines, read in chapters').getAttribute('data-state')).toBe(
+      'attention'
+    )
+  })
+
+  it('moves read progress out of the header', () => {
+    render(<ReviewHeader {...baseProps()} />)
+    expect(screen.queryByRole('progressbar')).toBeNull()
   })
 })
 

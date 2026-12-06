@@ -1,8 +1,8 @@
 import React from 'react'
-import { Check } from 'lucide-react'
 import type { Chapter } from '../../schemas/pr-review.schema'
 import type { HunkProgress } from '../../review/review-layout'
 import { currentAttr } from './file-rows'
+import { ReadTick } from './ReadTick'
 
 interface Props {
   chapters: Chapter[]
@@ -14,7 +14,6 @@ interface Props {
 
 interface ChapterRowProps {
   chapter: Chapter
-  num: number
   progress: HunkProgress
   isCurrent: boolean
   onSelect: () => void
@@ -22,7 +21,6 @@ interface ChapterRowProps {
 
 function ChapterRow(props: ChapterRowProps) {
   const { chapter, progress, isCurrent } = props
-  const complete = progress.total > 0 && progress.read === progress.total
   return (
     <button
       type="button"
@@ -31,19 +29,16 @@ function ChapterRow(props: ChapterRowProps) {
       className="chapter-nav-header"
       onClick={props.onSelect}
     >
-      <span className="chapter-nav-num">{props.num}</span>
+      <ReadTick read={progress.read} total={progress.total} />
       <span className="chapter-nav-main">
-        <span className="chapter-nav-name">{chapter.name}</span>
+        <span className="chapter-nav-name" title={chapter.name}>
+          {chapter.name}
+        </span>
         {chapter.summary && <span className="chapter-nav-summary">{chapter.summary}</span>}
       </span>
       <span className="chapter-nav-meta">
         {progress.read}/{progress.total}
       </span>
-      {complete && (
-        <span className="chapter-nav-check" aria-label="complete">
-          <Check aria-hidden="true" />
-        </span>
-      )}
     </button>
   )
 }
@@ -52,11 +47,10 @@ function ChapterRow(props: ChapterRowProps) {
 export function ChapterNav({ chapters, progress, activeId, onSelectChapter }: Props) {
   return (
     <nav aria-label="PR chapters" className="chapter-nav">
-      {chapters.map((chapter, index) => (
+      {chapters.map((chapter) => (
         <section key={chapter.id} className="chapter-nav-group">
           <ChapterRow
             chapter={chapter}
-            num={index + 1}
             progress={progress[chapter.id] ?? { read: 0, total: 0 }}
             isCurrent={chapter.id === activeId}
             onSelect={() => onSelectChapter(chapter.id)}

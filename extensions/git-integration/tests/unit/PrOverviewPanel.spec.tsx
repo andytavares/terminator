@@ -177,7 +177,7 @@ const bobsComment = {
 
 /** The buttons in the header, where Mark as ready and Start review first sit. */
 function headerActions(): HTMLElement {
-  return screen.getByRole('group', { name: 'Pull request actions' })
+  return screen.getByRole('region', { name: 'Decision bar' })
 }
 
 function readiness(): HTMLElement {
@@ -203,22 +203,12 @@ describe('PrOverviewPanel — the header', () => {
     expect(heading.textContent).not.toContain('Draft')
   })
 
-  it('marks a draft in the heading', () => {
-    renderPanel({ isDraft: true })
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Draft')
-  })
-
-  it('puts author, branches and size on the meta line, with no time estimate', () => {
+  it('uses the decision bar: state in words, branch, then Start review', () => {
     renderPanel()
-    const meta = within(screen.getByRole('group', { name: 'Pull request summary' }))
-    expect(meta.getByText('alice')).toBeTruthy()
-    expect(meta.getByText('feature/x')).toBeTruthy()
-    expect(meta.getByText('main')).toBeTruthy()
-    expect(meta.getByText('3 files')).toBeTruthy()
-    expect(meta.getByText('+85')).toBeTruthy()
-    expect(meta.getByText('−32')).toBeTruthy()
-    expect(meta.queryByText(/min$/)).toBeNull()
-    expect(meta.getByText('2 days ago').getAttribute('datetime')).toBe(basePr.openedAt)
+    const bar = within(screen.getByRole('region', { name: 'Decision bar' }))
+    expect(bar.getByText('Open').getAttribute('data-state')).toBe('neutral')
+    expect(bar.getByText('feature/x → main')).toBeTruthy()
+    expect(bar.getByRole('button', { name: 'Start review' })).toBeTruthy()
   })
 })
 
@@ -763,9 +753,10 @@ describe('PrOverviewPanel — the state of the pull request', () => {
     [{ state: 'closed' as const }, 'Closed'],
     [{ isDraft: true }, 'Draft'],
     [{}, 'Open'],
-  ])('draws the state pill for %o as %s', (overrides, pill) => {
+  ])('draws the state for %o as %s in the decision bar', (overrides, pill) => {
     renderPanel(overrides)
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(new RegExp(`^${pill}`))
+    const bar = within(screen.getByRole('region', { name: 'Decision bar' }))
+    expect(bar.getByText(pill).getAttribute('data-state')).toBe('neutral')
   })
 
   it('replaces Start review with Open revert PR on a merged pull request', async () => {
@@ -850,7 +841,7 @@ describe('PrOverviewPanel — after the stack merges', () => {
     expect(
       await within(headerActions()).findByRole('button', { name: 'Open revert PR' })
     ).toBeTruthy()
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/^Merged/)
+    expect(within(headerActions()).getByText('Merged')).toBeTruthy()
   })
 })
 

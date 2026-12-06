@@ -3,11 +3,13 @@ import { ArrowRight } from 'lucide-react'
 import { plural } from '@terminator/extension-sdk'
 import type { Chapter } from '../../schemas/pr-review.schema'
 import { choose, splitPath } from '../text'
+import { ReadTick } from './ReadTick'
 import './review-plan.css'
 import './review-layout.css'
 
 interface Props {
   chapters: Chapter[]
+  viewedFiles: Set<string>
   onStartAt: (chapterId: string) => void
 }
 
@@ -85,7 +87,7 @@ function ChapterName({ chapter }: { chapter: Chapter }) {
   )
 }
 
-function PlanRow({ chapter, number, largest, onStartAt }: RowProps) {
+function PlanRow({ chapter, read, largest, onStartAt }: RowProps) {
   // Named by a hidden label, not aria-label: the icon-tooltip installer shows any aria-label
   // that the visible text lacks, which put a tooltip under every row.
   const labelId = useId()
@@ -99,7 +101,7 @@ function PlanRow({ chapter, number, largest, onStartAt }: RowProps) {
       onClick={() => onStartAt(chapter.id)}
     >
       <RowAccessibleText chapter={chapter} labelId={labelId} descriptionId={descriptionId} />
-      <span className="review-plan__number">{number}</span>
+      <ReadTick read={read} total={chapter.files.length} />
       <ChapterName chapter={chapter} />
       <span className="review-plan__files">{filesText(chapter.files.length)}</span>
       <span className="review-plan__change">
@@ -115,12 +117,13 @@ function PlanRow({ chapter, number, largest, onStartAt }: RowProps) {
 
 interface RowProps {
   chapter: Chapter
-  number: number
+  /** Files of the chapter already read. */
+  read: number
   largest: number
   onStartAt: (chapterId: string) => void
 }
 
-export function ReviewPlan({ chapters, onStartAt }: Props) {
+export function ReviewPlan({ chapters, viewedFiles, onStartAt }: Props) {
   const headingId = useId()
   if (chapters.length === 0) return null
   const largest = Math.max(1, ...chapters.map(totalLines))
@@ -133,11 +136,11 @@ export function ReviewPlan({ chapters, onStartAt }: Props) {
         </span>
       </header>
       <div className="review-plan__rows">
-        {chapters.map((chapter, index) => (
+        {chapters.map((chapter) => (
           <PlanRow
             key={chapter.id}
             chapter={chapter}
-            number={index + 1}
+            read={chapter.files.filter((file) => viewedFiles.has(file.path)).length}
             largest={largest}
             onStartAt={onStartAt}
           />

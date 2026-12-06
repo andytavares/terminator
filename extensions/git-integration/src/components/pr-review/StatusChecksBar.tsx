@@ -112,7 +112,7 @@ function CheckList({ checks }: { checks: StatusCheck[] }) {
   return (
     <ul className="pr-checks-list" role="list">
       {checks.map((check, i) => (
-        <li key={i} className={`pr-checks-item pr-checks-item--${check.state}`}>
+        <li key={i} className="pr-checks-item">
           <StateIcon state={check.state} />
           <span className="pr-checks-name" title={check.name}>
             {check.name}

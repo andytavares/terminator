@@ -170,13 +170,14 @@ describe('PrReviewView — a small pull request', () => {
     expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
   })
 
-  it('says how much is read, without a chapter, in the footer', async () => {
-    useReviewUiStore.setState({ fileHunks: { 'a.ts': ['@@ -1 +1 @@'], 'b.ts': [], 'c.ts': [] } })
-    await renderView(
-      { chapters: smallChapters },
-      { viewedHunks: { 'a.ts': ['@@ -1 +1 @@'] }, currentFilePath: 'a.ts' }
-    )
-    expect(screen.getByText('100% read')).toBeTruthy()
+  it('counts the files read in the footer', async () => {
+    await renderView({ chapters: smallChapters }, { viewedFiles: new Set(['a.ts']) })
+    expect(screen.getByText('1 of 3 files read')).toBeTruthy()
+  })
+
+  it('raises no large pull request state on a small one', async () => {
+    await renderView({ chapters: smallChapters })
+    expect(screen.queryByText(/read in chapters/)).toBeNull()
   })
 })
 
@@ -193,7 +194,7 @@ describe('PrReviewView — a medium pull request', () => {
     expect(screen.getByRole('heading', { level: 2, name: /View/ })).toBeTruthy()
   })
 
-  it('lists the chapters in a rail and says where the reader is in the footer', async () => {
+  it('lists the chapters in a rail', async () => {
     await renderView(
       { chapters: mediumChapters },
       { currentChapterId: 'ch-2', currentFilePath: 'view.tsx' }
@@ -204,7 +205,6 @@ describe('PrReviewView — a medium pull request', () => {
         .getAllByRole('button')
         .map((b) => b.textContent)
     ).toEqual([expect.stringContaining('Store'), expect.stringContaining('View')])
-    expect(screen.getByText('Chapter 2 of 2 · 0% read')).toBeTruthy()
   })
 })
 
@@ -212,6 +212,12 @@ describe('PrReviewView — a large pull request', () => {
   it('shows one chapter at a time', async () => {
     await renderView({ chapters: largeChapters })
     expect(sectionPaths()).toEqual(['store.ts', 'api.ts'])
+  })
+
+  it('says in the decision bar that it is read in chapters', async () => {
+    await renderView({ chapters: largeChapters })
+    const bar = within(screen.getByRole('region', { name: 'Decision bar' }))
+    expect(bar.getByText(/lines, read in chapters$/).getAttribute('data-state')).toBe('attention')
   })
 
   it('marks every hunk of the chapter read and opens the next from Done, next chapter', async () => {
@@ -233,7 +239,6 @@ describe('PrReviewView — a large pull request', () => {
     const rail = screen.getByRole('navigation', { name: 'PR chapters' })
     await user.click(within(rail).getByRole('button', { name: /Docs/ }))
     expect(sectionPaths()).toEqual(['guide.md'])
-    expect(screen.getByText('Chapter 3 of 3 · 0% read')).toBeTruthy()
   })
 })
 
@@ -387,12 +392,11 @@ describe('PrReviewView — header actions', () => {
   })
 })
 
-describe('PrReviewView — progress in the header', () => {
+describe('PrReviewView — progress in the footer', () => {
   it('counts only displayed files when viewedFiles holds paths outside the PR', async () => {
     await renderView({}, { viewedFiles: new Set(['src/foo.ts', 'src/other.ts', 'src/another.ts']) })
-    const segments = screen.getByRole('progressbar', { name: 'Files viewed' })
-    const [segment] = within(segments).getAllByTestId('progress-segment')
-    expect(segment.style.getPropertyValue('--filled')).toBe('100%')
+    const bar = screen.getByRole('progressbar', { name: 'Files read' })
+    expect(bar.getAttribute('aria-valuenow')).toBe(bar.getAttribute('aria-valuemax'))
   })
 })
 

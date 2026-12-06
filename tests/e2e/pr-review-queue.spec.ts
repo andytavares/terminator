@@ -98,7 +98,8 @@ async function aCommentAndReadyAndUpdateReachGitHub(view: ExtensionView): Promis
     'Looking now.',
   ])
   await view.getByRole('button', { name: 'Mark as ready' }).click()
-  await expect(view.getByRole('heading', { level: 1 })).not.toContainText('Draft')
+  const decisionBar = view.getByRole('region', { name: 'Decision bar' })
+  await expect(decisionBar.getByText('Open', { exact: true })).toBeVisible()
   expect(stub.pullRequest(1).isDraft).toBe(false)
   await view.getByRole('button', { name: 'Update from main' }).click()
   await expect(view.getByText('Behind main')).toBeHidden()
@@ -120,7 +121,7 @@ async function aConflictedPullRequestIsMergedInAWorktree(view: ExtensionView): P
   await openFromQueue(view, 'Rework greeting')
   await view.getByRole('button', { name: 'Resolve conflicts' }).click()
   await view.getByTestId('conflict-file-row').filter({ hasText: 'README.md' }).click()
-  await view.getByRole('button', { name: /^Keep theirs/ }).click()
+  await view.getByRole('button', { name: /^Keep incoming/ }).click()
   await view.getByRole('button', { name: /^Confirm/ }).click()
   await view.getByRole('button', { name: 'Commit merge' }).click()
   await expect.poll(() => git(bare, 'log', '-1', '--format=%s', 'feat/greeting')).toMatch(/^Merge/)

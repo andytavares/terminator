@@ -3,12 +3,14 @@ import {
   Button,
   IconButton,
   RelativeTime,
+  StateTag,
   Tab,
   TabList,
   TabPanel,
   TabsRoot,
 } from '@terminator/extension-ui'
-import { ExternalLink, RefreshCw, X } from 'lucide-react'
+import { DecisionBar } from './DecisionBar'
+import { ExternalLink, RefreshCw } from 'lucide-react'
 import { plural } from '@terminator/extension-sdk'
 import { usePrReviewStore } from '../../stores/pr-review.store'
 import { useLoadIssueComments } from '../../hooks/usePrReview'
@@ -297,39 +299,6 @@ function stateOf(pr: PrReviewDetail): keyof typeof STATE_LABEL {
   return choose(pr.isDraft, 'draft', 'open')
 }
 
-function HeaderTitle({ pr }: { pr: PrReviewDetail }) {
-  const state = stateOf(pr)
-  return (
-    <h1 className="pr-overview-title">
-      <span className={`pr-overview-state pr-overview-state--${state}`}>{STATE_LABEL[state]}</span>
-      {pr.title} <span className="pr-overview-number">#{pr.number}</span>
-    </h1>
-  )
-}
-
-function HeaderMeta({ pr }: { pr: PrReviewDetail }) {
-  const { fileCount, additions, deletions } = overviewTotals(pr)
-  return (
-    <div className="pr-overview-meta" role="group" aria-label="Pull request summary">
-      <strong>{pr.author}</strong>
-      <span>
-        <code className="pr-overview-ref">{pr.headRefName}</code> →{' '}
-        <code className="pr-overview-ref">{pr.baseRefName}</code>
-      </span>
-      <span>
-        opened <RelativeTime value={pr.openedAt} />
-      </span>
-      <span>
-        {fileCount} {plural(fileCount, 'file')}
-      </span>
-      <span>
-        <b className="pr-overview-added">+{additions}</b>{' '}
-        <b className="pr-overview-removed">−{deletions}</b>
-      </span>
-    </div>
-  )
-}
-
 function ReviewActions({ props, actions, label }: HeaderProps) {
   if (props.pr.state === 'merged') return <RevertButton revert={actions.revert} />
   return (
@@ -361,25 +330,30 @@ function IconActions({ props, actions }: Omit<HeaderProps, 'label'>) {
       {props.onPopOut && (
         <IconButton icon={ExternalLink} label="Open in focused window" onClick={props.onPopOut} />
       )}
-      <IconButton icon={X} label="Close" onClick={props.onClose} />
     </>
   )
 }
 
 function OverviewHeader(header: HeaderProps) {
+  const { pr } = header.props
+  const state = stateOf(pr)
   return (
-    <header className="pr-overview-header">
-      <div className="pr-overview-heading">
-        <HeaderTitle pr={header.props.pr} />
-        <HeaderMeta pr={header.props.pr} />
-      </div>
-      <div className="pr-overview-actions" role="group" aria-label="Pull request actions">
-        <IconActions props={header.props} actions={header.actions} />
-        <span className="pr-overview-review-actions">
-          <ReviewActions {...header} />
-        </span>
-      </div>
-    </header>
+    <DecisionBar
+      title={pr.title}
+      prNumber={pr.number}
+      states={<StateTag state="neutral" label={STATE_LABEL[state]} />}
+      branch={`${pr.headRefName} → ${pr.baseRefName}`}
+      actions={
+        <>
+          <IconActions props={header.props} actions={header.actions} />
+          <span className="pr-overview-review-actions">
+            <ReviewActions {...header} />
+          </span>
+        </>
+      }
+      onClose={header.props.onClose}
+      closeLabel="Close"
+    />
   )
 }
 
@@ -465,10 +439,15 @@ interface OverviewBodyProps {
 /** The change: Brief, review plan and description, a rule between each. */
 function ChangeContent(props: OverviewBodyProps & { summary: Summary }) {
   const { pr, summary } = props
+  const { viewedFiles } = usePrReviewStore()
   return (
     <div className="pr-overview-column pr-overview-column--change">
       <OverviewSummary subject={{ kind: 'description', body: pr.body }} summary={summary} />
-      <ReviewPlan chapters={pr.chapters} onStartAt={props.onStartReview} />
+      <ReviewPlan
+        chapters={pr.chapters}
+        viewedFiles={viewedFiles}
+        onStartAt={props.onStartReview}
+      />
       <DescriptionSection pr={pr} />
     </div>
   )

@@ -200,7 +200,7 @@ describe('AgentPanel — posts a finding as a comment with fromFindingId and the
     setStoreState({ agentPanelScope: linesScope, agentRuns: [run] })
     render(<AgentPanel repoRoot="/repo" pr={makePr()} currentFilePath={null} />)
 
-    await user.click(screen.getAllByRole('button', { name: 'Post as comment' })[0])
+    await user.click(screen.getAllByRole('button', { name: 'Post as my comment' })[0])
 
     expect(useReviewUiStore.getState().composerRequest).toEqual(
       expect.objectContaining({
