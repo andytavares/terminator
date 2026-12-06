@@ -1,0 +1,51 @@
+packages/core-shared/tests/unit/shared/schemas/extension.schema.spec.ts
+  s_07a61b45c60808::t_371f0a87ce1506 102-117
+tests/e2e/task-vault-harness.ts
+  s_07a61b45c60808::t_ccd7e8cb8a77a0 38-39
+  s_07a61b45c60808::t_e42fb81e482679 36-37
+tests/e2e/extension-smoke.spec.ts
+  s_07a61b45c60808::t_b743b8d5ca91fb 91-92
+  s_07a61b45c60808::t_4a5c61ccccf6b7 16,93
+packages/core-renderer/tests/unit/renderer/shell/useSidebarVisibility.spec.tsx
+  s_07a61b45c60808::t_417901410c1590 65-81,83-86,91,94-100,104
+tests/e2e/workspace.spec.ts
+  s_07a61b45c60808::t_e14daf5ccf14b7 59,62,185
+docs/EXTENSION-DEVELOPMENT.md
+  s_07a61b45c60808::t_49c2198a03c7d8 98
+packages/core-renderer/src/shell/useSidebarVisibility.ts
+  s_07a61b45c60808::t_2134d1f456a0d5 7-11,14,24
+extensions/task-vault/manifest.json
+  s_07a61b45c60808::t_2134d1f456a0d5 13-14
+packages/core-shared/src/schemas/extension.schema.ts
+  s_07a61b45c60808::t_2134d1f456a0d5 34-37
+tests/e2e/inbox-sidebar.spec.ts
+  s_07a61b45c60808::t_5e0fa4ca74feef 146
+  s_07a61b45c60808::t_b743b8d5ca91fb 119-121
+tests/e2e/helpers.ts
+  s_07a61b45c60808::t_5e0fa4ca74feef 104-105
+packages/core-shared/src/types/index.ts
+  s_07a61b45c60808::t_2134d1f456a0d5 145
+packages/core-renderer/src/extensions/loader.ts
+  s_07a61b45c60808::t_2134d1f456a0d5 44
+packages/core-renderer/src/extensions/registry.ts
+  s_07a61b45c60808::t_2134d1f456a0d5 18-19
+docs/adr/161-the-app-band-shows-its-labels.md
+  s_07a61b45c60808::t_7c5bf97f90c7d3 21
+  s_07a61b45c60808::t_a678ed9ea046f3 27-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "834fbf1ec80ee6a45f9a9658663f02555cca06c6",
+  "prompts": {},
+  "sessions": {
+    "s_07a61b45c60808": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27dcd00f-8ad7-4718-81b3-15ab24cde628",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}

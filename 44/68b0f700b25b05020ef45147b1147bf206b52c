@@ -1,0 +1,24 @@
+extensions/git-integration/tests/unit/ReviewDashboard.spec.tsx
+  s_07a61b45c60808::t_8fd04272c99bdc 536-539
+extensions/git-integration/src/components/pr-review/review-dashboard.css
+  s_07a61b45c60808::t_8e90b97da66773 248-249,275-276
+  s_07a61b45c60808::t_7593f8d223eaac 277-279
+extensions/git-integration/src/components/pr-review/ReviewDashboard.tsx
+  s_07a61b45c60808::t_5befc10766fb63 64-65,67-71,657-660
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4468b0f700b25b05020ef45147b1147bf206b52c",
+  "prompts": {},
+  "sessions": {
+    "s_07a61b45c60808": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27dcd00f-8ad7-4718-81b3-15ab24cde628",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}

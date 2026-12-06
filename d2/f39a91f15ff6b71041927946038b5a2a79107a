@@ -1,0 +1,50 @@
+packages/core-renderer/src/components/sidebar/InboxSidebar.tsx
+  s_07a61b45c60808::t_95e12a37071b05 42,295-296
+  s_07a61b45c60808::t_4da72c9fc93759 132,134,209
+  s_07a61b45c60808::t_80a6c1d0da6a3c 133,210-211,224
+packages/core-renderer/src/components/sidebar/InboxSidebar.css
+  s_07a61b45c60808::t_db9a1b042b753d 8,17,48,51,55-56,188,200,204-205,226,231-233
+  s_07a61b45c60808::t_59fab4b39b258c 234-235
+packages/core-renderer/src/components/sidebar/InboxControls.tsx
+  s_07a61b45c60808::t_4da72c9fc93759 28-32,41
+packages/core-renderer/src/components/sidebar/InboxAskCard.tsx
+  s_07a61b45c60808::t_a9b8617f770df2 3,6,25,35-36,40,43,45,56-57,62-65,73-77,80-97
+  s_07a61b45c60808::t_507251d585906e 78-79
+  s_07a61b45c60808::t_95e12a37071b05 26-27,59
+  s_07a61b45c60808::t_95c637db5da899 98-99
+packages/core-renderer/tests/unit/renderer/components/sidebar/InboxSidebar.spec.tsx
+  s_07a61b45c60808::t_0ce01b1d96b15a 171,691-692,694,726,730-731,734,736-738,746,748-751,801-825,827-829
+  s_07a61b45c60808::t_6f5211b8852404 367-369,826,892,900,914,955,983
+  s_07a61b45c60808::t_00ecf5a39dc1df 830-831
+tests/e2e/inbox-sidebar.spec.ts
+  s_07a61b45c60808::t_33b6e26def1c21 19,216-217
+  s_07a61b45c60808::t_b077ca5204d792 52
+packages/core-renderer/tests/unit/renderer/components/sidebar/inbox.spec.ts
+  s_07a61b45c60808::t_ad7c5b40fb1712 102-106
+packages/core-renderer/src/components/sidebar/InboxWorkspaces.tsx
+  s_07a61b45c60808::t_507251d585906e 181
+  s_07a61b45c60808::t_4da72c9fc93759 2,10-11,158-159,171-173,182
+packages/core-renderer/src/components/sidebar/inbox.ts
+  s_07a61b45c60808::t_4da72c9fc93759 52-53,61
+packages/core-renderer/tests/unit/renderer/components/sidebar/InboxWorkspaces.spec.tsx
+  s_07a61b45c60808::t_25ccbe00daef7f 170-179,185,202
+  s_07a61b45c60808::t_6f1d9961341cf7 180,200
+  s_07a61b45c60808::t_ad7c5b40fb1712 181-184,186-199,201
+  s_07a61b45c60808::t_45518f87770c52 203
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d2f39a91f15ff6b71041927946038b5a2a79107a",
+  "prompts": {},
+  "sessions": {
+    "s_07a61b45c60808": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27dcd00f-8ad7-4718-81b3-15ab24cde628",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}

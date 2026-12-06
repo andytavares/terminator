@@ -1,0 +1,25 @@
+packages/core-renderer/src/components/sidebar/AppBand.tsx
+  s_07a61b45c60808::t_61e7558bd5bf1c 31-32,49-50
+  s_07a61b45c60808::t_903e4d18b39841 18,51
+packages/core-renderer/tests/unit/renderer/components/AppBand.spec.tsx
+  s_07a61b45c60808::t_11c90da9ae3d3e 16-24,84-88
+  s_07a61b45c60808::t_7ef093d01b0307 89-90
+docs/adr/161-the-app-band-shows-its-labels.md
+  s_07a61b45c60808::t_289fab0d35ea9a 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "95872a33d9bde81f070fe705795cd81626813dca",
+  "prompts": {},
+  "sessions": {
+    "s_07a61b45c60808": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27dcd00f-8ad7-4718-81b3-15ab24cde628",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}

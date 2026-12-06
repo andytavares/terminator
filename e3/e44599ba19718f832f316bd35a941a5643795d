@@ -1,0 +1,21 @@
+extensions/git-integration/tests/unit/ReviewDashboard.spec.tsx
+  s_07a61b45c60808::t_029986b391fb56 474-482
+extensions/git-integration/src/components/pr-review/ReviewDashboard.tsx
+  s_07a61b45c60808::t_db8346b6595edd 611
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e3e44599ba19718f832f316bd35a941a5643795d",
+  "prompts": {},
+  "sessions": {
+    "s_07a61b45c60808": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27dcd00f-8ad7-4718-81b3-15ab24cde628",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
