@@ -62,6 +62,25 @@ describe('useSidebarVisibility', () => {
   })
 })
 
+describe("useSidebarVisibility — an extension's global tab", () => {
+  it('hides the project tree while an extension tab is open', () => {
+    showTab('terminator.notepad')
+    render(<Shell />)
+    expect(hasTree()).toBe(false)
+  })
+
+  it('shows it for this visit when toggled on an extension tab, and hides it again after leaving and returning', async () => {
+    const user = userEvent.setup()
+    showTab('terminator.notepad')
+    render(<Shell />)
+    await user.click(screen.getByRole('button', { name: 'toggle' }))
+    expect(hasTree()).toBe(true)
+    showTab(null)
+    showTab('terminator.notepad')
+    expect(hasTree()).toBe(false)
+  })
+})
+
 describe('useSidebarVisibility — other tabs and the setting', () => {
   it('leaves other tabs on the user own toggle state', async () => {
     const user = userEvent.setup()

@@ -32,6 +32,16 @@ async function sidebarRendersPromptly(): Promise<void> {
   await expect(handle.page.locator('.unified-sidebar')).toBeVisible()
 }
 
+async function bandEntriesShowLabels(): Promise<void> {
+  await expect(handle.page.locator('.app-band__entry')).toContainText([
+    'Home',
+    'Overview',
+    'Usage',
+    'Actions',
+    'Alerts',
+  ])
+}
+
 async function homeClosesOnSidebarClick(): Promise<void> {
   const home = handle.page.getByRole('region', { name: 'Home' })
   await expect(home).toBeVisible()
@@ -46,11 +56,14 @@ async function overviewClosesOnSidebarClick(): Promise<void> {
   await expect(bandEntry('Overview')).not.toHaveAttribute('aria-current', 'page')
 }
 
-async function extensionClosesOnSidebarClick(): Promise<void> {
+async function extensionHidesTheTreeUntilClosed(): Promise<void> {
+  const tree = handle.page.locator('.unified-sidebar')
   await bandEntry('Notes').click()
   await expect(handle.page.locator('[data-extension-panel]')).toHaveCount(1)
-  await clickSidebarSearch()
+  await expect(tree).toHaveClass(/unified-sidebar--hidden/)
+  await bandEntry('Notes').click()
   await expect(handle.page.locator('[data-extension-panel]')).toHaveCount(0)
+  await expect(tree).not.toHaveClass(/unified-sidebar--hidden/)
 }
 
 async function createDialogAsksNameFolderColour(): Promise<void> {
@@ -169,9 +182,13 @@ async function removeTakesWorkspaceAway(): Promise<void> {
 
 async function theAppOpens(): Promise<void> {
   await test.step('the app renders the sidebar', sidebarRendersPromptly)
+  await test.step('each app band entry shows its label', bandEntriesShowLabels)
   await test.step('Home closes when the sidebar is clicked', homeClosesOnSidebarClick)
   await test.step('Overview closes when the sidebar is clicked', overviewClosesOnSidebarClick)
-  await test.step('an extension closes when the sidebar is clicked', extensionClosesOnSidebarClick)
+  await test.step(
+    'an extension tab hides the tree until it is closed',
+    extensionHidesTheTreeUntilClosed
+  )
 }
 
 async function aWorkspaceIsCreated(): Promise<void> {

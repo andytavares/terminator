@@ -150,7 +150,6 @@ function NothingOpen({ onOpenQuickActions, onOpenSettings }: MainAreaActions): R
         description="A keyboard-first terminal for developers. Open a project to get started."
         actions={[
           quickActions,
-          { label: 'New Tab', shortcut: '⌘T', onSelect: () => {} },
           { label: 'Open Settings', shortcut: '⌘,', onSelect: onOpenSettings },
         ]}
       />
