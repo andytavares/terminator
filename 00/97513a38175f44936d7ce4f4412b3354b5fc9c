@@ -1,0 +1,42 @@
+extensions/git-integration/src/review/pr-row-text.ts
+  s_4c6b1f96f536c1::t_cedee962e57924 1-160
+extensions/git-integration/src/components/pr-review/PrList.tsx
+  s_4c6b1f96f536c1::t_a3e93e0aebb130 1-144
+  s_4c6b1f96f536c1::t_56c2436c10d084 145-151
+extensions/git-integration/tests/unit/pr-row-text.spec.ts
+  s_4c6b1f96f536c1::t_1e8661c294cf76 1-147
+extensions/git-integration/README.md
+  s_4c6b1f96f536c1::t_fd6e9095971ea5 70
+extensions/git-integration/src/components/pr-review/DiffSize.tsx
+  s_4c6b1f96f536c1::t_2f99d427bc4df2 10
+extensions/git-integration/src/components/pr-review/ReviewDashboard.tsx
+  s_4c6b1f96f536c1::t_f18f93b672847f 16-17,154,156,158-161,163-179,182-184,187-193,361,386,445,447-476,479,500,504-505,507,511,513,623-633,639-641
+extensions/git-integration/src/components/pr-review/ReviewQueue.tsx
+  s_4c6b1f96f536c1::t_3e5e170bab920d 9-11,23-24,69-78,80-85,88-93,98-113,156-157,160-198,201-202,210-214,216-217,220-232,234-235,239-244,248,252,275-277,281,283
+extensions/git-integration/src/components/pr-review/review-dashboard.css
+  s_4c6b1f96f536c1::t_45a66dfc451858 38,42,47-127,198-201,203-206
+extensions/git-integration/tests/unit/PrReviewTab.open.spec.tsx
+  s_4c6b1f96f536c1::t_818c120f6cf170 82,174,177,196
+extensions/git-integration/tests/unit/ReviewDashboard.spec.tsx
+  s_4c6b1f96f536c1::t_3a418ba548b7f8 157,170,172-173,177-179,182-187,189-190,192-196,198,200-207,211,213-214,242,297-299,312,325,365,377,388,408,434
+extensions/git-integration/tests/unit/ReviewQueue.spec.tsx
+  s_4c6b1f96f536c1::t_8f70372c6d52c3 54,81-82,85-87,89-98,169-170,184-214,357,363,365,441
+extensions/git-integration/tests/unit/review-queue-ux.spec.tsx
+  s_4c6b1f96f536c1::t_e5df4b0fe115f1 85,101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0097513a38175f44936d7ce4f4412b3354b5fc9c",
+  "prompts": {},
+  "sessions": {
+    "s_4c6b1f96f536c1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "beae1618-f3e6-4c1c-9ac4-8c420e2f57a7",
+        "model": "unknown"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
