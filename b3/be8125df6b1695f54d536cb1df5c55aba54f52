@@ -1,0 +1,26 @@
+docs/CONTRIBUTING.md
+  s_07a61b45c60808::t_d3295d55a8208a 106
+packages/core-main/src/background-mode.ts
+  s_07a61b45c60808::t_4d4e3b6cddc3c5 34
+  s_07a61b45c60808::t_633c7be887c2b7 28-29
+packages/core-main/tests/unit/main/background-mode.spec.ts
+  s_07a61b45c60808::t_4d4e3b6cddc3c5 33-37,63-67,69
+  s_07a61b45c60808::t_149540b42860af 68
+  s_07a61b45c60808::t_734d4124176dff 18,59-62,70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b3be8125df6b1695f54d536cb1df5c55aba54f52",
+  "prompts": {},
+  "sessions": {
+    "s_07a61b45c60808": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27dcd00f-8ad7-4718-81b3-15ab24cde628",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
