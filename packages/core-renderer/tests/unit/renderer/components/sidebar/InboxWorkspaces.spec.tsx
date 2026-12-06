@@ -31,7 +31,14 @@ const repos = workspaces.map((w) => ({
 }))
 
 function threadIn(key: string, root: string, state: TaskState = 'running'): WorkThread {
-  const lane = { repoRoot: root, repoName: root.split('/').pop(), branch: key, repoColor: null }
+  const lane = {
+    repoRoot: root,
+    repoName: root.split('/').pop(),
+    branch: key,
+    repoColor: null,
+    state,
+    sessionIds: [],
+  }
   return {
     key,
     title: `Work ${key}`,
@@ -154,8 +161,8 @@ describe('InboxWorkspaces — a row', () => {
       threadIn('w1', '/repos/web'),
     ])
     await showSection(userEvent.setup())
-    expect(rowOf('api').textContent).toBe('api2')
-    expect(rowOf('web').textContent).toBe('web1')
+    expect(rowOf('api').textContent).toBe('apirunning2')
+    expect(rowOf('web').textContent).toBe('webrunning1')
   })
 
   it('marks only the workspace that has work needing you', async () => {
@@ -198,6 +205,30 @@ describe('InboxWorkspaces — the needs-you marker in a task across workspaces',
     expect(within(rowOf('docs')).queryByRole('img', marker)).toBeNull()
     const asking = within(rowOf('web')).getByRole('img', marker)
     expect(within(asking).getByRole('img', { name: 'Needs you' })).toBeTruthy()
+  })
+})
+
+describe('InboxWorkspaces — a task where two workspaces ask', () => {
+  it('marks every workspace with a lane that asks, and says running or idle on the rest', async () => {
+    const docs = { id: 'ws-docs', root: '/repos/docs', name: 'docs', color: '#333333' }
+    const task = {
+      ...threadIn('t1', '/repos/api', 'needs-you'),
+      lanes: [laneIn('api', 'needs-you'), laneIn('web', 'needs-you'), laneIn('docs', 'running')],
+    } as WorkThread
+    const quiet = threadIn('t2', '/repos/docs', 'quiet')
+    render(
+      <InboxWorkspaces
+        repos={[...repos, docs]}
+        threads={[task, quiet]}
+        openDialog={openDialog}
+        onSelectWorkspaceTab={onSelectWorkspaceTab}
+      />
+    )
+    await showSection(userEvent.setup())
+    const marker = { name: 'A branch here needs you' }
+    expect(within(rowOf('api')).getByRole('img', marker)).toBeTruthy()
+    expect(within(rowOf('web')).getByRole('img', marker)).toBeTruthy()
+    expect(within(rowOf('docs')).getByText('running')).toBeTruthy()
   })
 })
 
@@ -322,7 +353,7 @@ describe('InboxList — the Workspaces section', () => {
     useWorkMarks.setState({ settled: { a2: 1 } })
     renderList([threadIn('a1', '/repos/api'), threadIn('a2', '/repos/api')])
     await showSection(userEvent.setup())
-    expect(rowOf('api').textContent).toBe('api1')
+    expect(rowOf('api').textContent).toBe('apirunning1')
   })
 
   it('says how to add a workspace when there is none, and opens the dialog from its button', async () => {

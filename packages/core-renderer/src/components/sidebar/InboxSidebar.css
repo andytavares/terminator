@@ -395,6 +395,11 @@
 }
 
 /* Last on the row, as the tree's counts are. */
+.inbox__workspace-state {
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-muted);
+}
+
 .inbox__workspace-count {
   flex: 0 0 24px;
   margin-left: auto;

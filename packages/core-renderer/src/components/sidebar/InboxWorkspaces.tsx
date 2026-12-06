@@ -168,11 +168,30 @@ function WorkspaceButton({ repo, threads, filtered, onClick }: ButtonProps): Rea
     >
       <span className="inbox__workspace-swatch" aria-hidden="true" />
       <span className="inbox__workspace-name">{repo.name}</span>
-      {here.some((t) => t.state === 'needs-you' && askingLaneOf(t)?.repoRoot === repo.root) && (
+      {here.some((t) => asksIn(t, repo.root)) ? (
         <NeedsYouMarker />
+      ) : (
+        <span className="inbox__workspace-state">
+          {runsIn(here, repo.root) ? 'running' : 'idle'}
+        </span>
       )}
       <span className="inbox__workspace-count">{here.length}</span>
     </button>
+  )
+}
+
+/** Whether a lane of this repo is the one that asks. An ask no lane claims, such as an
+ *  extension's, goes to the lane `askingLaneOf` picks. */
+function asksIn(thread: WorkThread, root: string): boolean {
+  if (thread.state !== 'needs-you') return false
+  const asking = thread.lanes.filter((lane) => lane.state === 'needs-you')
+  if (asking.length > 0) return asking.some((lane) => lane.repoRoot === root)
+  return askingLaneOf(thread)?.repoRoot === root
+}
+
+function runsIn(threads: readonly WorkThread[], root: string): boolean {
+  return threads.some((t) =>
+    t.lanes.some((lane) => lane.repoRoot === root && lane.state === 'running')
   )
 }
 
