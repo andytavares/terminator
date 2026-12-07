@@ -578,7 +578,7 @@ Type `/` at the start of a message to see the agent's skills and commands, with 
 
 #### Talking to a busy agent
 
-The text box stays open while the agent works. Press **Enter** to queue a message. Queued messages show above the box; edit or remove one before it goes. They send one by one as each turn ends. **Stop** keeps the queue. Press **Cmd+Enter** (or **Steer**) to steer: Claude Code takes the message into the running turn; another agent stops the turn and gets the message as the next prompt. Attached images go with a queued or steered message too.
+The text box stays open while the agent works. Press **Enter** to queue a message. Queued messages show above the box; send one now, edit it or remove it before it goes. **Send now** steers it into the running turn, as below. They send one by one as each turn ends. **Stop** keeps the queue. Press **Cmd+Enter** (or **Steer**) to steer: Claude Code takes the message into the running turn; another agent stops the turn and gets the message as the next prompt. Attached images go with a queued or steered message too.
 
 #### Rich replies
 
