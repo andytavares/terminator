@@ -1,0 +1,115 @@
+packages/core-renderer/src/sidebar/resume.ts
+  s_b9401aa0058ce1::t_4fb31465436a9b 16-17,50-52
+tests/e2e/agent-chat.spec.ts
+  s_b9401aa0058ce1::t_cf9ad019f773af 3,30-41
+  s_b9401aa0058ce1::t_bf78e354e229fc 74,76,91
+  s_b9401aa0058ce1::t_6646aa7b37cd78 1-2,4-29,42-73,75,77-90,92-105
+packages/core-main/tests/unit/ipc/agents.ipc.spec.ts
+  s_b9401aa0058ce1::t_08ace6e1e4b788 109-121
+  s_b9401aa0058ce1::t_cab5055ab7942a 88-90,96
+packages/core-renderer/src/components/home/across-repos.ts
+  s_b9401aa0058ce1::t_4fb31465436a9b 59
+packages/core-renderer/tests/unit/renderer/agent/Composer.spec.tsx
+  s_b9401aa0058ce1::t_00bff1793f2162 20,35-37,80,658-679
+  s_b9401aa0058ce1::t_3ba985be1d1999 680
+packages/core-renderer/src/terminal/agent-tab.ts
+  s_b9401aa0058ce1::t_bff7ca0d9476c0 20-21,26,29
+  s_b9401aa0058ce1::t_4fb31465436a9b 10-11
+packages/test-support/src/quick-actions.ts
+  s_b9401aa0058ce1::t_b269411b2ed49a 55
+  s_b9401aa0058ce1::t_bf78e354e229fc 52,56-57
+  s_b9401aa0058ce1::t_ea1a290e50e4f9 12,53-54
+packages/core-renderer/src/quick-actions/use-core-quick-actions.ts
+  s_b9401aa0058ce1::t_7d57ae6741df2e 14,293
+packages/core-renderer/tests/unit/renderer/terminal/chat.spec.ts
+  s_b9401aa0058ce1::t_30350568c5cb08 126
+  s_b9401aa0058ce1::t_29f363dbb3cc45 44-72,86,88-89
+  s_b9401aa0058ce1::t_215e19bf0ad712 175,177
+  s_b9401aa0058ce1::t_cab5055ab7942a 258-268
+  s_b9401aa0058ce1::t_7b688301237e23 1-43,73-85,87,90-112,116-125,127-174,176,178-257,269-270
+  s_b9401aa0058ce1::t_b8916996914812 113-115
+packages/core-renderer/tests/unit/renderer/sidebar/resume.spec.ts
+  s_b9401aa0058ce1::t_d6059d357ab732 90-94
+packages/core-renderer/src/terminal/chat.ts
+  s_b9401aa0058ce1::t_8a390a53d9b09c 1-71,73-74,79-80,82-101,103-120,124-127,131,133-148,151-155,157-163
+  s_b9401aa0058ce1::t_bff7ca0d9476c0 121-123,128-130,132,156
+  s_b9401aa0058ce1::t_b8916996914812 76-78
+  s_b9401aa0058ce1::t_30350568c5cb08 72,75,81,102,149-150
+packages/core-renderer/tests/unit/renderer/quick-actions/shortcut-conflict-guard.spec.tsx
+  s_b9401aa0058ce1::t_b269411b2ed49a 102-105
+packages/core-renderer/src/terminal/start-session.ts
+  s_b9401aa0058ce1::t_4fb31465436a9b 20,221
+packages/core-renderer/src/stores/chat-context.store.ts
+  s_b9401aa0058ce1::t_834e829eedb638 1-5,7-69
+  s_b9401aa0058ce1::t_6a27acc85eb5c5 6
+packages/core-renderer/tests/unit/renderer/components/HomeScreen.spec.tsx
+  s_b9401aa0058ce1::t_bf78e354e229fc 172
+  s_b9401aa0058ce1::t_3ac542ee5c9d5c 19,38,168-171,173-176
+  s_b9401aa0058ce1::t_3a1ab8da351ff3 177-179
+packages/core-renderer/src/components/agent/Composer.tsx
+  s_b9401aa0058ce1::t_ddc35f0bbbce23 702,714-718
+  s_b9401aa0058ce1::t_c3bf9f2b76b1cb 36-38,370-376,383-384,386-387,394,425,671,676,684
+  s_b9401aa0058ce1::t_3644e6a65de02b 345,353,364,377-382,385,388-393
+  s_b9401aa0058ce1::t_77aa5a090d6a11 395
+packages/core-renderer/tests/unit/renderer/agent/ChatContext.spec.tsx
+  s_b9401aa0058ce1::t_5eb0c9fc82d472 1-122
+packages/core-renderer/src/components/home/start-work.ts
+  s_b9401aa0058ce1::t_b8916996914812 220-223
+  s_b9401aa0058ce1::t_4fb31465436a9b 249
+packages/core-renderer/src/components/sidebar/ScratchSection.tsx
+  s_b9401aa0058ce1::t_298d2bbc7a6755 2-3,9,58-63
+packages/core-renderer/tests/unit/renderer/stores/chat-context.store.spec.ts
+  s_b9401aa0058ce1::t_ce3a382781b34a 1-66
+packages/core-renderer/tests/unit/renderer/terminal/start-session.spec.ts
+  s_b9401aa0058ce1::t_d6059d357ab732 480-490
+packages/core-renderer/src/components/agent/ChatContext.tsx
+  s_b9401aa0058ce1::t_0bf656a2b5ce0c 95-114,133
+  s_b9401aa0058ce1::t_ddc35f0bbbce23 125-130
+  s_b9401aa0058ce1::t_b61a65357bb8fa 74,77,80,82
+  s_b9401aa0058ce1::t_49286ff4e4fcb9 1-73,75-76,78-79,81,83-94,115-124,131-132,134-181
+packages/core-renderer/src/components/agent/ChatContext.css
+  s_b9401aa0058ce1::t_f44f1b2aa5ba2f 1-80
+packages/core-renderer/src/components/agent/AgentView.tsx
+  s_b9401aa0058ce1::t_ddc35f0bbbce23 48,492
+packages/core-main/src/ipc/agents.ipc.ts
+  s_b9401aa0058ce1::t_bff7ca0d9476c0 49-59
+packages/core-renderer/tests/unit/renderer/quick-actions/core-actions.spec.ts
+  s_b9401aa0058ce1::t_3ac542ee5c9d5c 63,233,328
+packages/core-renderer/src/quick-actions/core-actions.ts
+  s_b9401aa0058ce1::t_a7e117333b32a7 320-323,325-326
+  s_b9401aa0058ce1::t_bf78e354e229fc 324
+  s_b9401aa0058ce1::t_7d57ae6741df2e 55
+  s_b9401aa0058ce1::t_4e09642f93171b 319
+packages/core-renderer/src/hooks/useKeyboardShortcuts.ts
+  s_b9401aa0058ce1::t_a7e117333b32a7 8,106,108-109
+  s_b9401aa0058ce1::t_bf78e354e229fc 101,105,107
+  s_b9401aa0058ce1::t_65dadd4513699b 110
+packages/core-renderer/tests/unit/renderer/components/UnifiedSidebar.spec.tsx
+  s_b9401aa0058ce1::t_0bf656a2b5ce0c 648
+  s_b9401aa0058ce1::t_3ac542ee5c9d5c 237-239,649-653
+  s_b9401aa0058ce1::t_487d19c8bdd8cb 654-655
+packages/core-renderer/tests/unit/renderer/hooks/useKeyboardShortcuts.spec.tsx
+  s_b9401aa0058ce1::t_b9f341b6ab6f6b 93-99
+  s_b9401aa0058ce1::t_8e48f474e645ab 659,662-663
+  s_b9401aa0058ce1::t_3ac542ee5c9d5c 10,36,657-658,660-661,664-665
+  s_b9401aa0058ce1::t_37969508c70ea3 666-667
+packages/core-renderer/src/components/home/DeskHeader.tsx
+  s_b9401aa0058ce1::t_bf78e354e229fc 48
+  s_b9401aa0058ce1::t_298d2bbc7a6755 2,6,29,47,49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7a346ae0c4edef70617c12ebae1c3c3a88c513b7",
+  "prompts": {},
+  "sessions": {
+    "s_b9401aa0058ce1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "26365d19-9fe8-4b87-8fbd-955be44e5e18",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
