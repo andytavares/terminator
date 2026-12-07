@@ -6,6 +6,7 @@ import {
   Paperclip,
   Pencil,
   Quote,
+  Send,
   Square,
   X,
 } from 'lucide-react'
@@ -115,11 +116,27 @@ function queuedLabel(message: QueuedMessage): string {
   return count === 0 ? text : `${text} · ${count} attached`
 }
 
-function QueueList(props: {
-  messages: QueuedMessage[]
+interface QueueActions {
+  onSendNow: (index: number) => void
   onEdit: (index: number) => void
   onRemove: (index: number) => void
-}): React.JSX.Element | null {
+}
+
+/** One queued message and what can be done with it before it goes. */
+function QueueItem(props: { message: QueuedMessage; index: number; actions: QueueActions }) {
+  const { message, index, actions } = props
+  const { text } = splitAttachedContext(message.text)
+  return (
+    <li className="agent-queue__item">
+      <span className="agent-queue__text">{queuedLabel(message)}</span>
+      <IconButton icon={Send} label={`Send now ${text}`} onClick={() => actions.onSendNow(index)} />
+      <IconButton icon={Pencil} label={`Edit ${text}`} onClick={() => actions.onEdit(index)} />
+      <IconButton icon={X} label={`Remove ${text}`} onClick={() => actions.onRemove(index)} />
+    </li>
+  )
+}
+
+function QueueList(props: { messages: QueuedMessage[] } & QueueActions): React.JSX.Element | null {
   const { messages } = props
   if (messages.length === 0) return null
   const many = messages.length !== 1
@@ -129,16 +146,9 @@ function QueueList(props: {
         {`${messages.length} message${many ? 's' : ''} send${many ? '' : 's'} when this turn ends`}
       </p>
       <ul>
-        {messages.map((message, i) => {
-          const { text } = splitAttachedContext(message.text)
-          return (
-            <li key={i} className="agent-queue__item">
-              <span className="agent-queue__text">{queuedLabel(message)}</span>
-              <IconButton icon={Pencil} label={`Edit ${text}`} onClick={() => props.onEdit(i)} />
-              <IconButton icon={X} label={`Remove ${text}`} onClick={() => props.onRemove(i)} />
-            </li>
-          )
-        })}
+        {messages.map((message, i) => (
+          <QueueItem key={i} message={message} index={i} actions={props} />
+        ))}
       </ul>
     </div>
   )
@@ -347,9 +357,20 @@ function useSender(
   }
   return {
     queue,
+    sendNow: queuedSender(sessionId, { queue, setQueue }),
     ...draftActions(draft, send, { queue, setQueue, restore: attachments.restore }),
   }
 }
+
+/** Sends a queued message into the running turn, as Steer does, and takes it off the queue. */
+const queuedSender =
+  (sessionId: string, { queue, setQueue }: Omit<Queueing, 'restore'>) =>
+  (index: number): void => {
+    const { text, images } = queue[index]
+    setQueue(queue.filter((_, i) => i !== index))
+    recordUse('core.agent.steer', 'click')
+    void window.electronAPI.agents.steer({ sessionId, text, ...withImages(images ?? []) })
+  }
 
 interface Queueing {
   queue: QueuedMessage[]
@@ -647,14 +668,14 @@ export function Composer(props: ComposerProps): React.JSX.Element {
   const { sessionId, disabled, running } = props
   const draft = useDraft(sessionId)
   const attachments = useAttachments()
-  const { queue, submit, remove, edit } = useSender(props, attachments, draft)
+  const { queue, sendNow, submit, remove, edit } = useSender(props, attachments, draft)
   useSendRequests(sessionId, submit, disabled)
   const takeFiles = (files: File[]): void => void attachments.add(files)
   const addText = (text: string): void => draft.set(draft.text ? `${draft.text}\n${text}` : text)
   const menu = useSlashMenu(draft.text, props.commands, draft.set)
   return (
     <ContextDropZone sessionId={sessionId} onText={addText}>
-      <QueueList messages={queue} onEdit={edit} onRemove={remove} />
+      <QueueList messages={queue} onSendNow={sendNow} onEdit={edit} onRemove={remove} />
       <Attachments attachments={attachments}>
         <ContextChips sessionId={sessionId} onShowSource={props.onShowSource} />
       </Attachments>
