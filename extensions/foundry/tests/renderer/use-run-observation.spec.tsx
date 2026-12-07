@@ -61,7 +61,7 @@ function mockBridge(observe: unknown, pending: unknown[] = []) {
 }
 
 beforeEach(() => {
-  vi.useFakeTimers({ shouldAdvanceTime: true })
+  vi.useFakeTimers()
 })
 
 afterEach(() => {

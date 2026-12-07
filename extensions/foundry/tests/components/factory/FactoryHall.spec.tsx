@@ -603,8 +603,7 @@ function readingTheTranscriptTests() {
     mount({ lines })
     freshLinesOnEveryRead()
     const station = await screen.findByRole('button', { name: /Build the thing/ })
-    // shouldAdvanceTime: Testing Library's async wrapper waits on a timer, or user-event hangs.
-    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.useFakeTimers()
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     try {
       await user.click(station)

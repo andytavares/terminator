@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { timesInvoked } from '../helpers/bridge-calls.js'
+import { eventually } from '../../../../packages/test-support/src/eventually'
 import React from 'react'
 import { createChangeBus } from '../helpers/change-bus.js'
 import { Orders } from '../../src/components/Orders.js'
@@ -90,18 +91,17 @@ function standingsTests() {
 
 function refetchingTests() {
   it('refetches when Foundry says a gate changed, so an answer given elsewhere lands here', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.useFakeTimers()
     const { invoke, bus } = mount([row({ openQuestions: 2 })])
-    await waitFor(() => expect(timesInvoked(invoke, 'foundry:order.list')).toBe(1))
+    await eventually(() => expect(timesInvoked(invoke, 'foundry:order.list')).toBe(1))
     bus.emit({ kind: 'gates', orderId: 'WO-1' })
-    await vi.advanceTimersByTimeAsync(200)
-    expect(timesInvoked(invoke, 'foundry:order.list')).toBe(2)
+    await eventually(() => expect(timesInvoked(invoke, 'foundry:order.list')).toBe(2))
   })
 
   it('does not refetch just because time passes', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.useFakeTimers()
     const { invoke } = mount([row({ openQuestions: 2 })])
-    await waitFor(() => expect(invoke).toHaveBeenCalledWith('foundry:order.list', {}))
+    await eventually(() => expect(invoke).toHaveBeenCalledWith('foundry:order.list', {}))
     const first = invoke.mock.calls.length
     await vi.advanceTimersByTimeAsync(60_000)
     expect(invoke.mock.calls.length).toBe(first)

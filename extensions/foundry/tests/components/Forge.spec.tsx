@@ -537,8 +537,8 @@ function choosingMidTurnTests() {
   // still working. The pick is saved to the order as it is made, so hand-off
   // — the operator's or the automatic one — runs it.
   it('lets an available shape be chosen while an intake turn is running, and hand-off carries it', async () => {
-    const user = userEvent.setup()
-    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const user = userEvent.setup({ delay: null })
+    vi.useFakeTimers()
     const running = runningIntake('2026-09-06T10:00:00.000Z', 'S-1')
     const ended = { kind: 'redrafted' as const, at: '2026-09-06T10:01:00.000Z', note: 'redrafted' }
     let polls = 0
@@ -562,7 +562,6 @@ function choosingMidTurnTests() {
     await eventually(() =>
       expect(invoke).toHaveBeenCalledWith('foundry:run.start', { id: 'WO-1', recipe: 'direct' })
     )
-    vi.useRealTimers()
   })
 }
 
@@ -1189,8 +1188,8 @@ function mountWhileDrafting() {
 // goes the moment the running turn ends.
 describe('a settle made while the architect is drafting', () => {
   it('is queued, shown as queued, and sent once the turn ends', async () => {
-    const user = userEvent.setup()
-    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const user = userEvent.setup({ delay: null })
+    vi.useFakeTimers()
     mountWhileDrafting()
 
     await openForgeStep('Red team')
@@ -1210,7 +1209,6 @@ describe('a settle made while the architect is drafting', () => {
     await eventually(() =>
       expect(invoke).toHaveBeenCalledWith('foundry:order.converge', converged({ asks: ['RT-1'] }))
     )
-    vi.useRealTimers()
   })
 })
 
@@ -1360,8 +1358,8 @@ function forgeClearingTests() {
   ])(
     'clears "the architect is working" once a turn ends $ending.kind after $polls reads',
     async ({ polls, ending }) => {
-      const user = userEvent.setup()
-      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const user = userEvent.setup({ delay: null })
+      vi.useFakeTimers()
       landsAfter(polls, ending)
       await eventually(() => screen.getByRole('button', { name: /Draft the plan/ }))
       await user.click(screen.getByRole('button', { name: /Draft the plan/ }))
@@ -1372,7 +1370,6 @@ function forgeClearingTests() {
       await orderChanged()
       await orderChanged()
       await eventually(() => expect(screen.queryByText(/The architect is working/)).toBeNull())
-      vi.useRealTimers()
     }
   )
 }

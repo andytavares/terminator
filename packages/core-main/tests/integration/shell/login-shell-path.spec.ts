@@ -3,6 +3,7 @@ import { writeFileSync, rmSync } from 'fs'
 import { join } from 'path'
 import { adoptLoginShellPath } from '../../../src/shell/login-shell-path'
 import { stopRunningCommands } from '../../../src/shell/command-runner'
+import { WAIT_BOUND_MS } from '../../../../test-support/src/bounds'
 import { makeTempDir } from '../../../../test-support/src/temp-dir'
 import { expectProcessGone, recordedPid } from '../../../../test-support/src/processes'
 
@@ -64,18 +65,30 @@ describe('adoptLoginShellPath', () => {
 })
 
 describe('adoptLoginShellPath with a slow shell', () => {
-  it('adopts the PATH of a shell that takes longer to start than the app would wait for', async () => {
-    const shell = fakeShell(
-      `sleep 1; printf '__TERMINATOR_PATH__/opt/homebrew/bin:/usr/bin__TERMINATOR_PATH__'`
+  // The shell starts only when the test lets it, so no timing decides what the app waited for.
+  const holdUntilReleased = () =>
+    fakeShell(
+      `while [ ! -e '${join(dir, 'go')}' ]; do sleep 0.01; done; printf '__TERMINATOR_PATH__/opt/homebrew/bin:/usr/bin__TERMINATOR_PATH__'`
     )
-    const env: NodeJS.ProcessEnv = { SHELL: shell, PATH: '/usr/bin:/bin' }
+  const release = () => writeFileSync(join(dir, 'go'), '')
 
-    await adoptLoginShellPath(env, 5000)
+  it('adopts the PATH of a shell that takes longer to start than the app would wait for', async () => {
+    const env: NodeJS.ProcessEnv = { SHELL: holdUntilReleased(), PATH: '/usr/bin:/bin' }
+
+    const adopting = adoptLoginShellPath(env, WAIT_BOUND_MS)
+    release()
+    await adopting
+
     expect(env.PATH).toBe('/opt/homebrew/bin:/usr/bin:/bin')
+  })
 
-    const late: NodeJS.ProcessEnv = { SHELL: shell, PATH: '/usr/bin:/bin' }
-    await adoptLoginShellPath(late, 300)
-    expect(late.PATH, 'a shell past the wait leaves PATH alone').toBe('/usr/bin:/bin')
+  it('leaves PATH alone for a shell that has not answered by the end of the wait', async () => {
+    const env: NodeJS.ProcessEnv = { SHELL: holdUntilReleased(), PATH: '/usr/bin:/bin' }
+
+    await adoptLoginShellPath(env, 50)
+    release()
+
+    expect(env.PATH).toBe('/usr/bin:/bin')
   })
 })
 

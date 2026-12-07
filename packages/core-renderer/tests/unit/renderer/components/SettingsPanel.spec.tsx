@@ -90,7 +90,7 @@ describe('SettingsPanel — the pages', () => {
     ['Terminal', 'terminal'],
     ['Interface', 'interface'],
   ])('shows the %s page when its nav item is clicked', async (label, page) => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     render(<SettingsPanel onClose={vi.fn()} />)
     await user.click(within(screen.getByRole('navigation')).getByRole('button', { name: label }))
     expect(screen.getByTestId('global-settings').textContent).toBe(`GlobalSettings ${page}`)
@@ -111,7 +111,7 @@ describe('SettingsPanel — opening on a global page', () => {
 
 describe('SettingsPanel — the workspace section and closing', () => {
   it('switches to workspace section when This workspace is clicked', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     seedStore(useWorkspaceStore, {
       activeWorkspaceId: 'ws-1',
     })
@@ -121,7 +121,7 @@ describe('SettingsPanel — the workspace section and closing', () => {
   })
 
   it('calls onClose when close button is clicked', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const onClose = vi.fn()
     render(<SettingsPanel onClose={onClose} />)
     await user.click(screen.getByText('✕'))
@@ -150,7 +150,7 @@ describe('SettingsPanel — opening on a section', () => {
 
 describe('SettingsPanel — calls onClose on Escape key', () => {
   it('calls onClose on Escape key', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const onClose = vi.fn()
     render(<SettingsPanel onClose={onClose} />)
     await user.keyboard('{Escape}')
@@ -170,14 +170,14 @@ describe('ExtensionsSection', () => {
   setUpExtensionsSection()
 
   it('shows empty message when no extensions', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     render(<SettingsPanel onClose={vi.fn()} />)
     await user.click(screen.getByText('Extensions'))
     await screen.findByText('No extensions installed.')
   })
 
   it('renders installed extensions list', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const ext = extensionOf({
       id: 'com.test',
       name: 'Test Extension',
@@ -197,7 +197,7 @@ describe('ExtensionsSection — shows a failed extension as error, with why on i
   setUpExtensionsSection()
 
   it('shows a failed extension as error, with why on its status', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const ext = extensionOf({
       id: 'com.lost',
       name: 'Lost Ext',
@@ -219,7 +219,7 @@ describe('ExtensionsSection — reads the list again when main says it changed',
 
   // The host can fail, or a backend come back, while this panel is open.
   it('reads the list again when main says it changed', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const extension = api.extension
     const running = extensionOf({
       id: 'com.lost',
@@ -250,7 +250,7 @@ describe('ExtensionsSection — stops listening for list changes when it closes'
   setUpExtensionsSection()
 
   it('stops listening for list changes when it closes', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const unsubscribe = vi.fn()
     const extension = api.extension
     extension.onListChanged.mockReturnValue(unsubscribe)
@@ -269,7 +269,7 @@ describe('ExtensionsSection — stops listening for list changes when it closes'
   ] as const)('offers %s extensions a %s button', async (status, button) => {
     const ext = extensionOf({ id: 'com.test', name: 'Test Ext', version: '1.0.0', status })
     api.extension.list.mockResolvedValue({ extensions: [ext] })
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     render(<SettingsPanel onClose={vi.fn()} />)
     await user.click(screen.getByText('Extensions'))
     expect(await screen.findByText(button)).toBeTruthy()
@@ -280,7 +280,7 @@ describe('ExtensionsSection — installs extension and shows it in list', () => 
   setUpExtensionsSection()
 
   it('installs extension and shows it in list', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const newExt = extensionOf({
       id: 'com.new',
       name: 'New Ext',
@@ -304,7 +304,7 @@ describe('ExtensionsSection — lists an installed extension once when the list 
   // Main announces the changed list while the install is answering, so the
   // re-read can already hold the new extension: it must be listed once.
   it('lists an installed extension once when the list was re-read first', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const newExt = extensionOf({ id: 'com.new', name: 'New Ext', version: '2.0.0' })
     api.dialog.openDirectory.mockResolvedValue({ filePath: '/path/to/ext' })
     api.extension.install.mockImplementation(async () => {
@@ -327,7 +327,7 @@ describe('ExtensionsSection — shows toast on install error', () => {
   setUpExtensionsSection()
 
   it('shows toast on install error', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     api.dialog.openDirectory.mockResolvedValue({ filePath: '/path' })
     api.extension.install.mockResolvedValue({
       error: 'INVALID_MANIFEST',
@@ -347,7 +347,7 @@ describe('ExtensionsSection — toggles extension enable/disable', () => {
   setUpExtensionsSection()
 
   it('toggles extension enable/disable', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const ext = extensionOf({
       id: 'com.test',
       name: 'Test Ext',
@@ -369,7 +369,7 @@ describe('ExtensionsSection — reloads extension and shows toast', () => {
   setUpExtensionsSection()
 
   it('reloads extension and shows toast', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const ext = extensionOf({
       id: 'com.test',
       name: 'Test Ext',
@@ -393,7 +393,7 @@ describe('ExtensionsSection — shows toast when reload fails', () => {
   setUpExtensionsSection()
 
   it('shows toast when reload fails', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const ext = extensionOf({
       id: 'com.test',
       name: 'Test Ext',
@@ -417,7 +417,7 @@ describe('ExtensionsSection — uninstalls extension when confirm is accepted', 
   setUpExtensionsSection()
 
   it('uninstalls extension when confirm is accepted', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const ext = extensionOf({
       id: 'com.test',
       name: 'Test Ext',
@@ -438,7 +438,7 @@ describe('ExtensionsSection — does not uninstall when confirm is declined', ()
   setUpExtensionsSection()
 
   it('does not uninstall when confirm is declined', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const ext = extensionOf({
       id: 'com.test',
       name: 'Test Ext',
@@ -462,7 +462,7 @@ describe('ExtensionsSection — upgrades extension via Browse + install', () => 
   setUpExtensionsSection()
 
   it('upgrades extension via Browse + install', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const ext = extensionOf({
       id: 'com.test',
       name: 'Test Ext',
@@ -502,7 +502,7 @@ describe('ExtensionsSection — shows error toast when an upgrade step fails', (
     api.dialog.openDirectory.mockResolvedValue({ filePath: '/path/to/upgrade' })
     api.extension.uninstall.mockResolvedValue(uninstalled)
     api.extension.install.mockResolvedValue(installed)
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     render(<SettingsPanel onClose={vi.fn()} />)
     await user.click(screen.getByText('Extensions'))
     await user.click(await screen.findByText('Upgrade'))
@@ -518,7 +518,7 @@ describe('ExtensionsSection — skips upgrade when directory dialog is cancelled
   setUpExtensionsSection()
 
   it('skips upgrade when directory dialog is cancelled', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const ext = extensionOf({
       id: 'com.test',
       name: 'Test Ext',
@@ -542,7 +542,7 @@ describe('ExtensionsSection — ExtensionSettingRow calls updateSetting after de
   setUpExtensionsSection()
 
   it('ExtensionSettingRow calls updateSetting after debounce', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     await openSettingsOf({
       'com.test.myKey': {
         type: 'string',
@@ -561,7 +561,7 @@ describe('ExtensionsSection — groups per-notification-kind boolean settings in
   setUpExtensionsSection()
 
   it('groups per-notification-kind boolean settings into a 4-column table instead of individual switches', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const booleanSetting = (label: string) => ({ type: 'boolean', label, default: true })
     await openSettingsOf({
       'com.test.notify.taskCompleted.system': booleanSetting(
@@ -588,7 +588,7 @@ describe('ExtensionsSection — toggleSettingsExpand collapses panel when clicke
   setUpExtensionsSection()
 
   it('toggleSettingsExpand collapses panel when clicked again', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     await openSettingsOf({ 'com.test.key': { type: 'string', label: 'Key', default: 'val' } })
     await screen.findByText('Key')
     await user.click(await screen.findByTitle('Configure'))
@@ -600,7 +600,7 @@ describe('ExtensionsSection — switches to the Appearance page when Appearance 
   setUpExtensionsSection()
 
   it('switches to the Appearance page when Appearance is clicked', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     seedStore(useWorkspaceStore, {
       activeWorkspaceId: 'ws-1',
     })
@@ -630,7 +630,7 @@ describe('ExtensionsSection — ActionSettingRow', () => {
   })
 
   it('shows success toast when action resolves without error', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     await openActionSettings()
     await user.click(screen.getByText('Do Thing'))
     await waitFor(() =>
@@ -650,7 +650,7 @@ describe('ExtensionsSection — ActionSettingRow — shows error toast when resu
   it('shows error toast when result contains { error }', async () => {
     api.extensionBridge.invoke.mockResolvedValue({ error: 'DB locked' })
     await openActionSettings()
-    await userEvent.click(screen.getByText('Do Thing'))
+    await userEvent.setup({ delay: null }).click(screen.getByText('Do Thing'))
     await waitFor(() =>
       expect(mockDispatchNotification).toHaveBeenCalledWith({
         type: 'error',
@@ -664,7 +664,7 @@ describe('ExtensionsSection — ActionSettingRow — shows error toast when resu
   it('shows error toast when invoke rejects', async () => {
     api.extensionBridge.invoke.mockRejectedValue(new Error('IPC failed'))
     await openActionSettings()
-    await userEvent.click(screen.getByText('Do Thing'))
+    await userEvent.setup({ delay: null }).click(screen.getByText('Do Thing'))
     await waitFor(() =>
       expect(mockDispatchNotification).toHaveBeenCalledWith({
         type: 'error',
@@ -686,7 +686,7 @@ describe('ExtensionsSection — ActionSettingRow — danger button has danger CS
   })
 
   it('shows warning toast when repair result has non-ok integrity', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     api.extensionBridge.invoke.mockResolvedValue({ data: { integrity: 'corruption found' } })
     await openActionSettings()
     await user.click(screen.getByText('Do Thing'))
@@ -705,7 +705,7 @@ describe('ExtensionsSection — ActionSettingRow — shows success toast when re
   setUpExtensionsSectionActionSettingRow()
 
   it('shows success toast when repair result integrity is ok', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     api.extensionBridge.invoke.mockResolvedValue({ data: { integrity: 'ok' } })
     await openActionSettings()
     await user.click(screen.getByText('Do Thing'))
@@ -720,7 +720,7 @@ describe('ExtensionsSection — ActionSettingRow — shows success toast when re
   })
 
   it('cancels action when confirm dialog is rejected', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const declined = vi.spyOn(window, 'confirm').mockReturnValue(false)
     await openActionSettings({
       confirmMessage: 'Are you sure?',
@@ -738,7 +738,7 @@ describe('ExtensionsSection — ActionSettingRow — proceeds when confirm dialo
   setUpExtensionsSectionActionSettingRow()
 
   it('proceeds when confirm dialog is accepted', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     await openActionSettings({
       confirmMessage: 'Are you sure?',
@@ -769,7 +769,7 @@ describe('ExtensionsSection — renders folder-type setting with Choose button a
   setUpExtensionsSection()
 
   it('renders folder-type setting with Choose button and updates value when folder picked', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     api.dialog.openDirectory.mockResolvedValue({ filePath: '/my/path' })
     await openSettingsOf({
       'com.test.folder': { type: 'folder', label: 'Export Path', default: '' },
@@ -797,7 +797,7 @@ describe('ExtensionsSection — a refused toggle', () => {
   setUpExtensionsSection()
 
   it('keeps the extension enabled, and counts nothing, when the toggle is refused', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const ext = extensionOf({
       id: 'com.test',
       name: 'Test Ext',
@@ -819,7 +819,7 @@ describe('ExtensionsSection — uninstall with error response shows error toast'
   setUpExtensionsSection()
 
   it('uninstall with error response shows error toast', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const ext = extensionOf({
       id: 'com.test',
       name: 'Test Ext',
@@ -870,12 +870,12 @@ async function openSettingsOf(
     schemas: [{ extensionId: 'com.test', label: 'Test Extension', description, properties }],
   })
   api.extension.getSettingsValues.mockResolvedValue({ values })
-  const user = userEvent.setup()
+  const user = userEvent.setup({ delay: null })
   const view = render(<SettingsPanel onClose={vi.fn()} />)
   await user.click(screen.getByText('Extensions'))
   await user.click(await screen.findByTitle('Configure'))
-  // Testing Library's own waits need the clock to move; expectSettingSaved jumps the save pause.
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true })
+  // expectSettingSaved jumps the save pause.
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   return view
 }
 
@@ -889,14 +889,14 @@ describe('ExtensionsSection — editing each kind of setting', () => {
   setUpExtensionsSection()
 
   it('saves a switched boolean as a boolean', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     await openSettingsOf({ 'com.test.on': { type: 'boolean', label: 'On', default: true } })
     await user.click(screen.getByRole('switch', { name: 'On' }))
     await expectSettingSaved('com.test.on', false)
   })
 
   it('saves the option picked from an enum', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     await openSettingsOf({
       'com.test.mode': { type: 'enum', label: 'Mode', default: 'fast', options: ['fast', 'safe'] },
     })
@@ -959,7 +959,7 @@ describe('ExtensionsSection — editing each kind of setting — secrets and num
   })
 
   it('saves a number as a number, and only the last of quick edits', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     await openSettingsOf({ 'com.test.n': { type: 'number', label: 'N', default: 1 } })
     const field = screen.getByDisplayValue('1')
     await user.clear(field)
@@ -982,7 +982,7 @@ describe('ExtensionsSection — a list setting', () => {
   })
 
   it('is saved as a list of the lines typed, blank ones dropped', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     await openSettingsOf(LIST)
     await user.type(
       screen.getByRole('textbox', { name: 'Paths' }),
@@ -996,7 +996,7 @@ describe('ExtensionsSection — settings at the edges', () => {
   setUpExtensionsSection()
 
   it('saves an edit still waiting when the panel closes', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const view = await openSettingsOf({
       'com.test.on': { type: 'boolean', label: 'On', default: false },
     })
@@ -1011,7 +1011,7 @@ describe('ExtensionsSection — settings at the edges', () => {
   })
 
   it('keeps a folder when the picker is cancelled', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     api.dialog.openDirectory.mockResolvedValue({ cancelled: true })
     await openSettingsOf(
       { 'com.test.dir': { type: 'folder', label: 'Dir', default: '/a' } },
@@ -1030,7 +1030,7 @@ describe('ExtensionsSection — partial answers from main', () => {
   setUpExtensionsSection()
 
   it('still lists the extensions when their settings cannot be read', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     api.extension.list.mockResolvedValue({
       extensions: [extensionOf({ id: 'com.test', name: 'Test Ext' })],
     })
@@ -1047,7 +1047,7 @@ describe('ExtensionsSection — partial answers from main — replaces only the 
   setUpExtensionsSection()
 
   it('replaces only the extension reloaded or upgraded', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     api.extension.list.mockResolvedValue({
       extensions: [
         extensionOf({ id: 'a', name: 'Alpha', version: '1.0.0' }),
@@ -1074,7 +1074,7 @@ describe('ExtensionsSection — partial answers from main — replaces only the 
 
 describe('SettingsPanel — the Integrations section', () => {
   it('opens Integrations from its nav item', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     render(<SettingsPanel onClose={vi.fn()} />)
     await user.click(screen.getByText('Integrations'))
     expect(screen.getByText('Integrations', { selector: 'h3' })).toBeTruthy()

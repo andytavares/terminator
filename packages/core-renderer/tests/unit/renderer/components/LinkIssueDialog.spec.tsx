@@ -102,7 +102,7 @@ describe('LinkIssueDialog — partial failures', () => {
 
 /** Fake timers that user-event can wait through: it pauses between keys on the clock. */
 function typingUnderFakeTimers() {
-  vi.useFakeTimers({ shouldAdvanceTime: true })
+  vi.useFakeTimers()
   return userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
 }
 

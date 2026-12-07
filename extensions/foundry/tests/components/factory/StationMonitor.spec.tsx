@@ -213,8 +213,7 @@ function keysTests() {
 function poweringOffAndOnTests() {
   it('plays the power-off before closing when motion is allowed', async () => {
     setReducedMotion(false)
-    // shouldAdvanceTime: Testing Library's async wrapper waits on a timer, or user-event hangs.
-    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.useFakeTimers()
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     const { onClose } = mount()
     const root = monitor()

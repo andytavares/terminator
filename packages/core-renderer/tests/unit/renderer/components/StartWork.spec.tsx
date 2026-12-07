@@ -1042,12 +1042,12 @@ describe('StartWork — the branch summary of a prompt', () => {
   afterEach(() => void vi.useRealTimers())
 
   it('shows the branch, who named it, and a new worktree', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     await open()
     await goToTab(user, 'Prompt')
     await user.click(searchBox())
-    // Testing Library's own waits need the clock to move; the 800 ms naming pause is jumped below.
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true })
+    // The 800 ms naming pause is jumped below.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     await user.paste("fix the dev's build")
     await showRunAs(user)
     const summary = screen.getByRole('group', { name: 'Where it runs' })
