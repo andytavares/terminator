@@ -134,11 +134,14 @@ async function placeRoot(
   if (workspace === undefined) return new Error('A workspace in this chat is no longer open.')
   if (branch === null) return placedIn(mainProjectId(workspace))
   const { setSettingUp } = useChatContextStore.getState()
-  const projectId = await projectForBranch(workspace, branch, (worktreePath) =>
-    setSettingUp(sessionId, { branch, workspaceName: workspace.name, worktreePath })
-  )
-  setSettingUp(sessionId, undefined)
-  return placedIn(projectId)
+  try {
+    const projectId = await projectForBranch(workspace, branch, (worktreePath) =>
+      setSettingUp(sessionId, { branch, workspaceName: workspace.name, worktreePath })
+    )
+    return placedIn(projectId)
+  } finally {
+    setSettingUp(sessionId, undefined)
+  }
 }
 
 /** Places each root in order, one after another (git takes a lock per repo); stops at a failure. */

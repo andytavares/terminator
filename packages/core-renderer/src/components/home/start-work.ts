@@ -221,7 +221,7 @@ export class LeftoverWorktreeError extends Error {
   }
 }
 
-const GIT_PREFIXES = /^(Worktree error: |WorktreeError: )+/
+const GIT_PREFIXES = /^Worktree error: /
 
 /** Why a worktree was refused, in words that need no git knowledge. */
 function refusalMessage(workspace: Workspace, branch: string, refusal: Refusal): string {
@@ -237,7 +237,7 @@ function refusalMessage(workspace: Workspace, branch: string, refusal: Refusal):
     case 'leftover':
       return `${name} already has a folder at ${folder} from a setup that did not finish. Remove it, then send again.`
     case 'path-exists':
-      return `${name} already has a worktree at ${folder}. Use another branch name.`
+      return `${name} already has a folder at ${folder}. Use another branch name.`
     case 'checked-out':
       return `${branch} is already checked out in another folder of ${name}. Use another branch name.`
     case 'other':

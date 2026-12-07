@@ -300,7 +300,7 @@ describe('git:create-worktree — why it failed', () => {
     )
 
     await expect(handler('git:create-worktree')({}, createPayload)).resolves.toEqual({
-      error: 'WorktreeError: /wt exists and is not a worktree',
+      error: '/wt exists and is not a worktree',
       reason: 'leftover',
     })
   })

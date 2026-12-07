@@ -310,25 +310,39 @@ async function localBranchExists(repoRoot: string, branch: string): Promise<bool
   )
 }
 
+/** The folder `.git/worktrees` that holds git's record of each worktree, as a real path. */
+async function worktreeRecords(repoRoot: string): Promise<string> {
+  const common = await git(['rev-parse', '--git-common-dir'], repoRoot)
+  return join(await realpath(resolve(repoRoot, common)), 'worktrees')
+}
+
+/** Whether `folder` is what an unfinished `git worktree add` leaves: not a worktree git lists,
+ * but holding git's `.git` file that points at this repository's worktree records. A folder the
+ * person made has no such file, so it is never taken for one. */
+async function isLeftover(repoRoot: string, folder: string): Promise<boolean> {
+  if (await isRegisteredWorktree(repoRoot, folder)) return false
+  const pointer = await readFile(join(folder, '.git'), 'utf8').catch(() => '')
+  const gitdir = /^gitdir: (.+)$/m.exec(pointer)?.[1]
+  if (gitdir === undefined) return false
+  return dirname(resolve(folder, gitdir.trim())) === (await worktreeRecords(repoRoot))
+}
+
 /** Says which the folder in the way is, and touches nothing. */
 async function refuseExistingFolder(repoRoot: string, worktreePath: string): Promise<void> {
   if (!(await exists(worktreePath))) return
-  const registered = await isRegisteredWorktree(repoRoot, worktreePath)
-  throw new WorktreeError(
-    registered
-      ? `A worktree already exists at ${worktreePath}`
-      : `${worktreePath} exists and is not a worktree`,
-    registered ? 'path-exists' : 'leftover'
-  )
+  if (await isLeftover(repoRoot, worktreePath)) {
+    throw new WorktreeError(`${worktreePath} is left from a setup that did not finish`, 'leftover')
+  }
+  throw new WorktreeError(`A folder already exists at ${worktreePath}`, 'path-exists')
 }
 
-/** Puts back what a worktree add that failed may have left: the folder, which did not exist before
- * it, git's record of it, and the new branch. Each step is tried on its own, so none of them hides
- * the failure that led here. */
+/** Puts back what a worktree add that failed may have left: git's record of this one worktree,
+ * its folder, which did not exist before, and the new branch. Each step is tried on its own, so
+ * none of them hides the failure that led here. No prune: it would forget other worktrees too. */
 async function undoWorktreeAdd(request: CreateWorktreeRequest, branchExisted: boolean) {
   const { repoRoot, worktreePath, branch, isNewBranch } = request
+  await git(['worktree', 'remove', '--force', worktreePath], repoRoot).catch(() => {})
   await rm(worktreePath, { recursive: true, force: true }).catch(() => {})
-  await git(['worktree', 'prune'], repoRoot).catch(() => {})
   if (isNewBranch && !branchExisted) await git(['branch', '-D', branch], repoRoot).catch(() => {})
 }
 
@@ -373,19 +387,20 @@ export async function createWorktree(
   }
 }
 
-/** Deletes a folder at a worktree's path that git does not know as a worktree, and the branch it
- * was made for. The branch goes only if it is merged: a branch that stays is harmless. */
+/** Deletes the folder an unfinished setup of `branch` left at `.worktrees/<branch>`. Anything
+ * else is refused: another path, a folder the person made, a worktree git lists. The branch stays:
+ * nothing shows this call made it, and sending again checks it out. */
 export async function removeLeftoverWorktree(
   repoRoot: string,
   worktreePath: string,
   branch: string
 ): Promise<void> {
-  if (await isRegisteredWorktree(repoRoot, worktreePath)) {
-    throw new WorktreeError(`${worktreePath} is a worktree, not a leftover`, 'path-exists')
+  const expected = join(await realpath(repoRoot), '.worktrees', branch)
+  const actual = await realpath(worktreePath).catch(() => worktreePath)
+  if (actual !== expected || !(await isLeftover(repoRoot, worktreePath))) {
+    throw new WorktreeError(`${worktreePath} is not a leftover worktree folder`, 'path-exists')
   }
   await rm(worktreePath, { recursive: true, force: true })
-  await git(['worktree', 'prune'], repoRoot)
-  await git(['branch', '-d', branch], repoRoot).catch(() => {})
 }
 
 export async function removeWorktree(repoRoot: string, worktreePath: string): Promise<void> {

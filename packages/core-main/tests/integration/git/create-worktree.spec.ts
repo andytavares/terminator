@@ -50,6 +50,33 @@ async function failureOf(attempt: Promise<void>): Promise<WorktreeFailure> {
   return (error as WorktreeError).reason
 }
 
+/** What a killed `git worktree add` leaves: the folder, half filled, with its `.git` file pointing
+ * at a record under `.git/worktrees` that git already removed. */
+function leftoverOf(repo: string, branch: string): string {
+  const worktreePath = join(repo, '.worktrees', branch)
+  mkdirSync(worktreePath, { recursive: true })
+  writeFileSync(join(worktreePath, '.git'), `gitdir: ${join(repo, '.git', 'worktrees', branch)}\n`)
+  writeFileSync(join(worktreePath, 'half-copied.txt'), 'x')
+  return worktreePath
+}
+
+/** A folder the person made at a worktree's path: no `.git` file of git's. */
+function handMadeFolder(repo: string, branch: string): string {
+  const folder = join(repo, '.worktrees', branch)
+  mkdirSync(folder, { recursive: true })
+  writeFileSync(join(folder, 'notes.txt'), 'mine')
+  return folder
+}
+
+/** A second worktree whose folder has gone, so git counts it stale; prune would forget it. */
+function staleWorktree(repo: string): void {
+  const elsewhere = join(repo, '.worktrees', 'on-a-drive')
+  gitIn(repo, 'worktree', 'add', '-q', '-b', 'on-a-drive', elsewhere)
+  execFileSync('rm', ['-rf', elsewhere])
+}
+
+const recorded = (repo: string) => gitIn(repo, 'worktree', 'list', '--porcelain')
+
 describe('createWorktree', () => {
   it('checks out a new branch in its own folder and leaves the repository on its branch', async () => {
     const repo = repositoryWithACommit()
@@ -109,27 +136,39 @@ describe('createWorktree — a checkout of an existing branch that does not fini
 })
 
 describe('createWorktree — a folder in the way', () => {
-  it('reports a leftover and touches nothing when the folder is not a worktree', async () => {
+  it('reports a leftover and touches nothing when an unfinished setup left the folder', async () => {
     const repo = repositoryWithACommit()
-    const worktreePath = join(repo, '.worktrees', 'rate-limits')
-    mkdirSync(worktreePath, { recursive: true })
-    writeFileSync(join(worktreePath, 'half-copied.txt'), 'x')
+    const worktreePath = leftoverOf(repo, 'rate-limits')
     const request = { repoRoot: repo, worktreePath, branch: 'rate-limits', isNewBranch: true }
 
     expect(await failureOf(createWorktree(request))).toBe('leftover')
     expect(existsSync(join(worktreePath, 'half-copied.txt'))).toBe(true)
-    expect(branchExists(repo, 'rate-limits')).toBe(false)
   })
 
-  it('reports path-exists and keeps the worktree when one is registered there', async () => {
+  it('reports path-exists, not a leftover, for a folder the person made', async () => {
     const repo = repositoryWithACommit()
-    const worktreePath = join(repo, '.worktrees', 'rate-limits')
-    await createWorktree({ repoRoot: repo, worktreePath, branch: 'rate-limits', isNewBranch: true })
-    const again = { repoRoot: repo, worktreePath, branch: 'other', isNewBranch: true }
+    const folder = handMadeFolder(repo, 'rate-limits')
+    const request = {
+      repoRoot: repo,
+      worktreePath: folder,
+      branch: 'rate-limits',
+      isNewBranch: true,
+    }
 
-    expect(await failureOf(createWorktree(again))).toBe('path-exists')
-    expect(await getCurrentBranch(worktreePath)).toBe('rate-limits')
-    expect(branchExists(repo, 'other')).toBe(false)
+    expect(await failureOf(createWorktree(request))).toBe('path-exists')
+    expect(existsSync(join(folder, 'notes.txt'))).toBe(true)
+  })
+
+  it('keeps the record of another stale worktree when an add fails', async () => {
+    const repo = repositoryWithACommit()
+    staleWorktree(repo)
+    hangEveryCheckout(repo)
+    const worktreePath = join(repo, '.worktrees', 'rate-limits')
+    const request = { repoRoot: repo, worktreePath, branch: 'rate-limits', isNewBranch: true }
+
+    await failureOf(createWorktree(request, undefined, 500))
+
+    expect(recorded(repo)).toContain('on-a-drive')
   })
 })
 
@@ -179,17 +218,35 @@ describe('createWorktree — any other failure', () => {
 })
 
 describe('removeLeftoverWorktree', () => {
-  it('deletes the leftover folder and its branch', async () => {
+  it('deletes the leftover folder and keeps the branch', async () => {
     const repo = repositoryWithACommit()
-    const worktreePath = join(repo, '.worktrees', 'rate-limits')
     gitIn(repo, 'branch', 'rate-limits')
-    mkdirSync(worktreePath, { recursive: true })
-    writeFileSync(join(worktreePath, 'half-copied.txt'), 'x')
+    const worktreePath = leftoverOf(repo, 'rate-limits')
 
     await removeLeftoverWorktree(repo, worktreePath, 'rate-limits')
 
     expect(existsSync(worktreePath)).toBe(false)
-    expect(branchExists(repo, 'rate-limits')).toBe(false)
+    expect(branchExists(repo, 'rate-limits')).toBe(true)
+  })
+
+  it('refuses a folder the person made and keeps it', async () => {
+    const repo = repositoryWithACommit()
+    const folder = handMadeFolder(repo, 'rate-limits')
+
+    await expect(removeLeftoverWorktree(repo, folder, 'rate-limits')).rejects.toThrow()
+
+    expect(existsSync(join(folder, 'notes.txt'))).toBe(true)
+  })
+
+  it('refuses a path that is not the branch folder under .worktrees, and keeps it', async () => {
+    const repo = repositoryWithACommit()
+    leftoverOf(repo, 'rate-limits')
+
+    await expect(
+      removeLeftoverWorktree(repo, join(repo, '.worktrees'), 'rate-limits')
+    ).rejects.toThrow()
+
+    expect(existsSync(join(repo, '.worktrees', 'rate-limits'))).toBe(true)
   })
 
   it('refuses a registered worktree and keeps it', async () => {
@@ -200,5 +257,15 @@ describe('removeLeftoverWorktree', () => {
     await expect(removeLeftoverWorktree(repo, worktreePath, 'rate-limits')).rejects.toThrow()
 
     expect(await getCurrentBranch(worktreePath)).toBe('rate-limits')
+  })
+
+  it('keeps the record of another stale worktree', async () => {
+    const repo = repositoryWithACommit()
+    staleWorktree(repo)
+    const worktreePath = leftoverOf(repo, 'rate-limits')
+
+    await removeLeftoverWorktree(repo, worktreePath, 'rate-limits')
+
+    expect(recorded(repo)).toContain('on-a-drive')
   })
 })

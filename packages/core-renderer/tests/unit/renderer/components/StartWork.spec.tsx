@@ -528,32 +528,32 @@ describe('StartWork — Enter on a ticket, run another way — a refused worktre
 const REFUSALS: [string, string, string][] = [
   [
     'timeout',
-    'Worktree error: WorktreeError: slow',
+    'Worktree error: slow',
     'Setting up tav-33-retry in terminator took longer than 3 minutes, so it stopped. Nothing was left behind. Send again to retry.',
   ],
   [
     'cancelled',
-    'Worktree error: WorktreeError: stopped',
+    'Worktree error: stopped',
     'Stopped setting up tav-33-retry in terminator. Nothing was left behind.',
   ],
   [
     'leftover',
-    'Worktree error: WorktreeError: folder',
+    'Worktree error: folder',
     'terminator already has a folder at .worktrees/tav-33-retry from a setup that did not finish. Remove it, then send again.',
   ],
   [
     'path-exists',
-    'Worktree error: WorktreeError: exists',
-    'terminator already has a worktree at .worktrees/tav-33-retry. Use another branch name.',
+    'Worktree error: A folder already exists at /x',
+    'terminator already has a folder at .worktrees/tav-33-retry. Use another branch name.',
   ],
   [
     'checked-out',
-    'Worktree error: WorktreeError: taken',
+    'Worktree error: taken',
     'tav-33-retry is already checked out in another folder of terminator. Use another branch name.',
   ],
   [
     'other',
-    'Worktree error: WorktreeError: fatal: no space left',
+    'Worktree error: fatal: no space left',
     'Could not set up tav-33-retry in terminator: fatal: no space left',
   ],
 ]

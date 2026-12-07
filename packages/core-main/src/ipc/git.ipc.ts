@@ -153,10 +153,11 @@ const worktreeChannels: ChannelSpec[] = [
       await createWorktreeCancellably(request)
       return { success: true }
     },
-    onError: (e) => ({
-      error: String(e),
-      reason: e instanceof WorktreeError ? e.reason : 'other',
-    }),
+    // A WorktreeError's message is git's own words; String(e) would add its class name.
+    onError: (e) =>
+      e instanceof WorktreeError
+        ? { error: e.message, reason: e.reason }
+        : { error: String(e), reason: 'other' },
   }),
   defineChannel({
     channel: 'git:cancel-worktree',

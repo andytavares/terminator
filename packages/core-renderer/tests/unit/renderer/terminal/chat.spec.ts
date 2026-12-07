@@ -292,6 +292,15 @@ describe('sendFirstMessage — a worktree setup that failed', () => {
   })
 })
 
+describe('sendFirstMessage — a worktree setup that threw', () => {
+  it('stops naming it', async () => {
+    createFromDraft.mockRejectedValueOnce(new Error('IPC gone'))
+    chatWith([apiRoot])
+    await sendFirstMessage('chat-1', 'Add rate limits').catch(() => undefined)
+    expect(useChatContextStore.getState().chats.get('chat-1')?.settingUp).toBeUndefined()
+  })
+})
+
 describe('sendFirstMessage — the repos’ own checkouts', () => {
   it('starts in the repos’ own folders, with no worktree and no task', async () => {
     chatWith([apiRoot, webRoot], 'checkout')
