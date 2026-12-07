@@ -13,7 +13,8 @@ import { githubAPI } from '../../api/github'
 import { DashboardPRSchema, type DashboardPR } from '../../schemas/pr-review.schema'
 import { dashboardToSortable, sortPrs } from '../../review/sort-prs'
 import { useReviewUiStore } from '../../stores/review-ui.store'
-import { PrRow, shortAge, type MetaPart } from './DiffSize'
+import { PrList, PrListLegend, type PrListRow } from './PrList'
+import { prRowText, type PrRowFacts } from '../../review/pr-row-text'
 import { SortSelect } from './SortSelect'
 import { RepoPicker } from './RepoPicker'
 import { plural } from '@terminator/extension-sdk'
@@ -61,10 +62,14 @@ function shortError(message: string): string {
   return (lines[lines.length - 1] ?? message).trim()
 }
 
+const SECTION_LIST = new Intl.ListFormat('en', { type: 'conjunction' })
+
 function failedSummary(failed: FailedSection[]): string {
-  const names = failed.map((f) => SECTION_LABEL[f.section]).join(', ')
-  const reasons = [...new Set(failed.map((f) => shortError(f.error)))].join('; ')
-  return `Couldn't load ${names}: ${reasons}.`
+  return `Couldn't load ${SECTION_LIST.format(failed.map((f) => SECTION_LABEL[f.section]))}.`
+}
+
+function failedReasons(failed: FailedSection[]): string {
+  return [...new Set(failed.map((f) => shortError(f.error)))].join('\n')
 }
 
 async function fetchDashboard(): Promise<DashboardResult> {
@@ -102,36 +107,6 @@ function repoRootFor(pr: DashboardPR): string {
   return pr.localRepoRoot ?? `gh:${pr.repo}`
 }
 
-function dashboardCiLabel(pr: DashboardPR): string {
-  if (pr.ciStatus === 'none') return 'no checks'
-  return `CI ${pr.ciStatus}`
-}
-
-function ciPart(pr: DashboardPR): MetaPart | null {
-  if (pr.ciStatus === 'passing') return null
-  return {
-    text: dashboardCiLabel(pr),
-    tone: choose(pr.ciStatus === 'failing', 'danger' as const, undefined),
-  }
-}
-
-function reviewerPart(pr: DashboardPR): MetaPart | null {
-  if (pr.reviewerCount <= 1) return null
-  return { text: `you are 1 of ${pr.reviewerCount} reviewers` }
-}
-
-/** Where the review stands, in words; only the non-neutral ones are coloured. */
-function reviewWord(pr: DashboardPR): MetaPart {
-  if (pr.reviewDecision === 'changes-requested')
-    return { text: 'changes requested', tone: 'warning' }
-  if (pr.reviewDecision === 'approved') return { text: 'approved', tone: 'success' }
-  return { text: 'waiting for review' }
-}
-
-function repoName(repo: string): string {
-  return repo.split('/').pop() ?? repo
-}
-
 /** Opens the pull request's review window, with its overview first. */
 function openReview(repoRoot: string, prNumber: number): void {
   void window.electronAPI.extensionBridge.invoke('window:open-pr-review', {
@@ -139,13 +114,6 @@ function openReview(repoRoot: string, prNumber: number): void {
     prNumber: String(prNumber),
     showOverview: 'true',
   })
-}
-
-interface RowConfig {
-  pr: DashboardPR
-  parts: (MetaPart | null)[]
-  buttonLabel: string
-  primary: boolean
 }
 
 interface CloneState {
@@ -160,31 +128,6 @@ interface RowContext {
   cloneFolder: string
   cloneStatus: Record<number, CloneState>
   onClone: (pr: DashboardPR) => void
-}
-
-function hasStartedSession(pr: DashboardPR): boolean {
-  return pr.sessionStatus !== 'not-started'
-}
-
-/** Resume a paused review, continue a started one, or the row's own action. */
-function rowButtonLabel(cfg: RowConfig): string {
-  if (cfg.pr.sessionStatus === 'paused') return 'Resume'
-  if (hasStartedSession(cfg.pr)) return 'Continue'
-  return cfg.buttonLabel
-}
-
-function rowParts(cfg: RowConfig, showRepo: boolean): (MetaPart | null | false)[] {
-  const { pr } = cfg
-  const lead: MetaPart[] = choose(showRepo, [{ text: repoName(pr.repo) }], [])
-  const progress = { text: `${pr.viewedFileCount} of ${pr.fileCount} viewed` }
-  return [
-    ...lead,
-    { text: pr.author },
-    { text: shortAge(pr.createdAt) },
-    ...cfg.parts,
-    hasStartedSession(pr) && progress,
-    !pr.localRepoRoot && { text: 'Not cloned · diff only' },
-  ]
 }
 
 function CloneButton(props: {
@@ -208,68 +151,48 @@ function CloneButton(props: {
   )
 }
 
-/** Clone and review, for a pull request not cloned yet, and why the last clone failed. */
-function CloneActions({ pr, ctx }: { pr: DashboardPR; ctx: RowContext }) {
-  const cloneState = ctx.cloneStatus[pr.number]
-  return (
-    <>
-      {!pr.localRepoRoot && !!ctx.cloneFolder && (
-        <CloneButton pr={pr} state={cloneState} onClone={ctx.onClone} />
-      )}
-      {cloneState?.status === 'error' && (
-        <span className="rd-clone-error">{cloneState.message}</span>
-      )}
-    </>
-  )
-}
-
-function DashboardRow({ cfg, ctx }: { cfg: RowConfig; ctx: RowContext }): React.JSX.Element {
-  const { pr } = cfg
-  const session = hasStartedSession(pr)
-  return (
-    <PrRow
-      pr={pr}
-      testId={`row-${pr.number}`}
-      onOpen={() => ctx.onOpen(pr)}
-      meta={rowParts(cfg, ctx.showRepo)}
-      action={{ label: rowButtonLabel(cfg), primary: session || cfg.primary, always: session }}
-    >
-      <CloneActions pr={pr} ctx={ctx} />
-    </PrRow>
-  )
-}
-
-function toNeedsRow(pr: DashboardPR): RowConfig {
-  const isReReview = pr.section === 're-review'
-  const since = { text: `${pr.commitsSinceMyReview} commits since your review` }
-  return {
-    pr,
-    parts: [choose(isReReview, since, null), reviewerPart(pr), ciPart(pr)],
-    buttonLabel: choose(isReReview, 'Re-review', 'Review'),
-    primary: isReReview,
-  }
-}
-
-function threadsPart(pr: DashboardPR): MetaPart | null {
-  if (pr.reviewDecision !== 'changes-requested') return null
-  const n = pr.unresolvedThreads
-  return { text: `${n} unresolved ${plural(n, 'thread')}` }
-}
-
-function toMineRow(pr: DashboardPR): RowConfig {
-  return {
-    pr,
-    parts: [reviewWord(pr), threadsPart(pr), ciPart(pr)],
-    buttonLabel: 'Open',
-    primary: false,
-  }
-}
-
-function toInvolvedRow(pr: DashboardPR) {
-  return { pr, parts: [ciPart(pr)], buttonLabel: 'Open', primary: false }
-}
-
 type Section = DashboardPR['section']
+
+const NEEDS_SECTIONS: Section[] = ['requested', 're-review', 'team']
+
+/** Re-reviews and shared reviews say so; your own pull requests say where their review stands. */
+function sectionFacts(pr: DashboardPR): Partial<PrRowFacts> {
+  if (NEEDS_SECTIONS.includes(pr.section)) {
+    return { commitsSinceMyReview: pr.commitsSinceMyReview, reviewerCount: pr.reviewerCount }
+  }
+  if (pr.section === 'mine') {
+    return { reviewDecision: pr.reviewDecision, unresolvedThreads: pr.unresolvedThreads }
+  }
+  return {}
+}
+
+function dashboardRowText(pr: DashboardPR, showRepo: boolean) {
+  return prRowText({
+    ...pr,
+    ...sectionFacts(pr),
+    openedAt: pr.createdAt,
+    repo: choose(showRepo, pr.repo, undefined),
+    isDraft: false,
+    cloned: pr.localRepoRoot !== null,
+    waitsOnYou: NEEDS_SECTIONS.includes(pr.section),
+    agentFindingCount: 0,
+  })
+}
+
+function dashboardListRow(pr: DashboardPR, ctx: RowContext): PrListRow {
+  const cloneState = ctx.cloneStatus[pr.number]
+  const canClone = !pr.localRepoRoot && !!ctx.cloneFolder
+  return {
+    pr,
+    text: dashboardRowText(pr, ctx.showRepo),
+    testId: `row-${pr.number}`,
+    onOpen: () => ctx.onOpen(pr),
+    action: canClone && <CloneButton pr={pr} state={cloneState} onClone={ctx.onClone} />,
+    extra: cloneState?.status === 'error' && (
+      <span className="rd-clone-error">{cloneState.message}</span>
+    ),
+  }
+}
 
 interface DashboardData {
   prs: DashboardPR[]
@@ -423,7 +346,6 @@ function sectionCount(capped: string[], rows: DashboardPR[], sections: Section[]
 interface SectionSpec {
   title: string
   rows: DashboardPR[]
-  toRow: (pr: DashboardPR) => RowConfig
   sections: Section[]
 }
 
@@ -436,11 +358,7 @@ function DashboardSection(props: { spec: SectionSpec; ctx: RowContext; capped: s
         <span>{spec.title}</span>
         <span className="rd-ct">{sectionCount(capped, spec.rows, spec.sections)}</span>
       </div>
-      <div className="rd-rows">
-        {spec.rows.map((pr) => (
-          <DashboardRow key={`${pr.repo}#${pr.number}`} cfg={spec.toRow(pr)} ctx={ctx} />
-        ))}
-      </div>
+      <PrList heading={null} rows={spec.rows.map((pr) => dashboardListRow(pr, ctx))} />
     </section>
   )
 }
@@ -458,16 +376,14 @@ function needsSpecs(groups: Groups): SectionSpec[] {
     {
       title: 'REQUESTED OF YOU',
       rows: groups.requested,
-      toRow: toNeedsRow,
       sections: ['requested'],
     },
     {
       title: 'RE-REVIEW · NEW COMMITS SINCE YOU REVIEWED',
       rows: groups.reReview,
-      toRow: toNeedsRow,
       sections: ['re-review'],
     },
-    { title: 'REQUESTED OF YOUR TEAM', rows: groups.team, toRow: toNeedsRow, sections: ['team'] },
+    { title: 'REQUESTED OF YOUR TEAM', rows: groups.team, sections: ['team'] },
   ]
 }
 
@@ -475,9 +391,6 @@ function NeedsPanel({ groups, ctx, capped }: PanelProps) {
   const { needsYou } = groups
   return (
     <TabPanel id="needs">
-      <div className="rd-band">
-        <b>{sectionCount(capped, needsYou, NEEDS_SECTIONS)} need you</b>
-      </div>
       {needsYou.length === 0 && <div className="rd-empty">Nothing needs you</div>}
       {needsSpecs(groups).map((spec) => (
         <DashboardSection key={spec.title} spec={spec} ctx={ctx} capped={capped} />
@@ -500,19 +413,15 @@ function SingleSectionPanel(props: {
   )
 }
 
-const NEEDS_SECTIONS: Section[] = ['requested', 're-review', 'team']
-
 function DashboardPanels({ groups, ctx, capped }: PanelProps) {
   const mine: SectionSpec = {
     title: 'YOUR OPEN PRS',
     rows: groups.mine,
-    toRow: toMineRow,
     sections: ['mine'],
   }
   const involved: SectionSpec = {
     title: 'MENTIONED, ASSIGNED OR COMMENTED',
     rows: groups.involved,
-    toRow: toInvolvedRow,
     sections: ['involved'],
   }
   return (
@@ -533,23 +442,41 @@ function TabCount(props: { id: Tab; name: string; count: string }) {
   )
 }
 
+/** The three lists as one segmented control: Needs you, Yours, Involved. */
 function DashboardTabs({ groups, capped }: { groups: Groups; capped: string[] }) {
+  return (
+    <TabList label="Dashboard sections" className="rd-seg">
+      <TabCount
+        id="needs"
+        name="Needs you"
+        count={sectionCount(capped, groups.needsYou, NEEDS_SECTIONS)}
+      />
+      <TabCount id="mine" name="Yours" count={sectionCount(capped, groups.mine, ['mine'])} />
+      <TabCount
+        id="involved"
+        name="Involved"
+        count={sectionCount(capped, groups.involved, ['involved'])}
+      />
+    </TabList>
+  )
+}
+
+/** "2 pull requests need you", with an attention dot, or a ready one when none do. */
+function WaitingState({ count }: { count: string }) {
+  const none = count === '0'
+  const words = choose(count === '1', 'pull request needs', 'pull requests need')
+  return (
+    <span className="rd-state">
+      <span className="rd-dot" data-state={choose(none, 'ready', 'attention')} />
+      {choose(none, 'Nothing needs you', `${count} ${words} you`)}
+    </span>
+  )
+}
+
+function SortRow() {
   const { dashboardSort, setDashboardSort } = useReviewUiStore()
   return (
-    <div className="rd-tabs">
-      <TabList label="Dashboard sections" className="rd-tablist">
-        <TabCount
-          id="needs"
-          name="Needs you"
-          count={sectionCount(capped, groups.needsYou, NEEDS_SECTIONS)}
-        />
-        <TabCount id="mine" name="My PRs" count={sectionCount(capped, groups.mine, ['mine'])} />
-        <TabCount
-          id="involved"
-          name="Involved"
-          count={sectionCount(capped, groups.involved, ['involved'])}
-        />
-      </TabList>
+    <div className="rd-tools">
       <span className="rd-sp" />
       <SortSelect value={dashboardSort} onChange={setDashboardSort} />
     </div>
@@ -570,15 +497,20 @@ function updatedText(fetchedAt: Date | null): string {
 interface BarProps {
   dash: Dashboard
   settings: Settings
+  groups: Groups
   openPicker: () => void
 }
 
-function DashboardBar({ dash, settings, openPicker }: BarProps) {
+/** The decision bar: title, how many wait on you, the lists, scope and Refresh. */
+function DashboardBar({ dash, settings, groups, openPicker }: BarProps) {
   const scopeLabel = scopeLabelOf(settings.selectedRepos.length, dash.data.scopedTo)
+  const { capped } = dash.data
   return (
     <div className="rd-bar" data-testid="dashboard-bar">
       <span className="rd-t">Reviews</span>
+      <WaitingState count={sectionCount(capped, groups.needsYou, NEEDS_SECTIONS)} />
       <span className="rd-sp" />
+      <DashboardTabs groups={groups} capped={capped} />
       <span className="rd-note">{updatedText(dash.data.fetchedAt)}</span>
       <Button
         aria-label={`${scopeLabel}, choose repositories`}
@@ -599,7 +531,7 @@ function ProblemActions(props: { onRetry: () => void; openPicker: () => void }) 
   return (
     <>
       <Button size="sm" onClick={props.onRetry}>
-        Retry
+        Try again
       </Button>
       <Button size="sm" onClick={props.openPicker}>
         Choose repositories
@@ -608,23 +540,52 @@ function ProblemActions(props: { onRetry: () => void; openPicker: () => void }) 
   )
 }
 
+const SIGNED_OUT = /not logged in|gh auth login|bad credentials|HTTP 401/i
+
+function LikelyFix({ error }: { error: string }) {
+  if (!SIGNED_OUT.test(error)) {
+    return <p>Check your connection and that gh works in a terminal, then try again.</p>
+  }
+  return (
+    <p>
+      Run <code>gh auth login</code> in a terminal, then try again.
+    </p>
+  )
+}
+
+function DashboardLoadError({ error, actions }: { error: string; actions: React.ReactNode }) {
+  return (
+    <div className="rd-error" role="alert">
+      <span className="rd-error-icon">
+        <AlertTriangle aria-hidden="true" className="tm-icon" />
+      </span>
+      <div className="rd-error-body">
+        <h2 className="rd-error-t">Couldn&apos;t load your pull requests</h2>
+        <LikelyFix error={error} />
+        <div className="rd-error-actions">{actions}</div>
+        <details>
+          <summary>Show details</summary>
+          <pre>{error}</pre>
+        </details>
+      </div>
+    </div>
+  )
+}
+
 function LoadProblems({ dash, openPicker }: { dash: Dashboard; openPicker: () => void }) {
   const { error } = dash
   const { failed } = dash.data
   const actions = <ProblemActions onRetry={dash.load} openPicker={openPicker} />
-  if (error) {
-    return (
-      <div className="rd-error">
-        {error}
-        {actions}
-      </div>
-    )
-  }
+  if (error) return <DashboardLoadError error={error} actions={actions} />
   if (failed.length === 0) return null
   return (
     <div className="rd-failed" role="alert">
       <AlertTriangle aria-hidden="true" className="tm-icon" />
       <span>{failedSummary(failed)}</span>
+      <details>
+        <summary>Show details</summary>
+        <pre>{failedReasons(failed)}</pre>
+      </details>
       <span className="rd-sp" />
       {actions}
     </div>
@@ -659,23 +620,24 @@ export function ReviewDashboard(): React.JSX.Element {
   const { dash } = d
   const openPicker = () => d.setPickerOpen(true)
   return (
-    <div className="rd-app">
-      <DashboardBar dash={dash} settings={d.settings} openPicker={openPicker} />
-      {d.pickerOpen && (
-        <RepoPicker
-          initial={d.settings.selectedRepos}
-          onClose={() => d.setPickerOpen(false)}
-          onSaved={d.handleSaved}
-        />
-      )}
-      <TabsRoot selectedId={activeTab} onSelect={setActiveTab}>
-        <DashboardTabs groups={d.groups} capped={dash.data.capped} />
+    <TabsRoot selectedId={activeTab} onSelect={setActiveTab}>
+      <div className="rd-app">
+        <DashboardBar dash={dash} settings={d.settings} groups={d.groups} openPicker={openPicker} />
+        {d.pickerOpen && (
+          <RepoPicker
+            initial={d.settings.selectedRepos}
+            onClose={() => d.setPickerOpen(false)}
+            onSaved={d.handleSaved}
+          />
+        )}
+        <SortRow />
         {dash.loading && <div className="rd-note rd-loading">Loading reviews…</div>}
         {!dash.loading && <LoadProblems dash={dash} openPicker={openPicker} />}
         {!dash.loading && !dash.error && (
           <DashboardPanels groups={d.groups} ctx={d.ctx} capped={dash.data.capped} />
         )}
-      </TabsRoot>
-    </div>
+        <PrListLegend />
+      </div>
+    </TabsRoot>
   )
 }

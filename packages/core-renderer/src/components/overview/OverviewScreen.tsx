@@ -35,7 +35,7 @@ const SIZES: Array<{ value: TileSize; label: string; short: string }> = [
 
 const THEN_BY: Array<{ value: WallThenBy; label: string }> = [
   { value: 'state', label: 'State' },
-  { value: 'workspace-project', label: 'Repo and branch' },
+  { value: 'workspace-project', label: 'Workspace and branch' },
   { value: 'recent', label: 'Recently opened' },
   { value: 'task', label: 'Task' },
 ]
@@ -298,7 +298,7 @@ function TaskBandHeading({ band }: { band: WallTaskBand }): React.JSX.Element {
     <h3 className="wall__band wall__band--task" style={{ order: band.order }}>
       {band.title}
       <span className="wall__band-meta">
-        {plural(band.repoCount, 'repo')} · {plural(band.terminalCount, 'terminal')}
+        {plural(band.repoCount, 'workspace')} · {plural(band.terminalCount, 'terminal')}
       </span>
     </h3>
   )

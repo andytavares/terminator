@@ -155,8 +155,8 @@ async function everythingOnTheGitTabIsStyled(): Promise<void> {
 async function selectingAFileShowsItsDiff(): Promise<void> {
   const view = await openGitTab(handle)
   await fileRow(view, 'src/math.ts').click()
-  await expect(view.locator('.diff-line--add')).toContainText('return b + a')
-  await expect(view.locator('.diff-line--remove')).toContainText('return a + b')
+  await expect(view.locator('.tmui-diff__line--add')).toContainText('return b + a')
+  await expect(view.locator('.tmui-diff__line--remove')).toContainText('return a + b')
   await expect.poll(() => misalignedOn(view, 'Git tab')).toEqual([])
 }
 
@@ -392,7 +392,7 @@ async function openRepoOnBranch(name: string, branch: string): Promise<string> {
 /** Workspace Settings of the workspace whose branch row `branch` is, opened. */
 async function openWorkspaceSettings(branch: string): Promise<Locator> {
   await projectGroup(handle.page, branch).click()
-  await openSettingsSection(handle.page, 'Workspace Settings')
+  await openSettingsSection(handle.page, 'This workspace')
   return handle.page.locator('.settings-panel__content')
 }
 

@@ -21,7 +21,7 @@ export function openInAppLabel(source: string): string {
 }
 
 /** `iconFromName` draws a lucide component, so the tab's icon element carries it as its type. */
-export function tabIconOf(tab: WorkspaceTabRegistration | undefined): LucideIcon {
+function tabIconOf(tab: WorkspaceTabRegistration | undefined): LucideIcon {
   return isValidElement(tab?.icon) ? (tab.icon.type as LucideIcon) : SquareArrowOutUpRight
 }
 

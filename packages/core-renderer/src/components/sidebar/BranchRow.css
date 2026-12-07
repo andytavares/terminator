@@ -130,6 +130,11 @@
   min-width: 0;
 }
 
+/* An idle branch steps back, so the ones with something going on stand out. */
+.branch-row:not(.branch-row--selected):has(.state-chip--idle) .branch-row__name {
+  color: var(--tm-text-secondary);
+}
+
 .branch-row__rename {
   height: auto;
   padding: 0 4px;

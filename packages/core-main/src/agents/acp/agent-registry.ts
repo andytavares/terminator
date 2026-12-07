@@ -46,7 +46,9 @@ export function resolveAgent(
     return {
       command: process.execPath,
       args: [adapter],
-      env: { ...env, ...executable, ELECTRON_RUN_AS_NODE: '1' },
+      // The Agent SDK leaves the Artifact tool off unless this is set. A user's
+      // "enableArtifact": false in Claude Code settings still turns it off.
+      env: { ...env, ...executable, CLAUDE_CODE_ARTIFACT: '1', ELECTRON_RUN_AS_NODE: '1' },
     }
   }
   return null

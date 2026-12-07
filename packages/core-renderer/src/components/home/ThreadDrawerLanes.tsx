@@ -25,7 +25,7 @@ export function taskSummaryOf(thread: WorkThread): string {
       ? `branch ${branches[0]}${repos > 1 ? ' in each' : ''}`
       : `${branches.length} branches`
   const started = new Date(thread.startedAt).toLocaleDateString(undefined, { weekday: 'long' })
-  return `${repos} ${plural(repos, 'repo')} · ${where} · started ${started}`
+  return `${repos} ${plural(repos, 'workspace')} · ${where} · started ${started}`
 }
 
 /** "1 asking · 2 running · 1 pull request": only what is happening, zeros left out. */

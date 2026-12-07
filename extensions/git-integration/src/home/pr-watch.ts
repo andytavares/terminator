@@ -89,7 +89,8 @@ export function tailLines(text: string, count = LOG_TAIL_LINES): string {
   return text.trimEnd().split('\n').slice(-count).join('\n')
 }
 
-function textOf(event: WatchEvent): string {
+/** One paragraph of a prompt for one event. */
+export function eventText(event: WatchEvent): string {
   if (event.kind === 'conflict')
     return 'The branch now conflicts with its base. Merge or rebase it and push.'
   if (event.kind === 'comments') {
@@ -104,8 +105,13 @@ function textOf(event: WatchEvent): string {
 
 /** The prompt: a first line that marks it as automatic, then one paragraph per event. */
 export function wakeMessage(pr: DashboardPR, wake: number, events: WatchEvent[]): string {
-  const header = `Sent by Terminator · pull request #${pr.number} · wake ${wake} of ${WAKE_LIMIT}`
-  return [header, ...events.map(textOf)].join('\n\n')
+  const header = sentByTerminator(pr.number, `wake ${wake} of ${WAKE_LIMIT}`)
+  return [header, ...events.map(eventText)].join('\n\n')
+}
+
+/** A prompt's first line, which marks it as automatic. */
+export function sentByTerminator(prNumber: number, round: string): string {
+  return `Sent by Terminator · pull request #${prNumber} · ${round}`
 }
 
 const SUMMARIES = {

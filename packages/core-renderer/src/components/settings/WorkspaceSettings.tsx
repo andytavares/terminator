@@ -139,12 +139,13 @@ function ThemeField({ workspaceId, effective, overridden }: FieldProps): React.J
 function ScrollbackField({ workspaceId, effective }: FieldProps): React.JSX.Element {
   const updateWorkspaceScrollback = useSettingsStore((s) => s.updateWorkspaceScrollback)
   return (
-    <div className="settings-section__field" role="group" aria-label="Scrollback Limit">
-      <label className="settings-section__label">Scrollback Limit</label>
+    <div className="settings-section__field" role="group" aria-label="Scrollback">
+      <label className="settings-section__label">Scrollback</label>
       <ScrollbackInput
         value={effective.scrollback}
         onSave={(lines) => updateWorkspaceScrollback(workspaceId, lines)}
       />
+      <span className="settings-section__hint">1,000 to 100,000 lines</span>
       <button
         className="settings-section__btn-link"
         onClick={() =>
@@ -163,11 +164,11 @@ function ScrollbackField({ workspaceId, effective }: FieldProps): React.JSX.Elem
 function DefaultShellField({ workspaceId, effective, overridden }: FieldProps): React.JSX.Element {
   const update = useSettingsStore((s) => s.updateWorkspaceDefaultShell)
   return (
-    <div className="settings-section__field" role="group" aria-label="Default Shell">
-      <label className="settings-section__label">Default Shell</label>
+    <div className="settings-section__field" role="group" aria-label="Default shell">
+      <label className="settings-section__label">Default shell</label>
       <input
         type="text"
-        aria-label="Default Shell"
+        aria-label="Default shell"
         className="settings-section__input"
         key={effective.defaultShell}
         defaultValue={effective.defaultShell}
@@ -184,8 +185,8 @@ function DefaultShellField({ workspaceId, effective, overridden }: FieldProps): 
 function WorktreeDirField({ workspaceId, effective, overridden }: FieldProps): React.JSX.Element {
   const update = useSettingsStore((s) => s.updateWorkspaceWorktreeBaseDir)
   return (
-    <div className="settings-section__field" role="group" aria-label="Worktree Base Directory">
-      <label className="settings-section__label">Worktree Base Directory</label>
+    <div className="settings-section__field" role="group" aria-label="Worktree base directory">
+      <label className="settings-section__label">Worktree base directory</label>
       <input
         type="text"
         className="settings-section__input"
@@ -206,8 +207,8 @@ function BranchExcludeField({ workspaceId, effective, overridden }: FieldProps):
   const update = useSettingsStore((s) => s.updateWorkspaceBranchExcludePatterns)
   const text = effective.branchExcludePatterns.join('\n')
   return (
-    <div className="settings-section__field" role="group" aria-label="Branch Exclude Patterns">
-      <label className="settings-section__label">Branch Exclude Patterns</label>
+    <div className="settings-section__field" role="group" aria-label="Branch exclude patterns">
+      <label className="settings-section__label">Branch exclude patterns</label>
       <textarea
         className="settings-section__input settings-section__textarea"
         key={text}

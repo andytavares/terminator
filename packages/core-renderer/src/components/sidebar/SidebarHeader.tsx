@@ -28,8 +28,8 @@ export function SidebarHeader({
         <button
           className="sidebar-header__add"
           onClick={onAddWorkspace}
-          title="New repo"
-          aria-label="New repo"
+          title="New workspace"
+          aria-label="New workspace"
         >
           <Plus />
         </button>

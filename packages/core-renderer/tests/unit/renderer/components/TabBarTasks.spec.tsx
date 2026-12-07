@@ -169,3 +169,24 @@ describe('TabBar — lane switcher — one repo, two branches', () => {
     expect(screen.getByRole('button', { name: 'Backend · billing' })).toBeTruthy()
   })
 })
+
+describe('TabBar — header in a task branch', () => {
+  it('puts the lanes and the Terminal tab in one row, above the terminal tabs', () => {
+    renderTabBar()
+    const header = screen.getByRole('group', { name: 'Task header' })
+    expect(within(header).getByRole('group', { name: 'Lanes of Login rework' })).toBeTruthy()
+    expect(within(header).getByText('Terminal')).toBeTruthy()
+    expect(within(header).queryByRole('tablist')).toBeNull()
+  })
+
+  it('drops the repo · branch label, since the lanes already name it', () => {
+    renderTabBar()
+    expect(screen.queryByTitle('Backend · login')).toBeNull()
+  })
+
+  it('keeps the repo · branch label for a branch in no task', () => {
+    useTaskStore.setState({ tasks: [] })
+    renderTabBar()
+    expect(screen.getByTitle('Backend · login')).toBeTruthy()
+  })
+})

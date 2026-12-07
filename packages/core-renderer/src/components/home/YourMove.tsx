@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import {
   CircleCheck,
   CircleX,
@@ -19,6 +19,7 @@ import { ageLabel, isHot } from '../../home/desk-order'
 import { ASK_SIGNAL_REASONS, type DeskAsk } from '../../home/core-asks'
 import { StateGlyph } from './StateGlyph'
 import type { HomeAsk, WorkKey } from '../../../../core-shared/src/schemas/home-feed.schema'
+import { useListedOnHome } from './asks-on-home'
 import './YourMove.css'
 
 const KIND_ICONS: Record<HomeAsk['kind'], LucideIcon> = {
@@ -42,16 +43,30 @@ function workLabel(workKey: WorkKey | null): string {
   return 'tracker' in workKey ? workKey.key : workKey.branch
 }
 
+/** Whether focus is inside the element that takes the handlers; key hints show only then. */
+export function useFocusWithin() {
+  const [focused, setFocused] = useState(false)
+  const handlers = {
+    onFocus: () => setFocused(true),
+    onBlur: (event: React.FocusEvent) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false)
+    },
+  }
+  return { focused, handlers }
+}
+
 /** Everything waiting on the operator, one row each, with its main action inline. */
 export function YourMove(props: YourMoveProps): React.JSX.Element | null {
   const { desk, cursor, handlers } = props
+  const focusWithin = useFocusWithin()
+  useListedOnHome(desk.asks)
   if (desk.asks.length === 0) return null
   return (
-    <section className="move" aria-label="Your move">
+    <section className="move" aria-label="Your move" {...focusWithin.handlers}>
       <header className="move__header">
         <MessageCircleQuestion aria-hidden="true" className="move__header-icon" />
         <h2 className="move__title">Your move · {desk.asks.length}</h2>
-        <KeyHints expanded={cursor.expandedId !== null} />
+        {focusWithin.focused && <KeyHints expanded={cursor.expandedId !== null} />}
       </header>
       <ul className="move__list">
         {desk.asks.map((ask) => (
@@ -63,7 +78,23 @@ export function YourMove(props: YourMoveProps): React.JSX.Element | null {
   )
 }
 
-export function KeyHints({ expanded }: { expanded: boolean }): React.JSX.Element {
+/** The Tasks layout's queue header: the four keys that act on it. */
+export function QueueKeyHints(): React.JSX.Element {
+  return (
+    <span className="move__hint">
+      <span>
+        <Kbd>1</Kbd>–<Kbd>9</Kbd> answer · <Kbd>R</Kbd> reply · <Kbd>T</Kbd> terminal · <Kbd>H</Kbd>{' '}
+        snooze
+      </span>{' '}
+      ·{' '}
+      <span>
+        <Kbd>⌘⇧A</Kbd> from anywhere
+      </span>
+    </span>
+  )
+}
+
+function KeyHints({ expanded }: { expanded: boolean }): React.JSX.Element {
   if (expanded) {
     return (
       <span className="move__hint">
@@ -98,6 +129,8 @@ export interface AskRowProps {
   ask: DeskAsk
   /** Draw a guessed ask with the inferred glyph and the reason it is a guess (Tasks layout). */
   glyphs?: boolean
+  /** The work item the ask is about, when known; the Tasks layout names it under the question. */
+  workTitle?: string
   now: number
   cursor: DeskCursor
   handlers: AskHandlers
@@ -111,10 +144,11 @@ export function AskRow(props: AskRowProps): React.JSX.Element {
       <div
         className="mi"
         data-expanded={expanded || undefined}
+        data-lead={props.glyphs || undefined}
         aria-current={cursor.selectedId === ask.id || undefined}
         onClick={() => handlers.select(ask.id)}
       >
-        <AskSummary ask={ask} glyphs={props.glyphs} />
+        <AskSummary ask={ask} glyphs={props.glyphs} workTitle={props.workTitle} />
         {!expanded && <AskRowActions ask={ask} handlers={handlers} />}
         <span className="mi__age" data-hot={isHot(ask, now) || undefined}>
           {ageLabel(ask.since, now)}
@@ -144,8 +178,33 @@ function AskExtras(props: AskRowProps): React.JSX.Element {
   )
 }
 
-/** The kind's icon, where the ask comes from, and what it says. */
-function AskSummary({ ask, glyphs }: { ask: DeskAsk; glyphs?: boolean }): React.JSX.Element {
+interface AskSummaryProps {
+  ask: DeskAsk
+  glyphs?: boolean
+  workTitle?: string
+}
+
+/** The Tasks layout's lead: the question itself; a finished turn is not one, so it says Finished. */
+/** Core's own asks have a stock title ("Needs you"); the question or the line says more. */
+const hasStockTitle = (ask: DeskAsk): boolean =>
+  ask.source === 'core' && (ask.kind === 'answer' || ask.kind === 'finished')
+
+function leadOf(ask: DeskAsk): string {
+  if (!hasStockTitle(ask)) return ask.title
+  return ask.kind === 'finished' ? `Finished · ${ask.detail}` : ask.detail
+}
+
+/** Under the Tasks layout's lead: an extension's detail, the work item, where it runs, and why core
+ *  only guesses it asks. */
+function detailLineOf({ ask, workTitle }: AskSummaryProps): string {
+  const guess = ask.inferred && ask.askSignal ? `guessed: ${ASK_SIGNAL_REASONS[ask.askSignal]}` : ''
+  const detail = hasStockTitle(ask) ? '' : ask.detail
+  return [detail, workTitle, ask.where ?? workLabel(ask.workKey), guess].filter(Boolean).join(' · ')
+}
+
+/** The kind's icon, then what the ask says, led by the question in the Tasks layout. */
+function AskSummary(props: AskSummaryProps): React.JSX.Element {
+  const { ask, glyphs } = props
   const Icon = KIND_ICONS[ask.kind]
   const guessed = glyphs === true && ask.inferred === true
   return (
@@ -153,13 +212,31 @@ function AskSummary({ ask, glyphs }: { ask: DeskAsk; glyphs?: boolean }): React.
       <span className={`mi__icon mi__icon--${ask.kind}`}>
         {guessed ? <StateGlyph state="needs-you" inferred /> : <Icon aria-hidden="true" />}
       </span>
+      {glyphs ? <QuestionFirst {...props} /> : <TitleFirst ask={ask} />}
+    </>
+  )
+}
+
+function QuestionFirst(props: AskSummaryProps): React.JSX.Element {
+  const { ask } = props
+  return (
+    <span className="mi__lead">
+      <b title={ask.detail || undefined}>{leadOf(ask)}</b>
+      {ask.facts.length > 0 && <em>{ask.facts.join(' · ')}</em>}
+      <small>{detailLineOf(props)}</small>
+    </span>
+  )
+}
+
+function TitleFirst({ ask }: { ask: DeskAsk }): React.JSX.Element {
+  return (
+    <>
       <span className="mi__where">
         <b>{ask.title}</b>
         <small>{ask.where ?? workLabel(ask.workKey)}</small>
       </span>
       <span className="mi__what" title={ask.detail || undefined}>
         {ask.detail} {ask.facts.length > 0 && <em>{ask.facts.join(' · ')}</em>}
-        {guessed && ask.askSignal && <em> Inferred: {ASK_SIGNAL_REASONS[ask.askSignal]}</em>}
       </span>
     </>
   )

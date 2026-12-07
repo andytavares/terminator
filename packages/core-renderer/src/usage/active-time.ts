@@ -1,4 +1,4 @@
-/** Time on a surface stops counting this long after the last keydown or pointerdown. @internal */
+/** Time on a surface stops counting this long after the last input (ACTIVITY_EVENTS). @internal */
 export const IDLE_LIMIT_MS = 5 * 60 * 1000
 
 export interface ActiveSpan {

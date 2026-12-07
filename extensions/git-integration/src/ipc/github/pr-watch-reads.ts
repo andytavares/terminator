@@ -11,7 +11,7 @@ export function prWatchReads(ctx: GithubContext): PrWatchReads {
   return {
     viewer: () => ctx.viewer(ctx.noCheckoutCwd),
     comments: (pr) => commentsOf(ctx, pr),
-    failedLog: (pr, check) => failedLogOf(ctx, { pr, check }),
+    failedLog: (pr, check) => jobLogOf(ctx, reviewTarget(pr).repoRoot, check),
   }
 }
 
@@ -27,12 +27,13 @@ async function commentsOf(ctx: GithubContext, pr: DashboardPR): Promise<WatchCom
 }
 
 /** The log of the job behind a failed check (`gh run view --log-failed` has no api.github verb). */
-async function failedLogOf(
+export async function jobLogOf(
   ctx: GithubContext,
-  { pr, check }: { pr: DashboardPR; check: DashboardCheck }
+  repoRoot: string,
+  check: DashboardCheck
 ): Promise<string> {
   const jobId = JOB_ID.exec(check.detailsUrl ?? '')?.[1]
   if (!jobId) return ''
   const path = `repos/{owner}/{repo}/actions/jobs/${jobId}/logs`
-  return ctx.api(reviewTarget(pr).repoRoot, { path }).catch(() => '')
+  return ctx.api(repoRoot, { path }).catch(() => '')
 }

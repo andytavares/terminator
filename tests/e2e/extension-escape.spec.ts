@@ -1,6 +1,6 @@
 import { test, expect, type Frame } from '@playwright/test'
 import { AppHandle, launchApp, closeApp, createWorkspace } from './helpers'
-import { extensionFrame, findExtensionFrame } from './extension-page'
+import { extensionFrame, findExtensionFrame, treeSettled } from './extension-page'
 import { expectCentredInWindow } from './modal-centre'
 
 // Working an extension from the keyboard (feature 036, ADR 114). The double-Escape exit and its
@@ -87,6 +87,7 @@ async function showPanel({ id, label, part }: Surface): Promise<void> {
     await handle.page.locator(`button[aria-label="${label}"]`).click()
   }
   await expect.poll(activeExtensionPanel).toBe(id)
+  await treeSettled(handle.page)
   await expect.poll(() => viewReady(part), { message: `${label} view never loaded` }).toBe(true)
 }
 

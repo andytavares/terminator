@@ -17,6 +17,8 @@ import { SESSION_DRAG_TYPE } from '../../../../src/components/agent/session-drag
 import type { SessionRecordListing } from '../../../../../core-shared/src/types/index'
 
 const mockTerminalInput = vi.fn()
+const recordUse = vi.hoisted(() => vi.fn())
+vi.mock('../../../../src/usage/record', () => ({ recordUse }))
 
 // xterm does not run in jsdom: the instance is faked down to what LeafPane calls.
 function makeInstance(overrides: Partial<TerminalInstance> = {}): TerminalInstance {
@@ -219,6 +221,18 @@ describe('LeafPane — closing one pane — leaves a drag of something other tha
     Object.assign(event, { dataTransfer: { types: ['text/plain'] } })
     pane().dispatchEvent(event)
     expect(event.defaultPrevented).toBe(false)
+  })
+})
+
+describe('LeafPane — counting a close', () => {
+  it('counts a click on the close button as a close-tab use', async () => {
+    const user = userEvent.setup()
+    installElectronApi({
+      terminal: { input: mockTerminalInput, close: vi.fn(async () => ({ success: true })) },
+    })
+    render(<LeafPane sessionId="sess-1" projectId="proj-1" />)
+    await user.click(screen.getByRole('button', { name: 'Close Terminal 1' }))
+    expect(recordUse).toHaveBeenCalledWith('core.close-tab', 'click')
   })
 })
 

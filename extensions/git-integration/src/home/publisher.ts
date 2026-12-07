@@ -8,6 +8,8 @@ import { createHomeActionHandler } from './actions.js'
 import { buildGitHomeFeed, type FeedInputs } from './feed.js'
 import type { PrWatchReads, PrWatchState } from './pr-watch.js'
 import { createPrWatch } from './pr-watch-runner.js'
+import type { BabysitState } from './babysit.js'
+import { createBabysit, type BabysitReads } from './babysit-runner.js'
 import { namedStore } from '../storage-directory.js'
 import type { TicketIndex } from './work-key.js'
 
@@ -106,11 +108,36 @@ const watchStore = {
   delete: async (key: string) => void (await namedStore<PrWatchState>('pr-watch')).delete(key),
 }
 
+/** Babysit's state, one entry per pull request, beside the watch's in the same store. */
+const babysitStore = {
+  get: async (key: string) => (await namedStore<BabysitState>('pr-watch')).get(key),
+  set: async (key: string, state: BabysitState) =>
+    void (await namedStore<BabysitState>('pr-watch')).set(key, state),
+  delete: async (key: string) => void (await namedStore<BabysitState>('pr-watch')).delete(key),
+}
+
+type Babysit = ReturnType<typeof createBabysit>
+type Feed = ReturnType<typeof latestFeedOf>
+type BabysitHandle = ReturnType<typeof babysitOf>
+
+/** Babysit starts once the GitHub reads exist; until then it takes no event from the watch. */
+function babysitOf(api: ExtensionAPI) {
+  let babysit: Babysit | undefined
+  return {
+    handOff: (pr: DashboardPR) => babysit?.handOff(pr) ?? false,
+    start: (reads: BabysitReads): Disposable => {
+      babysit = createBabysit({ api, store: babysitStore, reads })
+      return babysit
+    },
+  }
+}
+
 /** The pull request watch; its notes join the next feed. */
-function prWatchOf(api: ExtensionAPI, feed: ReturnType<typeof latestFeedOf>) {
+function prWatchOf(api: ExtensionAPI, feed: Feed, babysit: BabysitHandle) {
   return createPrWatch({
     api,
     store: watchStore,
+    handOff: babysit.handOff,
     onNotes: (notes) => {
       feed.latest.watchNotes = notes
       feed.publishGitHomeFeed()
@@ -119,9 +146,9 @@ function prWatchOf(api: ExtensionAPI, feed: ReturnType<typeof latestFeedOf>) {
 }
 
 /** What the GitHub handlers call when a dashboard, merged search or contributions fetch lands. */
-function feedHooks(api: ExtensionAPI, feed: ReturnType<typeof latestFeedOf>) {
+function feedHooks(api: ExtensionAPI, feed: Feed, babysit: BabysitHandle) {
   const { latest, publishGitHomeFeed } = feed
-  const watch = prWatchOf(api, feed)
+  const watch = prWatchOf(api, feed, babysit)
   return {
     // A section that failed leaves its pull requests out; keep the previous feed instead.
     // The issues arrive later and must not hold up the dashboard's own answer.
@@ -158,8 +185,11 @@ export function createHomePublisher(
 ) {
   const feedOf = latestFeedOf(api)
   const { latest } = feedOf
+  const babysit = babysitOf(api)
   return {
-    hooks: feedHooks(api, feedOf),
+    hooks: feedHooks(api, feedOf, babysit),
+    /** Starts babysit mode (ADR 163) over the GitHub handlers' reads. */
+    startBabysit: babysit.start,
     actions: api.home.onAction(
       createHomeActionHandler({ api, storage, pullRequests: () => latest.prs })
     ),

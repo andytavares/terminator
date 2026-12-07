@@ -109,8 +109,8 @@ function noteListRenderingTests() {
   it('shows the empty state when there are no notes', () => {
     render(<NoteList />)
     expect(screen.getByRole('heading', { name: 'No notes yet' })).toBeDefined()
-    expect(screen.getByText(/Capture your first note/i)).toBeDefined()
-    expect(screen.getByText(/Tip:/i)).toBeDefined()
+    expect(screen.getByText('Capture a note from anywhere, even mid-command.')).toBeDefined()
+    expect(screen.queryByText(/Tip:/i)).toBeNull()
   })
 
   it('opens the composer when New note is chosen in the empty state', async () => {

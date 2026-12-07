@@ -360,9 +360,7 @@ function PausedQueue(): React.JSX.Element {
 }
 
 const surfaces: Record<string, () => React.JSX.Element> = {
-  'review-footer': () => (
-    <ReviewFooter position="Chapter 1 of 3 · 40% read" onOpenShortcuts={() => {}} />
-  ),
+  'review-footer': () => <ReviewFooter readCount={2} totalFiles={5} onOpenShortcuts={() => {}} />,
   'review-queue': PausedQueue,
   'pr-rail': PrRail,
   'git-view': GitView,

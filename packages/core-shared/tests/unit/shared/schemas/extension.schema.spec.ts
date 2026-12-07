@@ -99,3 +99,19 @@ describe('ExtensionContributesSchema — usage', () => {
     )
   })
 })
+
+describe('ExtensionContributesSchema — a global tab with its own navigation', () => {
+  it('keeps ownNavigation on the global tab', () => {
+    const result = ExtensionContributesSchema.parse({
+      globalTab: { label: 'Task Vault', ownNavigation: true },
+    })
+    expect(result.globalTab).toEqual({ label: 'Task Vault', ownNavigation: true })
+  })
+
+  it('rejects an ownNavigation that is not true or false', () => {
+    const result = ExtensionContributesSchema.safeParse({
+      globalTab: { label: 'Task Vault', ownNavigation: 'yes' },
+    })
+    expect(result.success).toBe(false)
+  })
+})

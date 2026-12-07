@@ -79,8 +79,9 @@ function answerAsk(facts: SessionFacts, titles: IssueTitles): DeskAsk {
   return {
     ...baseAsk(facts, titles),
     id: itemId('answer', facts, facts.lastActivityAt),
+    since: new Date(facts.askedAt ?? facts.lastActivityAt).toISOString(),
     kind: 'answer',
-    title: 'Agent is asking',
+    title: 'Needs you',
     detail: facts.choicePrompt?.question ?? facts.askMessage ?? facts.latestLine,
     actions: [...picks, { id: 'reply', label: 'Reply', primary: picks.length === 0 }],
     ...(choices.length > 0 ? { choices } : {}),

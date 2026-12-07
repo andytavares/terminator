@@ -7,9 +7,21 @@ import { AppBand } from '../../../../src/components/sidebar/AppBand'
 const noop = () => null
 
 const globalTabs = [
-  { id: 'overview', label: 'Overview', component: noop, icon: <svg data-testid="i-overview" /> },
-  { id: 'notes', label: 'Notes', component: noop, icon: <svg data-testid="i-notes" /> },
-  { id: 'vault', label: 'Task Vault', component: noop },
+  {
+    id: 'core.overview',
+    label: 'Overview',
+    component: noop,
+    icon: <svg data-testid="i-overview" />,
+  },
+  // Extensions' tabs sort after core's: the loader gives them sortOrder 1.
+  {
+    id: 'notes',
+    label: 'Notes',
+    component: noop,
+    sortOrder: 1,
+    icon: <svg data-testid="i-notes" />,
+  },
+  { id: 'vault', label: 'Task Vault', component: noop, sortOrder: 1 },
 ]
 
 let onSelect: Mock<(id: string) => void>
@@ -24,16 +36,22 @@ function renderBand(props: Partial<React.ComponentProps<typeof AppBand>> = {}) {
 }
 
 describe('AppBand — one labelled home for app-level surfaces (US4)', () => {
-  it('names every entry as a reachable button with no drawn text, since the band is icons only (FR-036)', () => {
+  it('names every entry as a reachable button and writes its label under the icon (ADR 161)', () => {
     renderBand()
     const entries = screen
       .getAllByRole('button')
       .map((el) => [el.getAttribute('aria-label'), el.title, el.textContent, el.tabIndex])
     expect(entries).toEqual([
-      ['Overview', 'Overview', '', 0],
-      ['Notes', 'Notes', '', 0],
-      ['Task Vault', 'Task Vault', '', 0],
+      ['Overview', 'Overview', 'Overview', 0],
+      ['Notes', 'Notes', 'Notes', 0],
+      ['Task Vault', 'Task Vault', 'Task Vault', 0],
     ])
+  })
+
+  it('writes the short labels Actions and Alerts while keeping their full names', () => {
+    renderBand({ globalTabs: [], onOpenQuickActions: vi.fn(), onBellClick: vi.fn() })
+    expect(screen.getByRole('button', { name: 'Quick actions (⌘P)' }).textContent).toBe('Actions')
+    expect(screen.getByRole('button', { name: 'Notifications' }).textContent).toBe('Alerts')
   })
 
   it('hides the icon from assistive technology — the label carries it', () => {
@@ -47,6 +65,32 @@ describe('AppBand — one labelled home for app-level surfaces (US4)', () => {
     // eslint-disable-next-line testing-library/no-node-access -- the glyph is an aria-hidden SVG with no role, name or test id
     const icon = screen.getByRole('button', { name: 'Task Vault' }).querySelector('svg')
     expect(icon?.classList.contains('lucide-puzzle')).toBe(true)
+  })
+})
+
+const precedes = (first: Element, second: Element): boolean =>
+  (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+
+describe('AppBand — core and extension groups', () => {
+  it('puts core tabs first and a separator before the extension tabs', () => {
+    renderBand({ globalTabs: [globalTabs[1], globalTabs[0], globalTabs[2]] })
+    const separator = screen.getByRole('separator')
+    const names = screen.getAllByRole('button').map((el) => el.getAttribute('aria-label'))
+    expect(names).toEqual(['Overview', 'Notes', 'Task Vault'])
+    expect(precedes(screen.getByRole('button', { name: 'Overview' }), separator)).toBe(true)
+    expect(precedes(separator, screen.getByRole('button', { name: 'Notes' }))).toBe(true)
+  })
+
+  it('keeps a tab that asked for an earlier place in the first group', () => {
+    const early = { id: 'early', label: 'Early', component: noop, sortOrder: -1 }
+    renderBand({ globalTabs: [early, ...globalTabs] })
+    const separator = screen.getByRole('separator')
+    expect(precedes(screen.getByRole('button', { name: 'Early' }), separator)).toBe(true)
+  })
+
+  it('draws no separator when only core tabs are contributed', () => {
+    renderBand({ globalTabs: [globalTabs[0]] })
+    expect(screen.queryByRole('separator')).toBeNull()
   })
 })
 
@@ -127,6 +171,6 @@ describe('AppBand — a tab badge', () => {
     renderBand({
       globalTabs: [{ id: 'core.home', label: 'Home', component: noop, badge: 0, badgeLabel: 'x' }],
     })
-    expect(screen.getByRole('button', { name: 'Home' }).textContent).toBe('')
+    expect(screen.getByRole('button', { name: 'Home' }).textContent).toBe('Home')
   })
 })

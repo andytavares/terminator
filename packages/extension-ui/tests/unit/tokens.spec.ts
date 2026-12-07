@@ -56,21 +56,31 @@ describe('tokens.css', () => {
   })
 })
 
+/** Every stylesheet of the core and every extension, as repository paths. */
+function allStylesheets(): string[] {
+  return STYLE_ROOTS.flatMap((root) =>
+    readdirSync(join(REPO_ROOT, root), { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.css') && !/(^|\/)(node_modules|dist|coverage)\//.test(file))
+      .map((file) => join(root, file))
+  )
+}
+
+/** Each match of the pattern in any stylesheet, as `path: match`. */
+function matchesInStylesheets(pattern: RegExp): string[] {
+  return allStylesheets().flatMap((file) =>
+    [...readFileSync(join(REPO_ROOT, file), 'utf8').matchAll(pattern)].map(
+      (match) => `${file}: ${match[0]}`
+    )
+  )
+}
+
 describe('the type scale', () => {
   it('sizes every font from the type scale, in the core and every extension', () => {
-    const stylesheets = STYLE_ROOTS.flatMap((root) =>
-      readdirSync(join(REPO_ROOT, root), { recursive: true, encoding: 'utf8' })
-        .filter(
-          (file) => file.endsWith('.css') && !/(^|\/)(node_modules|dist|coverage)\//.test(file)
-        )
-        .map((file) => join(root, file))
-    )
-    expect(stylesheets.length).toBeGreaterThan(90)
-    const rawSizes = stylesheets.flatMap((file) =>
-      [...readFileSync(join(REPO_ROOT, file), 'utf8').matchAll(RAW_FONT_SIZE)].map(
-        (match) => `${file}: ${match[0]}`
-      )
-    )
-    expect(rawSizes).toEqual([])
+    expect(allStylesheets().length).toBeGreaterThan(90)
+    expect(matchesInStylesheets(RAW_FONT_SIZE)).toEqual([])
+  })
+
+  it('writes headings and labels in sentence case, never forced to capitals', () => {
+    expect(matchesInStylesheets(/text-transform:\s*uppercase/gi)).toEqual([])
   })
 })

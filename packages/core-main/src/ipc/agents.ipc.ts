@@ -5,6 +5,8 @@ import { knownAgentStatuses } from '../agents/acp/agent-registry.js'
 import { agentService } from '../agents/acp/agent-service-instance.js'
 import {
   AgentAnswerInputSchema,
+  AgentAnswerQuestionsInputSchema,
+  AgentBabysitInputSchema,
   AgentPromptInputSchema,
   AgentQueueInputSchema,
   AgentSessionInputSchema,
@@ -14,7 +16,8 @@ import {
 } from '../../../core-shared/src/schemas/agents.schema.js'
 
 // Core-only. The renderer's side of the agents over ACP; the pushes (`agents:update`,
-// `agents:permission`, `agents:permission-settled`, `agents:end`) are broadcast by the service.
+// `agents:permission`, `agents:permission-settled`, `agents:end`, `agents:babysit`) are broadcast
+// by the service.
 
 const agentChannels: ChannelSpec[] = [
   defineChannel({
@@ -70,6 +73,21 @@ const agentChannels: ChannelSpec[] = [
     },
   }),
   defineChannel({
+    channel: 'agents:set-babysit',
+    schema: AgentBabysitInputSchema,
+    invalid: validationError,
+    run: ({ sessionId, on }) => {
+      agentService().setBabysit(sessionId, on)
+      return { data: true }
+    },
+  }),
+  defineChannel({
+    channel: 'agents:babysit-get',
+    schema: AgentSessionInputSchema,
+    invalid: validationError,
+    run: ({ sessionId }) => ({ data: agentService().babysitOf(sessionId) }),
+  }),
+  defineChannel({
     channel: 'agents:cancel',
     schema: AgentSessionInputSchema,
     invalid: validationError,
@@ -84,6 +102,14 @@ const agentChannels: ChannelSpec[] = [
     invalid: validationError,
     run: async ({ sessionId, requestId, optionId }) => ({
       data: await agentService().answer(sessionId, requestId, optionId),
+    }),
+  }),
+  defineChannel({
+    channel: 'agents:answer-questions',
+    schema: AgentAnswerQuestionsInputSchema,
+    invalid: validationError,
+    run: async ({ sessionId, requestId, content }) => ({
+      data: await agentService().answerQuestions(sessionId, requestId, content),
     }),
   }),
   defineChannel({

@@ -103,7 +103,7 @@ describe('QuickActionsSettings — global scope', () => {
     ])
     render(<QuickActionsSettings scope="global" />)
     expect(screen.getByText('Run tests')).toBeTruthy()
-    expect(screen.getByText('shell')).toBeTruthy()
+    expect(screen.getByText('Shell command')).toBeTruthy()
     expect(screen.getByText('New tab on branch')).toBeTruthy()
   })
 })

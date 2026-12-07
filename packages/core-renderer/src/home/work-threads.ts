@@ -46,6 +46,9 @@ export interface WorkThread {
   /** Where the thread's results are, from every facet, one per address. */
   links: ThreadLink[]
   state: TaskState
+  /** The state with no pull request counted as your move; the Inbox's own, where a pull request
+   *  needs you only through an ask, such as its failing check. */
+  inboxState: TaskState
   /** The state is needs-you from a bell or a screen choice alone; draw it hollow. */
   inferred: boolean
   focus: boolean
@@ -196,13 +199,31 @@ function collectDrafts(input: WorkThreadInput): Draft[] {
   return [...drafts.values()]
 }
 
+/** A prompt sign alone, or right after a name, a path, a bracket or a colon: `bash-3.2$`, `root@box:/#`. */
+const SIGN_ON_A_WORD = /(^|[\w~/\])}:])[$%#>❯]$/
+/** A prompt sign after a space, when the word before it is a path or a user@host: `andrew@mac ~/repo %`. */
+const SIGN_AFTER_A_PATH = /(^|\s)\S*[~/@]\S*\s[$%#>❯]$/
+/** Progress and arrows end like a prompt: `50%`, `build 100 %`, `compiling -->`. */
+const OUTPUT_END = /(\d\s?%|-+>)$/
+
+/** Whether a line is only a shell prompt, not output that ends in one of the prompt signs. */
+export function isShellPrompt(line: string): boolean {
+  const text = line.trim()
+  if (text === '' || OUTPUT_END.test(text)) return false
+  return SIGN_ON_A_WORD.test(text) || SIGN_AFTER_A_PATH.test(text)
+}
+
+const AT_THE_PROMPT = 'at the prompt'
+
 /** What the sessions are doing: the question one is asking, else what one is printing; empty when neither. */
 export function sessionLineOf(sessions: readonly SessionFacts[]): string {
   const asking = sessions.find((s) => s.state === 'awaiting-input')
   if (asking) {
-    return `Asking: ${asking.choicePrompt?.question ?? asking.askMessage ?? asking.latestLine}`
+    return `Needs you: ${asking.choicePrompt?.question ?? asking.askMessage ?? asking.latestLine}`
   }
-  return sessions.find((s) => s.state === 'working' && s.latestLine !== '')?.latestLine ?? ''
+  const printing = sessions.find((s) => s.state === 'working' && s.latestLine !== '')?.latestLine
+  if (printing === undefined) return ''
+  return isShellPrompt(printing) ? AT_THE_PROMPT : printing
 }
 
 function nowLineOf(draft: Draft): string {
@@ -317,11 +338,22 @@ function identityOf(draft: Draft, lanes: readonly LaneDraft[], input: WorkThread
 }
 
 /** What is happening on it and what state it is in. */
+/** A pull request that is your move counts as waiting: the Inbox leaves that move to Home. */
+function withoutPullRequestMoves(lanes: readonly LaneFacts[]): LaneFacts[] {
+  return lanes.map((lane) => ({
+    ...lane,
+    facets: lane.facets.map((f) =>
+      f.kind === 'pull-request' && f.whoseMove === 'you' ? { ...f, whoseMove: 'others' } : f
+    ),
+  }))
+}
+
 function statusOf(draft: Draft, laneFacts: readonly LaneFacts[]) {
   const pr = draft.facets.find((f) => f.kind === 'pull-request')
   const doneAt = draft.task?.doneAt ?? null
   return {
     state: taskStateOf(laneFacts, doneAt),
+    inboxState: taskStateOf(withoutPullRequestMoves(laneFacts), doneAt),
     inferred: needsYouInferred(laneFacts),
     focus: draft.task?.focus ?? false,
     doneAt,

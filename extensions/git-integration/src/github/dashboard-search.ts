@@ -211,7 +211,7 @@ const MERGE_STATES: Record<string, NonNullable<DashboardPR['mergeStateStatus']>>
   CLEAN: 'clean',
 }
 
-const mergeStateOf = (state: string) => MERGE_STATES[state] ?? 'unknown'
+export const mergeStateOf = (state: string) => MERGE_STATES[state] ?? 'unknown'
 
 /** What only some sections ask for: my checks, and when a review was requested of me. */
 function sectionExtrasOf(node: RawPrNode, viewer: DashboardViewer) {

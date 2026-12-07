@@ -81,7 +81,7 @@
 }
 
 .dialog__color-swatch--selected {
-  border-color: rgba(255, 255, 255, 0.7);
+  border-color: var(--tm-text-primary);
   transform: scale(1.1);
 }
 

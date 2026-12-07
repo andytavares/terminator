@@ -36,6 +36,7 @@ function rowThread(title: string, lane: TaskLane, taskId: string): WorkThread {
     facets: [],
     links: [],
     state: 'quiet',
+    inboxState: 'quiet',
     inferred: false,
     focus: false,
     doneAt: null,

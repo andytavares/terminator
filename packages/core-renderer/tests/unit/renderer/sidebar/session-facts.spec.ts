@@ -243,12 +243,13 @@ describe('buildSessionFacts — gives a scratch terminal no location and no colo
 })
 
 describe('buildSessionFacts — has no lastAttendedAt for a closed record', () => {
-  it('has no lastAttendedAt for a closed record', () => {
+  it('has no lastAttendedAt and no ask time for a closed record', () => {
     const [facts] = buildSessionFacts({
       ...empty,
       records: [record({ closedAt: '2026-09-15T11:00:00.000Z' })],
     })
     expect(facts.lastAttendedAt).toBeNull()
+    expect(facts.askedAt).toBeNull()
   })
 
   it('leaves the shell out when it is not known', () => {
@@ -295,6 +296,29 @@ describe('buildSessionFacts — carries an agent ask from the session', () => {
     expect(asking.askMessage).toBe('Allow Bash?')
     expect(asking.state).toBe('awaiting-input')
     expect(quiet.askMessage).toBeNull()
+  })
+})
+
+describe('buildSessionFacts — when the session started asking', () => {
+  it('takes the time the agent reported, over the time core guessed', () => {
+    const agentAsk = { message: 'Allow Bash?', since: '2026-10-18T10:00:00.000Z' }
+    const [facts] = buildSessionFacts({
+      ...empty,
+      sessions: [{ ...session, agentAsk, askedAt: 7 }],
+    })
+    expect(facts.askedAt).toBe(Date.parse('2026-10-18T10:00:00.000Z'))
+  })
+
+  it('takes the time core guessed when the agent reported none, and null when neither', () => {
+    const [guessed, quiet] = buildSessionFacts({
+      ...empty,
+      sessions: [
+        { ...session, askedAt: 7 },
+        { ...session, id: 'quiet' },
+      ],
+    })
+    expect(guessed.askedAt).toBe(7)
+    expect(quiet.askedAt).toBeNull()
   })
 })
 

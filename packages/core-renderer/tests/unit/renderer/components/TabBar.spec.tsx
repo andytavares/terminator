@@ -274,6 +274,16 @@ describe('TabBar — the close button', () => {
   })
 })
 
+describe('TabBar — counting a close by the button', () => {
+  it('counts a click on the close button as a close-tab use', async () => {
+    const user = userEvent.setup()
+    seedSessions([session('ses-1', { tabTitle: 'bash' })], 'ses-1')
+    renderTabBar()
+    await user.click(screen.getByTitle('Close tab'))
+    expect(recordUse).toHaveBeenCalledWith('core.close-tab', 'click')
+  })
+})
+
 describe('TabBar — calls onSelectProjectTab(null) when Terminal tab is clicked', () => {
   it('calls onSelectProjectTab(null) when Terminal tab is clicked', async () => {
     const user = userEvent.setup()
@@ -462,6 +472,18 @@ describe('TabBar — context menu — opens rename inline via context menu Renam
   })
 })
 
+describe('TabBar — counting a close from the menu', () => {
+  it('counts the menu’s Close tab as a close-tab use', async () => {
+    const user = userEvent.setup()
+    seedSessions([session('ses-1', { tabTitle: 'bash' })], 'ses-1')
+    renderTabBar()
+    const tab = screen.getByRole('tab', { name: 'bash' })
+    await user.pointer({ keys: '[MouseRight]', target: tab })
+    await user.click(screen.getByText('Close tab'))
+    expect(recordUse).toHaveBeenCalledWith('core.close-tab', 'click')
+  })
+})
+
 const ENG_4 = { tracker: 'linear', key: 'ENG-4' } as const
 
 describe('TabBar — session work item', () => {
@@ -592,7 +614,7 @@ describe('TabBar — the terminals the sidebar stopped listing (US3)', () => {
   it('names the state for a reader, since a shape says nothing aloud', () => {
     seedSessions([session('a', { bellCount: 1 })])
     renderTabBar()
-    expect(within(sessionTabs()[0]).getByRole('img', { name: 'Waiting on you' })).toBeTruthy()
+    expect(within(sessionTabs()[0]).getByRole('img', { name: 'Needs you' })).toBeTruthy()
   })
 })
 

@@ -40,6 +40,8 @@ export { Chip } from './Chip'
 export type { ChipProps, ChipTone } from './Chip'
 export { ToolCard } from './ToolCard'
 export type { ToolCardProps, ToolCardStatus } from './ToolCard'
+export { StateTag } from './StateTag'
+export type { StateTagProps, StateTagState } from './StateTag'
 export { StageBar, WORK_STAGES } from './StageBar'
 export type { StageBarProps, WorkStage } from './StageBar'
 export { Sparkline } from './Sparkline'
@@ -99,5 +101,16 @@ export type { LayerName } from './layers'
 
 export { useCloseOnOutsidePress } from './useCloseOnOutsidePress'
 
-export { DiffView, buildSplitRows, linesFromTexts } from './DiffView'
-export type { SplitRow, DiffViewHunk, DiffViewLine, DiffViewProps } from './DiffView'
+export { hunksFromUnifiedDiff, linesFromTexts } from './diff-lines'
+
+export { DiffSurface, LaneNote } from './DiffSurface'
+export type {
+  DiffSurfaceEdge,
+  DiffSurfaceHunk,
+  DiffSurfaceLine,
+  DiffSurfaceProps,
+  DiffSurfaceRowProps,
+  DiffSurfaceSpan,
+  Lane,
+  LaneNoteProps,
+} from './DiffSurface'

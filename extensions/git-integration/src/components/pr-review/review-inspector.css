@@ -23,29 +23,10 @@
   font-weight: 600;
 }
 
-.ri-tab-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: 8px;
-  font-size: var(--tm-font-size-xs);
-  font-weight: 700;
-  background: color-mix(in srgb, var(--tm-warning) 20%, transparent);
-  color: var(--tm-warning);
-}
-
 .ri-panel {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-}
-
-/* The inspector's header already names the agent and closes it. */
-.ri-panel .ap-header {
-  display: none;
 }
 
 /* ─── Drawer ─────────────────────────────────────────────────────────────── */

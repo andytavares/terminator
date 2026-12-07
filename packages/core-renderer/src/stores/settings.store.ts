@@ -9,16 +9,24 @@ import type {
   WorkspaceSettings,
 } from '../../../core-shared/src/types/index'
 import { defaultGlobalSettings } from '../../../core-shared/src/settings-defaults'
-import type { HomeLayout, SidebarMode } from '../../../core-shared/src/schemas/settings.schema'
+import type {
+  HomeLayout,
+  SidebarMode,
+  Theme,
+} from '../../../core-shared/src/schemas/settings.schema'
+
+type ResolvedTheme = 'dark' | 'light'
 
 interface SettingsState {
   globalSettings: GlobalSettings | null
   workspaceSettings: Map<string, WorkspaceSettings>
-  resolvedTheme: 'dark' | 'light'
+  /** The theme the settings ask for; `resolvedTheme` is what it is on screen. */
+  themeChoice: Theme
+  resolvedTheme: ResolvedTheme
 
   loadSettings: (workspaceId?: string) => Promise<void>
-  updateGlobalTheme: (theme: 'dark' | 'light') => Promise<void>
-  updateWorkspaceTheme: (workspaceId: string, theme: 'dark' | 'light') => Promise<void>
+  updateGlobalTheme: (theme: Theme) => Promise<void>
+  updateWorkspaceTheme: (workspaceId: string, theme: Theme) => Promise<void>
   updateScrollbackLimit: (limit: number) => Promise<void>
   updateWorkspaceScrollback: (workspaceId: string, limit: number) => Promise<void>
   updateWorktreeBaseDir: (dir: string) => Promise<void>
@@ -53,6 +61,15 @@ interface SettingsState {
 
 // The main process answers with $SHELL; this stands in until it does.
 const DEFAULT_SETTINGS = defaultGlobalSettings('/bin/zsh')
+
+const PREFERS_DARK = '(prefers-color-scheme: dark)'
+
+/** The chosen theme and the dark or light it shows as; system asks the OS. */
+function themeOf(choice: Theme): Pick<SettingsState, 'themeChoice' | 'resolvedTheme'> {
+  if (choice !== 'system') return { themeChoice: choice, resolvedTheme: choice }
+  const prefersDark = window.matchMedia(PREFERS_DARK).matches
+  return { themeChoice: choice, resolvedTheme: prefersDark ? 'dark' : 'light' }
+}
 
 function mergeSettings(
   global: GlobalSettings,
@@ -137,18 +154,18 @@ async function loadSettings(
 
   const ws = workspaceId ? get().workspaceSettings.get(workspaceId) : null
   const resolved = mergeSettings(global, ws)
-  set({ resolvedTheme: resolved.appearance.theme })
+  set(themeOf(resolved.appearance.theme))
 }
 
 async function updateWorkspaceTheme(
   set: SetSettings,
   workspaceId: string,
-  theme: 'dark' | 'light'
+  theme: Theme
 ): Promise<void> {
   const result = await window.electronAPI.settings.updateWorkspace(workspaceId, {
     appearance: { theme },
   })
-  set((s) => ({ ...withWorkspace(s, workspaceId, result.settings), resolvedTheme: theme }))
+  set((s) => ({ ...withWorkspace(s, workspaceId, result.settings), ...themeOf(theme) }))
 }
 
 type Slice<Keys extends keyof SettingsState> = Pick<SettingsState, Keys>
@@ -163,8 +180,7 @@ function globalSlice(
   | 'updatePromptForName'
 > {
   return {
-    updateGlobalTheme: (theme) =>
-      saveGlobal(set, { appearance: { theme } }, { resolvedTheme: theme }),
+    updateGlobalTheme: (theme) => saveGlobal(set, { appearance: { theme } }, themeOf(theme)),
     updateScrollbackLimit: (limit) => saveGlobal(set, { terminal: { scrollbackLimit: limit } }),
     updateWorktreeBaseDir: (dir) => saveGlobal(set, { git: { worktreeBaseDir: dir } }),
     updateBranchExcludePatterns: (patterns) =>
@@ -237,6 +253,7 @@ function workspaceSettingsSlice(
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   globalSettings: null,
   workspaceSettings: new Map(),
+  themeChoice: 'dark',
   resolvedTheme: 'dark',
   loadSettings: (workspaceId) => loadSettings(set, get, workspaceId),
   ...globalSlice(set),
@@ -248,3 +265,14 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     return mergeSettings(global, ws)
   },
 }))
+
+/** While the theme is system, follows the OS switching between dark and light. Returns the unsubscribe. */
+export function watchSystemTheme(): () => void {
+  const query = window.matchMedia(PREFERS_DARK)
+  const follow = ({ matches }: { matches: boolean }): void => {
+    if (useSettingsStore.getState().themeChoice !== 'system') return
+    useSettingsStore.setState({ resolvedTheme: matches ? 'dark' : 'light' })
+  }
+  query.addEventListener('change', follow)
+  return () => query.removeEventListener('change', follow)
+}

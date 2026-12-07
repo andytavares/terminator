@@ -26,14 +26,12 @@ function baseProps(overrides: Partial<ReviewHeaderProps> = {}): ReviewHeaderProp
     title: 'Fix the thing',
     isDraft: false,
     checks: [],
-    viewedCount: 2,
-    totalFiles: 10,
-    chapters: [
-      { id: 'c1', fileCount: 6, viewedCount: 2 },
-      { id: 'c2', fileCount: 4, viewedCount: 0 },
-    ],
+    mustFixCount: 0,
     onPause: vi.fn(),
     onAskAgent: vi.fn(),
+    askOpen: false,
+    onAskDismiss: vi.fn(),
+    askForm: <p>Ask about this PR</p>,
     onRefresh: vi.fn(),
     refreshing: false,
     onOpenKeyboardHelp: vi.fn(),
@@ -74,18 +72,14 @@ describe('ReviewHeader (continued) — checks pill', () => {
     expect(screen.getByRole('button', { name: /1 of 2 checks pending/i })).toBeTruthy()
   })
 
-  it('is a quiet "Checks pass" status, not a pill, when every check passes', () => {
-    render(<ReviewHeader {...baseProps({ checks: passing })} />)
-    const status = screen.getByRole('button', { name: 'Checks pass' })
-    expect(status.classList.contains('rh-pill')).toBe(false)
-  })
-
   it.each([
-    { checks: failing, name: /1 of 2 checks failing/i, tone: 'rh-pill--fail' },
-    { checks: pending, name: /1 of 2 checks pending/i, tone: 'rh-pill--pending' },
-  ])('is the warning pill when a check is not passing ($tone)', ({ checks, name, tone }) => {
+    { checks: passing, label: 'Checks pass', state: 'ready' },
+    { checks: failing, label: '1 of 2 checks failing', state: 'blocking' },
+    { checks: pending, label: '1 of 2 checks pending', state: 'attention' },
+  ])('tags "$label" as $state', ({ checks, label, state }) => {
     render(<ReviewHeader {...baseProps({ checks })} />)
-    expect(screen.getByRole('button', { name }).classList.contains(tone)).toBe(true)
+    const button = screen.getByRole('button', { name: label })
+    expect(within(button).getByText(label).getAttribute('data-state')).toBe(state)
   })
 })
 
@@ -99,33 +93,34 @@ describe('ReviewHeader (continued) — checks pill — opens a popover with the 
   })
 })
 
-describe('ReviewHeader (continued)', () => {
-  describe('progress', () => {
-    it('draws one segment per chapter, named by the viewed total', () => {
-      render(<ReviewHeader {...baseProps({ viewedCount: 3, totalFiles: 12 })} />)
-      const segments = screen.getByRole('progressbar', { name: 'Files viewed' })
-      expect(within(segments).getAllByTestId('progress-segment')).toHaveLength(2)
-      expect(segments.getAttribute('aria-valuemin')).toBe('0')
-      expect(segments.getAttribute('aria-valuemax')).toBe('12')
-      expect(segments.getAttribute('aria-valuenow')).toBe('3')
-    })
+describe('ReviewHeader — the decision bar states', () => {
+  it('holds the title, number and close in the shared decision bar', () => {
+    render(<ReviewHeader {...baseProps()} />)
+    const bar = within(screen.getByRole('region', { name: 'Decision bar' }))
+    expect(bar.getByRole('heading', { name: /Fix the thing/ }).textContent).toContain('#42')
+    expect(bar.getByRole('button', { name: 'Close review' })).toBeTruthy()
+  })
 
-    it('sizes each segment by its file count and fills the viewed share', () => {
-      render(<ReviewHeader {...baseProps()} />)
-      const [first, second] = within(
-        screen.getByRole('progressbar', { name: 'Files viewed' })
-      ).getAllByTestId('progress-segment')
-      expect(first.style.flexGrow).toBe('6')
-      expect(first.style.getPropertyValue('--filled')).toBe('33.33333333333333%')
-      expect(second.style.flexGrow).toBe('4')
-      expect(second.style.getPropertyValue('--filled')).toBe('0%')
-    })
+  it('raises must-fix findings as a blocking state', () => {
+    render(<ReviewHeader {...baseProps({ mustFixCount: 2 })} />)
+    expect(screen.getByText('2 must fix').getAttribute('data-state')).toBe('blocking')
+  })
 
-    it('says how many files are viewed, with no reading time', () => {
-      render(<ReviewHeader {...baseProps({ viewedCount: 4, totalFiles: 23 })} />)
-      expect(screen.getByText('4 of 23 viewed')).toBeTruthy()
-      expect(screen.queryByText(/min/)).toBeNull()
-    })
+  it('shows no must-fix state when the agent found none', () => {
+    render(<ReviewHeader {...baseProps({ mustFixCount: 0 })} />)
+    expect(screen.queryByText(/must fix/)).toBeNull()
+  })
+
+  it('warns a large pull request is read in chapters', () => {
+    render(<ReviewHeader {...baseProps({ largeLineCount: 915 })} />)
+    expect(screen.getByText('915 lines, read in chapters').getAttribute('data-state')).toBe(
+      'attention'
+    )
+  })
+
+  it('moves read progress out of the header', () => {
+    render(<ReviewHeader {...baseProps()} />)
+    expect(screen.queryByRole('progressbar')).toBeNull()
   })
 })
 
@@ -138,6 +133,20 @@ describe('ReviewHeader — ask agent', () => {
     expect(btn.textContent).toMatch(/ask agent/i)
     await user.click(btn)
     expect(onAskAgent).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the ask form in a popover under the button while the ask is open', () => {
+    render(<ReviewHeader {...baseProps({ askOpen: true })} />)
+    const btn = screen.getByRole('button', { name: 'Ask agent about this PR' })
+    expect(btn.getAttribute('aria-expanded')).toBe('true')
+    const popover = screen.getByRole('group', { name: 'Ask agent' })
+    expect(within(popover).getByText('Ask about this PR')).toBeTruthy()
+  })
+
+  it('shows no ask form while the ask is closed', () => {
+    render(<ReviewHeader {...baseProps({ askOpen: false })} />)
+    expect(screen.queryByRole('group', { name: 'Ask agent' })).toBeNull()
+    expect(screen.queryByText('Ask about this PR')).toBeNull()
   })
 })
 

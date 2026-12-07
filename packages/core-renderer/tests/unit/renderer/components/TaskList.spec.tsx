@@ -103,12 +103,7 @@ describe('TaskList', () => {
     render(<TaskList />)
     expect(screen.getByRole('region', { name: 'Tasks' })).toBeTruthy()
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Tasks · 4')
-    expect(groupHeadings()).toEqual([
-      'Needs you · 1',
-      'Running · 1',
-      'Waiting on others · 1',
-      'Quiet · 1',
-    ])
+    expect(groupHeadings()).toEqual(['Running · 1', 'Waiting on others · 1', 'Quiet · 2'])
     expect(screen.queryByText(/\bstage\b|Building|In review|Shipped/i)).toBeNull()
   })
 
@@ -119,6 +114,12 @@ describe('TaskList', () => {
     expect(building.getByText('Writing ReviewHeader tests')).toBeTruthy()
     expect(building.getByText('1 m')).toBeTruthy()
     expect(building.getByRole('img', { name: 'Running' })).toBeTruthy()
+  })
+
+  it('lists a task that asks under Needs you only when the queue is hidden', () => {
+    deskFilter.taskState = 'needs-you'
+    render(<TaskList />)
+    expect(groupHeadings()).toEqual(['Needs you · 1'])
   })
 
   it('collapses Quiet to one line until Show is pressed', async () => {
@@ -136,7 +137,7 @@ describe('TaskList — a folded group header is one button', () => {
   it('opens and closes when the header row itself is clicked, not only its label', async () => {
     const user = userEvent.setup()
     render(<TaskList />)
-    await user.click(screen.getByRole('heading', { level: 3, name: 'Quiet · 1' }))
+    await user.click(screen.getByRole('heading', { level: 3, name: 'Quiet · 2' }))
     expect(screen.getByRole('button', { name: 'Scratch shell' })).toBeTruthy()
     expect(quietHeader().getAttribute('aria-expanded')).toBe('true')
     expect(within(quietHeader()).getByText('Hide ▾')).toBeTruthy()
@@ -186,6 +187,7 @@ describe('TaskList — rows', () => {
 
   it('draws the task glyph, hollow when the ask is inferred', () => {
     spies.facts = [{ ...FACTS[1], askInferred: true }]
+    deskFilter.taskState = 'needs-you'
     render(<TaskList />)
     const asking = within(rowNamed('Reproduce staging 429s before release'))
     expect(asking.getByRole('img', { name: 'Needs you, inferred' })).toBeTruthy()
@@ -202,7 +204,7 @@ describe('TaskList — rows', () => {
 })
 
 describe('TaskList — selection and grouping', () => {
-  it('opens the drawer state on Enter, as the Classic rows do', async () => {
+  it('opens the drawer on Enter, as the Classic rows do', async () => {
     const user = userEvent.setup()
     render(<TaskList />)
     const row = rowNamed('PR overview shows status before story')
@@ -210,10 +212,14 @@ describe('TaskList — selection and grouping', () => {
     expect(row.matches(':focus')).toBe(true)
     await user.keyboard('{Enter}')
     expect(useDeskSelection.getState().openThreadKey).toBe('linear:TAV-20')
+    expect(
+      await screen.findByRole('dialog', { name: 'PR overview shows status before story' })
+    ).toBeTruthy()
   })
 
   it('marks the selected row', () => {
     useDeskSelection.getState().select('linear:TAV-31')
+    deskFilter.taskState = 'needs-you'
     render(<TaskList />)
     expect(rowNamed('Reproduce staging 429s before release').getAttribute('aria-current')).toBe(
       'true'
@@ -244,6 +250,7 @@ describe('TaskList — focus star on an implicit thread', () => {
   it('stores an implicit thread as a task when its star is pressed', async () => {
     const user = userEvent.setup()
     storeCreatedTasks()
+    deskFilter.taskState = 'needs-you'
     render(<TaskList />)
     await user.click(
       within(rowNamed('Reproduce staging 429s before release')).getByRole('button', {
@@ -266,16 +273,19 @@ describe('TaskList — done and archived', () => {
     })
     useWritableTasks([asking])
     render(<TaskList />)
-    expect(groupHeadings()).toContain('Needs you · 1')
+    await user.click(screen.getByRole('button', { name: 'Show Quiet' }))
     fireEvent.contextMenu(rowNamed('Staging 429s'))
     await user.click(screen.getByRole('menuitem', { name: 'Mark done' }))
     await waitFor(() => expect(groupHeadings()).toContain('Done · 1'))
-    expect(groupHeadings()).not.toContain('Needs you · 1')
     expect(screen.queryByRole('button', { name: 'Staging 429s' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Show Done' }))
     expect(within(rowNamed('Staging 429s')).getByRole('img', { name: 'Done' })).toBeTruthy()
   })
 })
+
+/** A footer button with nothing behind it is not drawn. */
+const footerButtonLeaves = (name: RegExp) =>
+  waitFor(() => expect(screen.queryByRole('button', { name })).toBeNull())
 
 describe('ArchivedTasks', () => {
   const archived = task({
@@ -301,11 +311,11 @@ describe('ArchivedTasks', () => {
         <ArchivedTasks />
       </>
     )
-    expect(groupHeadings()).toContain('Quiet · 1')
+    expect(groupHeadings()).toContain('Quiet · 2')
     await userEvent.click(screen.getByRole('button', { name: 'Archived tasks (1)' }))
     await userEvent.click(screen.getByRole('button', { name: 'Restore Old spike' }))
-    await screen.findByRole('button', { name: 'Archived tasks (0)' })
-    expect(groupHeadings()).toContain('Quiet · 2')
+    await footerButtonLeaves(/^Archived tasks/)
+    expect(groupHeadings()).toContain('Quiet · 3')
   })
 })
 
@@ -328,8 +338,29 @@ describe('SettledTasks', () => {
     expect(screen.queryByRole('button', { name: 'Flaky probe' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Settled (1)' }))
     await user.click(screen.getByRole('button', { name: 'Restore Flaky probe' }))
-    await screen.findByRole('button', { name: 'Settled (0)' })
-    expect(groupHeadings()).toContain('Quiet · 2')
+    await footerButtonLeaves(/^Settled/)
+    expect(groupHeadings()).toContain('Quiet · 3')
+  })
+})
+
+describe('SettledTasks — after its last row is restored', () => {
+  const dismissedTask = task({
+    title: 'Flaky probe',
+    lanes: [{ repoRoot: REPO_ROOT, branch: 'probe' }],
+  })
+
+  it('stays closed when work settles again after its last row was restored', async () => {
+    const user = userEvent.setup()
+    useWritableTasks([dismissedTask])
+    const key = taskKeyOf(dismissedTask.id)
+    useWorkMarks.getState().settle(key, Date.now())
+    render(<SettledTasks />)
+    await user.click(screen.getByRole('button', { name: 'Settled (1)' }))
+    await user.click(screen.getByRole('button', { name: 'Restore Flaky probe' }))
+    await footerButtonLeaves(/^Settled/)
+    act(() => useWorkMarks.getState().settle(key, Date.now() + 1))
+    await screen.findByRole('button', { name: 'Settled (1)' })
+    expect(screen.queryByRole('button', { name: 'Restore Flaky probe' })).toBeNull()
   })
 })
 
@@ -341,6 +372,7 @@ describe('ArchivedTasks — done tasks', () => {
     render(<ArchivedTasks />)
     await user.click(screen.getByRole('button', { name: 'Archived tasks (1)' }))
     await user.click(screen.getByRole('button', { name: 'Restore Shipped spike' }))
-    await screen.findByRole('button', { name: 'Archived tasks (0)' })
+    await footerButtonLeaves(/^Archived tasks/)
+    expect(screen.queryByRole('button', { name: /^Archived tasks/ })).toBeNull()
   })
 })

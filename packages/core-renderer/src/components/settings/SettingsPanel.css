@@ -227,7 +227,6 @@
   border-radius: 10px;
   font-weight: 600;
   letter-spacing: 0.04em;
-  text-transform: uppercase;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -515,4 +514,21 @@
   white-space: nowrap;
   flex-shrink: 0;
   align-self: center;
+}
+
+.settings-panel__search {
+  margin: 0 8px 12px;
+  width: auto;
+}
+
+/* Search shows fields only: section titles, lists and buttons around them stay out. */
+.settings-search .settings-section > :not(.settings-section__field) {
+  display: none;
+}
+
+.settings-search__page {
+  font-size: var(--tm-font-size-md);
+  font-weight: 600;
+  color: var(--tm-text-primary);
+  margin: 20px 0 8px;
 }

@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, beforeAll, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { usePrReviewStore, type PrReviewStore } from '../../src/stores/pr-review.store'
 import { useReviewUiStore } from '../../src/stores/review-ui.store'
@@ -39,8 +39,17 @@ vi.mock('../../src/components/pr-review/ReviewDiffPane', () => ({
     </div>
   ),
 }))
-vi.mock('../../src/components/pr-review/AgentPanel', () => ({
-  AgentPanel: () => <div data-testid="agent-panel" />,
+vi.mock('../../src/components/pr-review/NotesRail', () => ({
+  NotesRail: ({ onAsk }: { onAsk: () => void }) => (
+    <div data-testid="notes-rail">
+      <button onClick={onAsk}>Ask again</button>
+    </div>
+  ),
+}))
+vi.mock('../../src/components/pr-review/AskAgentForm', () => ({
+  AskAgentForm: ({ onStarted }: { onStarted: () => void }) => (
+    <button onClick={onStarted}>Run</button>
+  ),
 }))
 vi.mock('../../src/hooks/useAgentRuns', () => ({ useAgentRuns: vi.fn() }))
 
@@ -102,7 +111,12 @@ beforeEach(() => {
   vi.clearAllMocks()
   usePrReviewStore.getState().reset()
   localStorage.clear()
-  useReviewUiStore.setState({ laterHunks: {}, revisitHunk: null, fileHunks: {} })
+  useReviewUiStore.setState({
+    laterHunks: {},
+    revisitHunk: null,
+    fileHunks: {},
+    agentPanelScope: null,
+  })
 })
 
 /** Seeds the real review store, renders the view on `mockPr` with `prOverrides`, and returns a
@@ -170,13 +184,14 @@ describe('PrReviewView — a small pull request', () => {
     expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
   })
 
-  it('says how much is read, without a chapter, in the footer', async () => {
-    useReviewUiStore.setState({ fileHunks: { 'a.ts': ['@@ -1 +1 @@'], 'b.ts': [], 'c.ts': [] } })
-    await renderView(
-      { chapters: smallChapters },
-      { viewedHunks: { 'a.ts': ['@@ -1 +1 @@'] }, currentFilePath: 'a.ts' }
-    )
-    expect(screen.getByText('100% read')).toBeTruthy()
+  it('counts the files read in the footer', async () => {
+    await renderView({ chapters: smallChapters }, { viewedFiles: new Set(['a.ts']) })
+    expect(screen.getByText('1 of 3 files read')).toBeTruthy()
+  })
+
+  it('raises no large pull request state on a small one', async () => {
+    await renderView({ chapters: smallChapters })
+    expect(screen.queryByText(/read in chapters/)).toBeNull()
   })
 })
 
@@ -193,7 +208,7 @@ describe('PrReviewView — a medium pull request', () => {
     expect(screen.getByRole('heading', { level: 2, name: /View/ })).toBeTruthy()
   })
 
-  it('lists the chapters in a rail and says where the reader is in the footer', async () => {
+  it('lists the chapters in a rail', async () => {
     await renderView(
       { chapters: mediumChapters },
       { currentChapterId: 'ch-2', currentFilePath: 'view.tsx' }
@@ -204,7 +219,6 @@ describe('PrReviewView — a medium pull request', () => {
         .getAllByRole('button')
         .map((b) => b.textContent)
     ).toEqual([expect.stringContaining('Store'), expect.stringContaining('View')])
-    expect(screen.getByText('Chapter 2 of 2 · 0% read')).toBeTruthy()
   })
 })
 
@@ -212,6 +226,12 @@ describe('PrReviewView — a large pull request', () => {
   it('shows one chapter at a time', async () => {
     await renderView({ chapters: largeChapters })
     expect(sectionPaths()).toEqual(['store.ts', 'api.ts'])
+  })
+
+  it('says in the decision bar that it is read in chapters', async () => {
+    await renderView({ chapters: largeChapters })
+    const bar = within(screen.getByRole('region', { name: 'Decision bar' }))
+    expect(bar.getByText(/lines, read in chapters$/).getAttribute('data-state')).toBe('attention')
   })
 
   it('marks every hunk of the chapter read and opens the next from Done, next chapter', async () => {
@@ -233,7 +253,6 @@ describe('PrReviewView — a large pull request', () => {
     const rail = screen.getByRole('navigation', { name: 'PR chapters' })
     await user.click(within(rail).getByRole('button', { name: /Docs/ }))
     expect(sectionPaths()).toEqual(['guide.md'])
-    expect(screen.getByText('Chapter 3 of 3 · 0% read')).toBeTruthy()
   })
 })
 
@@ -377,22 +396,56 @@ describe('PrReviewView — header actions', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Refresh pull request' }))
     expect(mockRefresh).toHaveBeenCalled()
   })
+})
 
-  it('opens the inspector from Ask agent, and closes it', async () => {
+describe('PrReviewView — the Notes rail and the ask form', () => {
+  it('opens the Notes rail and the ask form from Ask agent, and closes the rail', async () => {
     const { user } = await renderView()
     await user.click(screen.getByRole('button', { name: 'Ask agent about this PR' }))
-    expect(screen.getByTestId('agent-panel')).toBeTruthy()
+    expect(screen.getByTestId('notes-rail')).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Ask agent' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Close inspector' }))
-    expect(screen.queryByTestId('agent-panel')).toBeNull()
+    expect(screen.queryByTestId('notes-rail')).toBeNull()
+  })
+
+  it('closes the ask form once a run starts, and reopens it from the rail', async () => {
+    const { user } = await renderView()
+    await user.click(screen.getByRole('button', { name: 'Ask agent about this PR' }))
+    await user.click(screen.getByRole('button', { name: 'Run' }))
+    expect(screen.queryByRole('group', { name: 'Ask agent' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Ask again' }))
+    expect(screen.getByRole('group', { name: 'Ask agent' })).toBeTruthy()
   })
 })
 
-describe('PrReviewView — progress in the header', () => {
+describe('PrReviewView — the diff opens the ask form', () => {
+  it('opens the ask form when the diff asks about a selection', async () => {
+    await renderView()
+    const selection = { kind: 'lines' as const, path: 'src/foo.ts', startLine: 1, endLine: 2 }
+    act(() =>
+      useReviewUiStore.getState().openAgentPanel({ ...selection, side: 'RIGHT', chapter: null })
+    )
+    expect(screen.getByRole('group', { name: 'Ask agent' })).toBeTruthy()
+  })
+
+  it('opens no ask form when the diff starts an explanation straight away', async () => {
+    await renderView()
+    const selection = { kind: 'lines' as const, path: 'src/foo.ts', startLine: 1, endLine: 2 }
+    act(() =>
+      useReviewUiStore
+        .getState()
+        .openAgentPanel({ ...selection, side: 'RIGHT', chapter: null }, 'explain', true)
+    )
+    expect(screen.getByTestId('notes-rail')).toBeTruthy()
+    expect(screen.queryByRole('group', { name: 'Ask agent' })).toBeNull()
+  })
+})
+
+describe('PrReviewView — progress in the footer', () => {
   it('counts only displayed files when viewedFiles holds paths outside the PR', async () => {
     await renderView({}, { viewedFiles: new Set(['src/foo.ts', 'src/other.ts', 'src/another.ts']) })
-    const segments = screen.getByRole('progressbar', { name: 'Files viewed' })
-    const [segment] = within(segments).getAllByTestId('progress-segment')
-    expect(segment.style.getPropertyValue('--filled')).toBe('100%')
+    const bar = screen.getByRole('progressbar', { name: 'Files read' })
+    expect(bar.getAttribute('aria-valuenow')).toBe(bar.getAttribute('aria-valuemax'))
   })
 })
 

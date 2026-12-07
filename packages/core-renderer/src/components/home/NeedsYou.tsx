@@ -1,12 +1,14 @@
 import React from 'react'
 import { MessageCircleQuestion, CircleCheck } from 'lucide-react'
-import { AskRow, KeyHints } from './YourMove'
+import { AskRow, QueueKeyHints, useFocusWithin } from './YourMove'
+import { threadOfAsk } from '../../home/ask-threads'
+import { useListedOnHome } from './asks-on-home'
 import type { AskHandlers, DeskCursor } from './use-desk-controller'
 import type { DeskState } from './useDeskModel'
 import './YourMove.css'
 
 export interface NeedsYouProps {
-  desk: Pick<DeskState, 'asks' | 'now' | 'counts'>
+  desk: Pick<DeskState, 'asks' | 'now' | 'counts' | 'threads'>
   cursor: DeskCursor
   handlers: AskHandlers
 }
@@ -33,18 +35,28 @@ function NothingNeedsYou({ running }: { running: number }): React.JSX.Element {
 
 /** Everything waiting on the operator, across every task, reported asks before guessed ones. */
 export function NeedsYou({ desk, cursor, handlers }: NeedsYouProps): React.JSX.Element {
+  const focusWithin = useFocusWithin()
+  useListedOnHome(desk.asks)
   if (desk.asks.length === 0) return <NothingNeedsYou running={desk.counts.agentsWorking} />
   const shown = openCursor(desk, cursor)
   return (
-    <section className="move" aria-label="Needs you">
+    <section className="move" aria-label="Needs you" {...focusWithin.handlers}>
       <header className="move__header">
         <MessageCircleQuestion aria-hidden="true" className="move__header-icon" />
         <h2 className="move__title">Needs you · {desk.asks.length}</h2>
-        <KeyHints expanded={shown.expandedId !== null} />
+        {focusWithin.focused && <QueueKeyHints />}
       </header>
       <ul className="move__list">
         {desk.asks.map((ask) => (
-          <AskRow key={ask.id} ask={ask} now={desk.now} cursor={shown} handlers={handlers} glyphs />
+          <AskRow
+            key={ask.id}
+            ask={ask}
+            now={desk.now}
+            cursor={shown}
+            handlers={handlers}
+            glyphs
+            workTitle={threadOfAsk(ask, desk.threads)?.title}
+          />
         ))}
       </ul>
     </section>

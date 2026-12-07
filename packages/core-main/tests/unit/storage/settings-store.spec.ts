@@ -40,7 +40,7 @@ describe('settings-store', () => {
   it('getGlobalSettings returns defaults', async () => {
     const { getGlobalSettings } = await import('../../../src/storage/settings-store')
     const settings = getGlobalSettings()
-    expect(settings.appearance.theme).toBe('dark')
+    expect(settings.appearance.theme).toBe('system')
     expect(settings.terminal.scrollbackLimit).toBe(10000)
     expect(settings.notifications).toEqual({
       defaultTargets: ['system', 'center', 'toast'],

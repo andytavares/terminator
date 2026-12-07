@@ -9,8 +9,10 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
+import { StateTag } from '@terminator/extension-ui'
 import type { StatusCheck } from '../../schemas/pr-review.schema'
 import { plural } from '@terminator/extension-sdk'
+import { checkState } from '../../review/review-state'
 import { choose } from '../text'
 
 interface Props {
@@ -81,9 +83,9 @@ export function detailedLabel(c: CheckCounts): string {
   return `${c.total} ${noun}`
 }
 
-function StateIcon({ state, className }: { state: CheckState; className: string }) {
+function StateIcon({ state }: { state: CheckState }) {
   return (
-    <span className={className} title={state}>
+    <span className="pr-checks-icon" data-state={checkState(state)} title={state}>
       {React.createElement(STATE_ICON[state], { 'aria-hidden': true })}
     </span>
   )
@@ -110,11 +112,8 @@ function CheckList({ checks }: { checks: StatusCheck[] }) {
   return (
     <ul className="pr-checks-list" role="list">
       {checks.map((check, i) => (
-        <li key={i} className={`pr-checks-item pr-checks-item--${check.state}`}>
-          <StateIcon
-            state={check.state}
-            className={`pr-checks-icon pr-checks-icon--${check.state}`}
-          />
+        <li key={i} className="pr-checks-item">
+          <StateIcon state={check.state} />
           <span className="pr-checks-name" title={check.name}>
             {check.name}
           </span>
@@ -166,13 +165,12 @@ export function StatusChecksBar(props: Props) {
   return (
     <div className="pr-checks-bar">
       <button
-        className={`pr-checks-summary pr-checks-summary--${status}`}
+        className="pr-checks-summary"
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
         title={choose(expanded, 'Hide status checks', 'Show status checks')}
       >
-        <StateIcon state={status} className={`pr-checks-summary-icon pr-checks-icon--${status}`} />
-        <span className="pr-checks-summary-label">{label}</span>
+        <StateTag state={checkState(status)} label={label} icon={STATE_ICON[status]} />
         <ChevronDown
           aria-hidden
           className={choose(

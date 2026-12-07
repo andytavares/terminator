@@ -70,7 +70,7 @@ describe('TerminalRow', () => {
 describe('TerminalRow — draws the state in the gutter as a compact chip, named for a reader', () => {
   it('draws the state in the gutter as a compact chip, named for a reader', () => {
     renderRow({ state: 'awaiting-input' })
-    const chip = screen.getByRole('img', { name: 'Waiting on you' })
+    const chip = screen.getByRole('img', { name: 'Needs you' })
     expect(chip.className).toContain('state-chip--compact')
     expect(chip.className).toContain('state-chip--awaiting-input')
     expect(row().style.color).toBe('')

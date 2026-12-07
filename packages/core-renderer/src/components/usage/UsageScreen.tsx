@@ -22,6 +22,7 @@ import {
   periodStart,
   stateLabel,
   statedRows,
+  viaShares,
   type ExtensionInfo,
   type Period,
   type StatedRow,
@@ -76,9 +77,12 @@ interface StateChipsProps {
   period: Period
   chosen: UsageState | null
   onChoose: (state: UsageState | null) => void
+  /** The path legend shows only while a row on screen draws how it was reached. */
+  legend: boolean
 }
 
-function StateChips({ rows, period, chosen, onChoose }: StateChipsProps): React.JSX.Element {
+function StateChips(props: StateChipsProps): React.JSX.Element {
+  const { rows, period, chosen, onChoose } = props
   const choices: [UsageState | null, string, number][] = [
     [null, 'All', rows.length],
     ...STATE_ORDER.map((state): [UsageState, string, number] => [
@@ -100,7 +104,7 @@ function StateChips({ rows, period, chosen, onChoose }: StateChipsProps): React.
           {label} <span className="usage__chip-count">{count}</span>
         </button>
       ))}
-      <PathLegend />
+      {props.legend && <PathLegend />}
     </div>
   )
 }
@@ -129,16 +133,17 @@ interface UsageBodyProps {
   start: string | null
 }
 
-/** The cards, state chips and the table, for the rows of one part. */
-function UsageBody({ rows, extensions, period, start }: UsageBodyProps): React.JSX.Element {
-  const [state, setState] = useState<UsageState | null>(null)
+interface FeatureTableProps extends Omit<UsageBodyProps, 'start'> {
+  /** The rows the state chips let through. */
+  shown: StatedRow[]
+}
+
+/** The feature table, and the drawer of the row last clicked. */
+function FeatureTable({ rows, shown, extensions, period }: FeatureTableProps): React.JSX.Element {
   const [opened, setOpened] = useState<StatedRow | null>(null)
-  const shown = rows.filter((entry) => state === null || entry.state === state)
   const columns = useMemo(() => featureColumns(period), [period])
   return (
     <>
-      <UsageCards rows={rows} period={period} start={start} />
-      <StateChips rows={rows} period={period} chosen={state} onChoose={setState} />
       <DataTable
         label="Feature usage"
         columns={columns}
@@ -157,6 +162,25 @@ function UsageBody({ rows, extensions, period, start }: UsageBodyProps): React.J
           onDismiss={() => setOpened(null)}
         />
       )}
+    </>
+  )
+}
+
+/** The cards, state chips and the table, for the rows of one part. */
+function UsageBody({ rows, extensions, period, start }: UsageBodyProps): React.JSX.Element {
+  const [state, setState] = useState<UsageState | null>(null)
+  const shown = rows.filter((entry) => state === null || entry.state === state)
+  return (
+    <>
+      <UsageCards rows={rows} period={period} start={start} />
+      <StateChips
+        rows={rows}
+        period={period}
+        chosen={state}
+        onChoose={setState}
+        legend={shown.some(({ row }) => viaShares(row.byVia).length > 0)}
+      />
+      <FeatureTable rows={rows} shown={shown} extensions={extensions} period={period} />
     </>
   )
 }

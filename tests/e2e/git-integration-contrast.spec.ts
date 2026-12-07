@@ -93,8 +93,6 @@ const SURFACES: Surface[] = [
   },
   {
     name: 'merge-flow',
-    selected: '.conflict-hub__file-card--highlighted',
-    indicator: 'border',
     ready: '[data-testid="conflict-file-row"]',
   },
   { name: 'reviews', ready: '.rd-row' },
@@ -105,7 +103,7 @@ const SURFACES: Surface[] = [
     name: 'reviews-mine',
     ready: '.rd-row',
     act: async (page) => {
-      await page.getByRole('tab', { name: /My PRs/ }).click()
+      await page.getByRole('tab', { name: /Yours/ }).click()
       await page.locator('.rd-row').first().waitFor()
     },
   },

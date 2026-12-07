@@ -18,6 +18,12 @@ type Extension = {
   errorMessage?: string
 }
 
+const STATUS_LABEL: Record<string, string> = {
+  enabled: 'Enabled',
+  disabled: 'Disabled',
+  error: 'Error',
+}
+
 type SetExtensions = React.Dispatch<React.SetStateAction<Extension[]>>
 
 /** The installed extensions, their settings schemas, and the values set for them. */
@@ -204,7 +210,7 @@ function ExtensionEntry({ ext, listing, expanded, onToggleSettings }: EntryProps
               className={`extension-item__status extension-item__status--${ext.status}`}
               title={ext.errorMessage}
             >
-              {ext.status}
+              {STATUS_LABEL[ext.status] ?? ext.status}
             </span>
           </div>
           <ExtensionActions

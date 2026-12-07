@@ -62,6 +62,50 @@ describe('useSidebarVisibility', () => {
   })
 })
 
+// Task Vault declares `ownNavigation`; Notes does not.
+const registerTabs = () =>
+  useExtensionRegistry.setState({
+    globalTabs: new Map([
+      [
+        'terminator.task-vault',
+        {
+          id: 'terminator.task-vault',
+          label: 'Task Vault',
+          component: () => null,
+          ownNavigation: true,
+        },
+      ],
+      ['terminator.notepad', { id: 'terminator.notepad', label: 'Notes', component: () => null }],
+    ]),
+  })
+
+describe("useSidebarVisibility — an extension's global tab", () => {
+  beforeEach(registerTabs)
+
+  it('hides the project tree on a tab with its own navigation', () => {
+    showTab('terminator.task-vault')
+    render(<Shell />)
+    expect(hasTree()).toBe(false)
+  })
+
+  it('keeps the project tree on a tab without its own navigation', () => {
+    showTab('terminator.notepad')
+    render(<Shell />)
+    expect(hasTree()).toBe(true)
+  })
+
+  it('shows it for this visit when toggled on a tab with its own navigation, and hides it again after leaving and returning', async () => {
+    const user = userEvent.setup()
+    showTab('terminator.task-vault')
+    render(<Shell />)
+    await user.click(screen.getByRole('button', { name: 'toggle' }))
+    expect(hasTree()).toBe(true)
+    showTab(null)
+    showTab('terminator.task-vault')
+    expect(hasTree()).toBe(false)
+  })
+})
+
 describe('useSidebarVisibility — other tabs and the setting', () => {
   it('leaves other tabs on the user own toggle state', async () => {
     const user = userEvent.setup()

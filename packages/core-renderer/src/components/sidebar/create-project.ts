@@ -38,7 +38,7 @@ export function validateProjectName(value: string, existing: Project[]): string 
   if (!value.trim()) return 'Name is required'
   if (value.length > 100) return 'Name must be 100 characters or less'
   if (existing.some((p) => p.name.toLowerCase() === value.toLowerCase())) {
-    return 'A branch with this name already exists in this repo'
+    return 'A branch with this name already exists in this workspace'
   }
   return ''
 }
@@ -153,6 +153,6 @@ function projectRefusal(error: string, gitRoot: string | null): Refusal {
     return { field: 'name', message: 'A branch with this name already exists' }
   }
   return formRefusal(
-    duplicate ? 'This repo already has that branch' : 'Could not create the branch'
+    duplicate ? 'This workspace already has that branch' : 'Could not create the branch'
   )
 }

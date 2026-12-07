@@ -24,7 +24,7 @@
 
 .split-container__divider {
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--tm-border);
   position: relative;
   z-index: 10;
 }

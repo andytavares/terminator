@@ -35,6 +35,10 @@ export interface FramePortRequest {
 /** Renderer → frame: the window message that carries the port. Its type is this string. */
 export const FRAME_PORT_MESSAGE = 'terminator:frame-port'
 
-/** Frame → embedding window: the operator pressed a key or the pointer inside the frame. The
- * window hears none of a frame's input, and counts a view's active time from this. */
+/** Frame → embedding window: the operator gave input inside the frame. The window hears none of
+ * a frame's input, and counts a view's active time from this. */
 export const FRAME_ACTIVITY_MESSAGE = 'terminator:frame-activity'
+
+/** The input that keeps active time counting. Scrolling and moving the mouse count, because an
+ * operator supervising agents reads far more often than they type or click. */
+export const ACTIVITY_EVENTS = ['keydown', 'pointerdown', 'pointermove', 'wheel'] as const

@@ -67,15 +67,15 @@ export interface ReadinessInput {
   readonly clock: (iso: string) => string
 }
 
-type RunState = 'Running' | 'Shipped' | 'Cancelled' | 'Shipped · waiting on you'
+type RunState = 'Running' | 'Shipped' | 'Cancelled' | 'Shipped · needs you'
 
-function runStateOf(status: WorkOrder['status']): Exclude<RunState, 'Shipped · waiting on you'> {
+function runStateOf(status: WorkOrder['status']): Exclude<RunState, 'Shipped · needs you'> {
   return status === 'shipped' ? 'Shipped' : status === 'cancelled' ? 'Cancelled' : 'Running'
 }
 
 /** A shipped order can still be waiting on a person, and the pill says so. */
 function pillOf(status: WorkOrder['status'], turn: ReadinessInput['turn']): RunState {
-  return status === 'shipped' && turn === 'you' ? 'Shipped · waiting on you' : runStateOf(status)
+  return status === 'shipped' && turn === 'you' ? 'Shipped · needs you' : runStateOf(status)
 }
 
 type Holder = 'you' | 'architect' | 'red team' | 'scout' | 'nobody'
@@ -844,8 +844,12 @@ function reviewedStep(loop: LoopFacts, openBlocking: number): BaseStep {
 function checksStep({ input: { checks } }: StepContext): BaseStep {
   if (checks === undefined)
     return { state: 'not-yet', mark: 'number', word: 'Reading the repository' }
-  if (checks.waiting === 0) return { state: 'done', mark: 'check', word: 'Nothing waiting on you' }
-  return { state: 'you', mark: 'alert', word: `${checks.waiting} waiting on you` }
+  if (checks.waiting === 0) return { state: 'done', mark: 'check', word: 'Nothing needs you' }
+  return {
+    state: 'you',
+    mark: 'alert',
+    word: `${checks.waiting} ${checks.waiting === 1 ? 'needs' : 'need'} you`,
+  }
 }
 
 function handOffStep({ input: { intake }, canHandOff, holder }: StepContext): BaseStep {
@@ -859,7 +863,7 @@ function handOffStep({ input: { intake }, canHandOff, holder }: StepContext): Ba
   if (intake.kind === 'not-started') {
     return { state: 'bad', mark: 'number', word: 'Blocked by the failed start' }
   }
-  if (holder === 'you') return { state: 'you', mark: 'number', word: 'Waiting on you' }
+  if (holder === 'you') return { state: 'you', mark: 'number', word: 'Needs you' }
   return { state: 'not-yet', mark: 'number', word: 'Waiting' }
 }
 

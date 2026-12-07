@@ -1,12 +1,11 @@
 /*
- * PropertiesRail: signals and details beside the Change and Discussion tabs, with their own
- * scroll. Below 900px it is the Properties tab instead (pr-overview.css). Class prefix `pr-rail-`.
+ * PropertiesRail: the "About this change" list of signals and details.
+ * It sits beside the Change and Discussion tabs and scrolls on its own. Below 900px it is the Properties tab instead (pr-overview.css). Class prefix `pr-rail-`.
  */
 
 .pr-rail {
   display: flex;
   flex-direction: column;
-  gap: 26px;
   padding: 24px 20px;
   border-left: 1px solid var(--tm-border);
   background: var(--tm-bg-surface);
@@ -24,39 +23,6 @@
   color: var(--tm-text-primary);
 }
 
-.pr-rail-signals {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pr-rail-signal {
-  display: grid;
-  grid-template-columns: 16px 82px minmax(0, 1fr);
-  align-items: baseline;
-  gap: 8px;
-  padding: 6px 8px;
-  margin: 0 -8px;
-  border-radius: 6px;
-  font-size: var(--tm-font-size-md);
-  color: var(--tm-text-primary);
-}
-
-.pr-rail-signal-icon {
-  width: 14px;
-  height: 14px;
-  position: relative;
-  top: 2px;
-}
-
-.pr-rail-signal-label {
-  font-size: var(--tm-font-size-sm);
-  color: var(--tm-text-faint);
-}
-
 /* A signal off its calm default is semibold in its colour; calm values stay plain. */
 .pr-rail-signal--warning .pr-rail-signal-value,
 .pr-rail-signal--danger .pr-rail-signal-value {
@@ -69,21 +35,7 @@
   color: var(--tm-danger);
 }
 
-.pr-rail-signal-value small {
-  display: block;
-  margin-top: 1px;
-  font-size: var(--tm-font-size-sm);
-  font-weight: 400;
-  color: var(--tm-text-muted);
-}
-
-/* Icons are flat: they take the row's text colour, and a neutral signal is drawn faint. */
-.pr-rail-signal--neutral .pr-rail-signal-icon {
-  opacity: 0.6;
-}
-
 .pr-rail-pending {
-  padding: 6px 0;
   font-size: var(--tm-font-size-sm);
   color: var(--tm-text-muted);
 }

@@ -159,3 +159,49 @@ describe('inline style colours', () => {
     expect(await rulesHit(code, 'packages/core-renderer/src/Case.tsx')).toEqual([])
   })
 })
+
+const STATE_EXTENSION = 'extensions/foundry/src/components/Case.tsx'
+
+const OLD_STATE_NAME_CASES: [string, string, string][] = [
+  [
+    'a status label',
+    "export const s = { label: 'Waiting on you' }\n",
+    'packages/core-renderer/src/sidebar/case.ts',
+  ],
+  [
+    'a sentence',
+    'export const s = (n: string) => `Waiting on you: ${n}.`\n',
+    'packages/core-renderer/src/home/case.ts',
+  ],
+  ['a title', "export const s = { title: 'Agent is asking' }\n", HOME],
+  [
+    'an accessible name',
+    'export const A = () => <i aria-label="A branch here is waiting on you" />\n',
+    SIDEBAR_COMPONENT,
+  ],
+  ['visible text', 'export const A = () => <h3>Waiting on you — 2</h3>\n', STATE_EXTENSION],
+  ['a lowercase count', 'export const A = () => <b>3 waiting on you</b>\n', STATE_EXTENSION],
+  [
+    'an extension sentence in a .ts file',
+    'export const s = (n: string) => `${n} is waiting on you.`\n',
+    'extensions/foundry/src/factory/case.ts',
+  ],
+  [
+    'a fact line',
+    "export const s = 'Waiting on you · mark ready?'\n",
+    'packages/core-renderer/src/Case.tsx',
+  ],
+]
+
+describe('one name for the awaiting-input state', () => {
+  it.each(OLD_STATE_NAME_CASES)('rejects the old name in %s', async (_name, code, file) => {
+    expect(await rulesHit(code, file)).toEqual(['terminator/restricted-syntax'])
+  })
+
+  it.each([
+    ['core', "export const s = { label: 'Needs you' }\n", SIDEBAR],
+    ['an extension', 'export const A = () => <h3>Needs you — 2</h3>\n', STATE_EXTENSION],
+  ])('allows Needs you in %s', async (_name, code, file) => {
+    expect(await rulesHit(code, file)).toEqual([])
+  })
+})

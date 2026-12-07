@@ -24,6 +24,43 @@
   height: 36px;
 }
 
+/* ── Lane header: task lanes left, Terminal / extension tabs right ── */
+.tab-bar-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 8px;
+  background: var(--tm-bg-base);
+  border-bottom: 1px solid var(--tm-border);
+  flex-shrink: 0;
+}
+
+/* A compact segmented switch, so the header stays one row. */
+.tab-bar-header .tab-bar--primary {
+  height: 24px;
+  flex-shrink: 0;
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-radius-sm);
+}
+
+.tab-bar-header .tab-bar--primary .tab-bar__tab {
+  min-width: 0;
+  padding: 0 10px;
+  font-size: var(--tm-font-size-xs);
+}
+
+.tab-bar-header .tab-bar--primary .tab-bar__tab:last-child {
+  border-right: none;
+}
+
+.tab-bar-header .tab-bar--primary .tab-bar__tab--active {
+  background: var(--tm-bg-card-hover);
+}
+
+.tab-bar-header .tab-bar--primary .tab-bar__tab--active::before {
+  display: none;
+}
+
 /* ── Session sub-tab bar ──────────────────────────────────────── */
 .tab-bar--sessions {
   height: 30px;
@@ -122,10 +159,9 @@
   padding: 2px 5px;
   border-radius: 4px;
   font-weight: 600;
-  letter-spacing: 0.05em;
-  background: rgba(139, 92, 246, 0.25);
-  color: var(--agent-clr);
-  border: 1px solid rgba(139, 92, 246, 0.3);
+  background: var(--tm-agent-dim);
+  color: var(--tm-agent);
+  border: 1px solid color-mix(in srgb, var(--tm-agent) 30%, transparent);
   flex-shrink: 0;
 }
 

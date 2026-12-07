@@ -231,7 +231,6 @@ const HANDLED_BY: [string, keyof CoreActionDeps, unknown[]][] = [
   ['core.start-work', 'onStartWork', []],
   ['core.toggle-overview', 'onOverview', []],
   ['core.open-usage', 'onUsage', []],
-  ['core.next-waiting-top', 'onNextWaiting', []],
   ['core.toggle-sidebar', 'onToggleSidebar', []],
   ['core.toggle-sidebar-inbox', 'onToggleSidebarMode', []],
   ['core.open-settings', 'onOpenSettings', []],
@@ -279,6 +278,15 @@ describe('buildCoreActions — Move to its own window', () => {
   })
 })
 
+describe('buildCoreActions — Next waiting', () => {
+  it('lists ⌘⇧A once, at the top level, so its uses count under one id', () => {
+    const listed = buildCoreActions(makeDeps())
+      .filter((a) => a.shortcut === '⌘⇧A')
+      .map(({ id, group, mnemonic }) => ({ id, group, mnemonic }))
+    expect(listed).toEqual([{ id: 'core.next-waiting', group: 'top', mnemonic: 'a' }])
+  })
+})
+
 describe('buildCoreActions — back, forward and reopen', () => {
   it('lists Go back with its shortcut in the navigate group', () => {
     const back = buildCoreActions(makeDeps()).find((a) => a.id === 'core.go-back')!
@@ -319,7 +327,6 @@ const DESTRUCTIVE_BY_ID: Record<string, boolean> = {
   'core.switch-task': false,
   'core.toggle-overview': false,
   'core.open-usage': false,
-  'core.next-waiting-top': false,
   'core.toggle-sidebar': false,
   'core.toggle-sidebar-inbox': false,
   'core.open-settings': false,

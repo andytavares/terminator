@@ -13,6 +13,7 @@ import {
 import { findExtensionFrame, type ExtensionView } from './extension-page'
 import { CONTRAST_PROBE, type Probe } from './contrast-probe'
 import { misalignedOn } from './control-alignment'
+import { openOverview } from './session-views'
 import { openVault, goToSection } from './task-vault-harness'
 import { openNotepad } from './notepad-harness'
 
@@ -87,6 +88,9 @@ async function openSurface({ id, label, part }: Surface): Promise<void> {
   const panel = handle.page.locator(`[data-extension-panel="${id}"]`)
   // The band, or the repo header's action where the surface lives there; any repo will do.
   const button = handle.page.locator(`button[aria-label="${label}"]`).first()
+  // An extension screen hides the tree, and with it the repo header; Overview shows it again.
+  if ((await handle.page.locator('.unified-sidebar--hidden').count()) > 0)
+    await openOverview(handle.page)
   // The band draws its buttons before any panel it restores; wait for it before reading the panel.
   await expect(button).toBeVisible()
   if ((await panel.count()) === 0) await button.click()
@@ -390,8 +394,10 @@ async function settingsSectionsLineUp(): Promise<void> {
   const { page } = handle
   const found: string[] = []
   for (const section of [
-    'Appearance & Terminal',
-    'Workspace Settings',
+    'Appearance',
+    'Terminal',
+    'Interface',
+    'This workspace',
     'Integrations',
     'Extensions',
   ]) {

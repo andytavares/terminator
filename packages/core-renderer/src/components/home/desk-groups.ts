@@ -1,5 +1,5 @@
 import type { DeskCount } from './desk-filter'
-import type { TaskState } from '../../home/task-state'
+import { TASK_STATES, type TaskState } from '../../home/task-state'
 import { focusFirst, groupThreads, type WorkThread } from '../../home/work-threads'
 
 export type DeskGroupBy = 'move' | 'repo' | 'none'
@@ -18,7 +18,7 @@ export interface DeskGroup {
 
 export const DESK_GROUP_OPTIONS: ReadonlyArray<readonly [DeskGroupBy, string]> = [
   ['move', 'state'],
-  ['repo', 'repo'],
+  ['repo', 'workspace'],
   ['none', 'none'],
 ]
 
@@ -72,9 +72,32 @@ export function deskGroups(threads: readonly WorkThread[], groupBy: DeskGroupBy)
 /** The states whose tasks need no attention, so the Tasks list folds them to one line. */
 const FOLDED_STATES: readonly string[] = ['quiet', 'done']
 
-/** The Tasks list's groups: those of the Desk, with Quiet and Done folded when grouped by state. */
-export function taskGroups(threads: readonly WorkThread[], groupBy: DeskGroupBy): DeskGroup[] {
-  return deskGroups(threads, groupBy).map((group) => ({
+export interface TaskGroupOptions {
+  /** The Needs you queue shows above the list, so its tasks are not listed again under Needs you. */
+  queueShown?: boolean
+}
+
+/** The most urgent state of the lanes that are not asking; Quiet when none is, as a task's own state is. */
+function stateBesidesAsking(thread: WorkThread): TaskState {
+  const ranks = thread.lanes
+    .filter((lane) => lane.state !== 'needs-you')
+    .map((lane) => TASK_STATES.indexOf(lane.state))
+  return TASK_STATES[Math.min(...ranks, TASK_STATES.indexOf('quiet'))]
+}
+
+function outOfQueue(thread: WorkThread): WorkThread {
+  return thread.state === 'needs-you' ? { ...thread, state: stateBesidesAsking(thread) } : thread
+}
+
+/** The Tasks list's groups: those of the Desk, with Quiet and Done folded when grouped by state.
+ *  With the queue shown, grouped by state, a task that asks sits in the group of its other lanes. */
+export function taskGroups(
+  threads: readonly WorkThread[],
+  groupBy: DeskGroupBy,
+  options: TaskGroupOptions = {}
+): DeskGroup[] {
+  const listed = options.queueShown && groupBy === 'move' ? threads.map(outOfQueue) : threads
+  return deskGroups(listed, groupBy).map((group) => ({
     ...group,
     collapsible: groupBy === 'move' && FOLDED_STATES.includes(group.id),
   }))

@@ -24,8 +24,8 @@ interface SelectionTarget {
 
 export type LineDrag = ReturnType<typeof useLineSelection>
 
-/** A gutter press or drag selects lines and, released anywhere, stores the selection, which the
- *  float bar then offers to comment on or ask the agent about. */
+/** A gutter press or drag selects lines and, released anywhere, stores the selection, which opens
+ *  your draft on those lines. */
 function useDragEnd(
   target: SelectionTarget,
   refs: { drag: { current: DragState }; justEnded: { current: boolean } },

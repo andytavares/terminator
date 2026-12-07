@@ -82,7 +82,7 @@ function theShipGateTests() {
         ci: ci(['pass', 'pass', 'pending']) as never,
         waiting: [readyGate()],
       })
-    ).toEqual(['Draft opened · #233', 'Checks · 2 of 3 passed', 'Waiting on you · mark ready?'])
+    ).toEqual(['Draft opened · #233', 'Checks · 2 of 3 passed', 'Needs you · mark ready?'])
   })
 
   it('leaves out the pull request line when the observation carries none', () => {
@@ -104,6 +104,6 @@ function otherGatesTests() {
     const other = { rule: 'budget.exceeded', nodeId: 'ship', summary: 'Raise the budget?' } as Gate
     expect(
       stepFacts({ node: graph.nodes[3], graph, labels, pulls: [], ci: null, waiting: [other] })
-    ).toEqual(['Waiting on you · Raise the budget?'])
+    ).toEqual(['Needs you · Raise the budget?'])
   })
 }

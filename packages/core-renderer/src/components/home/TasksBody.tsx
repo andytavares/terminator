@@ -1,6 +1,5 @@
 import React, { Suspense, lazy, useEffect } from 'react'
 import { PulseLine } from './PulseLine'
-import { PlanStrip } from './PlanStrip'
 import { NeedsYou } from './NeedsYou'
 import { TaskList } from './TaskList'
 import { HomeFooter } from './HomeFooter'
@@ -24,7 +23,7 @@ function useSheetOpen(): boolean {
   return open
 }
 
-/** Home's Tasks layout: the pulse, the plan strip, what needs you, then the tasks in a fixed order. */
+/** Home's Tasks layout: the status line, what needs you, then the tasks in a fixed order. */
 export function TasksBody({ desk, controller }: TasksBodyProps): React.JSX.Element {
   const pressed = useDeskFilter((s) => s.taskState)
   const sheetOpen = useSheetOpen()
@@ -33,7 +32,6 @@ export function TasksBody({ desk, controller }: TasksBodyProps): React.JSX.Eleme
   return (
     <div className="desk__body tasks-body">
       <PulseLine desk={desk} />
-      <PlanStrip now={desk.now} />
       {showQueue && !quietWhileSearching && (
         <NeedsYou desk={desk} cursor={controller.cursor} handlers={controller.handlers} />
       )}

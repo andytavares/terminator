@@ -159,23 +159,21 @@ async function askReviewAgent(): Promise<ExtensionView> {
   await expect(queueOrReview).toBeVisible()
   if (await view.locator('.rd-row').first().isVisible()) {
     await view.locator('.rd-row').filter({ hasText: 'Add subtract' }).click()
-    await view.getByRole('button', { name: /^(Start|Continue|Resume) review/ }).click()
+    await view
+      .getByRole('region', { name: 'Decision bar' })
+      .getByRole('button', { name: /^(Start|Continue|Resume) review/ })
+      .click()
   }
   await view.getByRole('button', { name: 'Ask agent about this PR' }).click()
   return view
 }
 
 const panel = (view: Pick<ExtensionView, 'getByRole'>) =>
-  view.getByRole('complementary', { name: 'Agent panel' })
+  view.getByRole('complementary', { name: 'Notes' })
 
-/** Starts a review: Run, or the button an ended review offers, which leads back to Run. */
+/** Starts a review from Run in the decision bar's Ask agent form, which Ask agent opens. */
 async function startReview(view: ExtensionView): Promise<void> {
-  const offered = panel(view)
-    .getByRole('button', { name: /^(Run|Try again|Ask again)$/ })
-    .first()
-  const label = await offered.textContent()
-  await offered.click()
-  if (label?.trim() !== 'Run') await panel(view).getByRole('button', { name: 'Run' }).click()
+  await view.getByRole('group', { name: 'Ask agent' }).getByRole('button', { name: 'Run' }).click()
 }
 
 async function runReview(view: ExtensionView): Promise<void> {

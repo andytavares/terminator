@@ -334,7 +334,9 @@ function SurfaceTab({ tab, count }: SurfaceTabProps): React.JSX.Element {
   return (
     <Tab
       id={tab.id}
-      accessibleName={count > 0 ? `${tab.label}, ${count} waiting on you` : undefined}
+      accessibleName={
+        count > 0 ? `${tab.label}, ${count} ${count === 1 ? 'needs' : 'need'} you` : undefined
+      }
     >
       {tab.label}
       {count > 0 ? (

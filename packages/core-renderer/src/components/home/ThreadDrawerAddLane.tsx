@@ -22,7 +22,7 @@ export function AddLaneControls({ thread }: { thread: WorkThread }): React.JSX.E
   return (
     <div className="task-add-lane">
       <Button size="sm" variant="ghost" onClick={() => setOffer(offer === 'repo' ? null : 'repo')}>
-        + Add a repo
+        + Add a workspace
       </Button>
       <Button
         size="sm"
@@ -52,7 +52,7 @@ function RepoOffer({ taskId, inTask, branch, onDone }: OfferProps & { branch: st
   const add = async (workspace: Workspace): Promise<void> =>
     onDone(await addRepoToTask(taskId, branch, workspace))
   return (
-    <div className="task-add-lane__choices" role="group" aria-label="Repos not in this task">
+    <div className="task-add-lane__choices" role="group" aria-label="Workspaces not in this task">
       {workspaces
         .filter((w) => !inTask.has(w.folderPath))
         .map((workspace) => (
@@ -71,7 +71,7 @@ function BranchOffer({ taskId, inTask, onDone }: OfferProps): React.JSX.Element 
     onDone((await addLanesToTask(taskId, [card.lane])) ? null : 'The task could not be changed.')
   return (
     <div className="task-add-lane__choices" role="group" aria-label="Branches not in this task">
-      {cards.length === 0 && <p>No other repo has a branch to add.</p>}
+      {cards.length === 0 && <p>No other workspace has a branch to add.</p>}
       {cards.map((card) => (
         <Button
           key={`${card.lane.repoRoot}#${card.lane.branch}`}

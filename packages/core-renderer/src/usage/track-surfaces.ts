@@ -4,7 +4,7 @@ import { buildCoreActions, type CoreActionDeps } from '../quick-actions/core-act
 import type { FeatureDeclaration } from '../../../core-shared/src/schemas/usage.schema'
 import { ActiveTimeTracker, type ActiveSpan } from './active-time'
 import { declareFeatures, recordUse } from './record'
-import { FRAME_ACTIVITY_MESSAGE } from '../../../core-shared/src/frame-wire'
+import { ACTIVITY_EVENTS, FRAME_ACTIVITY_MESSAGE } from '../../../core-shared/src/frame-wire'
 
 const APP_ACTIVE = 'core.app.active'
 
@@ -50,7 +50,7 @@ function activeSurfaceIds(registry: Registry): string[] {
 
 /** The core quick actions with their labels, so one never run still shows up. The labels that
  * depend on the focused issue are read with nothing focused. */
-function declaredCoreActions(): FeatureDeclaration[] {
+export function declaredCoreActions(): FeatureDeclaration[] {
   const nothingFocused = {
     hasProjectFocused: false,
     hasTerminalFocused: false,
@@ -121,15 +121,13 @@ function useWindowActivity(tracker: ActiveTimeTracker): void {
     }
     const onLeave = (): void => reportSpans(tracker.flushAll(Date.now()))
     if (document.hasFocus()) onFocus()
-    window.addEventListener('keydown', onInput, true)
-    window.addEventListener('pointerdown', onInput, true)
+    for (const type of ACTIVITY_EVENTS) window.addEventListener(type, onInput, true)
     window.addEventListener('message', onFrameInput)
     window.addEventListener('focus', onFocus)
     window.addEventListener('blur', onBlur)
     window.addEventListener('beforeunload', onLeave)
     return () => {
-      window.removeEventListener('keydown', onInput, true)
-      window.removeEventListener('pointerdown', onInput, true)
+      for (const type of ACTIVITY_EVENTS) window.removeEventListener(type, onInput, true)
       window.removeEventListener('message', onFrameInput)
       window.removeEventListener('focus', onFocus)
       window.removeEventListener('blur', onBlur)

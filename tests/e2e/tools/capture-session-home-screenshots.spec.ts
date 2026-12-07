@@ -56,9 +56,10 @@ async function startTaskAcrossRepos(page: Page): Promise<void> {
   await openHome(page)
   await page.getByRole('button', { name: /^Start work/ }).click()
   const launcher = page.getByRole('dialog', { name: 'Start work' })
-  await launcher.getByRole('tab', { name: 'Across repos' }).click()
+  await launcher.getByRole('button', { name: 'More' }).click()
+  await launcher.getByRole('menuitem', { name: 'Across workspaces' }).click()
   await launcher.getByRole('textbox', { name: 'Task title' }).fill(TITLE)
-  await launcher.getByRole('textbox', { name: 'Branch in every repo' }).fill(BRANCH)
+  await launcher.getByRole('textbox', { name: 'Branch in every workspace' }).fill(BRANCH)
   await launcher.getByRole('radio', { name: 'Terminal only' }).click()
   await launcher.getByRole('button', { name: 'Start 3 lanes' }).click()
   await expect(launcher).toBeHidden()
@@ -69,7 +70,7 @@ async function showLane(page: Page, repo: string): Promise<void> {
   const lanes = page.getByRole('group', { name: `Lanes of ${TITLE}` })
   await expect(async () => {
     await lanes.getByRole('button', { name: repo }).click()
-    await expect(page.locator('.tab-bar__scope')).toHaveText(`${repo} · ${BRANCH}`)
+    await expect(lanes.getByRole('button', { name: repo, pressed: true })).toBeVisible()
   }).toPass()
 }
 

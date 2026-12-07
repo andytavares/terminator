@@ -260,12 +260,13 @@ function registerGithub(api: ExtensionAPI, registerFn: RegisterFn, roots: Github
       api.settings.get<boolean>(`${SETTING}.git.merge.stripAgentCredits`) === true,
     ...home.hooks,
   }
-  const { refreshDashboard, refreshMerged } = registerGithubHandlers(registerFn, access, options)
+  const github = registerGithubHandlers(registerFn, access, options)
   // Home's asks must not wait for the Reviews view to open; one search set per dashboard interval.
   disposables.push(
     home.actions,
-    home.refreshEvery(refreshDashboard),
-    home.refreshMergedEvery(refreshMerged)
+    home.refreshEvery(github.refreshDashboard),
+    home.refreshMergedEvery(github.refreshMerged),
+    home.startBabysit(github.babysitReads)
   )
 }
 

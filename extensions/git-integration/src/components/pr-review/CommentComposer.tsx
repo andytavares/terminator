@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
-import { Button, Tab, TabList, TabPanel, TabsRoot } from '@terminator/extension-ui'
-import { RichContent } from './RichContent'
+import { Button, Kbd, LaneNote } from '@terminator/extension-ui'
+import { Composer } from './Composer'
 import { githubAPI } from '../../api/github'
 import { usePrReviewStore } from '../../stores/pr-review.store'
 import { choose } from '../text'
@@ -18,6 +18,8 @@ interface NewCommentProps {
   fromFindingId?: string | null
   onSubmitted: () => void
   onCancel: () => void
+  onAskAgent: () => void
+  onExplain: () => void
 }
 
 interface ReplyProps {
@@ -98,82 +100,75 @@ function useComposer(props: Props) {
 
 type ComposerState = ReturnType<typeof useComposer>
 
-function submitLabel(props: Props, submitting: boolean): string {
-  if (!isReply(props)) return 'Add to pending review'
-  return choose(submitting, 'Submitting…', 'Reply')
-}
-
-function ComposerTabs({ state }: { state: ComposerState }) {
-  const [tab, setTab] = useState<'write' | 'preview'>('write')
-  const { body } = state
-  return (
-    <TabsRoot selectedId={tab} onSelect={setTab}>
-      <TabList label="Comment">
-        <Tab id="write">Write</Tab>
-        <Tab id="preview">Preview</Tab>
-      </TabList>
-      <TabPanel id="write">
-        <textarea
-          className="comment-composer-textarea"
-          value={body}
-          onChange={(e) => state.setBody(e.target.value)}
-          placeholder="Leave a comment…"
-          rows={4}
-          disabled={state.submitting}
-        />
-      </TabPanel>
-      <TabPanel id="preview">
-        <div className="comment-composer-preview">
-          {body.trim() && <RichContent>{body}</RichContent>}
-          {!body.trim() && <em>Nothing to preview.</em>}
-        </div>
-      </TabPanel>
-    </TabsRoot>
-  )
-}
-
-function ComposerActions({ composer, state }: { composer: Props; state: ComposerState }) {
-  const { submitting } = state
-  return (
-    <div className="comment-composer-actions">
-      {!isReply(composer) && <span className="rs-note">Sent when you submit your review</span>}
-      <Button size="sm" onClick={composer.onCancel} disabled={submitting}>
-        Cancel
-      </Button>
-      <Button
-        variant="primary"
-        size="sm"
-        onClick={state.handleSubmit}
-        disabled={submitting || !state.body.trim()}
-      >
-        {submitLabel(composer, submitting)}
-      </Button>
-    </div>
-  )
-}
-
 function linesLabel(props: NewCommentProps): string {
   if (props.startLine === undefined) return `line ${props.line}`
   return `lines ${props.startLine}–${props.line}`
 }
 
-function NewCommentHeading({ props }: { props: NewCommentProps }) {
+function DraftHeading({ props }: { props: NewCommentProps }) {
   return (
-    <div className="rs-thread-th">
-      <span className="rs-av">A</span>New comment · {linesLabel(props)}
+    <span>
+      Your draft · {linesLabel(props)}
       {props.fromFindingId && ' · edited from agent finding'}
-    </div>
+    </span>
+  )
+}
+
+function AgentActions({ props }: { props: NewCommentProps }) {
+  return (
+    <>
+      <Button variant="ghost" size="sm" onClick={props.onExplain}>
+        Explain
+      </Button>
+      <Button size="sm" onClick={props.onAskAgent}>
+        Ask agent instead
+      </Button>
+    </>
+  )
+}
+
+/** A new comment: your draft in your lane, with the agent one click away. */
+function LineDraft({ props, state }: { props: NewCommentProps; state: ComposerState }) {
+  return (
+    <LaneNote lane="you" header={<DraftHeading props={props} />}>
+      <Composer
+        value={state.body}
+        onChange={state.setBody}
+        onSubmit={state.handleSubmit}
+        submitLabel={
+          <>
+            Save draft <Kbd>⌘↵</Kbd>
+          </>
+        }
+        hint="Saved as a draft. Teammates see it when you submit."
+        onCancel={props.onCancel}
+        actions={<AgentActions props={props} />}
+      />
+    </LaneNote>
+  )
+}
+
+function ReplyBox({ props, state }: { props: ReplyProps; state: ComposerState }) {
+  return (
+    <Composer
+      value={state.body}
+      onChange={state.setBody}
+      onSubmit={state.handleSubmit}
+      submitLabel={choose(state.submitting, 'Submitting…', 'Reply')}
+      hint="Posted to the thread now"
+      onCancel={props.onCancel}
+      busy={state.submitting}
+      error={state.error}
+    />
   )
 }
 
 export function CommentComposer(props: Props) {
   const state = useComposer(props)
   return (
-    <div className="comment-composer" data-testid="composer">
-      {!isReply(props) && <NewCommentHeading props={props} />}
-      <ComposerTabs state={state} />
-      {state.error && <p className="comment-composer-error">{state.error}</p>}
-      <ComposerActions composer={props} state={state} />
+    <div data-testid="composer">
+      {isReply(props) && <ReplyBox props={props} state={state} />}
+      {!isReply(props) && <LineDraft props={props} state={state} />}
     </div>
   )
 }
