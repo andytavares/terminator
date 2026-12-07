@@ -428,13 +428,13 @@ function submitOnEnter(e: React.KeyboardEvent, submit: (steer: boolean) => void)
 type SlashMenu = ReturnType<typeof useSlashMenu>
 
 /** The combobox state of the field, which owns the keys of the `/` menu. */
-const comboboxOf = ({ id, open, options, highlight }: SlashMenu) =>
+const comboboxOf = (menu: SlashMenu) =>
   ({
     role: 'combobox',
     'aria-autocomplete': 'list',
-    'aria-expanded': open,
-    'aria-controls': id,
-    'aria-activedescendant': open ? options[highlight].id : undefined,
+    'aria-expanded': menu.open,
+    'aria-controls': menu.id,
+    'aria-activedescendant': menu.open ? menu.options[menu.highlight].id : undefined,
   }) as const
 
 function ComposerInput(props: {
