@@ -12,12 +12,12 @@ import {
   startSessionInBranch,
 } from '../../terminal/start-session'
 import { openSnapshot } from '../../sidebar/session-facts'
-import { createFromDraft, type ProjectDraft, type Refusal } from '../sidebar/create-project'
+import { createFromDraft, type Refusal } from '../sidebar/create-project'
 import type { LeftoverWorktree } from '../../stores/chat-context.store'
 import { useWorkMarks } from '../../home/work-marks'
 import { workKeyId } from '../../home/work-threads'
 import { promptBranch, semanticBranch } from '../../../../core-shared/src/home/branch-name'
-import type { Branch, IssueSummary, Workspace } from '../../../../core-shared/src/types/index'
+import type { IssueSummary, Workspace } from '../../../../core-shared/src/types/index'
 import type { WorktreeFailure } from '../../../../core-shared/src/schemas/git.schema'
 import type {
   Schedule,
@@ -257,25 +257,20 @@ function refusalMessage(workspace: Workspace, branch: string, refusal: Refusal):
   })
 }
 
-const worktreeDraft = (branch: string, worktreePath: string, branches: Branch[]): ProjectDraft => ({
-  name: '',
-  branchMode: 'worktree',
-  selectedBranch: branch,
-  newBranchName: branch,
-  isNewBranch: false,
-  worktreeIsNewBranch: !branches.some((b) => b.name === branch),
-  worktreePath,
-})
+type OnSettingUp = (worktreePath: string) => void
 
 /** The card for `branch` in this repo, creating its worktree first when it has none.
  * `onSettingUp` is told the worktree's path just before it is asked for. */
 export async function projectForBranch(
   workspace: Workspace,
   branch: string,
-  onSettingUp?: (worktreePath: string) => void
+  onSettingUp?: OnSettingUp
 ): Promise<string | Error> {
   const existing = branchCardsOf(workspace.id).find((p) => p.gitBranch === branch)
-  if (existing !== undefined) return existing.id
+  return existing?.id ?? worktreeProject(workspace, branch, onSettingUp)
+}
+
+async function worktreeProject(workspace: Workspace, branch: string, onSettingUp?: OnSettingUp) {
   const repo = await window.electronAPI.git.isRepo(workspace.folderPath)
   if ('error' in repo) return new Error(`Could not read the git repository of ${workspace.name}.`)
   if (!repo.isRepo || !repo.root) return new Error(`${workspace.name} is not a git repo.`)
@@ -286,7 +281,15 @@ export async function projectForBranch(
     workspaceId: workspace.id,
     folderPath: workspace.folderPath,
     gitRoot: repo.root,
-    draft: worktreeDraft(branch, worktreePath, branches),
+    draft: {
+      name: '',
+      branchMode: 'worktree',
+      selectedBranch: branch,
+      newBranchName: branch,
+      isNewBranch: false,
+      worktreeIsNewBranch: !branches.some((b) => b.name === branch),
+      worktreePath,
+    },
   })
   if (typeof created === 'string') return created
   const message = refusalMessage(workspace, branch, created)
