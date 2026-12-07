@@ -1,6 +1,6 @@
 import { useSessionStore } from '../../stores/session.store'
 import { useSessionRecordsStore } from '../../stores/session-records.store'
-import { emptyTranscript, foldUpdates, type TranscriptEntry } from './fold-updates'
+import { foldHistory, type TranscriptEntry } from './fold-updates'
 import type { SessionRecordListing, TerminalSession } from '../../../../core-shared/src/types/index'
 
 // Session context and citations reach the agent as text after the typed prompt (ADR 147).
@@ -160,7 +160,7 @@ function digestLine(entry: TranscriptEntry): string[] {
 async function agentDigest(sessionId: string): Promise<SessionSource | null> {
   const result = await window.electronAPI.agents.history({ sessionId })
   if ('error' in result) return null
-  const { entries } = result.data.reduce(foldUpdates, emptyTranscript)
+  const { entries } = foldHistory(result)
   const text = entries.flatMap(digestLine).join('\n')
   return text === '' ? null : { kind: 'text', origin: 'agent', text }
 }

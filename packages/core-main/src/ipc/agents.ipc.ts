@@ -3,6 +3,7 @@ import { defineChannel, validationError, type ChannelSpec } from '@terminator/ex
 import { registerInvokeTable, noPayload } from './invoke-table.js'
 import { knownAgentStatuses } from '../agents/acp/agent-registry.js'
 import { agentService } from '../agents/acp/agent-service-instance.js'
+import type { TimedUpdate } from '../agents/acp/agent-log.js'
 import {
   AgentAnswerInputSchema,
   AgentAnswerQuestionsInputSchema,
@@ -18,6 +19,11 @@ import {
 // Core-only. The renderer's side of the agents over ACP; the pushes (`agents:update`,
 // `agents:permission`, `agents:permission-settled`, `agents:end`, `agents:babysit`) are broadcast
 // by the service.
+
+/** `at[i]` is when `data[i]` arrived; `data` alone stays the shape `agent_history` always had. */
+function historyReply(history: TimedUpdate[]) {
+  return { data: history.map(({ update }) => update), at: history.map(({ at }) => at) }
+}
 
 const agentChannels: ChannelSpec[] = [
   defineChannel({
@@ -133,7 +139,7 @@ const agentChannels: ChannelSpec[] = [
     channel: 'agents:history',
     schema: AgentSessionInputSchema,
     invalid: validationError,
-    run: ({ sessionId }) => ({ data: agentService().readHistory(sessionId) }),
+    run: ({ sessionId }) => historyReply(agentService().readTimedHistory(sessionId)),
   }),
   defineChannel({
     channel: 'agents:open-asks',

@@ -1940,14 +1940,14 @@ export const ELECTRON_API_MANIFEST = [
     channel: 'agents:history',
     mcp: {
       tool: 'agent_history',
-      description: 'Returns the updates of an agent session.',
+      description: 'Returns the updates of an agent session, with the time each update arrived.',
       readOnly: true,
     },
     signature:
       signature<
         (
           input: z.input<typeof AgentSessionInputSchema>
-        ) => Promise<{ data: AgentUpdate[] } | { error: string; message: string }>
+        ) => Promise<{ data: AgentUpdate[]; at: number[] } | { error: string; message: string }>
       >(),
     remote: 'omit',
   }),
@@ -1976,7 +1976,12 @@ export const ELECTRON_API_MANIFEST = [
     signature:
       signature<
         (
-          handler: (payload: { sessionId: string; update: AgentUpdate; position: number }) => void
+          handler: (payload: {
+            sessionId: string
+            update: AgentUpdate
+            position: number
+            at: number
+          }) => void
         ) => Unsubscribe
       >(),
     remote: 'omit',

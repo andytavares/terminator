@@ -8,7 +8,7 @@ export type ToolCardStatus = 'pending' | 'in_progress' | 'completed' | 'failed' 
 
 export interface ToolCardProps {
   /** A lucide icon for the kind of tool; it inherits the header's colour. Leave it out when
-   * the card sits beside its own icon, as on the agent tab's rail. */
+   * the card sits beside its own icon. */
   icon?: React.ReactNode
   title: string
   /** The command or path the tool acted on, cut to one line. */
@@ -17,6 +17,8 @@ export interface ToolCardProps {
   /** The tool's output; past 3 lines it starts collapsed. */
   preview?: string
   children?: React.ReactNode
+  /** Shows one line: the header is a button that unfolds the output. A failed call starts unfolded. */
+  folded?: boolean
 }
 
 const COLLAPSED_LINES = 3
@@ -30,26 +32,48 @@ const STATUS_CHIP: Record<ToolCardStatus, { icon: React.ReactNode; text: string 
 }
 
 /** One agent tool call: what ran, its state, and its output. */
-export function ToolCard({
-  icon,
-  title,
-  detail,
-  status,
-  preview,
-  children,
-}: ToolCardProps): React.JSX.Element {
-  const chip = STATUS_CHIP[status]
+export function ToolCard(props: ToolCardProps): React.JSX.Element {
+  const { title, detail, status, preview, children } = props
+  const label = detail ? `${title} ${detail}` : title
+  // Null until a person presses the header, so a call that fails later still unfolds.
+  const [pressed, setPressed] = useState<boolean | null>(null)
+  const open = !props.folded || (pressed ?? status === 'failed')
+  const toggle = props.folded ? () => setPressed(!open) : undefined
   return (
-    <div role="group" aria-label={detail ? `${title} ${detail}` : title} className="tmui-tool-card">
-      <div className="tmui-tool-card__header">
-        {icon}
-        <span className="tmui-tool-card__title">{title}</span>
-        <span className="tmui-tool-card__detail">{detail}</span>
-        <Chip icon={chip.icon}>{chip.text}</Chip>
-      </div>
-      {preview !== undefined && <ToolCardPreview text={preview} open={status === 'failed'} />}
-      {children !== undefined && <div className="tmui-tool-card__body">{children}</div>}
+    <div role="group" aria-label={label} className="tmui-tool-card">
+      <ToolCardHeader {...props} label={label} open={open} onToggle={toggle} />
+      {open && preview !== undefined && (
+        <ToolCardPreview text={preview} open={status === 'failed'} />
+      )}
+      {open && children !== undefined && <div className="tmui-tool-card__body">{children}</div>}
     </div>
+  )
+}
+
+/** What ran and its state; a button that folds the card when the card can fold. */
+function ToolCardHeader(
+  props: ToolCardProps & { label: string; open: boolean; onToggle?: () => void }
+): React.JSX.Element {
+  const chip = STATUS_CHIP[props.status]
+  const content = (
+    <>
+      {props.icon}
+      <span className="tmui-tool-card__title">{props.title}</span>
+      <span className="tmui-tool-card__detail">{props.detail}</span>
+      <Chip icon={chip.icon}>{chip.text}</Chip>
+    </>
+  )
+  if (!props.onToggle) return <div className="tmui-tool-card__header">{content}</div>
+  return (
+    <button
+      type="button"
+      className="tmui-tool-card__header tmui-tool-card__header--button"
+      aria-label={`${props.label}, ${chip.text}`}
+      aria-expanded={props.open}
+      onClick={props.onToggle}
+    >
+      {content}
+    </button>
   )
 }
 

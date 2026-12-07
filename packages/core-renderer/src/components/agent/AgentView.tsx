@@ -47,6 +47,7 @@ import { useAgentTranscript, useBabysit, type AgentAsk } from './use-agent-trans
 import { QuestionsBand } from './QuestionsBand'
 import { AgentMarkdown } from './AgentMarkdown'
 import { recordUse } from '../../usage/record'
+import { shortDuration } from './duration'
 import './AgentView.css'
 
 function AskBand({
@@ -125,61 +126,59 @@ function OutputItems({ texts }: { texts: string[] }): React.JSX.Element {
   )
 }
 
-/** A tool's text as a folding preview, or as items, and its diffs open under it. */
-function toolOutput(tool: ToolEntry, cwd: string) {
+/** A tool's text as a folding preview, or as items; its diffs show in the turn's changes card. */
+function toolOutput(tool: ToolEntry) {
   const texts = tool.output.flatMap((out) => (out.kind === 'text' ? [out.text] : []))
-  const diffs = tool.output.filter((out) => out.kind === 'diff')
   // A command's output is text, however short its lines.
   const asItems =
     tool.toolKind !== 'execute' &&
     texts.length > 1 &&
     texts.every((text) => !text.trim().includes('\n'))
-  const preview = texts.length > 0 && !asItems ? texts.join('\n') : undefined
-  if (!asItems && diffs.length === 0) return { preview }
-  const children = (
-    <>
-      {asItems && <OutputItems texts={texts} />}
-      {diffs.map((diff, i) => (
-        <DiffOutput key={i} diff={diff} cwd={cwd} />
-      ))}
-    </>
-  )
-  return { preview, children }
+  if (asItems) return { children: <OutputItems texts={texts} /> }
+  return { preview: texts.length > 0 ? texts.join('\n') : undefined }
 }
 
-function RailStep(props: { node?: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <div className="agent-rail__step">
-      <span
-        className={`agent-rail__node${props.node ? '' : ' agent-rail__node--dot'}`}
-        aria-hidden="true"
-      >
-        {props.node}
-      </span>
-      {props.children}
-    </div>
-  )
-}
-
+/** One line per tool call, which unfolds to its output. */
 function ToolStep({ tool, cwd }: { tool: ToolEntry; cwd: string }): React.JSX.Element {
   const Icon = KIND_ICON[tool.toolKind ?? ''] ?? Wrench
   const { title, detail } = toolLabel(tool, cwd)
   return (
-    <RailStep node={<Icon />}>
-      <ToolCard
-        title={title}
-        detail={detail}
-        status={toolStatus(tool.status)}
-        {...toolOutput(tool, cwd)}
-      />
-    </RailStep>
+    <ToolCard
+      icon={<Icon />}
+      title={title}
+      detail={detail}
+      status={toolStatus(tool.status)}
+      folded
+      {...toolOutput(tool)}
+    />
   )
 }
 
+/** Each diff the turn's tools made, in the order they ran. */
+const diffsOf = (turn: Turn): DiffEntry[] =>
+  turn.entries.flatMap((entry) =>
+    entry.kind === 'tool' ? entry.output.filter((out): out is DiffEntry => out.kind === 'diff') : []
+  )
+
+/** "2 changed files +3 −2": how much the turn changed. */
+function ChangesHead({ turn }: { turn: Turn }): React.JSX.Element {
+  const files = turn.changes.length
+  const added = turn.changes.reduce((sum, file) => sum + file.added, 0)
+  const removed = turn.changes.reduce((sum, file) => sum + file.removed, 0)
+  return (
+    <p className="agent-changes__head">
+      <span className="agent-changes__count">{`${files} changed ${plural(files, 'file')}`}</span>
+      <span className="agent-changes__added">{`+${added}`}</span>
+      <span className="agent-changes__removed">{`−${removed}`}</span>
+    </p>
+  )
+}
+
+/** The files a turn changed, one row each, and its diffs behind Show diff. */
 function ChangesCard({ turn, cwd }: { turn: Turn; cwd: string }): React.JSX.Element {
   return (
     <div role="group" aria-label="Changed in this turn" className="agent-changes">
-      <strong>Changed in this turn</strong>
+      <ChangesHead turn={turn} />
       <ul>
         {turn.changes.map((file) => (
           <li key={file.path} className="agent-changes__file">
@@ -189,6 +188,12 @@ function ChangesCard({ turn, cwd }: { turn: Turn; cwd: string }): React.JSX.Elem
           </li>
         ))}
       </ul>
+      <details className="agent-changes__diffs" aria-label="Diffs in this turn">
+        <summary>Show diff</summary>
+        {diffsOf(turn).map((diff, i) => (
+          <DiffOutput key={i} diff={diff} cwd={cwd} />
+        ))}
+      </details>
     </div>
   )
 }
@@ -261,71 +266,87 @@ function Message({ entry, marks }: { entry: MessageEntry; marks: TranscriptMarks
   )
 }
 
-/** "Turn 2 · 3 tool calls": where a turn starts, and how much it did. */
-function TurnDivider({ turn, number }: { turn: Turn; number: number }): React.JSX.Element {
-  const toolCalls = turn.entries.filter((entry) => entry.kind === 'tool').length
-  const count = toolCalls > 0 ? ` · ${toolCalls} ${plural(toolCalls, 'tool call')}` : ''
-  return <p className="agent-turn__divider">{`Turn ${number}${count}`}</p>
-}
-
 const isPrompt = (entry: TranscriptEntry | undefined): entry is MessageEntry =>
   entry?.kind === 'message' && entry.role === 'user'
 
-/** Everything the agent did in a turn, one step per node on the rail. */
-function TurnRail(props: {
-  turn: Turn
-  steps: TranscriptEntry[]
-  cwd: string
-  marks: TranscriptMarks
-}) {
-  const { turn, cwd } = props
-  if (props.steps.length === 0 && turn.changes.length === 0) return null
-  return (
-    <div className="agent-rail">
-      {props.steps.map((entry, i) =>
-        entry.kind === 'tool' ? (
-          <ToolStep key={entry.toolCallId} tool={entry} cwd={cwd} />
-        ) : (
-          <RailStep key={i}>
-            <Message entry={entry} marks={props.marks} />
-          </RailStep>
-        )
-      )}
-      {turn.changes.length > 0 && (
-        <RailStep>
-          <ChangesCard turn={turn} cwd={cwd} />
-        </RailStep>
-      )}
-    </div>
-  )
-}
+const isMessage = (entry: TranscriptEntry): entry is MessageEntry => entry.kind === 'message'
 
-/** A turn opens with its divider and the sent prompt; entries before any prompt have neither. */
-function TurnView(props: { turn: Turn; number: number; cwd: string; marks: TranscriptMarks }) {
-  const { turn } = props
+/** A turn cut into its prompt, the work up to the last tool call, and the final reply after it. */
+function partsOf(turn: Turn) {
   const [first, ...rest] = turn.entries
   const prompt = isPrompt(first) ? first : null
+  const body = prompt ? rest : turn.entries
+  const lastTool = body.map((entry) => entry.kind).lastIndexOf('tool')
+  return {
+    prompt,
+    work: body.slice(0, lastTool + 1),
+    reply: body.slice(lastTool + 1).filter(isMessage),
+  }
+}
+
+/** "Worked for 2m 14s · 3 tools", or "Working… · 3 tools" while the turn runs. */
+function workLabel(tools: number, live: boolean, workedMs: number | null): string {
+  const count = `${tools} ${plural(tools, 'tool')}`
+  if (live) return `Working… · ${count}`
+  return workedMs === null ? count : `Worked for ${shortDuration(workedMs)} · ${count}`
+}
+
+interface WorkRowProps {
+  work: TranscriptEntry[]
+  workedMs: number | null
+  /** The last turn while the agent runs. */
+  live: boolean
+  cwd: string
+  marks: TranscriptMarks
+}
+
+/** The tool calls and interim notes of a turn as one row. It opens while the turn runs, when a
+ *  tool failed, and while find has a query; `open` only changes with that, so a toggle sticks. */
+function WorkRow(props: WorkRowProps): React.JSX.Element {
+  const tools = props.work.filter((entry): entry is ToolEntry => entry.kind === 'tool')
+  const failed = tools.some((tool) => toolStatus(tool.status) === 'failed')
+  const icons = [...new Set(tools.map((tool) => KIND_ICON[tool.toolKind ?? ''] ?? Wrench))]
+  const label = workLabel(tools.length, props.live, props.workedMs)
+  const open = props.live || failed || props.marks.find.query !== ''
   return (
-    <div className="agent-turn">
-      {prompt && <TurnDivider turn={turn} number={props.number} />}
-      {prompt && <Message entry={prompt} marks={props.marks} />}
-      <TurnRail
-        turn={turn}
-        steps={prompt ? rest : turn.entries}
-        cwd={props.cwd}
-        marks={props.marks}
-      />
-    </div>
+    <details className="agent-work" aria-label={label} open={open}>
+      <summary className="agent-work__summary">
+        <span>{label}</span>
+        {icons.map((Icon, i) => (
+          <Icon key={i} aria-hidden="true" />
+        ))}
+      </summary>
+      <div className="agent-work__steps">
+        {props.work.map((entry, i) =>
+          entry.kind === 'tool' ? (
+            <ToolStep key={entry.toolCallId} tool={entry} cwd={props.cwd} />
+          ) : (
+            <Message key={i} entry={entry} marks={props.marks} />
+          )
+        )}
+      </div>
+    </details>
   )
 }
 
-/** The plan is the agent's, not one turn's, so it closes the log as a step of its own. */
-function PlanStep({ plan }: { plan: NonNullable<Transcript['plan']> }): React.JSX.Element {
+/** A turn as a chat: the prompt bubble, its work row, the final reply, then what it changed. */
+function TurnView(props: { turn: Turn; live: boolean; cwd: string; marks: TranscriptMarks }) {
+  const { turn, cwd, marks } = props
+  const { prompt, work, reply } = partsOf(turn)
   return (
-    <div className="agent-rail">
-      <RailStep>
-        <PlanList plan={plan} />
-      </RailStep>
+    <div className="agent-turn">
+      {prompt && (
+        <div className="agent-prompt">
+          <Message entry={prompt} marks={marks} />
+        </div>
+      )}
+      {work.length > 0 && (
+        <WorkRow work={work} workedMs={turn.workedMs} live={props.live} cwd={cwd} marks={marks} />
+      )}
+      {reply.map((entry, i) => (
+        <Message key={i} entry={entry} marks={marks} />
+      ))}
+      {turn.changes.length > 0 && <ChangesCard turn={turn} cwd={cwd} />}
     </div>
   )
 }
@@ -338,12 +359,15 @@ function useScrollToCurrentMatch(log: React.RefObject<HTMLDivElement | null>, fi
 
 const logRole = { role: 'log', 'aria-live': 'polite', 'aria-label': 'Agent transcript' } as const
 
-function TranscriptLog(props: {
+interface TranscriptLogProps {
   transcript: Transcript
+  running: boolean
   cwd: string
   marks: Omit<TranscriptMarks, 'firstMatch' | 'entryIndex'>
   log: React.RefObject<HTMLDivElement | null>
-}): React.JSX.Element {
+}
+
+function TranscriptLog(props: TranscriptLogProps): React.JSX.Element {
   const { transcript, cwd, log } = props
   useScrollToCurrentMatch(log, props.marks.find)
   const follow = useFollowLatest(log, transcript)
@@ -352,15 +376,21 @@ function TranscriptLog(props: {
     firstMatch: firstMatches(transcript.entries, props.marks.find.query),
     entryIndex: new Map(transcript.entries.map((entry, i) => [entry, i])),
   }
-  // Entries before the first prompt are not a turn, so numbering starts after them.
-  const firstNumber = isPrompt(transcript.entries[0]) ? 1 : 0
+  const turns = splitTurns(transcript.entries)
+  const last = turns.length - 1
   return (
     <div className="agent-view__log-frame">
       <div ref={log} {...logRole} className="agent-view__log" onScroll={follow.onScroll}>
-        {splitTurns(transcript.entries).map((turn, i) => (
-          <TurnView key={i} turn={turn} number={i + firstNumber} cwd={cwd} marks={marks} />
+        {turns.map((turn, i) => (
+          <TurnView
+            key={i}
+            turn={turn}
+            live={props.running && i === last}
+            cwd={cwd}
+            marks={marks}
+          />
         ))}
-        {transcript.plan && <PlanStep plan={transcript.plan} />}
+        {transcript.plan && <PlanList plan={transcript.plan} />}
       </div>
       {!follow.following && <JumpToLatest onJump={follow.jumpToLatest} />}
     </div>
@@ -392,24 +422,29 @@ const openFindOnKey =
 /** Each open ask, as a permission band or a questions card, answered in main. */
 function AskBands({ sessionId, asks }: { sessionId: string; asks: AgentAsk[] }) {
   const { agents } = window.electronAPI
-  return asks.map((ask) =>
-    'fields' in ask ? (
-      <QuestionsBand
-        key={ask.requestId}
-        ask={ask}
-        onAnswer={(content) =>
-          void agents.answerQuestions({ sessionId, requestId: ask.requestId, content })
-        }
-      />
-    ) : (
-      <AskBand
-        key={ask.requestId}
-        ask={ask}
-        onAnswer={(optionId) =>
-          void agents.answer({ sessionId, requestId: ask.requestId, optionId })
-        }
-      />
-    )
+  if (asks.length === 0) return null
+  return (
+    <div className="agent-view__asks">
+      {asks.map((ask) =>
+        'fields' in ask ? (
+          <QuestionsBand
+            key={ask.requestId}
+            ask={ask}
+            onAnswer={(content) =>
+              void agents.answerQuestions({ sessionId, requestId: ask.requestId, content })
+            }
+          />
+        ) : (
+          <AskBand
+            key={ask.requestId}
+            ask={ask}
+            onAnswer={(optionId) =>
+              void agents.answer({ sessionId, requestId: ask.requestId, optionId })
+            }
+          />
+        )
+      )}
+    </div>
   )
 }
 
@@ -448,12 +483,16 @@ export function AgentView({ sessionId }: { sessionId: string }): React.JSX.Eleme
   return (
     <section className="agent-view" aria-label="Agent session" onKeyDown={openFindOnKey(controls)}>
       {controls.find && <FindBar find={controls.find} controls={controls} />}
-      <BabysitToggle sessionId={sessionId} />
       <AskBands sessionId={sessionId} asks={asks} />
-      <TranscriptLog {...{ transcript, cwd, log, marks }} />
+      <TranscriptLog {...{ transcript, running, cwd, log, marks }} />
       <CiteLayer log={log} tabId={sessionId} />
       {exited && <p className="agent-view__exited">The agent exited.</p>}
-      <Composer {...composer} usage={transcript.usage ?? undefined} />
+      <Composer
+        {...composer}
+        usage={transcript.usage ?? undefined}
+        commands={transcript.commands}
+        actions={<BabysitToggle sessionId={sessionId} />}
+      />
     </section>
   )
 }

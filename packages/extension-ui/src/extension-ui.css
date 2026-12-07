@@ -505,6 +505,73 @@ dialog.tmui-modal:not(.tmui-drawer) {
   color: var(--tm-danger);
 }
 
+/* The `/` list above a composer: the parent sets its offsets. */
+:where(.tmui-command-menu) {
+  position: absolute;
+  z-index: var(--tm-layer-overlay);
+  min-width: 280px;
+  padding: var(--tm-space-1, 4px);
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-radius-md);
+  background: var(--tm-bg-elevated);
+  box-shadow: var(--tm-shadow-overlay);
+  color: var(--tm-text-primary);
+  font-family: var(--tm-font-ui);
+  font-size: var(--tm-font-size-md);
+}
+
+:where(.tmui-command-menu__caption) {
+  padding: 4px 10px;
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-xs);
+}
+
+:where(.tmui-command-menu__list) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:where(.tmui-command-menu__option) {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 10px;
+  border-radius: var(--tm-radius-xs);
+  cursor: pointer;
+}
+
+:where(.tmui-command-menu__option:hover) {
+  background: var(--tm-overlay-subtle);
+}
+
+:where(.tmui-command-menu__option[aria-selected='true']) {
+  background: var(--tm-overlay);
+}
+
+:where(.tmui-command-menu__name) {
+  font-family: var(--tm-font-mono);
+}
+
+:where(.tmui-command-menu__match) {
+  background: transparent;
+  color: var(--tm-accent-text);
+}
+
+:where(.tmui-command-menu__description) {
+  color: var(--tm-text-secondary);
+  font-size: var(--tm-font-size-sm);
+}
+
+:where(.tmui-command-menu__footer) {
+  display: flex;
+  gap: var(--tm-space-3, 12px);
+  margin-top: 4px;
+  padding: 6px 10px 2px;
+  border-top: 1px solid var(--tm-border);
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-xs);
+}
+
 .tmui-toast__action {
   flex: 0 0 auto;
   padding: 2px 8px;

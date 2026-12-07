@@ -15,6 +15,9 @@ import { useSessionStore } from '../../../../src/stores/session.store'
 import { installElectronApi } from '../../../../../test-support/src/electron-api'
 import { terminalSessionOf } from '../../../../../test-support/src/renderer-stores'
 
+/** A history reply as main sends it, every update stamped at 0. */
+const replyOf = (data: AgentUpdate[]) => ({ data, at: data.map(() => 0) })
+
 const recordUse = vi.hoisted(() => vi.fn())
 vi.mock('../../../../src/usage/record', () => ({ recordUse }))
 
@@ -58,14 +61,14 @@ function installAgents(): void {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  agents.history.mockResolvedValue({
-    data: [
+  agents.history.mockResolvedValue(
+    replyOf([
       text('user_message_chunk', 'Add a retry'),
       text('agent_message_chunk', REPLY),
       text('user_message_chunk', 'Thanks'),
       text('agent_message_chunk', 'Second reply'),
-    ],
-  })
+    ])
+  )
   agents.openAsks.mockResolvedValue({ data: [] })
   agents.prompt.mockResolvedValue({ data: { stopReason: 'end_turn' } })
   agents.queueSet.mockResolvedValue({ data: true })
@@ -140,7 +143,7 @@ describe('Cite — which selections can be cited', () => {
 describe('Cite — a selection over the limit', () => {
   it('disables the button and asks to shorten the selection', async () => {
     const long = 'x'.repeat(MAX_QUOTE_CHARS + 1)
-    agents.history.mockResolvedValue({ data: [text('agent_message_chunk', long)] })
+    agents.history.mockResolvedValue(replyOf([text('agent_message_chunk', long)]))
     await mountView()
     select([textOf(long), 0], [textOf(long), long.length])
     const button = screen.getByRole('button', { name: 'Shorten the selection' })

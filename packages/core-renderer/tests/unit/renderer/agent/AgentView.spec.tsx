@@ -11,6 +11,9 @@ import { AgentMarkdown } from '../../../../src/components/agent/AgentMarkdown'
 import { useSessionStore } from '../../../../src/stores/session.store'
 import { promptWithContext } from '../../../../src/components/agent/attached-context'
 import { installElectronApi, pushedEvent } from '../../../../../test-support/src/electron-api'
+
+/** A history reply as main sends it, every update stamped at 0. */
+const replyOf = (data: AgentUpdate[]) => ({ data, at: data.map(() => 0) })
 import { terminalSessionOf } from '../../../../../test-support/src/renderer-stores'
 
 const ask: AgentPermissionAsk = {
@@ -61,7 +64,8 @@ const text = (sessionUpdate: string, value: string): AgentUpdate => ({
   content: { type: 'text', text: value },
 })
 
-const updates = pushedEvent<[{ sessionId: string; update: AgentUpdate; position: number }]>()
+const updates =
+  pushedEvent<[{ sessionId: string; update: AgentUpdate; position: number; at: number }]>()
 const permissions =
   pushedEvent<[{ sessionId: string; ask: AgentPermissionAsk | AgentQuestionsAsk }]>()
 const settled = pushedEvent<[{ sessionId: string; requestId: string }]>()
@@ -101,10 +105,11 @@ const agentsApi = {
 }
 
 const box = (): HTMLTextAreaElement => screen.getByLabelText('Message the agent')
+const find = (): HTMLInputElement => screen.getByLabelText('Find in the transcript')
 
 beforeEach(() => {
   vi.clearAllMocks()
-  agents.history.mockResolvedValue({ data: [text('agent_message_chunk', 'Earlier reply')] })
+  agents.history.mockResolvedValue(replyOf([text('agent_message_chunk', 'Earlier reply')]))
   agents.openAsks.mockResolvedValue({ data: [] })
   agents.answer.mockResolvedValue({ data: true })
   agents.prompt.mockResolvedValue({ data: { stopReason: 'end_turn' } })
@@ -143,6 +148,7 @@ describe('AgentView transcript', () => {
         sessionId: 'agent-1',
         update: text('agent_message_chunk', ' More'),
         position: 1,
+        at: 0,
       })
     )
     expect(within(log).getByText('Earlier reply More')).toBeTruthy()
@@ -155,6 +161,7 @@ describe('AgentView transcript', () => {
         sessionId: 'other',
         update: text('agent_message_chunk', 'Stray'),
         position: 1,
+        at: 0,
       })
     )
     expect(screen.queryByText(/Stray/)).toBeNull()
@@ -172,7 +179,12 @@ function measureLog(contentHeight: { value: number }): HTMLElement {
 
 const deliverReply = (value: string, position: number): void =>
   act(() =>
-    updates.deliver({ sessionId: 'agent-1', update: text('agent_message_chunk', value), position })
+    updates.deliver({
+      sessionId: 'agent-1',
+      update: text('agent_message_chunk', value),
+      position,
+      at: 0,
+    })
   )
 
 describe('AgentView follows the latest message', () => {
@@ -217,60 +229,32 @@ describe('AgentView Jump to latest', () => {
 
 describe('AgentView transcript, whichever of a push and the history arrives first', () => {
   it('draws an update that arrives before the history once', async () => {
-    let answer: (reply: { data: AgentUpdate[] }) => void = () => undefined
+    let answer: (reply: { data: AgentUpdate[]; at: number[] }) => void = () => undefined
     agents.history.mockReturnValue(new Promise((resolve) => (answer = resolve)))
     render(<AgentView sessionId="agent-1" />)
     const early = text('agent_message_chunk', 'Hello')
-    act(() => updates.deliver({ sessionId: 'agent-1', update: early, position: 0 }))
+    act(() => updates.deliver({ sessionId: 'agent-1', update: early, position: 0, at: 0 }))
     // Main logs an update before it broadcasts it, so the history read after it holds it.
-    await act(async () => answer({ data: [early] }))
+    await act(async () => answer(replyOf([early])))
     expect(within(screen.getByRole('log')).getByText('Hello')).toBeTruthy()
   })
 
   it('draws an update the history holds once, though it arrives after the history', async () => {
     const early = text('agent_message_chunk', 'Hello')
-    agents.history.mockResolvedValue({ data: [early] })
+    agents.history.mockResolvedValue(replyOf([early]))
     await mountView()
-    act(() => updates.deliver({ sessionId: 'agent-1', update: early, position: 0 }))
+    act(() => updates.deliver({ sessionId: 'agent-1', update: early, position: 0, at: 0 }))
     expect(screen.getByRole('log').textContent).toBe('Hello')
   })
 
   it('draws an update that arrives before a history that lacks it', async () => {
-    let answer: (reply: { data: AgentUpdate[] }) => void = () => undefined
+    let answer: (reply: { data: AgentUpdate[]; at: number[] }) => void = () => undefined
     agents.history.mockReturnValue(new Promise((resolve) => (answer = resolve)))
     render(<AgentView sessionId="agent-1" />)
     const later = text('agent_message_chunk', ' there')
-    act(() => updates.deliver({ sessionId: 'agent-1', update: later, position: 1 }))
-    await act(async () => answer({ data: [text('agent_message_chunk', 'Hello')] }))
+    act(() => updates.deliver({ sessionId: 'agent-1', update: later, position: 1, at: 0 }))
+    await act(async () => answer(replyOf([text('agent_message_chunk', 'Hello')])))
     expect(screen.getByRole('log').textContent).toBe('Hello there')
-  })
-})
-
-describe('AgentView tool calls', () => {
-  it('draws a tool call with its command and an open diff with a relative path', async () => {
-    await mountView()
-    act(() => {
-      updates.deliver({
-        sessionId: 'agent-1',
-        update: {
-          sessionUpdate: 'tool_call',
-          toolCallId: 't1',
-          title: 'Edit file',
-          kind: 'edit',
-          status: 'in_progress',
-          locations: [{ path: '/r/src/a.ts' }],
-          content: [
-            { type: 'diff', path: '/r/src/a.ts', oldText: 'old line', newText: 'new line' },
-          ],
-        },
-        position: 1,
-      })
-    })
-    expect(screen.getByText('Edit file')).toBeTruthy()
-    const diff = screen.getByRole('group', { name: 'src/a.ts' }) as HTMLDetailsElement
-    expect(diff.open).toBe(true)
-    expect(within(diff).getByRole('table').classList.contains('tmui-diff--compact')).toBe(true)
-    expect(within(within(diff).getByRole('row', { name: /new line/ })).getByText('+')).toBeTruthy()
   })
 })
 
@@ -282,6 +266,7 @@ describe('AgentView diff header', () => {
         sessionId: 'agent-1',
         update: editOf('old\nkept', 'new\nkept'),
         position: 1,
+        at: 0,
       })
     )
     const diff = within(screen.getByRole('group', { name: 'src/a.ts' }))
@@ -292,7 +277,9 @@ describe('AgentView diff header', () => {
 
   it('folds the diff of a new file, so its summary shows until it is opened', async () => {
     await mountView()
-    act(() => updates.deliver({ sessionId: 'agent-1', update: editOf(null, 'a\nb'), position: 1 }))
+    act(() =>
+      updates.deliver({ sessionId: 'agent-1', update: editOf(null, 'a\nb'), position: 1, at: 0 })
+    )
     const diff = screen.getByRole('group', { name: 'src/a.ts' }) as HTMLDetailsElement
     expect(diff.open).toBe(false)
     expect(within(diff).getByText('+2')).toBeTruthy()
@@ -324,6 +311,7 @@ describe('AgentView tool call labels', () => {
           rawInput: { command: 'npm test' },
         },
         position: 1,
+        at: 0,
       })
     )
     const card = screen.getByRole('group', { name: 'Ran npm test' })
@@ -348,6 +336,7 @@ describe('AgentView tool call output', () => {
           content: [{ type: 'content', content: { type: 'text', text: 'Error: boom' } }],
         },
         position: 1,
+        at: 0,
       })
     )
     const card = screen.getByRole('group', { name: 'Ran npm test' })
@@ -373,8 +362,10 @@ describe('AgentView tool call with one-line outputs', () => {
           content: [found('Tool: mcp__a__open'), found('Tool: mcp__a__close')],
         },
         position: 1,
+        at: 0,
       })
     )
+    await userEvent.click(screen.getByRole('button', { name: /ToolSearch/ }))
     const items = within(screen.getByRole('list', { name: 'Output' })).getAllByRole('listitem')
     expect(items.map((item) => item.textContent)).toEqual([
       'Tool: mcp__a__open',
@@ -399,55 +390,141 @@ describe('AgentView command output', () => {
           content: [printed('a.ts'), printed('b.ts')],
         },
         position: 1,
+        at: 0,
       })
     )
+    await userEvent.click(screen.getByRole('button', { name: /^ls/ }))
     expect(screen.queryByRole('list', { name: 'Output' })).toBeNull()
     expect(screen.getByText(/a\.ts\s+b\.ts/)).toBeTruthy()
   })
 })
 
-describe('AgentView turn timeline', () => {
-  const toolCall = (id: string): AgentUpdate => ({
-    sessionUpdate: 'tool_call',
-    toolCallId: id,
-    title: 'Read',
-    kind: 'read',
-    rawInput: { file_path: `/r/${id}.ts` },
-  })
+const readCall = (id: string, status = 'completed'): AgentUpdate => ({
+  sessionUpdate: 'tool_call',
+  toolCallId: id,
+  title: 'Read',
+  kind: 'read',
+  status,
+  rawInput: { file_path: `/r/${id}.ts` },
+})
 
-  it('starts each turn with its number and how many tool calls it made', async () => {
-    agents.history.mockResolvedValue({
-      data: [
+/** A turn of two reads with a note between them and a reply after, over 3 seconds. */
+const workedTurn = (secondStatus = 'completed') => ({
+  data: [
+    text('user_message_chunk', 'Fix it'),
+    readCall('a'),
+    text('agent_message_chunk', 'Looking closer'),
+    readCall('b', secondStatus),
+    text('agent_message_chunk', 'Fixed it'),
+  ],
+  at: [1_000, 2_000, 2_500, 3_000, 4_000],
+})
+
+const workRow = (label: string): HTMLDetailsElement => screen.getByRole('group', { name: label })
+
+describe('AgentView turn prompt', () => {
+  it('shows the sent prompt with no turn divider above it', async () => {
+    agents.history.mockResolvedValue(
+      replyOf([
         text('user_message_chunk', 'Fix it'),
-        toolCall('a'),
-        toolCall('b'),
-        text('user_message_chunk', 'Thanks'),
-        toolCall('c'),
+        readCall('a'),
         text('user_message_chunk', 'Bye'),
-      ],
-    })
+      ])
+    )
     await mountView()
-    expect(screen.getByText('Turn 1 · 2 tool calls')).toBeTruthy()
-    expect(screen.getByText('Turn 2 · 1 tool call')).toBeTruthy()
-    expect(screen.getByText('Turn 3')).toBeTruthy()
+    expect(within(screen.getByRole('log')).getByText('Fix it')).toBeTruthy()
+    expect(screen.queryByText(/^Turn \d/)).toBeNull()
   })
 })
 
-describe('AgentView changed in this turn', () => {
-  const edit = (id: string, newText: string): AgentUpdate => ({
-    sessionUpdate: 'tool_call',
-    toolCallId: id,
-    title: 'Edit file',
-    content: [{ type: 'diff', path: '/r/src/a.ts', oldText: null, newText }],
+describe('AgentView worked row', () => {
+  it('folds a finished turn into one closed row with its working time and tool count', async () => {
+    agents.history.mockResolvedValue(workedTurn())
+    await mountView()
+    expect(workRow('Worked for 3s · 2 tools').open).toBe(false)
   })
 
-  it('shows a changed file in the card with its counts', async () => {
+  it('keeps the interim note in the row and the final reply below it', async () => {
+    agents.history.mockResolvedValue(workedTurn())
     await mountView()
-    act(() => updates.deliver({ sessionId: 'agent-1', update: edit('t1', 'b\nc'), position: 1 }))
-    const card = screen.getByRole('group', { name: 'Changed in this turn' })
-    expect(within(card).getByText('src/a.ts')).not.toBeNull()
-    expect(within(card).getByText('+2')).not.toBeNull()
-    expect(within(card).queryByText(/new file/i)).toBeNull()
+    const row = workRow('Worked for 3s · 2 tools')
+    expect(within(row).getByText('Looking closer')).toBeTruthy()
+    expect(within(row).queryByText('Fixed it')).toBeNull()
+    expect(within(screen.getByRole('log')).getByText('Fixed it')).toBeTruthy()
+  })
+
+  it('shows no row for a turn without tool calls', async () => {
+    agents.history.mockResolvedValue(
+      replyOf([text('user_message_chunk', 'Hi'), text('agent_message_chunk', 'Hello')])
+    )
+    await mountView()
+    expect(screen.queryByText(/Worked for|tool/)).toBeNull()
+  })
+})
+
+describe('AgentView worked row while the agent runs', () => {
+  it('labels the last turn as working and opens it', async () => {
+    useSessionStore.getState().setAgentTurn('agent-1', true)
+    agents.history.mockResolvedValue(workedTurn())
+    await mountView()
+    expect(workRow('Working… · 2 tools').open).toBe(true)
+  })
+
+  it('opens a finished turn whose tool failed', async () => {
+    agents.history.mockResolvedValue(workedTurn('failed'))
+    await mountView()
+    expect(workRow('Worked for 3s · 2 tools').open).toBe(true)
+  })
+
+  it('opens the row while find has a query, so a match inside it can show', async () => {
+    const user = userEvent.setup()
+    agents.history.mockResolvedValue(workedTurn())
+    await mountView()
+    await user.click(box())
+    await user.keyboard('{Meta>}f{/Meta}')
+    await user.type(find(), 'closer')
+    expect(workRow('Worked for 3s · 2 tools').open).toBe(true)
+  })
+})
+
+/** A live edit of `path` from "old" to `newText`, delivered as the update at `position`. */
+const deliverEdit = (position: number, path: string, newText: string): void =>
+  updates.deliver({
+    sessionId: 'agent-1',
+    update: {
+      sessionUpdate: 'tool_call',
+      toolCallId: `t${position}`,
+      title: 'Edit file',
+      content: [{ type: 'diff', path, oldText: 'old', newText }],
+    },
+    position,
+    at: 0,
+  })
+
+describe('AgentView changed in this turn', () => {
+  it('heads the card with the file count and line totals, then a row per file', async () => {
+    await mountView()
+    act(() => {
+      deliverEdit(1, '/r/a.ts', 'b\nc')
+      deliverEdit(2, '/r/b.ts', 'd')
+    })
+    const card = within(screen.getByRole('group', { name: 'Changed in this turn' }))
+    expect(card.getByText('2 changed files')).toBeTruthy()
+    expect(card.getByText('+3')).toBeTruthy()
+    expect(card.getByText('−2')).toBeTruthy()
+    const rows = within(card.getByRole('list')).getAllByRole('listitem')
+    expect(rows.map((row) => row.textContent)).toEqual(['a.ts+2−1', 'b.ts+1−1'])
+  })
+
+  it('holds the diff under a closed Show diff, and not in the edit step', async () => {
+    await mountView()
+    act(() => deliverEdit(1, '/r/a.ts', 'new'))
+    const card = within(screen.getByRole('group', { name: 'Changed in this turn' }))
+    const showDiff = card.getByRole<HTMLDetailsElement>('group', { name: 'Diffs in this turn' })
+    expect(showDiff.open).toBe(false)
+    expect(within(showDiff).getByRole('group', { name: 'a.ts' })).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: /Edit file/ }))
+    expect(screen.getAllByRole('group', { name: 'a.ts' })).toHaveLength(1)
   })
 })
 
@@ -464,6 +541,7 @@ describe('AgentView usage', () => {
           cost: { amount: 0.5, currency: 'USD' },
         },
         position: 1,
+        at: 0,
       })
     )
     const composer = screen.getByRole('group', { name: 'Message composer' })
@@ -649,9 +727,9 @@ describe('AgentView queue list', () => {
 })
 
 async function reply(body: string): Promise<HTMLElement> {
-  agents.history.mockResolvedValue({
-    data: [text('user_message_chunk', '# not a heading'), text('agent_message_chunk', body)],
-  })
+  agents.history.mockResolvedValue(
+    replyOf([text('user_message_chunk', '# not a heading'), text('agent_message_chunk', body)])
+  )
   await mountView()
   return screen.getByRole('log')
 }
@@ -659,9 +737,10 @@ async function reply(body: string): Promise<HTMLElement> {
 describe('AgentView Babysit PR', () => {
   const babysitBox = () => screen.getByRole('checkbox', { name: 'Babysit PR' })
 
-  it('asks main to turn Babysit on when the toggle is pressed', async () => {
+  it('sits in the composer and asks main to turn Babysit on when pressed', async () => {
     await mountView()
-    await userEvent.click(babysitBox())
+    const composer = screen.getByRole('group', { name: 'Message composer' })
+    await userEvent.click(within(composer).getByRole('checkbox', { name: 'Babysit PR' }))
     expect(agents.setBabysit).toHaveBeenCalledWith({ sessionId: 'agent-1', on: true })
   })
 
@@ -780,14 +859,12 @@ describe('AgentView mermaid diagrams while a reply streams', () => {
   })
 })
 
-const find = (): HTMLInputElement => screen.getByLabelText('Find in the transcript')
-
 /** Mounts a transcript with three "alpha"s and opens find with Cmd+F from the prompt box. */
 async function openFind() {
   const user = userEvent.setup()
-  agents.history.mockResolvedValue({
-    data: [text('agent_message_chunk', 'Alpha beta alpha'), text('user_message_chunk', 'ALPHA')],
-  })
+  agents.history.mockResolvedValue(
+    replyOf([text('agent_message_chunk', 'Alpha beta alpha'), text('user_message_chunk', 'ALPHA')])
+  )
   await mountView()
   await user.click(box())
   await user.keyboard('{Meta>}f{/Meta}')
@@ -960,12 +1037,12 @@ const sentWithContext = promptWithContext('Use the same backoff', {
 })
 
 function seedSentWithContext(): void {
-  agents.history.mockResolvedValue({
-    data: [
+  agents.history.mockResolvedValue(
+    replyOf([
       text('agent_message_chunk', `It retries ${quote}.`),
       text('user_message_chunk', sentWithContext),
-    ],
-  })
+    ])
+  )
 }
 
 describe('AgentView sent message with attached context', () => {
