@@ -652,3 +652,12 @@
   bottom: calc(100% + var(--tm-space-1));
   left: var(--tm-space-4);
 }
+
+.agent-work__sign {
+  width: 14px;
+  height: 14px;
+}
+
+.agent-work__quiet {
+  color: var(--tm-text-muted);
+}

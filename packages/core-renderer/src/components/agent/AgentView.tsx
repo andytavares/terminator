@@ -49,6 +49,7 @@ import { ChatGreeting } from './ChatContext'
 import { AgentMarkdown } from './AgentMarkdown'
 import { recordUse } from '../../usage/record'
 import { shortDuration } from './duration'
+import { WorkingSign } from './working-sign'
 import './AgentView.css'
 
 function AskBand({
@@ -297,6 +298,7 @@ interface WorkRowProps {
   workedMs: number | null
   /** The last turn while the agent runs. */
   live: boolean
+  updatedAt: number | null
   cwd: string
   marks: TranscriptMarks
 }
@@ -317,6 +319,7 @@ function WorkRow(props: WorkRowProps): React.JSX.Element {
         {icons.map((Icon, i) => (
           <Icon key={i} aria-hidden="true" />
         ))}
+        {props.live && <WorkingSign updatedAt={props.updatedAt} />}
       </summary>
       <div className="agent-work__steps">
         {props.work.map((entry, i) =>
@@ -331,9 +334,17 @@ function WorkRow(props: WorkRowProps): React.JSX.Element {
   )
 }
 
+interface TurnViewProps {
+  turn: Turn
+  live: boolean
+  updatedAt: number | null
+  cwd: string
+  marks: TranscriptMarks
+}
+
 /** A turn as a chat: the prompt bubble, its work row, the final reply, then what it changed. */
-function TurnView(props: { turn: Turn; live: boolean; cwd: string; marks: TranscriptMarks }) {
-  const { turn, cwd, marks } = props
+function TurnView(props: TurnViewProps) {
+  const { turn, cwd, marks, live, updatedAt } = props
   const { prompt, work, reply } = partsOf(turn)
   return (
     <div className="agent-turn">
@@ -343,7 +354,13 @@ function TurnView(props: { turn: Turn; live: boolean; cwd: string; marks: Transc
         </div>
       )}
       {work.length > 0 && (
-        <WorkRow work={work} workedMs={turn.workedMs} live={props.live} cwd={cwd} marks={marks} />
+        <WorkRow {...{ work, live, updatedAt, cwd, marks }} workedMs={turn.workedMs} />
+      )}
+      {work.length === 0 && live && (
+        <div className="agent-work__summary">
+          <span>Working…</span>
+          <WorkingSign updatedAt={updatedAt} />
+        </div>
       )}
       {reply.map((entry, i) => (
         <Message key={i} entry={entry} marks={marks} />
@@ -388,6 +405,7 @@ function TranscriptLog(props: TranscriptLogProps): React.JSX.Element {
             key={i}
             turn={turn}
             live={props.running && i === last}
+            updatedAt={transcript.updatedAt}
             cwd={cwd}
             marks={marks}
           />
