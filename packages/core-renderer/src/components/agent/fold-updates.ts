@@ -16,9 +16,20 @@ export type ToolEntry = {
   /** The command or path the tool works on. */
   detail: string | null
   output: ToolOutput[]
+  /** When the last update for this tool call arrived, in ms since the epoch. */
+  at: number
 }
 
-export type TranscriptEntry = { kind: 'message'; role: MessageRole; text: string } | ToolEntry
+export type TranscriptEntry =
+  { kind: 'message'; role: MessageRole; text: string; at: number } | ToolEntry
+
+/** A skill or command the agent offers, typed after a `/`. */
+interface AgentCommand {
+  name: string
+  description: string
+  /** What to type after the name, when the command takes input. */
+  hint: string | null
+}
 
 interface PlanItem {
   content: string
@@ -36,9 +47,10 @@ export interface Transcript {
   entries: TranscriptEntry[]
   plan: PlanItem[] | null
   usage: Usage | null
+  commands: AgentCommand[]
 }
 
-export const emptyTranscript: Transcript = { entries: [], plan: null, usage: null }
+export const emptyTranscript: Transcript = { entries: [], plan: null, usage: null, commands: [] }
 
 const ROLE_OF: Record<string, MessageRole> = {
   agent_message_chunk: 'agent',
@@ -80,16 +92,22 @@ function locationOf(update: Json): string | null {
   return isRecord(first) ? asString(first.path) : null
 }
 
-function withChunk(entries: TranscriptEntry[], role: MessageRole, text: string) {
+interface Chunk {
+  role: MessageRole
+  text: string
+  at: number
+}
+
+function withChunk(entries: TranscriptEntry[], { role, text, at }: Chunk) {
   const last = entries[entries.length - 1]
   // Main publishes each sent message as one chunk, so user chunks never join.
   if (last?.kind === 'message' && last.role === role && role !== 'user') {
-    return [...entries.slice(0, -1), { ...last, text: last.text + text }]
+    return [...entries.slice(0, -1), { ...last, text: last.text + text, at }]
   }
-  return [...entries, { kind: 'message' as const, role, text }]
+  return [...entries, { kind: 'message' as const, role, text, at }]
 }
 
-function newTool(update: Json): ToolEntry {
+function newTool(update: Json, at: number): ToolEntry {
   return {
     kind: 'tool',
     toolCallId: asString(update.toolCallId) ?? '',
@@ -98,15 +116,17 @@ function newTool(update: Json): ToolEntry {
     status: asString(update.status),
     detail: inputSummary(update.rawInput) ?? locationOf(update),
     output: outputOf(update.content),
+    at,
   }
 }
 
 const keep = <T>(next: T | null, previous: T): T => next ?? previous
 
 /** Changed fields only: a field the update leaves out keeps its value. */
-function updatedTool(tool: ToolEntry, update: Json): ToolEntry {
+function updatedTool(tool: ToolEntry, update: Json, at: number): ToolEntry {
   return {
     ...tool,
+    at,
     title: keep(asString(update.title), tool.title),
     toolKind: keep(asString(update.kind), tool.toolKind),
     status: keep(asString(update.status), tool.status),
@@ -115,29 +135,45 @@ function updatedTool(tool: ToolEntry, update: Json): ToolEntry {
   }
 }
 
-function withToolUpdate(entries: TranscriptEntry[], update: Json): TranscriptEntry[] {
+function withToolUpdate(entries: TranscriptEntry[], update: Json, at: number) {
   return entries.map((entry) =>
     entry.kind === 'tool' && entry.toolCallId === update.toolCallId
-      ? updatedTool(entry, update)
+      ? updatedTool(entry, update, at)
       : entry
   )
 }
 
-function foldChunk(transcript: Transcript, role: MessageRole, update: Json): Transcript {
+function foldChunk(transcript: Transcript, update: Json, chunk: Omit<Chunk, 'text'>): Transcript {
   const text = isRecord(update.content) ? asString(update.content.text) : null
   if (text === null) return transcript
-  return { ...transcript, entries: withChunk(transcript.entries, role, text) }
+  return { ...transcript, entries: withChunk(transcript.entries, { ...chunk, text }) }
 }
 
-/** Adds one agent update to the transcript; an update that draws nothing returns it unchanged. */
-export function foldUpdates(transcript: Transcript, update: AgentUpdate): Transcript {
+function commandOf(item: unknown): AgentCommand[] {
+  if (!isRecord(item)) return []
+  const name = asString(item.name)
+  // ACP reserves other types for entries that are not slash commands; the Claude adapter sends none.
+  if (name === null || (item.type !== undefined && item.type !== 'command')) return []
+  const hint = isRecord(item.input) ? asString(item.input.hint) : null
+  return [{ name, description: asString(item.description) ?? '', hint }]
+}
+
+/** Each update replaces the whole list, as ACP's `available_commands_update` says. */
+const commandsOf = (update: Json): AgentCommand[] =>
+  Array.isArray(update.availableCommands) ? update.availableCommands.flatMap(commandOf) : []
+
+/** Adds one agent update, which arrived `at` ms since the epoch, to the transcript; an update that
+ *  draws nothing returns it unchanged. */
+export function foldUpdates(transcript: Transcript, update: AgentUpdate, at: number): Transcript {
   const role = ROLE_OF[update.sessionUpdate]
-  if (role) return foldChunk(transcript, role, update)
+  if (role) return foldChunk(transcript, update, { role, at })
   switch (update.sessionUpdate) {
     case 'tool_call':
-      return { ...transcript, entries: [...transcript.entries, newTool(update)] }
+      return { ...transcript, entries: [...transcript.entries, newTool(update, at)] }
     case 'tool_call_update':
-      return { ...transcript, entries: withToolUpdate(transcript.entries, update) }
+      return { ...transcript, entries: withToolUpdate(transcript.entries, update, at) }
+    case 'available_commands_update':
+      return { ...transcript, commands: commandsOf(update) }
     case 'plan':
       return { ...transcript, plan: update.entries as PlanItem[] }
     case 'usage_update':
@@ -153,6 +189,10 @@ export function foldUpdates(transcript: Transcript, update: AgentUpdate): Transc
       return transcript
   }
 }
+
+/** A session's history as main answers it: `at[i]` is when `data[i]` arrived. */
+export const foldHistory = ({ data, at }: { data: AgentUpdate[]; at: number[] }): Transcript =>
+  data.reduce((transcript, update, i) => foldUpdates(transcript, update, at[i]), emptyTranscript)
 
 /** A path relative to the session directory; a path outside it stays as it is. */
 export function relativeTo(cwd: string, path: string): string {
@@ -196,6 +236,8 @@ export interface Turn {
   entries: TranscriptEntry[]
   /** One row per file, however many edits touched it. */
   changes: ChangedFile[]
+  /** From the sent message to the agent's last update; null with no prompt or nothing after it. */
+  workedMs: number | null
 }
 
 type DiffOutput = Extract<ToolOutput, { kind: 'diff' }>
@@ -236,5 +278,15 @@ export function splitTurns(entries: TranscriptEntry[]): Turn[] {
     if (startsTurn || groups.length === 0) groups.push([entry])
     else groups[groups.length - 1].push(entry)
   }
-  return groups.map((group) => ({ entries: group, changes: changesOf(group) }))
+  return groups.map((group) => ({
+    entries: group,
+    changes: changesOf(group),
+    workedMs: workedMsOf(group),
+  }))
+}
+
+function workedMsOf([first, ...rest]: TranscriptEntry[]): number | null {
+  const prompt = first?.kind === 'message' && first.role === 'user' ? first : null
+  if (prompt === null || rest.length === 0) return null
+  return Math.max(...rest.map((entry) => entry.at)) - prompt.at
 }

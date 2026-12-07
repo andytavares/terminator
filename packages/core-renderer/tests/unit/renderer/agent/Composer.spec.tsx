@@ -1,3 +1,4 @@
+import type { AgentUpdate } from '@terminator/extension-sdk'
 import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, act } from '@testing-library/react'
@@ -22,6 +23,9 @@ import type { SessionRecordListing } from '../../../../../core-shared/src/types/
 import { installElectronApi, pushedEvent } from '../../../../../test-support/src/electron-api'
 import { partialFake } from '../../../../../test-support/src/fakes'
 import { terminalSessionOf } from '../../../../../test-support/src/renderer-stores'
+
+/** A history reply as main sends it, every update stamped at 0. */
+const replyOf = (data: AgentUpdate[]) => ({ data, at: data.map(() => 0) })
 
 const recordUse = vi.hoisted(() => vi.fn())
 vi.mock('../../../../src/usage/record', () => ({ recordUse }))
@@ -59,7 +63,7 @@ function seedSessions(): void {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  agents.history.mockResolvedValue({ data: [] })
+  agents.history.mockResolvedValue(replyOf([]))
   agents.prompt.mockResolvedValue({ data: { stopReason: 'end_turn' } })
   agents.steer.mockResolvedValue({ data: true })
   agents.queueSet.mockResolvedValue({ data: true })

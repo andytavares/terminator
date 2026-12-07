@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { AgentPermissionAsk, AgentUpdate } from '@terminator/extension-sdk'
 import type { AgentQuestionsAsk } from '../../../../core-shared/src/types/index'
 import type { QueuedMessage } from '../../../../core-shared/src/schemas/agents.schema'
-import { emptyTranscript, foldUpdates, type Transcript } from './fold-updates'
+import { emptyTranscript, foldHistory, foldUpdates, type Transcript } from './fold-updates'
 
 /** What an agent waits on a person for: a tool call to allow, or questions to answer. */
 export type AgentAsk = AgentPermissionAsk | AgentQuestionsAsk
@@ -13,6 +13,12 @@ export interface AgentTranscriptState {
   exited: boolean
 }
 
+interface Pushed {
+  update: AgentUpdate
+  position: number
+  at: number
+}
+
 /** The updates a session has had so far, then each one as it arrives. */
 function useTranscript(sessionId: string): Transcript {
   const [transcript, setTranscript] = useState(emptyTranscript)
@@ -21,11 +27,11 @@ function useTranscript(sessionId: string): Transcript {
     // Electron sends a push and the history's reply down two pipes, so either can arrive first.
     // An update's position in the history says whether the history holds it.
     let next: number | null = null
-    const early: Array<{ update: AgentUpdate; position: number }> = []
-    const fold = ({ update, position }: { update: AgentUpdate; position: number }): void => {
+    const early: Pushed[] = []
+    const fold = ({ update, position, at }: Pushed): void => {
       if (next === null || position < next) return
       next = position + 1
-      setTranscript((current) => foldUpdates(current, update))
+      setTranscript((current) => foldUpdates(current, update, at))
     }
     const unsubscribe = api.onUpdate((payload) => {
       if (payload.sessionId !== sessionId) return
@@ -33,9 +39,9 @@ function useTranscript(sessionId: string): Transcript {
       else fold(payload)
     })
     void api.history({ sessionId }).then((reply) => {
-      const history = 'data' in reply ? reply.data : []
-      next = history.length
-      setTranscript(history.reduce(foldUpdates, emptyTranscript))
+      const history = 'data' in reply ? reply : { data: [], at: [] }
+      next = history.data.length
+      setTranscript(foldHistory(history))
       early.forEach(fold)
     })
     return unsubscribe

@@ -14,6 +14,9 @@ import { installElectronApi } from '../../../../../test-support/src/electron-api
 import { partialFake } from '../../../../../test-support/src/fakes'
 import { terminalSessionOf } from '../../../../../test-support/src/renderer-stores'
 
+/** A history reply as main sends it, every update stamped at 0. */
+const replyOf = (data: AgentUpdate[]) => ({ data, at: data.map(() => 0) })
+
 // The whole agent tab with its real stores: only the main process behind window.electronAPI is fake.
 
 const recordUse = vi.hoisted(() => vi.fn())
@@ -61,12 +64,12 @@ function seedTabs(): void {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  agents.history.mockResolvedValue({
-    data: [
+  agents.history.mockResolvedValue(
+    replyOf([
       text('user_message_chunk', 'Document the invoice reader'),
       text('agent_message_chunk', REPLY),
-    ],
-  })
+    ])
+  )
   agents.openAsks.mockResolvedValue({ data: [] })
   agents.prompt.mockResolvedValue({ data: { stopReason: 'end_turn' } })
   agents.queueSet.mockResolvedValue({ data: true })

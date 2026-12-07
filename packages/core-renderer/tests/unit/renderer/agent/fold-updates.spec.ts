@@ -16,7 +16,12 @@ const chunk = (sessionUpdate: string, text: string): AgentUpdate => ({
   content: { type: 'text', text },
 })
 
-const foldAll = (updates: AgentUpdate[]) => updates.reduce(foldUpdates, emptyTranscript)
+/** Folds the updates one second apart, starting at 0. */
+const foldAll = (updates: AgentUpdate[]) =>
+  updates.reduce(
+    (transcript, update, i) => foldUpdates(transcript, update, i * 1000),
+    emptyTranscript
+  )
 
 describe('foldUpdates', () => {
   it('joins consecutive chunks of one kind into one message', () => {
@@ -24,7 +29,7 @@ describe('foldUpdates', () => {
       chunk('agent_message_chunk', 'Hel'),
       chunk('agent_message_chunk', 'lo'),
     ])
-    expect(entries).toEqual([{ kind: 'message', role: 'agent', text: 'Hello' }])
+    expect(entries).toEqual([{ kind: 'message', role: 'agent', text: 'Hello', at: 1000 }])
   })
 
   it('keeps each sent message apart, since main publishes one chunk per message', () => {
@@ -33,8 +38,8 @@ describe('foldUpdates', () => {
       chunk('user_message_chunk', 'actually, this'),
     ])
     expect(entries).toEqual([
-      { kind: 'message', role: 'user', text: 'first' },
-      { kind: 'message', role: 'user', text: 'actually, this' },
+      { kind: 'message', role: 'user', text: 'first', at: 0 },
+      { kind: 'message', role: 'user', text: 'actually, this', at: 1000 },
     ])
   })
 
@@ -135,6 +140,74 @@ describe('foldUpdates — plan and usage', () => {
   })
 })
 
+const commandsUpdate = (availableCommands: unknown[]): AgentUpdate => ({
+  sessionUpdate: 'available_commands_update',
+  availableCommands,
+})
+
+describe('foldUpdates — skills and commands', () => {
+  it('keeps each command with its description and input hint, as the Claude adapter sends them', () => {
+    const { commands } = foldAll([
+      commandsUpdate([
+        { name: 'at:research', description: 'Write a design document', input: { hint: 'brief' } },
+        { name: 'compact', description: 'Clear history', input: null },
+      ]),
+    ])
+    expect(commands).toEqual([
+      { name: 'at:research', description: 'Write a design document', hint: 'brief' },
+      { name: 'compact', description: 'Clear history', hint: null },
+    ])
+  })
+
+  it('replaces the whole list with each update, so a removed skill goes away', () => {
+    const { commands } = foldAll([
+      commandsUpdate([{ name: 'old', description: '' }]),
+      commandsUpdate([{ type: 'command', name: 'new', description: '' }]),
+    ])
+    expect(commands.map((command) => command.name)).toEqual(['new'])
+  })
+
+  it('leaves out an entry of another type, which is not a slash command', () => {
+    const { commands } = foldAll([
+      commandsUpdate([
+        { type: '_menu', name: 'settings', description: '' },
+        { type: 'command', name: 'review', description: '' },
+      ]),
+    ])
+    expect(commands.map((command) => command.name)).toEqual(['review'])
+  })
+})
+
+describe('foldUpdates — times', () => {
+  it('stamps a tool call with the time of its last update', () => {
+    const { entries } = foldAll([
+      { sessionUpdate: 'tool_call', toolCallId: 't1', title: 'Read', status: 'pending' },
+      { sessionUpdate: 'tool_call_update', toolCallId: 't1', status: 'completed' },
+    ])
+    expect(entries[0].at).toBe(1000)
+  })
+})
+
+describe('splitTurns — time worked', () => {
+  it('measures a turn from the sent message to the last update after it', () => {
+    const transcript = foldAll([
+      chunk('user_message_chunk', 'fix it'),
+      { sessionUpdate: 'tool_call', toolCallId: 't1', title: 'Read', status: 'pending' },
+      chunk('agent_message_chunk', 'Done'),
+      { sessionUpdate: 'tool_call_update', toolCallId: 't1', status: 'completed' },
+    ])
+    expect(splitTurns(transcript.entries)[0].workedMs).toBe(3000)
+  })
+
+  it('has no time for entries before the first prompt, or a prompt with no answer yet', () => {
+    const transcript = foldAll([
+      chunk('agent_message_chunk', 'Hello'),
+      chunk('user_message_chunk', 'fix it'),
+    ])
+    expect(splitTurns(transcript.entries).map((turn) => turn.workedMs)).toEqual([null, null])
+  })
+})
+
 describe('inputSummary', () => {
   it.each([
     [{ command: 'ls' }, 'ls'],
@@ -203,6 +276,7 @@ const tool = (fields: Partial<ToolEntry>): ToolEntry => ({
   status: null,
   detail: null,
   output: [],
+  at: 0,
   ...fields,
 })
 

@@ -1,3 +1,4 @@
+import type { AgentUpdate } from '@terminator/extension-sdk'
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest'
 import {
@@ -16,6 +17,9 @@ import { useToastStore } from '../../../../src/stores/toast.store'
 import { terminalSessionOf } from '../../../../../test-support/src/renderer-stores'
 import type { SessionRecordListing } from '../../../../../core-shared/src/types/index'
 import { installElectronApi } from '../../../../../test-support/src/electron-api'
+
+/** A history reply as main sends it, every update stamped at 0. */
+const replyOf = (data: AgentUpdate[]) => ({ data, at: data.map(() => 0) })
 import { partialFake } from '../../../../../test-support/src/fakes'
 
 const context = (sessionId: string): SessionContext => ({
@@ -84,7 +88,7 @@ describe('attached context store — citations, tabs and sends', () => {
 })
 
 function seedSessions(): void {
-  installElectronApi({ agents: { history: async () => ({ data: [] }) } })
+  installElectronApi({ agents: { history: async () => replyOf([]) } })
   const agent = partialFake<NonNullable<SessionRecordListing['agent']>>({
     agentId: 'claude',
     transcriptPath: '/t/found.jsonl',

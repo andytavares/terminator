@@ -23,6 +23,9 @@ import type {
 import { installElectronApi } from '../../../../../test-support/src/electron-api'
 import { partialFake } from '../../../../../test-support/src/fakes'
 
+/** A history reply as main sends it, every update stamped at 0. */
+const replyOf = (data: AgentUpdate[]) => ({ data, at: data.map(() => 0) })
+
 const flakyLogin: SessionContext = {
   sessionId: 's-login',
   title: 'Find why the login e2e test is flaky',
@@ -179,7 +182,7 @@ const transcriptRecord = (patch: Partial<SessionRecordListing> = {}): SessionRec
   })
 
 const history = (updates: AgentUpdate[]) =>
-  installElectronApi({ agents: { history: async () => ({ data: updates }) } })
+  installElectronApi({ agents: { history: async () => replyOf(updates) } })
 
 const say = (sessionUpdate: string, text: string): AgentUpdate => ({
   sessionUpdate,
