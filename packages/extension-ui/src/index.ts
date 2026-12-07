@@ -76,6 +76,9 @@ export type { PopoverProps } from './Popover'
 export { Menu, MenuItem } from './Menu'
 export type { MenuItemProps, MenuProps } from './Menu'
 
+export { CommandMenu } from './CommandMenu'
+export type { CommandMenuOption, CommandMenuProps } from './CommandMenu'
+
 export { ConfirmDialog } from './ConfirmDialog'
 export type { ConfirmDialogProps } from './ConfirmDialog'
 
