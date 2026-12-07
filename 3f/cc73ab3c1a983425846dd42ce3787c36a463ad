@@ -1,0 +1,32 @@
+docs/user-guide/USER-GUIDE.md
+  s_b9401aa0058ce1::t_d49bbc065d5f86 569-570,572-578
+  s_b9401aa0058ce1::t_469fa14f001965 583
+  s_b9401aa0058ce1::t_158c11519a8448 581
+  s_b9401aa0058ce1::t_bf78e354e229fc 571
+  s_b9401aa0058ce1::t_2cb0dc11bd0760 582
+README.md
+  s_b9401aa0058ce1::t_bf78e354e229fc 79
+  s_b9401aa0058ce1::t_7b53a67a93c626 80
+docs/adr/164-a-chat-works-in-several-folders.md
+  s_b9401aa0058ce1::t_26e019e7078a18 1-6,9-19,21-35
+  s_b9401aa0058ce1::t_490c72a1012858 7-8
+  s_b9401aa0058ce1::t_c19ee2c6190b0f 20
+docs/ARCHITECTURE.md
+  s_b9401aa0058ce1::t_af461355acdabf 493
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3fcc73ab3c1a983425846dd42ce3787c36a463ad",
+  "prompts": {},
+  "sessions": {
+    "s_b9401aa0058ce1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "26365d19-9fe8-4b87-8fbd-955be44e5e18",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
