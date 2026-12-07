@@ -1,0 +1,108 @@
+/**
+ * Client entry for agent-view.spec.ts: mounts the real AgentView behind a stub `electronAPI`, so
+ * plain Chromium can lay it out and take keys without Electron. `window.__MOUNT__` shows a fresh
+ * view, in its own session, of what the agent has sent: ten open questions, or its skills and commands.
+ */
+import React from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import type { AgentUpdate } from '@terminator/extension-sdk'
+import type { AgentQuestionsAsk } from '../../packages/core-shared/src/types/index'
+import { AgentView } from '../../packages/core-renderer/src/components/agent/AgentView'
+import { useSessionStore } from '../../packages/core-renderer/src/stores/session.store'
+import { terminalSessionOf } from '../../packages/test-support/src/renderer-stores'
+import { electronApiOf } from '../../packages/test-support/src/electron-api'
+
+declare global {
+  interface Window {
+    __MOUNT__: (scenario: Scenario) => void
+    __SENT__: unknown[]
+  }
+}
+
+type Scenario = 'questions' | 'commands'
+
+/** Ten single-choice questions with a free-text field each, as Claude's adapter sends them. */
+const questions: AgentQuestionsAsk = {
+  sessionId: 'agent-questions',
+  requestId: 'questions-1',
+  message: 'Please answer the following questions.',
+  fields: Array.from({ length: 10 }, (_, i) => [
+    {
+      key: `question_${i}`,
+      input: 'one' as const,
+      title: `Store ${i + 1}`,
+      description: `Question ${i + 1}: which store?`,
+      choices: ['Postgres', 'SQLite', 'Redis'].map((value) => ({
+        value,
+        title: value,
+        description: null,
+      })),
+    },
+    {
+      key: `question_${i}_custom`,
+      input: 'text' as const,
+      title: 'Other',
+      description: null,
+      choices: [],
+    },
+  ]).flat(),
+}
+
+/** The skills and commands in the Claude adapter's shape: no `type` field. */
+const commands: AgentUpdate = {
+  sessionUpdate: 'available_commands_update',
+  availableCommands: [
+    {
+      name: 'at:research',
+      description: 'Turn a brief into a design document',
+      input: { hint: 'brief or path' },
+    },
+    { name: 'compact', description: 'Clear history but keep a summary', input: null },
+  ],
+}
+
+const never = () => () => {}
+const ok = <T,>(data: T) => Promise.resolve({ data })
+const sent = <Input, Reply>(input: Input, reply: Reply) => {
+  window.__SENT__.push(input)
+  return ok(reply)
+}
+let scenario: Scenario = 'questions'
+const asking = (): boolean => scenario === 'questions'
+
+window.electronAPI = electronApiOf({
+  usage: { recordUse: () => ok(true) },
+  agents: {
+    history: () => Promise.resolve(asking() ? { data: [], at: [] } : { data: [commands], at: [0] }),
+    openAsks: () => ok(asking() ? [questions] : []),
+    answerQuestions: (input) => sent(input, true),
+    prompt: (input) => sent(input, { stopReason: 'end_turn' }),
+    queueGet: () => ok([]),
+    babysitGet: () => ok({ on: false, status: null }),
+    onUpdate: never,
+    onPermission: never,
+    onPermissionSettled: never,
+    onEnd: never,
+    onQueueChanged: never,
+    onBabysitChanged: never,
+  },
+})
+
+let root: Root | null = null
+
+window.__MOUNT__ = (next) => {
+  root?.unmount()
+  scenario = next
+  window.__SENT__ = []
+  const sessionId = `agent-${next}`
+  useSessionStore.setState({
+    sessions: new Map([
+      [
+        sessionId,
+        terminalSessionOf({ id: sessionId, projectId: 'p1', surface: 'agent', cwd: '/r' }),
+      ],
+    ]),
+  })
+  root = createRoot(document.getElementById('app')!)
+  root.render(<AgentView sessionId={sessionId} />)
+}
