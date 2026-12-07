@@ -1,0 +1,19 @@
+packages/core-renderer/src/components/sidebar/ScratchSection.tsx
+  s_b9401aa0058ce1::t_177c208f3c0168 50-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "602ca5a0f28cc0d1473dd5fa302dde4ada9fbf23",
+  "prompts": {},
+  "sessions": {
+    "s_b9401aa0058ce1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "26365d19-9fe8-4b87-8fbd-955be44e5e18",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
