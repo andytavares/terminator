@@ -481,6 +481,13 @@ describe('AgentView working row during a turn', () => {
     expect(workRow('Working… · 3 tools').open).toBe(true)
   })
 
+  it('counts opening the working row while the turn runs', async () => {
+    agents.history.mockResolvedValue(workedTurn())
+    await mountView()
+    await userEvent.click(within(workRow('Working… · 2 tools')).getByText('Working… · 2 tools'))
+    expect(recordUse).toHaveBeenCalledWith('core.agent.work-row.open', 'click', expect.anything())
+  })
+
   it('opens the working row when a tool failed', async () => {
     agents.history.mockResolvedValue(workedTurn('failed'))
     await mountView()

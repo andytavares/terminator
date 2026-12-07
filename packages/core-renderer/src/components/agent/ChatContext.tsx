@@ -15,7 +15,8 @@ import {
   type ChatRoot,
 } from '../../stores/chat-context.store'
 import { useWorkspaceStore } from '../../stores/workspace.store'
-import type { Workspace } from '../../../../core-shared/src/types/index'
+import { useSessionRecordsStore } from '../../stores/session-records.store'
+import type { Project, Workspace } from '../../../../core-shared/src/types/index'
 import './ChatContext.css'
 
 const ADD_LABEL = 'Add workspace or folder'
@@ -176,6 +177,38 @@ export function ChatContextRow(props: { sessionId: string; problem: string | nul
           {problem}
         </p>
       )}
+    </div>
+  )
+}
+
+/** "api-gateway · feat/limits" for a repo's checkout or worktree; a plain folder by its name. */
+function folderName(folder: string, workspaces: Workspace[], projects: Project[]): string {
+  const project = projects.find((p) => p.worktreePath === folder)
+  const workspace = workspaces.find((w) => w.id === project?.workspaceId || w.folderPath === folder)
+  if (workspace === undefined) return lastSegment(folder)
+  return project?.gitBranch ? `${workspace.name} · ${project.gitBranch}` : workspace.name
+}
+
+/** Where a chat that started in several folders works: each repo with its branch. */
+export function ChatFolders({ sessionId }: { sessionId: string }): React.JSX.Element | null {
+  const agent = useSessionRecordsStore((s) => s.records.get(sessionId)?.agent ?? null)
+  const workspaces = useWorkspaceStore((s) => s.workspaces)
+  const projectsByWorkspace = useWorkspaceStore((s) => s.projectsByWorkspaceId)
+  const others = agent?.additionalDirectories ?? []
+  if (agent === null || others.length === 0) return null
+  const projects = [...projectsByWorkspace.values()].flat()
+  return (
+    <div className="chat-folders" role="group" aria-label="Working in">
+      <span className="chat-folders__label">Working in</span>
+      <ul className="chat-context__roots">
+        {[agent.cwd, ...others].map((folder) => (
+          <li key={folder} title={folder}>
+            <Chip icon={<FolderGit2 aria-hidden />}>
+              {folderName(folder, workspaces, projects)}
+            </Chip>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

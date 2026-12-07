@@ -78,3 +78,17 @@
   font-size: var(--tm-font-size-xs);
   color: var(--tm-text-muted);
 }
+
+.chat-folders {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tm-space-2);
+  padding: var(--tm-space-2) var(--tm-space-4);
+  border-bottom: 1px solid var(--tm-border);
+}
+
+.chat-folders__label {
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-sm);
+}

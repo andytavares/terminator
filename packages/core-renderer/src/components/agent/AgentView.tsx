@@ -45,7 +45,7 @@ import {
 } from './find'
 import { useAgentTranscript, useBabysit, type AgentAsk } from './use-agent-transcript'
 import { QuestionsBand } from './QuestionsBand'
-import { ChatGreeting } from './ChatContext'
+import { ChatFolders, ChatGreeting } from './ChatContext'
 import { AgentMarkdown } from './AgentMarkdown'
 import { recordUse } from '../../usage/record'
 import { shortDuration } from './duration'
@@ -303,6 +303,16 @@ interface WorkRowProps {
   marks: TranscriptMarks
 }
 
+/** Counts how often someone opens a running turn's row, to learn whether folding it fits. */
+const countOpenWhileLive =
+  (live: boolean) =>
+  (e: React.SyntheticEvent<HTMLDetailsElement>): void => {
+    if (live && e.currentTarget.open)
+      recordUse('core.agent.work-row.open', 'click', {
+        declare: { label: 'Open a running turn', kind: 'control', source: 'core' },
+      })
+  }
+
 /** The tool calls and interim notes of a turn as one row, folded even while the turn runs. It
  *  opens when a tool failed and while find has a query; `open` only changes with that, so a
  *  toggle sticks. */
@@ -313,7 +323,12 @@ function WorkRow(props: WorkRowProps): React.JSX.Element {
   const label = workLabel(tools.length, props.live, props.workedMs)
   const open = failed || props.marks.find.query !== ''
   return (
-    <details className="agent-work" aria-label={label} open={open}>
+    <details
+      className="agent-work"
+      aria-label={label}
+      open={open}
+      onToggle={countOpenWhileLive(props.live)}
+    >
       <summary className="agent-work__summary">
         <span>{label}</span>
         {icons.map((Icon, i) => (
@@ -321,16 +336,22 @@ function WorkRow(props: WorkRowProps): React.JSX.Element {
         ))}
         {props.live && <WorkingSign updatedAt={props.updatedAt} />}
       </summary>
-      <div className="agent-work__steps">
-        {props.work.map((entry, i) =>
-          entry.kind === 'tool' ? (
-            <ToolStep key={entry.toolCallId} tool={entry} cwd={props.cwd} />
-          ) : (
-            <Message key={i} entry={entry} marks={props.marks} />
-          )
-        )}
-      </div>
+      <WorkSteps work={props.work} cwd={props.cwd} marks={props.marks} />
     </details>
+  )
+}
+
+function WorkSteps(props: Pick<WorkRowProps, 'work' | 'cwd' | 'marks'>): React.JSX.Element {
+  return (
+    <div className="agent-work__steps">
+      {props.work.map((entry, i) =>
+        entry.kind === 'tool' ? (
+          <ToolStep key={entry.toolCallId} tool={entry} cwd={props.cwd} />
+        ) : (
+          <Message key={i} entry={entry} marks={props.marks} />
+        )
+      )}
+    </div>
   )
 }
 
@@ -503,6 +524,7 @@ export function AgentView({ sessionId }: { sessionId: string }): React.JSX.Eleme
   return (
     <section className="agent-view" aria-label="Agent session" onKeyDown={openFindOnKey(controls)}>
       {controls.find && <FindBar find={controls.find} controls={controls} />}
+      <ChatFolders sessionId={sessionId} />
       <AskBands sessionId={sessionId} asks={asks} />
       <TranscriptLog {...{ transcript, running, cwd, log, marks }} />
       <CiteLayer log={log} tabId={sessionId} />
