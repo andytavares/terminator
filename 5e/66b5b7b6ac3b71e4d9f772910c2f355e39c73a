@@ -1,0 +1,40 @@
+packages/core-shared/src/electron-api/manifest.ts
+  s_564ccc7e0d0ba3::t_b6504da24fa547 1943,1950,1979-1984
+packages/core-main/tests/unit/agents/acp/agent-log.spec.ts
+  s_564ccc7e0d0ba3::t_df42e74662ec0d 53-55
+  s_564ccc7e0d0ba3::t_2c7b785b316a4d 30,36
+  s_564ccc7e0d0ba3::t_3ab97c91e7fbe4 13-15,37-52,56,64-65,81
+  s_564ccc7e0d0ba3::t_8c83973eb0dd89 57-58
+packages/core-main/src/agents/acp/agent-service.ts
+  s_564ccc7e0d0ba3::t_73ff01598ff1df 132,426,429,436,993-994
+  s_564ccc7e0d0ba3::t_b6504da24fa547 48
+  s_564ccc7e0d0ba3::t_02e2151807e2ed 995-996
+packages/core-main/tests/unit/ipc/agents.ipc.spec.ts
+  s_564ccc7e0d0ba3::t_3ab97c91e7fbe4 18,117-121,124-125
+apps/termctl/tests/fixtures/app-tools.json
+  s_564ccc7e0d0ba3::t_5268f4f61caffd 1756
+packages/core-main/src/ipc/agents.ipc.ts
+  s_564ccc7e0d0ba3::t_b6504da24fa547 142
+  s_564ccc7e0d0ba3::t_cb59918a45743f 6,23-26
+  s_564ccc7e0d0ba3::t_e1374e1cd33324 27
+packages/core-main/tests/unit/agents/acp/agent-service.spec.ts
+  s_564ccc7e0d0ba3::t_3ab97c91e7fbe4 233-239,790
+packages/core-main/src/agents/acp/agent-log.ts
+  s_564ccc7e0d0ba3::t_73ff01598ff1df 5-9,11,14-15,20-21,23-24,40-41,43,45,47-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5e66b5b7b6ac3b71e4d9f772910c2f355e39c73a",
+  "prompts": {},
+  "sessions": {
+    "s_564ccc7e0d0ba3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "519945ae-008a-411b-af22-21ee4d74929a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
