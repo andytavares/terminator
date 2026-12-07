@@ -41,6 +41,15 @@ const backend: BackendModule = {
     channel('prompt', () => api.agents.prompt('s1', 'hello'))
     channel('answer', () => api.agents.answer('s1', 'r1', null))
     channel('cancel', () => api.agents.cancel('s1'))
+    const babysitDisposers: Array<() => void> = []
+    channel('babysit', () => {
+      babysitDisposers.push(
+        api.agents.onBabysit((change) => api.window.broadcast('demo:babysit', change)),
+        api.agents.onIdle('s1', () => api.window.broadcast('demo:idle', 's1'))
+      )
+      api.agents.setBabysitStatus('s1', 'Waiting on 3 checks')
+    })
+    channel('unbabysit', () => babysitDisposers.splice(0).forEach((dispose) => dispose()))
     channel('listen', () => {
       api.agents.onUpdate('s1', (update) => api.window.broadcast('demo:update', update))
       api.agents.onPermission('s1', (ask) => api.window.broadcast('demo:ask', ask))
@@ -57,6 +66,8 @@ type Listeners = {
   ask?: (ask: AgentPermissionAsk) => void
   end?: (exitCode: number | null) => void
   settled?: (settled: AgentPermissionSettled) => void
+  babysit?: (change: { sessionId: string; cwd: string; on: boolean }) => void
+  idle?: { sessionId: string; listener: () => void }
 }
 
 /** Main's agents: calls are spies, and the listeners an extension adds are kept for the test. */
@@ -85,7 +96,22 @@ function agentsInMain(listeners: Listeners) {
       listeners.end = listener
       return () => void delete listeners.end
     },
+    ...babysitInMain(listeners),
   })
+}
+
+function babysitInMain(listeners: Listeners) {
+  return {
+    onBabysit: (listener: (change: { sessionId: string; cwd: string; on: boolean }) => void) => {
+      listeners.babysit = listener
+      return () => void delete listeners.babysit
+    },
+    onIdle: (sessionId: string, listener: () => void) => {
+      listeners.idle = { sessionId, listener }
+      return () => void delete listeners.idle
+    },
+    setBabysitStatus: vi.fn(),
+  }
 }
 
 function mainApi(listeners: Listeners) {
@@ -166,5 +192,38 @@ describe('api.agents in the extension host — cancel and listeners', () => {
         outcome: 'cancelled',
       })
     })
+  })
+})
+
+describe('api.agents in the extension host — Babysit mode', () => {
+  it('carries Babysit changes and the idle signal of the session, and sends the status line', async () => {
+    const { agents, broadcast, channels, listeners, process, record } = harness()
+    await process.activate(record)
+    await dispatchChannel(channels.get('demo:babysit')!, {})
+    await eventually(() => expect(listeners.idle?.sessionId).toBe('s1'))
+
+    listeners.babysit?.({ sessionId: 's1', cwd: '/work', on: true })
+    listeners.idle?.listener()
+    await eventually(() => {
+      expect(broadcast).toHaveBeenCalledWith('demo:babysit', {
+        sessionId: 's1',
+        cwd: '/work',
+        on: true,
+      })
+      expect(broadcast).toHaveBeenCalledWith('demo:idle', 's1')
+      expect(agents.setBabysitStatus).toHaveBeenCalledWith('s1', 'Waiting on 3 checks')
+    })
+  })
+
+  it('removes the listeners in main when the extension unsubscribes', async () => {
+    const { channels, listeners, process, record } = harness()
+    await process.activate(record)
+    await dispatchChannel(channels.get('demo:babysit')!, {})
+    await eventually(() => expect(listeners.babysit && listeners.idle).toBeDefined())
+
+    await dispatchChannel(channels.get('demo:unbabysit')!, {})
+    await eventually(() =>
+      expect([listeners.babysit, listeners.idle]).toEqual([undefined, undefined])
+    )
   })
 })

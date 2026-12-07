@@ -1,7 +1,9 @@
 import React from 'react'
 import { Button } from '@terminator/extension-ui'
+import { choose } from '../text'
 
 interface Props {
+  isRebase: boolean
   pendingResolution: { text: string; strategy: string } | null
   onKeepMine: () => void
   onKeepTheirs: () => void
@@ -10,15 +12,13 @@ interface Props {
   onConfirm: () => void
 }
 
-/** Keep mine or keep theirs: pressed while it is the pending choice. */
-function KeepSideButton(props: {
-  side: 'ours' | 'theirs'
-  pending: string | undefined
-  onClick: () => void
-}) {
-  const [label, key, indicator] =
-    props.side === 'ours' ? ['Keep mine', 'M', 'mine'] : ['Keep theirs', 'T', 'theirs']
-  const pressed = props.pending === props.side
+/** Keep yours or keep incoming: pressed while it is the pending choice. In a rebase, ours is
+ *  the branch being rebased onto, so it is the incoming side. */
+function KeepSideButton(props: { side: 'ours' | 'theirs'; bar: Props; onClick: () => void }) {
+  const key = choose(props.side === 'ours', 'M', 'T')
+  const yours = (props.side === 'ours') !== props.bar.isRebase
+  const [label, lane] = choose(yours, ['Keep yours', 'you'], ['Keep incoming', 'people'])
+  const pressed = props.bar.pendingResolution?.strategy === props.side
   return (
     <Button
       size="sm"
@@ -27,10 +27,7 @@ function KeepSideButton(props: {
       onClick={props.onClick}
       title={`${label} [${key}]`}
     >
-      <span
-        className={`action-bar__indicator action-bar__indicator--${indicator}`}
-        aria-hidden="true"
-      />
+      <span className={`action-bar__indicator action-bar__indicator--${lane}`} aria-hidden="true" />
       {label} <kbd className="tmui-kbd">{key}</kbd>
     </Button>
   )
@@ -38,17 +35,16 @@ function KeepSideButton(props: {
 
 export function ActionBar(props: Props) {
   const { pendingResolution } = props
-  const pending = pendingResolution?.strategy
   return (
     <div className="action-bar">
       <div className="action-bar__left">
-        <KeepSideButton side="ours" pending={pending} onClick={props.onKeepMine} />
-        <KeepSideButton side="theirs" pending={pending} onClick={props.onKeepTheirs} />
+        <KeepSideButton side="ours" bar={props} onClick={props.onKeepMine} />
+        <KeepSideButton side="theirs" bar={props} onClick={props.onKeepTheirs} />
         <Button size="sm" onClick={props.onKeepBoth} title="Keep both [B]">
           Keep both <kbd className="tmui-kbd">B</kbd>
         </Button>
-        <Button size="sm" onClick={props.onEdit} title="Edit manually [E]">
-          Edit manually <kbd className="tmui-kbd">E</kbd>
+        <Button size="sm" onClick={props.onEdit} title="Edit by hand [E]">
+          Edit by hand <kbd className="tmui-kbd">E</kbd>
         </Button>
       </div>
       <div className="action-bar__right">

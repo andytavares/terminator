@@ -1,12 +1,12 @@
 /**
- * ReviewFooter: the 48px bar under the review stream. Tokens map onto the app's --tm-* set.
+ * ReviewFooter: the one bar under the review stream: progress, then the verdict. Tokens map onto the app's --tm-* set.
  */
 
 .rf-bar {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 48px;
+  min-height: 48px;
   padding: 0 12px;
   background: var(--tm-bg-elevated);
   border-top: 1px solid var(--tm-border);
@@ -21,4 +21,17 @@
   font-size: var(--tm-font-size-sm);
   color: var(--tm-text-muted);
   font-variant-numeric: tabular-nums;
+}
+
+/* Read progress wears the you lane. */
+.rf-progress {
+  flex-shrink: 0;
+  width: 120px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--tm-lane-you) var(--read),
+    var(--tm-overlay-strong) var(--read)
+  );
 }

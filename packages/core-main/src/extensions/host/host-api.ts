@@ -173,6 +173,13 @@ function agentsFor(main: MainCalls): ExtensionAPI['agents'] {
     answer: (sessionId, requestId, optionId) =>
       main.ask('agents.answer', sessionId, requestId, optionId),
     onEnd: (sessionId, callback) => listenAcross('agents.onEnd', sessionId, callback),
+    onBabysit: (callback) => {
+      const { disposable } = main.registerAcross('api', 'agents.onBabysit', callback)
+      return () => disposable.dispose()
+    },
+    onIdle: (sessionId, callback) => listenAcross('agents.onIdle', sessionId, callback),
+    setBabysitStatus: (sessionId, status) =>
+      main.tell('agents.setBabysitStatus', sessionId, status),
     runOnce: (input) => main.ask('agents.runOnce', input),
     models: (agentId) => main.ask('agents.models', agentId),
   }

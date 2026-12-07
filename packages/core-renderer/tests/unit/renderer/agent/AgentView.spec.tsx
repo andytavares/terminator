@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, act, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { AgentPermissionAsk, AgentUpdate } from '@terminator/extension-sdk'
+import type { AgentQuestionsAsk } from '../../../../../core-shared/src/types/index'
 
 import { AgentView } from '../../../../src/components/agent/AgentView'
 import { AgentMarkdown } from '../../../../src/components/agent/AgentMarkdown'
@@ -25,13 +26,43 @@ const ask: AgentPermissionAsk = {
   ],
 }
 
+const questions: AgentQuestionsAsk = {
+  sessionId: 'agent-1',
+  requestId: 'req-2',
+  message: 'Please answer the following questions.',
+  fields: [
+    {
+      key: 'question_0',
+      input: 'one',
+      title: 'Database',
+      description: 'Which database?',
+      choices: [
+        { value: 'Postgres', title: 'Postgres', description: 'Relational' },
+        { value: 'Redis', title: 'Redis', description: null },
+      ],
+    },
+    {
+      key: 'question_1',
+      input: 'many',
+      title: 'Checks',
+      description: 'Which checks?',
+      choices: [
+        { value: 'Lint', title: 'Lint', description: null },
+        { value: 'Tests', title: 'Tests', description: null },
+      ],
+    },
+    { key: 'question_1_custom', input: 'text', title: 'Other', description: null, choices: [] },
+  ],
+}
+
 const text = (sessionUpdate: string, value: string): AgentUpdate => ({
   sessionUpdate,
   content: { type: 'text', text: value },
 })
 
 const updates = pushedEvent<[{ sessionId: string; update: AgentUpdate; position: number }]>()
-const permissions = pushedEvent<[{ sessionId: string; ask: AgentPermissionAsk }]>()
+const permissions =
+  pushedEvent<[{ sessionId: string; ask: AgentPermissionAsk | AgentQuestionsAsk }]>()
 const settled = pushedEvent<[{ sessionId: string; requestId: string }]>()
 const ends = pushedEvent<[{ sessionId: string; exitCode: number | null }]>()
 
@@ -39,13 +70,18 @@ const agents = {
   history: vi.fn(),
   openAsks: vi.fn(),
   answer: vi.fn(),
+  answerQuestions: vi.fn(),
   prompt: vi.fn(),
   cancel: vi.fn(),
   steer: vi.fn(),
   queueSet: vi.fn(),
   queueGet: vi.fn(),
+  setBabysit: vi.fn(),
+  babysitGet: vi.fn(),
 }
 const queues = pushedEvent<[{ sessionId: string; messages: string[] }]>()
+const babysits =
+  pushedEvent<[{ sessionId: string; cwd: string; on: boolean; status: string | null }]>()
 const shell = { openExternal: vi.fn(async (_url: string) => ({ ok: true as const })) }
 
 async function mountView(): Promise<void> {
@@ -60,6 +96,7 @@ const agentsApi = {
   onPermissionSettled: settled.addListener,
   onEnd: ends.addListener,
   onQueueChanged: queues.addListener,
+  onBabysitChanged: babysits.addListener,
 }
 
 const box = (): HTMLTextAreaElement => screen.getByLabelText('Message the agent')
@@ -74,6 +111,8 @@ beforeEach(() => {
   agents.steer.mockResolvedValue({ data: true })
   agents.queueSet.mockResolvedValue({ data: true })
   agents.queueGet.mockResolvedValue({ data: [] })
+  agents.setBabysit.mockResolvedValue({ data: true })
+  agents.babysitGet.mockResolvedValue({ data: { on: false, status: null } })
   installElectronApi({ shell, agents: agentsApi })
   useSessionStore.setState(useSessionStore.getInitialState())
   useSessionStore.setState({
@@ -228,11 +267,46 @@ describe('AgentView tool calls', () => {
     })
     expect(screen.getByText('Edit file')).toBeTruthy()
     const diff = screen.getByRole('group', { name: 'src/a.ts' }) as HTMLDetailsElement
-    expect(within(diff).getByText('src/a.ts')).toBeTruthy()
     expect(diff.open).toBe(true)
+    expect(within(diff).getByRole('table').classList.contains('tmui-diff--compact')).toBe(true)
     expect(within(within(diff).getByRole('row', { name: /new line/ })).getByText('+')).toBeTruthy()
   })
 })
+
+describe('AgentView diff header', () => {
+  it('heads an edit diff with its path and its added and removed line counts', async () => {
+    await mountView()
+    act(() =>
+      updates.deliver({
+        sessionId: 'agent-1',
+        update: editOf('old\nkept', 'new\nkept'),
+        position: 1,
+      })
+    )
+    const diff = within(screen.getByRole('group', { name: 'src/a.ts' }))
+    expect(diff.getByText('src/a.ts')).toBeTruthy()
+    expect(diff.getByText('+1')).toBeTruthy()
+    expect(diff.getByText('−1')).toBeTruthy()
+  })
+
+  it('folds the diff of a new file, so its summary shows until it is opened', async () => {
+    await mountView()
+    act(() => updates.deliver({ sessionId: 'agent-1', update: editOf(null, 'a\nb'), position: 1 }))
+    const diff = screen.getByRole('group', { name: 'src/a.ts' }) as HTMLDetailsElement
+    expect(diff.open).toBe(false)
+    expect(within(diff).getByText('+2')).toBeTruthy()
+  })
+})
+
+function editOf(oldText: string | null, newText: string): AgentUpdate {
+  return {
+    sessionUpdate: 'tool_call',
+    toolCallId: 't1',
+    title: 'Edit file',
+    kind: 'edit',
+    content: [{ type: 'diff', path: '/r/src/a.ts', oldText, newText }],
+  }
+}
 
 describe('AgentView tool call labels', () => {
   it('shows a command the agent ran once, under the title "Ran"', async () => {
@@ -423,6 +497,59 @@ describe('AgentView permission asks', () => {
   })
 })
 
+describe('AgentView questions asks', () => {
+  it('shows each question and sends the chosen answers on Submit', async () => {
+    const user = userEvent.setup()
+    await mountView()
+    act(() => permissions.deliver({ sessionId: 'agent-1', ask: questions }))
+    expect(screen.getByText('Please answer the following questions.')).toBeTruthy()
+    expect(screen.getByText('Which database?')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Postgres' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Lint' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Tests' }))
+    await user.type(screen.getByRole('textbox', { name: 'Other' }), 'Types')
+    await user.click(screen.getByRole('button', { name: 'Submit' }))
+    expect(agents.answerQuestions).toHaveBeenCalledWith({
+      sessionId: 'agent-1',
+      requestId: 'req-2',
+      content: {
+        question_0: 'Postgres',
+        question_1: ['Lint', 'Tests'],
+        question_1_custom: 'Types',
+      },
+    })
+  })
+})
+
+describe('AgentView questions choices', () => {
+  it('marks the chosen answer of a single choice as pressed', async () => {
+    const user = userEvent.setup()
+    agents.openAsks.mockResolvedValue({ data: [questions] })
+    await mountView()
+    await user.click(screen.getByRole('button', { name: 'Redis' }))
+    expect(screen.getByRole('button', { name: 'Redis' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Postgres' }).getAttribute('aria-pressed')).toBe(
+      'false'
+    )
+  })
+})
+
+describe('AgentView questions skipped', () => {
+  it('declines on Skip and drops the card once settled', async () => {
+    const user = userEvent.setup()
+    agents.openAsks.mockResolvedValue({ data: [questions] })
+    await mountView()
+    await user.click(screen.getByRole('button', { name: 'Skip' }))
+    expect(agents.answerQuestions).toHaveBeenCalledWith({
+      sessionId: 'agent-1',
+      requestId: 'req-2',
+      content: null,
+    })
+    act(() => settled.deliver({ sessionId: 'agent-1', requestId: 'req-2' }))
+    expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull()
+  })
+})
+
 describe('AgentView prompt box', () => {
   it('sends on Enter and clears the box', async () => {
     const user = userEvent.setup()
@@ -522,6 +649,40 @@ async function reply(body: string): Promise<HTMLElement> {
   await mountView()
   return screen.getByRole('log')
 }
+
+describe('AgentView Babysit PR', () => {
+  const babysitBox = () => screen.getByRole('checkbox', { name: 'Babysit PR' })
+
+  it('asks main to turn Babysit on when the toggle is pressed', async () => {
+    await mountView()
+    await userEvent.click(babysitBox())
+    expect(agents.setBabysit).toHaveBeenCalledWith({ sessionId: 'agent-1', on: true })
+  })
+
+  it('shows the state main holds, and follows a change made in another window', async () => {
+    agents.babysitGet.mockResolvedValue({ data: { on: true, status: null } })
+    await mountView()
+    expect(babysitBox().getAttribute('aria-checked')).toBe('true')
+    act(() => babysits.deliver({ sessionId: 'agent-1', cwd: '/r', on: false, status: null }))
+    expect(babysitBox().getAttribute('aria-checked')).toBe('false')
+  })
+
+  it('shows the status line an extension set, and clears it', async () => {
+    await mountView()
+    const change = { sessionId: 'agent-1', cwd: '/r', on: true }
+    act(() => babysits.deliver({ ...change, status: 'Waiting on 3 checks' }))
+    expect(screen.getByText('Waiting on 3 checks')).toBeTruthy()
+    act(() => babysits.deliver({ ...change, status: null }))
+    expect(screen.queryByText('Waiting on 3 checks')).toBeNull()
+  })
+
+  it('ignores another session’s Babysit change', async () => {
+    await mountView()
+    act(() => babysits.deliver({ sessionId: 'other', cwd: '/r', on: true, status: 'Stray' }))
+    expect(babysitBox().getAttribute('aria-checked')).toBe('false')
+    expect(screen.queryByText('Stray')).toBeNull()
+  })
+})
 
 describe('AgentView rich replies', () => {
   it('renders an agent reply as Markdown and keeps the user message plain', async () => {

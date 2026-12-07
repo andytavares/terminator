@@ -11,9 +11,10 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react'
-import { Button, Popover } from '@terminator/extension-ui'
+import { Button, Popover, type StateTagState } from '@terminator/extension-ui'
 import type { StackPlan } from '../../api/github'
 import type { PrReviewDetail } from '../../schemas/pr-review.schema'
+import { checkState } from '../../review/review-state'
 import { choose } from '../text'
 import {
   GroupedCheckList,
@@ -42,11 +43,11 @@ export interface ReadinessStripProps {
   notice?: string | null
 }
 
-type Tone = 'ok' | 'wait' | 'quiet' | 'bad'
+type Tone = StateTagState
 
 interface CellProps {
   tone: Tone
-  /** The reviewer must act. Defaults to a bad or waiting tone; Reviews waits on others, not me. */
+  /** The reviewer must act. Defaults to a blocking or attention tone; Reviews waits on others, not me. */
   attention?: boolean
   icon: LucideIcon
   label: string
@@ -77,21 +78,21 @@ function Cell(props: CellProps) {
 }
 
 function needsAttention(tone: Tone): boolean {
-  return tone === 'bad' || tone === 'wait'
+  return tone === 'blocking' || tone === 'attention'
 }
 
-const CHECK_TONE: Record<CheckState, { tone: Tone; icon: LucideIcon }> = {
-  fail: { tone: 'bad', icon: CircleX },
-  pending: { tone: 'wait', icon: CircleDashed },
-  pass: { tone: 'ok', icon: CircleCheck },
-  skipped: { tone: 'quiet', icon: CircleDashed },
-  unknown: { tone: 'quiet', icon: CircleDashed },
+const CHECK_ICON: Record<CheckState, LucideIcon> = {
+  fail: CircleX,
+  pending: CircleDashed,
+  pass: CircleCheck,
+  skipped: CircleDashed,
+  unknown: CircleDashed,
 }
 
 function ChecksCell({ pr }: { pr: PrReviewDetail }) {
   const checks = pr.statusChecks ?? []
   if (checks.length === 0) {
-    return <Cell tone="quiet" icon={CircleDashed} label="Checks" detail="No checks" />
+    return <Cell tone="neutral" icon={CircleDashed} label="Checks" detail="No checks" />
   }
   return <ReportedChecksCell checks={checks} />
 }
@@ -100,7 +101,9 @@ function ChecksCell({ pr }: { pr: PrReviewDetail }) {
 function ReportedChecksCell({ checks }: { checks: NonNullable<PrReviewDetail['statusChecks']> }) {
   const [open, setOpen] = useState(false)
   const counts = countChecks(checks)
-  const { tone, icon } = CHECK_TONE[summaryStatus(counts)]
+  const status = summaryStatus(counts)
+  const tone = checkState(status)
+  const icon = CHECK_ICON[status]
   const detail = detailedLabel(counts)
   return (
     <div
@@ -131,10 +134,10 @@ function reviewsSummary(pr: PrReviewDetail): { tone: Tone; detail: string } {
   const requested = (pr.requestedReviewers ?? []).join(', ')
   if (approvers) {
     const waiting = choose(requested !== '', ` · waiting on ${requested}`, '')
-    return { tone: 'ok', detail: `Approved by ${approvers}${waiting}` }
+    return { tone: 'ready', detail: `Approved by ${approvers}${waiting}` }
   }
-  if (requested) return { tone: 'wait', detail: `Waiting on ${requested}` }
-  return { tone: 'quiet', detail: 'None requested' }
+  if (requested) return { tone: 'attention', detail: `Waiting on ${requested}` }
+  return { tone: 'neutral', detail: 'None requested' }
 }
 
 function ReviewsCell({ pr, youAreRequested }: { pr: PrReviewDetail; youAreRequested: boolean }) {
@@ -142,7 +145,7 @@ function ReviewsCell({ pr, youAreRequested }: { pr: PrReviewDetail; youAreReques
   return (
     <Cell tone={tone} attention={youAreRequested} icon={Users} label="Reviews" detail={detail}>
       {youAreRequested && (
-        <span className="rs-chip" title="You have been requested to review this PR">
+        <span className="rs-requested" title="You have been requested to review this PR">
           <Eye aria-hidden />
           Your review requested
         </span>
@@ -161,14 +164,14 @@ function cleanDetail(base: string, stack?: StackPlan | null): string {
 function MergeCell({ pr, branch, stack }: Pick<ReadinessStripProps, 'pr' | 'branch' | 'stack'>) {
   const base = pr.baseRefName
   if (pr.state === 'merged') {
-    return <Cell tone="ok" icon={GitMerge} label="Merge" detail={`Merged into ${base}`} />
+    return <Cell tone="ready" icon={GitMerge} label="Merge" detail={`Merged into ${base}`} />
   }
   switch (pr.mergeStateStatus) {
     case 'clean':
-      return <Cell tone="ok" icon={GitMerge} label="Merge" detail={cleanDetail(base, stack)} />
+      return <Cell tone="ready" icon={GitMerge} label="Merge" detail={cleanDetail(base, stack)} />
     case 'behind':
       return (
-        <Cell tone="wait" icon={ArrowDown} label="Merge" detail={`Behind ${base}`}>
+        <Cell tone="attention" icon={ArrowDown} label="Merge" detail={`Behind ${base}`}>
           <Button size="sm" onClick={branch.onUpdate} disabled={branch.updating}>
             {choose(branch.updating, 'Updating…', `Update from ${base}`)}
           </Button>
@@ -176,14 +179,14 @@ function MergeCell({ pr, branch, stack }: Pick<ReadinessStripProps, 'pr' | 'bran
       )
     case 'dirty':
       return (
-        <Cell tone="bad" icon={TriangleAlert} label="Merge" detail={`Conflicts with ${base}`}>
+        <Cell tone="blocking" icon={TriangleAlert} label="Merge" detail={`Conflicts with ${base}`}>
           <Button size="sm" variant="danger" onClick={branch.onResolve} disabled={branch.resolving}>
             {choose(branch.resolving, 'Preparing merge…', 'Resolve conflicts')}
           </Button>
         </Cell>
       )
     default:
-      return <Cell tone="quiet" icon={GitMerge} label="Merge" detail="Not reported" />
+      return <Cell tone="neutral" icon={GitMerge} label="Merge" detail="Not reported" />
   }
 }
 

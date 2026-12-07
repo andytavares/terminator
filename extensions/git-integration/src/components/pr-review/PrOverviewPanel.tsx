@@ -3,12 +3,15 @@ import {
   Button,
   IconButton,
   RelativeTime,
+  StateTag,
   Tab,
   TabList,
   TabPanel,
   TabsRoot,
 } from '@terminator/extension-ui'
-import { ExternalLink, RefreshCw, X } from 'lucide-react'
+import { DecisionBar } from './DecisionBar'
+import { Composer } from './Composer'
+import { ExternalLink, RefreshCw } from 'lucide-react'
 import { plural } from '@terminator/extension-sdk'
 import { usePrReviewStore } from '../../stores/pr-review.store'
 import { useLoadIssueComments } from '../../hooks/usePrReview'
@@ -176,7 +179,6 @@ async function postPullRequestComment(props: Props, body: string): Promise<void>
 /** The discussion's comment box: its text, tab, sending state and the reply-by-quoting action. */
 function useIssueComment(props: Props, loadIssueComments: (prNumber: number) => Promise<void>) {
   const [commentBody, setCommentBody] = useState('')
-  const [commentTab, setCommentTab] = useState<'write' | 'preview'>('write')
   const send = useBusyAction()
   const composerRef = useRef<HTMLTextAreaElement>(null)
   const handleCommentSubmit = async () => {
@@ -195,8 +197,6 @@ function useIssueComment(props: Props, loadIssueComments: (prNumber: number) => 
   const box = {
     commentBody,
     setCommentBody,
-    commentTab,
-    setCommentTab,
     submitting: send.busy,
     commentError: send.error,
     handleCommentSubmit,
@@ -213,50 +213,6 @@ function focusAtEnd(box: HTMLTextAreaElement | null): void {
   const len = box?.value.length ?? 0
   box?.setSelectionRange(len, len)
 }
-function WriteBox({ box, composerRef }: { box: IssueCommentBox; composerRef: ComposerRef }) {
-  return (
-    <textarea
-      ref={composerRef}
-      className="comment-composer-textarea"
-      value={box.commentBody}
-      onChange={(e) => box.setCommentBody(e.target.value)}
-      placeholder="Leave a comment…"
-      rows={4}
-      disabled={box.submitting}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) box.handleCommentSubmit()
-      }}
-    />
-  )
-}
-
-function IssueComposerTabs({
-  box,
-  composerRef,
-}: {
-  box: IssueCommentBox
-  composerRef: ComposerRef
-}) {
-  const { commentBody } = box
-  return (
-    <TabsRoot selectedId={box.commentTab} onSelect={box.setCommentTab}>
-      <TabList label="Comment">
-        <Tab id="write">Write</Tab>
-        <Tab id="preview">Preview</Tab>
-      </TabList>
-      <TabPanel id="write">
-        <WriteBox box={box} composerRef={composerRef} />
-      </TabPanel>
-      <TabPanel id="preview">
-        <div className="comment-composer-preview">
-          {commentBody.trim() && <RichContent>{commentBody}</RichContent>}
-          {!commentBody.trim() && <em>Nothing to preview.</em>}
-        </div>
-      </TabPanel>
-    </TabsRoot>
-  )
-}
-
 function DiscussionComposer({
   box,
   composerRef,
@@ -265,20 +221,17 @@ function DiscussionComposer({
   composerRef: ComposerRef
 }) {
   return (
-    <div className="comment-composer pr-issue-composer">
-      <IssueComposerTabs box={box} composerRef={composerRef} />
-      {box.commentError && <p className="comment-composer-error">{box.commentError}</p>}
-      <div className="comment-composer-actions">
-        <span className="pr-issue-composer-hint">⌘↵ to submit</span>
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={box.handleCommentSubmit}
-          disabled={box.submitting || !box.commentBody.trim()}
-        >
-          {choose(box.submitting, 'Submitting…', 'Comment')}
-        </Button>
-      </div>
+    <div className="pr-issue-composer">
+      <Composer
+        value={box.commentBody}
+        onChange={box.setCommentBody}
+        onSubmit={box.handleCommentSubmit}
+        submitLabel={choose(box.submitting, 'Submitting…', 'Comment')}
+        hint="Posted to the conversation now"
+        busy={box.submitting}
+        error={box.commentError}
+        textareaRef={composerRef}
+      />
     </div>
   )
 }
@@ -295,39 +248,6 @@ const STATE_LABEL = { merged: 'Merged', closed: 'Closed', draft: 'Draft', open: 
 function stateOf(pr: PrReviewDetail): keyof typeof STATE_LABEL {
   if (pr.state === 'merged' || pr.state === 'closed') return pr.state
   return choose(pr.isDraft, 'draft', 'open')
-}
-
-function HeaderTitle({ pr }: { pr: PrReviewDetail }) {
-  const state = stateOf(pr)
-  return (
-    <h1 className="pr-overview-title">
-      <span className={`pr-overview-state pr-overview-state--${state}`}>{STATE_LABEL[state]}</span>
-      {pr.title} <span className="pr-overview-number">#{pr.number}</span>
-    </h1>
-  )
-}
-
-function HeaderMeta({ pr }: { pr: PrReviewDetail }) {
-  const { fileCount, additions, deletions } = overviewTotals(pr)
-  return (
-    <div className="pr-overview-meta" role="group" aria-label="Pull request summary">
-      <strong>{pr.author}</strong>
-      <span>
-        <code className="pr-overview-ref">{pr.headRefName}</code> →{' '}
-        <code className="pr-overview-ref">{pr.baseRefName}</code>
-      </span>
-      <span>
-        opened <RelativeTime value={pr.openedAt} />
-      </span>
-      <span>
-        {fileCount} {plural(fileCount, 'file')}
-      </span>
-      <span>
-        <b className="pr-overview-added">+{additions}</b>{' '}
-        <b className="pr-overview-removed">−{deletions}</b>
-      </span>
-    </div>
-  )
 }
 
 function ReviewActions({ props, actions, label }: HeaderProps) {
@@ -361,25 +281,30 @@ function IconActions({ props, actions }: Omit<HeaderProps, 'label'>) {
       {props.onPopOut && (
         <IconButton icon={ExternalLink} label="Open in focused window" onClick={props.onPopOut} />
       )}
-      <IconButton icon={X} label="Close" onClick={props.onClose} />
     </>
   )
 }
 
 function OverviewHeader(header: HeaderProps) {
+  const { pr } = header.props
+  const state = stateOf(pr)
   return (
-    <header className="pr-overview-header">
-      <div className="pr-overview-heading">
-        <HeaderTitle pr={header.props.pr} />
-        <HeaderMeta pr={header.props.pr} />
-      </div>
-      <div className="pr-overview-actions" role="group" aria-label="Pull request actions">
-        <IconActions props={header.props} actions={header.actions} />
-        <span className="pr-overview-review-actions">
-          <ReviewActions {...header} />
-        </span>
-      </div>
-    </header>
+    <DecisionBar
+      title={pr.title}
+      prNumber={pr.number}
+      states={<StateTag state="neutral" label={STATE_LABEL[state]} />}
+      branch={`${pr.headRefName} → ${pr.baseRefName}`}
+      actions={
+        <>
+          <IconActions props={header.props} actions={header.actions} />
+          <span className="pr-overview-review-actions">
+            <ReviewActions {...header} />
+          </span>
+        </>
+      }
+      onClose={header.props.onClose}
+      closeLabel="Close"
+    />
   )
 }
 
@@ -465,10 +390,15 @@ interface OverviewBodyProps {
 /** The change: Brief, review plan and description, a rule between each. */
 function ChangeContent(props: OverviewBodyProps & { summary: Summary }) {
   const { pr, summary } = props
+  const { viewedFiles } = usePrReviewStore()
   return (
     <div className="pr-overview-column pr-overview-column--change">
       <OverviewSummary subject={{ kind: 'description', body: pr.body }} summary={summary} />
-      <ReviewPlan chapters={pr.chapters} onStartAt={props.onStartReview} />
+      <ReviewPlan
+        chapters={pr.chapters}
+        viewedFiles={viewedFiles}
+        onStartAt={props.onStartReview}
+      />
       <DescriptionSection pr={pr} />
     </div>
   )

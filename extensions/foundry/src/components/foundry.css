@@ -521,6 +521,11 @@
   border-bottom: 0;
 }
 
+/* The finding's state tag keeps its own width in the card's grid. */
+.fdry-fnd > .tmui-state-tag {
+  justify-self: start;
+}
+
 .fdry-fnd-meta {
   display: block;
   font-size: var(--tm-font-size-sm);

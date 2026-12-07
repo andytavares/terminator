@@ -13,69 +13,7 @@
   container: pr-overview / inline-size;
 }
 
-/* Header */
-
-.pr-overview-header {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--tm-space-4);
-  padding: var(--tm-space-5) var(--tm-space-6) var(--tm-space-4);
-  flex-shrink: 0;
-}
-
-.pr-overview-heading {
-  display: flex;
-  flex-direction: column;
-  gap: var(--tm-space-2);
-  min-width: 0;
-  flex: 1;
-}
-
-.pr-overview-title {
-  margin: 0;
-  font-size: var(--tm-font-size-2xl);
-  line-height: 1.3;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-}
-
-.pr-overview-number {
-  color: var(--tm-text-muted);
-  font-weight: 400;
-}
-
-.pr-overview-state {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  margin-right: var(--tm-space-2);
-  padding: 0 9px;
-  border-radius: 999px;
-  font-size: var(--tm-font-size-sm);
-  font-weight: 600;
-  vertical-align: 3px;
-}
-
-.pr-overview-state--draft {
-  background: var(--tm-overlay);
-  color: var(--tm-text-secondary);
-}
-
-.pr-overview-state--open {
-  background: color-mix(in srgb, var(--tm-success) 14%, transparent);
-  color: var(--tm-success);
-}
-
-.pr-overview-state--merged {
-  background: var(--tm-accent-dim);
-  color: var(--tm-accent-text);
-}
-
-.pr-overview-state--closed {
-  background: color-mix(in srgb, var(--tm-danger) 14%, transparent);
-  color: var(--tm-danger);
-}
+/* Header: DecisionBar (review-header.css) */
 
 .pr-merge-stack {
   position: relative;
@@ -103,47 +41,6 @@
   display: flex;
   justify-content: flex-end;
   gap: var(--tm-space-2);
-}
-
-.pr-overview-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--tm-space-1) var(--tm-space-4);
-  font-size: var(--tm-font-size-sm);
-  color: var(--tm-text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.pr-overview-meta strong {
-  color: var(--tm-text-secondary);
-  font-weight: 500;
-}
-
-.pr-overview-ref {
-  padding: 1px 6px;
-  border-radius: var(--tm-radius-xs);
-  background: var(--tm-overlay-soft);
-  color: var(--tm-text-secondary);
-  font-family: var(--tm-font-mono);
-  font-size: var(--tm-font-size-sm);
-}
-
-.pr-overview-added {
-  color: var(--tm-success);
-  font-weight: 500;
-}
-
-.pr-overview-removed {
-  color: var(--tm-danger);
-  font-weight: 500;
-}
-
-.pr-overview-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--tm-space-2);
-  flex-shrink: 0;
 }
 
 .pr-overview-review-actions {
@@ -441,13 +338,9 @@
   margin: 0 0 14px 38px;
 }
 
-.pr-issue-composer {
+.pr-issue-composer .comment-composer {
   margin: 0;
-}
-
-.pr-issue-composer-hint {
-  font-size: var(--tm-font-size-xs);
-  color: var(--tm-text-muted);
+  max-width: none;
 }
 
 /* Narrower than 900px the rail is the Properties tab (RAIL_MIN_PANE_WIDTH in PrOverviewPanel). */
@@ -463,14 +356,6 @@
 
 /* Narrower than 640px the review actions move to a footer bar. */
 @container pr-overview (max-width: 640px) {
-  .pr-overview-header {
-    padding: var(--tm-space-4) var(--tm-space-4) var(--tm-space-3);
-  }
-
-  .pr-overview-title {
-    font-size: var(--tm-font-size-lg);
-  }
-
   .pr-overview-review-actions {
     display: none;
   }

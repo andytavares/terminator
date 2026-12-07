@@ -8,6 +8,9 @@ Minor: additive.
 
 - `parseTicketKey(text)`: the first ticket key in a branch name or title ("tav-20-pr-overview" gives "TAV-20"), or null.
 - `ThreadFacet.open`: the command of the extension that shows the work in its own view. Home offers it as "Open in <extension name>".
+- `api.agents.onBabysit(listener)`: the agent tab's Babysit toggle changed, with the session id, its folder and the new state.
+- `api.agents.onIdle(sessionId, listener)`: a turn ended on its own (`end_turn`) and no queued prompt follows.
+- `api.agents.setBabysitStatus(sessionId, status)`: one short line under the session's Babysit toggle, like "Waiting on 3 checks". Null clears it.
 - `CommandContribution.destructive`: a command that closes, clears or deletes something. The Terminator MCP server runs it only through `run_destructive_extension_command`, which asks first. `extension.getCommands` carries it to views.
 
 ## 6.3.0

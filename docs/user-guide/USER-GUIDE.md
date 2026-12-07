@@ -602,6 +602,22 @@ Attached sessions and citations go with your next message, after the text you ty
 
 When one of your pull requests gets a failed check, a new review or comment, or a merge conflict, the Git extension prompts the agent on that branch. The message starts "Sent by Terminator · pull request #N · wake k of 10" and holds the check name and the last lines of its log, or the comment text. With no agent running, a recorded conversation for that worktree resumes once. Rules: nothing happens on the first poll after start-up; at most 10 wakes per pull request, then **Wakes stopped** asks you to answer yourself; at most one resume per pull request; a worktree with uncommitted changes and no running agent is skipped. Each wake shows as **Agent woken** in **Needs you**. Turn it off with **Wake an agent when its pull request needs it** in Git Integration's settings.
 
+### Babysit PR
+
+Turn on **Babysit PR** in an agent tab, and the agent takes its pull request all the way to green. Terminator finds the pull request for the branch in the agent's folder. It checks it when you turn babysit on, and again each time the agent finishes a turn.
+
+It sends the agent everything that still blocks the merge: failed checks with the end of their logs, unresolved review threads, and new comments from others with no answer yet. Requested changes, a merge conflict, a branch behind its base and a draft count too. The message starts "Sent by Terminator · pull request #N · babysit round k". The agent never merges; you do.
+
+The line under the toggle says where it stands:
+
+- **Waiting on N checks**: it looks again every minute.
+- **Working on N items**: the agent got a round.
+- **Ready to merge**: it sends nothing more until the agent finishes another turn.
+- **No pull request for this branch**.
+- **Stopped after 30 rounds — needs you**: it sends nothing more.
+
+Turn babysit off, or merge or close the pull request, and it stops. While babysit is on, the agent wakes above don't send that agent a second message.
+
 ### Scheduled runs
 
 In **Start work**, the **Prompt** tab takes the prompt in the text area under **What should it do?**. **Enter** starts it and **Shift+Enter** adds a line. On **My tickets**, text that matches no ticket offers **Write it as a prompt**.

@@ -79,7 +79,7 @@ async function clickReviewOnFailingRow() {
   const user = userEvent.setup()
   render(<PrReviewTab repoRoot="/repo" />)
   const row = screen.getByRole('group', { name: '#3 PR 3' })
-  await user.click(within(row).getByRole('button', { name: 'Review' }))
+  await user.click(within(row).getByRole('button', { name: 'Open' }))
   return { user, alert: await screen.findByRole('alert') }
 }
 
@@ -171,10 +171,10 @@ describe('a pull request that fails while another one opened', () => {
     const user = userEvent.setup()
     render(<PrReviewTab repoRoot="/repo" />)
     await user.click(
-      within(screen.getByRole('group', { name: '#3 PR 3' })).getByRole('button', { name: 'Review' })
+      within(screen.getByRole('group', { name: '#3 PR 3' })).getByRole('button', { name: 'Open' })
     )
     await user.click(
-      within(screen.getByRole('group', { name: '#8 PR 8' })).getByRole('button', { name: 'Review' })
+      within(screen.getByRole('group', { name: '#8 PR 8' })).getByRole('button', { name: 'Open' })
     )
     reply3.settle({ pr: detailOf3 })
     await user.click(await screen.findByRole('button', { name: 'Close review' }))
@@ -193,7 +193,7 @@ describe('a pop-out window after Show all pull requests', () => {
     await user.click(await screen.findByRole('button', { name: 'Show all pull requests' }))
     vi.mocked(githubAPI.prReviewDetail).mockReturnValue(new Promise(() => {}) as never)
     await user.click(
-      within(screen.getByRole('group', { name: '#3 PR 3' })).getByRole('button', { name: 'Review' })
+      within(screen.getByRole('group', { name: '#3 PR 3' })).getByRole('button', { name: 'Open' })
     )
     expect(await screen.findByRole('button', { name: 'Opening…' })).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'Opening pull request #3' })).toBeNull()

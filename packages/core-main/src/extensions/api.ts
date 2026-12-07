@@ -890,6 +890,9 @@ function agentsApi(): ExtensionAPI['agents'] {
     answer: (sessionId, requestId, optionId) =>
       agentService().answer(sessionId, requestId, optionId),
     onEnd: (sessionId, listener) => agentService().onEnd(sessionId, listener),
+    onBabysit: (listener) => agentService().onBabysit(listener),
+    onIdle: (sessionId, listener) => agentService().onIdle(sessionId, listener),
+    setBabysitStatus: (sessionId, status) => agentService().setBabysitStatus(sessionId, status),
     runOnce: (input) => agentService().runOnce(input),
     models: (agentId) => agentService().models(agentId),
   }

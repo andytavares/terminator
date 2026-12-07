@@ -368,6 +368,12 @@ export interface AgentsAPI {
   ): () => void
   /** The agent process exited; exit code null when a signal ended it. */
   onEnd(sessionId: string, listener: (exitCode: number | null) => void): () => void
+  /** Since 6.4.0. The agent tab's Babysit toggle changed. `cwd` is the session's folder. */
+  onBabysit(listener: (change: { sessionId: string; cwd: string; on: boolean }) => void): () => void
+  /** Since 6.4.0. A turn of the session ended on its own (`end_turn`) and no queued prompt follows. */
+  onIdle(sessionId: string, listener: () => void): () => void
+  /** Since 6.4.0. One short line shown under the session's Babysit toggle, like "Waiting on 3 checks". Null clears it. */
+  setBabysitStatus(sessionId: string, status: string | null): void
   runOnce(input: RunAgentOnceInput): Promise<RunAgentOnceResult>
   /** The `model` option of the agent's sessions, read once per agent from a throwaway session. */
   models(agentId?: string): Promise<AgentConfigOption | null>

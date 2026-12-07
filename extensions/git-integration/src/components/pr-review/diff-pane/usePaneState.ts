@@ -45,6 +45,7 @@ export function usePaneReviewStore() {
       setCurrentFile: s.setCurrentFile,
       markFileViewed: s.markFileViewed,
       unmarkFileViewed: s.unmarkFileViewed,
+      currentUserLogin: s.currentUserLogin,
     }))
   )
 }

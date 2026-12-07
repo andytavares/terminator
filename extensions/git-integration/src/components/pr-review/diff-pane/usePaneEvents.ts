@@ -47,6 +47,7 @@ export interface KeyEventSource {
   scrollHunkIntoView: (direction: 1 | -1) => void
   markHunkRead: () => void
   deferHunk: () => void
+  toggleFileRead: () => void
   selectionTouchesRevealed: (sel: LineSelection | null) => boolean
   setComposerAnchor: (anchor: ComposerAnchor) => void
 }
@@ -217,6 +218,7 @@ function keyEventHandlers(src: KeyEventSource): Array<[string, () => void]> {
     [REVIEW_KEY_EVENTS.markHunkRead, src.markHunkRead],
     [REVIEW_KEY_EVENTS.later, src.deferHunk],
     [REVIEW_KEY_EVENTS.comment, commentOnSelection],
+    [REVIEW_KEY_EVENTS.markFileRead, src.toggleFileRead],
   ]
 }
 
@@ -230,6 +232,7 @@ export function useReviewKeyEvents(src: KeyEventSource): void {
     scrollHunkIntoView,
     markHunkRead,
     deferHunk,
+    toggleFileRead,
     selectionTouchesRevealed,
   } = src
   useEffect(() => {
@@ -247,6 +250,7 @@ export function useReviewKeyEvents(src: KeyEventSource): void {
     scrollHunkIntoView,
     markHunkRead,
     deferHunk,
+    toggleFileRead,
     selectionTouchesRevealed,
   ])
 }

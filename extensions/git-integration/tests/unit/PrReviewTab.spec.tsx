@@ -36,12 +36,15 @@ vi.mock('../../src/components/pr-review/ReviewQueue', () => ({
     onOpenPr,
     onRefresh,
     onLoadMore,
+    onPopOut,
   }: {
     onOpenPr: (pr: { number: number; title: string }) => void
     onRefresh: (opts: { search: string }) => void
     onLoadMore: () => void
+    onPopOut?: () => void
   }) => (
     <div data-testid="review-queue">
+      {onPopOut && <button onClick={onPopOut}>Pop out</button>}
       <button onClick={() => onOpenPr({ number: 1, title: 'Test PR' })}>Open PR</button>
       <button onClick={() => onRefresh({ search: 'test' })}>Refresh</button>
       <button onClick={() => onLoadMore()}>Load More</button>
@@ -263,7 +266,7 @@ describe('PrReviewTab — pop out button', () => {
   it('calls extensionBridge.invoke with window:open-pr-review when pop out button is clicked', async () => {
     const user = userEvent.setup()
     render(<PrReviewTab repoRoot="/repo" />)
-    await user.click(screen.getByTitle('Open in new window'))
+    await user.click(screen.getByRole('button', { name: 'Pop out' }))
     expect(mockInvoke).toHaveBeenCalledWith(
       'window:open-pr-review',
       expect.objectContaining({ repoRoot: '/repo' })

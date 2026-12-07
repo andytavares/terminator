@@ -65,11 +65,25 @@ describe('ChapterNav — read progress', () => {
     expect(screen.getByRole('button', { name: 'Tests, 1 of 4 hunks read' })).toBeTruthy()
   })
 
-  it('shows read and total hunks, and a check only on a chapter read to the end', () => {
+  it('ticks a chapter read, half-ticks one partly read, and leaves an unread one empty', () => {
+    renderRail()
+    const tick = (name: RegExp) =>
+      within(screen.getByRole('button', { name })).getByRole('img').getAttribute('aria-label')
+    expect(tick(/^Core/)).toBe('Read')
+    expect(tick(/^Tests/)).toBe('Partly read')
+    expect(tick(/^Docs/)).toBe('Not read')
+  })
+
+  it('shows read and total hunks', () => {
     renderRail()
     expect(screen.getByText('1/4')).toBeTruthy()
-    expect(screen.getAllByLabelText('complete')).toHaveLength(1)
-    const core = screen.getByRole('button', { name: /^Core/ })
-    expect(within(core).getByLabelText('complete')).toBeTruthy()
+  })
+})
+
+describe('ChapterNav — long names', () => {
+  it('keeps the full name of a chapter cut short with an ellipsis', () => {
+    const name = 'python/klaviyo/settings/very/long/package/path'
+    renderRail({ chapters: [makeChapter('c1', name)] })
+    expect(screen.getByText(name).getAttribute('title')).toBe(name)
   })
 })

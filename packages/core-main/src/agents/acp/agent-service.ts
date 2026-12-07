@@ -4,6 +4,8 @@ import { PROTOCOL_VERSION } from '@agentclientprotocol/sdk/unstable'
 import type { z } from 'zod'
 import type {
   CancelNotification,
+  CreateElicitationRequest,
+  CreateElicitationResponse,
   InitializeRequest,
   InitializeResponse,
   LoadSessionRequest,
@@ -36,9 +38,14 @@ import type {
 import { makeLogger } from '../../logger.js'
 import { clearTurn, setTurn } from '../agent-turns.js'
 import { clearAsk, raiseAsk } from '../ask-watcher.js'
-import type { AgentConversation } from '../../../../core-shared/src/types/index.js'
+import type {
+  AgentConversation,
+  AgentQuestionsAsk,
+  AgentQuestionsContent,
+} from '../../../../core-shared/src/types/index.js'
 import type { AgentStartInputSchema } from '../../../../core-shared/src/schemas/agents.schema.js'
 import type { AgentLog } from './agent-log.js'
+import { questionFieldsOf } from './agent-questions.js'
 
 const logger = makeLogger('agent-service')
 const DEFAULT_TIMEOUT_MS = 300_000
@@ -61,9 +68,10 @@ export interface AgentCalls {
   readonly signal?: AbortSignal
 }
 
-/** What the client answers when the agent asks for permission or sends an update. */
+/** What the client answers when the agent asks for permission or input, or sends an update. */
 export interface AgentClient {
   requestPermission(params: RequestPermissionRequest): Promise<RequestPermissionResponse>
+  createElicitation(params: CreateElicitationRequest): Promise<CreateElicitationResponse>
   sessionUpdate(params: SessionNotification): void
 }
 
@@ -106,14 +114,36 @@ export interface AgentService extends AgentsAPI {
   /** The follow-up queue as it stands, for a tab that opens after it was set. */
   queueOf(sessionId: string): string[]
   /** Asks that wait for an answer now, for a view that opens after they were raised. */
-  openAsks(): AgentPermissionAsk[]
+  openAsks(): Array<AgentPermissionAsk | AgentQuestionsAsk>
+  /** False when the ask was already answered or the session ended. Null declines it. */
+  answerQuestions(
+    sessionId: string,
+    requestId: string,
+    content: AgentQuestionsContent | null
+  ): Promise<boolean>
+  /** Turns the session's Babysit mode on or off; it starts off and is not saved. */
+  setBabysit(sessionId: string, on: boolean): void
+  /** The Babysit mode and status line as they stand, for a tab that opens after they were set. */
+  babysitOf(sessionId: string): AgentBabysit
   readHistory(sessionId: string): AgentUpdate[]
   disposeAll(): Promise<void>
 }
 
+interface AgentBabysit {
+  on: boolean
+  status: string | null
+}
+
+type BabysitChange = Parameters<Parameters<AgentsAPI['onBabysit']>[0]>[0]
+
 interface OpenAsk {
   ask: AgentPermissionAsk
   resolve(response: RequestPermissionResponse): void
+}
+
+interface OpenQuestions {
+  ask: AgentQuestionsAsk
+  resolve(response: CreateElicitationResponse): void
 }
 
 /** What the agent said in its `initialize` response that the service acts on. */
@@ -137,12 +167,15 @@ interface Session {
   ended: boolean
   configOptions: AgentConfigOption[]
   asks: Map<string, OpenAsk>
+  questions: Map<string, OpenQuestions>
   /** The latest `_meta` each tool call reported, by tool call id. */
   toolCallMeta: Map<string, Record<string, unknown>>
   updateListeners: Set<(update: AgentUpdate) => void>
   permissionListeners: Set<(ask: AgentPermissionAsk) => void>
   settledListeners: Set<(settled: AgentPermissionSettled) => void>
   endListeners: Set<(exitCode: number | null) => void>
+  idleListeners: Set<() => void>
+  babysit: AgentBabysit
   /** The prompts asked for and not answered yet, sent or still waiting to be. */
   pending: Set<Promise<unknown>>
   /** How many of them the agent has now. */
@@ -250,11 +283,14 @@ function newSession(
     ended: false,
     configOptions: [],
     asks: new Map(),
+    questions: new Map(),
     toolCallMeta: new Map(),
     updateListeners: new Set(),
     permissionListeners: new Set(),
     settledListeners: new Set(),
     endListeners: new Set(),
+    idleListeners: new Set(),
+    babysit: { on: false, status: null },
     pending: new Set(),
     sent: 0,
     cancelling: Promise.resolve(),
@@ -273,6 +309,16 @@ function settledAs(
   if (outcome.outcome === 'cancelled') return 'cancelled'
   const kind = ask.options.find((option) => option.optionId === outcome.optionId)?.kind ?? ''
   return kind.startsWith('allow') ? 'allowed' : 'rejected'
+}
+
+const noAsksOpen = (session: Session): boolean =>
+  session.asks.size === 0 && session.questions.size === 0
+
+/** How a questions ask ended, in the words a settled permission ask uses. */
+const QUESTIONS_OUTCOME: Record<string, AgentPermissionSettled['outcome']> = {
+  accept: 'allowed',
+  decline: 'rejected',
+  cancel: 'cancelled',
 }
 
 /** `work`, or a rejection once `ms` pass without it settling. */
@@ -335,11 +381,13 @@ function collectReply(session: Session): () => string {
 class AcpAgentService implements AgentService {
   private readonly sessions = new Map<string, Session>()
   private readonly modelCache = new Map<string, Promise<AgentConfigOption | null>>()
+  private readonly babysitListeners = new Set<(change: BabysitChange) => void>()
 
   constructor(private readonly deps: AgentServiceDeps) {}
 
   private readonly client: AgentClient = {
     requestPermission: (params) => this.requestPermission(params),
+    createElicitation: (params) => this.createElicitation(params),
     sessionUpdate: (params) => {
       const session = this.live(params.sessionId)
       if (session) return this.publishUpdate(session, params.update as AgentUpdate)
@@ -384,13 +432,30 @@ class AcpAgentService implements AgentService {
     const settled = { requestId, outcome: settledAs(open.ask, outcome) }
     notify(session.settledListeners, settled)
     this.deps.broadcast('agents:permission-settled', { sessionId: session.id, ...settled })
-    if (session.asks.size === 0) clearAsk(session.id)
+    if (noAsksOpen(session)) clearAsk(session.id)
+    return true
+  }
+
+  private settleQuestions(
+    session: Session,
+    requestId: string,
+    response: CreateElicitationResponse
+  ): boolean {
+    const open = session.questions.get(requestId)
+    if (!open) return false
+    session.questions.delete(requestId)
+    open.resolve(response)
+    const outcome = QUESTIONS_OUTCOME[response.action]
+    this.deps.broadcast('agents:permission-settled', { sessionId: session.id, requestId, outcome })
+    if (noAsksOpen(session)) clearAsk(session.id)
     return true
   }
 
   private cancelAsks(session: Session): void {
     for (const requestId of [...session.asks.keys()])
       this.settle(session, requestId, { outcome: 'cancelled' })
+    for (const requestId of [...session.questions.keys()])
+      this.settleQuestions(session, requestId, { action: 'cancel' })
   }
 
   private raise(session: Session, params: RequestPermissionRequest) {
@@ -427,6 +492,27 @@ class AcpAgentService implements AgentService {
     return { outcome }
   }
 
+  private raiseQuestions(session: Session, ask: AgentQuestionsAsk) {
+    return new Promise<CreateElicitationResponse>((resolve) => {
+      session.questions.set(ask.requestId, { ask, resolve })
+      this.deps.broadcast('agents:permission', { sessionId: session.id, ask })
+      const since = new Date(this.deps.now()).toISOString()
+      raiseAsk(session.id, { message: ask.message, since })
+    })
+  }
+
+  /** Shows a form the tab can render; any other one, or one nobody can answer, is declined. */
+  private async createElicitation(
+    params: CreateElicitationRequest
+  ): Promise<CreateElicitationResponse> {
+    const session = 'sessionId' in params ? this.live(String(params.sessionId)) : undefined
+    if (!session) return { action: 'cancel' }
+    const fields = params.mode === 'form' ? questionFieldsOf(params.requestedSchema) : null
+    if (session.unattended || !fields) return { action: 'decline' }
+    const ask = { sessionId: session.id, requestId: randomUUID(), message: params.message, fields }
+    return this.raiseQuestions(session, ask)
+  }
+
   private finish(session: Session, exitCode: number | null): void {
     if (session.ended) return
     session.ended = true
@@ -445,7 +531,7 @@ class AcpAgentService implements AgentService {
     const { agent } = session.link
     const initialized = await agent.initialize({
       protocolVersion: PROTOCOL_VERSION,
-      clientCapabilities: {},
+      clientCapabilities: { elicitation: { form: {} } },
     })
     session.capabilities = capabilitiesOf(initialized)
     const request = { cwd: input.cwd, mcpServers: [], _meta: input.agentMeta ?? {} }
@@ -636,8 +722,15 @@ class AcpAgentService implements AgentService {
     session.lastTurn = turn.catch(() => undefined)
     session.pending.add(turn)
     void turn.finally(() => session.pending.delete(turn))
-    void turn.then(({ stopReason }) => this.sendNext(session, stopReason))
+    void turn.then(({ stopReason }) => this.turnEnded(session, stopReason))
     return turn
+  }
+
+  /** Idle when the turn ended on its own and no prompt, queued or asked, follows it. */
+  private turnEnded(session: Session, stopReason: string): void {
+    if (stopReason !== 'end_turn' || session.ended) return
+    if (session.queue.length > 0) return this.sendNext(session, stopReason)
+    if (session.pending.size === 0) notify(session.idleListeners, undefined)
   }
 
   /** The head of the queue follows a turn that ended on its own; a Stop leaves the queue alone. */
@@ -756,6 +849,18 @@ class AcpAgentService implements AgentService {
     return this.settle(session, requestId, { outcome: 'selected', optionId })
   }
 
+  async answerQuestions(
+    sessionId: string,
+    requestId: string,
+    content: AgentQuestionsContent | null
+  ): Promise<boolean> {
+    const session = this.live(sessionId)
+    if (!session) return false
+    const response: CreateElicitationResponse =
+      content === null ? { action: 'decline' } : { action: 'accept', content }
+    return this.settleQuestions(session, requestId, response)
+  }
+
   async runOnce(input: RunAgentOnceInput): Promise<RunAgentOnceResult> {
     const { prompt, timeoutMs = DEFAULT_TIMEOUT_MS, onStarted, ...startInput } = input
     let session: Session
@@ -829,10 +934,41 @@ class AcpAgentService implements AgentService {
     return session ? disposer(session.endListeners, listener) : () => undefined
   }
 
-  openAsks(): AgentPermissionAsk[] {
-    return [...this.sessions.values()].flatMap((session) =>
-      [...session.asks.values()].map(({ ask }) => ask)
-    )
+  openAsks(): Array<AgentPermissionAsk | AgentQuestionsAsk> {
+    return [...this.sessions.values()].flatMap((session) => [
+      ...[...session.asks.values()].map(({ ask }) => ask),
+      ...[...session.questions.values()].map(({ ask }) => ask),
+    ])
+  }
+
+  setBabysit(sessionId: string, on: boolean): void {
+    const session = this.live(sessionId)
+    if (!session) return
+    this.publishBabysit(session, { ...session.babysit, on })
+    notify(this.babysitListeners, { sessionId, cwd: session.cwd, on })
+  }
+
+  setBabysitStatus(sessionId: string, status: string | null): void {
+    const session = this.live(sessionId)
+    if (session) this.publishBabysit(session, { ...session.babysit, status })
+  }
+
+  private publishBabysit(session: Session, babysit: AgentBabysit): void {
+    session.babysit = babysit
+    this.deps.broadcast('agents:babysit', { sessionId: session.id, cwd: session.cwd, ...babysit })
+  }
+
+  babysitOf(sessionId: string): AgentBabysit {
+    return this.live(sessionId)?.babysit ?? { on: false, status: null }
+  }
+
+  onBabysit(listener: (change: BabysitChange) => void): () => void {
+    return disposer(this.babysitListeners, listener)
+  }
+
+  onIdle(sessionId: string, listener: () => void): () => void {
+    const session = this.live(sessionId)
+    return session ? disposer(session.idleListeners, listener) : () => undefined
   }
 
   readHistory(sessionId: string): AgentUpdate[] {

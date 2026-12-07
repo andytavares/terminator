@@ -6,7 +6,10 @@ import { useReviewUiStore } from '../../stores/review-ui.store'
 import { sortPrs } from '../../review/sort-prs'
 import { SortSelect } from './SortSelect'
 import type { ReviewQueuePR } from '../../schemas/pr-review.schema'
-import { PrRow, shortAge, type MetaPart } from './DiffSize'
+import { PrList, PrListLegend, type PrListRow } from './PrList'
+import { prRowText } from '../../review/pr-row-text'
+import { openFindingsOfLatestRun } from '../../review/review-state'
+import type { AgentRun } from '../../schemas/review-agent.schema'
 import { choose } from '../text'
 import { pullRequestUrl, type OpenStatus } from '../../review/open-status'
 import './review-dashboard.css'
@@ -18,6 +21,8 @@ interface Props {
   onOpenPr: (pr: ReviewQueuePR) => void
   onRefresh: (options?: { search?: string }) => Promise<void>
   onDismissPr: (prNumber: number) => Promise<void>
+  /** Opens the queue in its own window; absent where it already is one. */
+  onPopOut?: () => void
 }
 
 type QueueStore = ReturnType<typeof usePrReviewStore.getState>
@@ -62,27 +67,48 @@ function useQueueRefresh(onRefresh: Props['onRefresh']) {
 
 type QueueRefresh = ReturnType<typeof useQueueRefresh>
 
-/** One line of triage, not four tiles: a label names a metric, and what to do about it belongs in
- *  the grouping below. Why: README.md, "Why the review screen works as it does". */
-function TriageBand({ store, refresh }: { store: QueueStore; refresh: QueueRefresh }) {
-  const { prQueue, totalPrCount } = store
-  const waiting = totalPrCount ?? prQueue.length
-  const inProgressCount = prQueue.filter((p) => p.sessionStatus !== 'not-started').length
+/** The decision bar: which repository, how many are open and wait on you, Pop out, Refresh. */
+function QueueHeader(props: {
+  store: QueueStore
+  refresh: QueueRefresh
+  repoRoot: string
+  onPopOut?: () => void
+}) {
+  const { store, refresh } = props
+  const open = store.totalPrCount ?? store.prQueue.length
+  const waiting = store.prQueue.filter((pr) => isMine(pr, store.currentUserLogin)).length
   return (
-    <div className="rd-band">
-      <span>
-        <b>{waiting}</b> {choose(waiting === 1, 'needs', 'need')} you
+    <div className="rd-bar">
+      <span className="rd-t">Code reviews</span>
+      <span className="rd-chip">{props.repoRoot.split('/').pop()}</span>
+      <span className="rd-state">
+        <span className="rd-dot" data-state={choose(waiting > 0, 'attention', 'ready')} />
+        {open} open, {waiting} {choose(waiting === 1, 'needs', 'need')} you
       </span>
-      {inProgressCount > 0 && <span>{inProgressCount} already started</span>}
       <span className="rd-sp" />
-      <IconButton
-        icon={RefreshCw}
-        className={choose(refresh.refreshing, 'pr-refresh-btn--spinning', undefined)}
-        onClick={refresh.handleRefresh}
-        disabled={refresh.refreshing}
-        label="Refresh pull requests"
-      />
+      {props.onPopOut && (
+        <Button variant="ghost" size="sm" icon={ExternalLink} onClick={props.onPopOut}>
+          Pop out
+        </Button>
+      )}
+      <RefreshButton refresh={refresh} />
     </div>
+  )
+}
+
+function RefreshButton({ refresh }: { refresh: QueueRefresh }) {
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      icon={RefreshCw}
+      className={choose(refresh.refreshing, 'pr-refresh-btn--spinning', undefined)}
+      onClick={refresh.handleRefresh}
+      disabled={refresh.refreshing}
+      aria-label="Refresh pull requests"
+    >
+      Refresh
+    </Button>
   )
 }
 
@@ -128,87 +154,15 @@ function QueueBanners({ store, refresh }: { store: QueueStore; refresh: QueueRef
   )
 }
 
-interface QueueRowsProps {
-  store: QueueStore
+/** What every queue row shares. */
+interface QueueRowContext {
   repoRoot: string
   openStatus: OpenStatus
-  searchQuery: string
-  onOpenPr: Props['onOpenPr']
-  onDismissPr: Props['onDismissPr']
-}
-
-function QueueRows(props: QueueRowsProps) {
-  const { store } = props
-  const { prQueue } = store
-  const { queueSort } = useReviewUiStore()
-  if (store.queueLoading) return <div className="pr-queue-loading">Loading pull requests…</div>
-  if (prQueue.length === 0) {
-    const text = choose(props.searchQuery, 'No matching pull requests.', 'No open pull requests.')
-    return <div className="pr-queue-empty">{text}</div>
-  }
-  return (
-    <div className="rd-rows">
-      <h3 className="rd-grp">
-        <span>Open pull requests</span>
-        <span className="rd-ct">{store.totalPrCount ?? prQueue.length}</span>
-      </h3>
-      {sortPrs(prQueue, queueSort, (pr) => pr).map((pr) => (
-        <QueueRow
-          key={pr.number}
-          pr={pr}
-          onOpen={props.onOpenPr}
-          onDismiss={props.onDismissPr}
-          currentUserLogin={store.currentUserLogin}
-          repoRoot={props.repoRoot}
-          status={choose(props.openStatus?.prNumber === pr.number, props.openStatus, null)}
-        />
-      ))}
-    </div>
-  )
-}
-
-export function ReviewQueue({
-  repoRoot,
-  openStatus = null,
-  onOpenPr,
-  onRefresh,
-  onDismissPr,
-}: Props) {
-  const store = usePrReviewStore()
-  const refresh = useQueueRefresh(onRefresh)
-  const { searchQuery } = refresh
-  return (
-    <div className="pr-review-queue">
-      <QueueBanners store={store} refresh={refresh} />
-      <TriageBand store={store} refresh={refresh} />
-      <SearchRow refresh={refresh} />
-      <div className="pr-sections">
-        <QueueRows
-          store={store}
-          repoRoot={repoRoot}
-          openStatus={openStatus}
-          searchQuery={searchQuery}
-          onOpenPr={onOpenPr}
-          onDismissPr={onDismissPr}
-        />
-      </div>
-      {/* Pages arrive on their own; this only says so while one is in flight. */}
-      {store.loadingMorePrs && !searchQuery && <p className="pr-loading-rest">Loading the rest…</p>}
-    </div>
-  )
-}
-
-interface QueueRowProps {
-  pr: ReviewQueuePR
-  onOpen: (pr: ReviewQueuePR) => void
-  onDismiss?: (prNumber: number) => Promise<void>
   currentUserLogin: string | null
-  repoRoot: string
-  /** This row's open status: null unless it is the pull request being opened or that failed. */
-  status: OpenStatus
+  agentRuns: AgentRun[]
+  onOpen: Props['onOpenPr']
+  onDismiss: Props['onDismissPr']
 }
-
-const ACTION_LABEL: Record<string, string> = { paused: 'Resume', 'in-progress': 'Continue' }
 
 /** True when the viewer was asked to review the PR or is assigned to it. */
 function isMine(pr: ReviewQueuePR, login: string | null): boolean {
@@ -216,29 +170,83 @@ function isMine(pr: ReviewQueuePR, login: string | null): boolean {
   return pr.requestedReviewers.includes(login) || pr.assigneeLogins.includes(login)
 }
 
-/** The row's states: only those that need attention, plus who opened it and when. */
-function rowMetaParts(pr: ReviewQueuePR, mine: boolean): (MetaPart | null | false)[] {
-  return [
-    pr.state === 'merged' && { text: 'Merged' },
-    pr.state === 'closed' && { text: 'Closed' },
-    pr.isDraft && { text: 'Draft' },
-    pr.mergeStateStatus === 'dirty' && {
-      text: 'Conflicts',
-      tone: 'warning',
-      title: 'This PR has merge conflicts',
-    },
-    { text: pr.author },
-    { text: shortAge(pr.openedAt) },
-    pr.approvalCount > 0 && {
-      text: `${pr.approvalCount} approved`,
-      title: `Approved by: ${pr.approvedBy.join(', ')}`,
-    },
-    pr.ciStatus === 'failing' && { text: 'CI failing', tone: 'danger' },
-    mine && { text: 'Your review requested' },
-    pr.sessionStatus !== 'not-started' && {
-      text: `${pr.viewedFileCount} of ${pr.fileCount} viewed`,
-    },
-  ]
+function queueRowText(pr: ReviewQueuePR, row: QueueRowContext) {
+  return prRowText({
+    ...pr,
+    conflicts: pr.mergeStateStatus === 'dirty',
+    waitsOnYou: isMine(pr, row.currentUserLogin),
+    agentFindingCount: openFindingsOfLatestRun(row.agentRuns, pr.number).length,
+  })
+}
+
+function queueListRow(pr: ReviewQueuePR, row: QueueRowContext): PrListRow {
+  const status = choose(row.openStatus?.prNumber === pr.number, row.openStatus, null)
+  return {
+    pr,
+    text: queueRowText(pr, row),
+    onOpen: () => row.onOpen(pr),
+    busy: status?.state === 'opening',
+    extra: pr.sessionStatus !== 'not-started' && (
+      <DismissButton prNumber={pr.number} onDismiss={row.onDismiss} />
+    ),
+    after: status?.state === 'failed' && <OpenFailure row={row} pr={pr} message={status.message} />,
+  }
+}
+
+function QueueRows(props: { store: QueueStore; row: QueueRowContext; searchQuery: string }) {
+  const { store, row } = props
+  const { prQueue } = store
+  const { queueSort } = useReviewUiStore()
+  if (store.queueLoading) return <div className="pr-queue-loading">Loading pull requests…</div>
+  if (prQueue.length === 0) {
+    const text = choose(props.searchQuery, 'No matching pull requests.', 'No open pull requests.')
+    return <div className="pr-queue-empty">{text}</div>
+  }
+  const heading = (
+    <h3 className="rd-grp">
+      <span>Open pull requests</span>
+      <span className="rd-ct">{store.totalPrCount ?? prQueue.length}</span>
+    </h3>
+  )
+  const rows = sortPrs(prQueue, queueSort, (pr) => pr).map((pr) => queueListRow(pr, row))
+  return <PrList heading={heading} rows={rows} />
+}
+
+function useRowContext(props: Props, store: QueueStore): QueueRowContext {
+  const { agentRuns } = useReviewUiStore()
+  return {
+    repoRoot: props.repoRoot,
+    openStatus: props.openStatus ?? null,
+    currentUserLogin: store.currentUserLogin,
+    agentRuns,
+    onOpen: props.onOpenPr,
+    onDismiss: props.onDismissPr,
+  }
+}
+
+export function ReviewQueue(props: Props) {
+  const store = usePrReviewStore()
+  const row = useRowContext(props, store)
+  const refresh = useQueueRefresh(props.onRefresh)
+  const { searchQuery } = refresh
+  return (
+    <div className="pr-review-queue">
+      <QueueHeader
+        store={store}
+        refresh={refresh}
+        repoRoot={props.repoRoot}
+        onPopOut={props.onPopOut}
+      />
+      <QueueBanners store={store} refresh={refresh} />
+      <SearchRow refresh={refresh} />
+      <div className="pr-sections">
+        <QueueRows store={store} row={row} searchQuery={searchQuery} />
+      </div>
+      {/* Pages arrive on their own; this only says so while one is in flight. */}
+      {store.loadingMorePrs && !searchQuery && <p className="pr-loading-rest">Loading the rest…</p>}
+      <PrListLegend />
+    </div>
+  )
 }
 
 function DismissButton(props: {
@@ -259,14 +267,15 @@ function DismissButton(props: {
 }
 
 /** Why the row's pull request did not open, with the ways to try again. */
-function OpenFailure({ row, message }: { row: QueueRowProps; message: string }) {
-  const url = pullRequestUrl(row.repoRoot, row.pr.number)
+function OpenFailure(props: { row: QueueRowContext; pr: ReviewQueuePR; message: string }) {
+  const { row, pr, message } = props
+  const url = pullRequestUrl(row.repoRoot, pr.number)
   return (
     <div className="pr-open-failure" role="alert">
       <span>
-        Could not open #{row.pr.number}. {message}
+        Could not open #{pr.number}. {message}
       </span>
-      <Button size="sm" icon={RefreshCw} onClick={() => row.onOpen(row.pr)}>
+      <Button size="sm" icon={RefreshCw} onClick={() => row.onOpen(pr)}>
         Retry
       </Button>
       {url && (
@@ -280,28 +289,5 @@ function OpenFailure({ row, message }: { row: QueueRowProps; message: string }) 
         </Button>
       )}
     </div>
-  )
-}
-
-function QueueRow(props: QueueRowProps) {
-  const { pr, onDismiss, status } = props
-  const isSession = pr.sessionStatus === 'paused' || pr.sessionStatus === 'in-progress'
-  const busy = status?.state === 'opening'
-  // A control says what happens when it is used: every one of these opens the diff.
-  const label = choose(busy, 'Opening…', ACTION_LABEL[pr.sessionStatus] ?? 'Review')
-  return (
-    <>
-      <PrRow
-        pr={pr}
-        onOpen={() => props.onOpen(pr)}
-        meta={rowMetaParts(pr, isMine(pr, props.currentUserLogin))}
-        action={{ label, primary: isSession, always: isSession || busy, busy }}
-      >
-        {onDismiss && pr.sessionStatus !== 'not-started' && (
-          <DismissButton prNumber={pr.number} onDismiss={onDismiss} />
-        )}
-      </PrRow>
-      {status?.state === 'failed' && <OpenFailure row={props} message={status.message} />}
-    </>
   )
 }

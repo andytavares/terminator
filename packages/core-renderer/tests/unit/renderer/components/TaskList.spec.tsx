@@ -204,7 +204,7 @@ describe('TaskList — rows', () => {
 })
 
 describe('TaskList — selection and grouping', () => {
-  it('opens the drawer state on Enter, as the Classic rows do', async () => {
+  it('opens the drawer on Enter, as the Classic rows do', async () => {
     const user = userEvent.setup()
     render(<TaskList />)
     const row = rowNamed('PR overview shows status before story')
@@ -212,6 +212,9 @@ describe('TaskList — selection and grouping', () => {
     expect(row.matches(':focus')).toBe(true)
     await user.keyboard('{Enter}')
     expect(useDeskSelection.getState().openThreadKey).toBe('linear:TAV-20')
+    expect(
+      await screen.findByRole('dialog', { name: 'PR overview shows status before story' })
+    ).toBeTruthy()
   })
 
   it('marks the selected row', () => {

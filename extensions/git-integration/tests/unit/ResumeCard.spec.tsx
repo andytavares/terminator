@@ -127,7 +127,7 @@ describe('ResumeCard — shows unopened agent findings with the highest severity
       ],
     })
     expect(screen.getByText(/2 agent findings you haven't opened/)).toBeTruthy()
-    expect(screen.getByText('must-fix')).toBeTruthy()
+    expect(screen.getByText('Must fix').getAttribute('data-state')).toBe('blocking')
   })
 })
 

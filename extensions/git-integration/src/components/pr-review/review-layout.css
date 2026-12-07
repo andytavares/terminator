@@ -7,17 +7,18 @@
   container: pr-review / inline-size;
 }
 
+/* A fixed width, so a long chapter path never squeezes the rail to one letter per line. */
 .pr-review-view .pr-review-panel--left {
-  width: var(--pr-left-width, 240px);
+  flex: 0 0 220px;
+  width: 220px;
 }
 
 @container pr-review (max-width: 1100px) {
   .pr-review-view .pr-review-panel--left {
+    flex-basis: 44px;
     width: 44px;
-    min-width: 44px;
   }
 
-  .pr-review-view .pr-resize-handle,
   .pr-review-view .pr-review-panel--left .pr-review-panel-header {
     display: none;
   }
@@ -31,4 +32,20 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Empty, half or filled in the you lane, as the reader gets through it. */
+.read-tick {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--tm-lane-you);
+  border-radius: 50%;
+  align-self: center;
+}
+.read-tick[data-read='part'] {
+  background: linear-gradient(90deg, var(--tm-lane-you) 50%, transparent 50%);
+}
+.read-tick[data-read='read'] {
+  background: var(--tm-lane-you);
 }

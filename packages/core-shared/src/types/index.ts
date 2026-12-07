@@ -297,6 +297,37 @@ export interface AgentConversation {
   capturedAt: string
 }
 
+/** One answer a question offers. `value` is what the answer sends back. */
+export interface AgentQuestionChoice {
+  value: string
+  title: string
+  description: string | null
+}
+
+/** One field of an agent's form: a pick of one choice, of several, or free text. */
+export interface AgentQuestionField {
+  /** The key the answer's content holds this field's value under. */
+  key: string
+  input: 'one' | 'many' | 'text'
+  title: string | null
+  description: string | null
+  /** Empty for free text. */
+  choices: AgentQuestionChoice[]
+}
+
+/** A form an agent asks a person to fill in (ACP `elicitation/create`), such as Claude's
+ * questions. Core-only: extensions see permission asks alone. */
+export interface AgentQuestionsAsk {
+  sessionId: string
+  /** Pass to `answerQuestions`. */
+  requestId: string
+  message: string
+  fields: AgentQuestionField[]
+}
+
+/** The answer to a questions ask: each field's value by its key. */
+export type AgentQuestionsContent = Record<string, string | string[]>
+
 /**
  * The retained context of one session: the operator's description of it, its
  * own work item link, and the agent conversation that ran in it. Exists while

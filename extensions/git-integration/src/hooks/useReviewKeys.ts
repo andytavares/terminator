@@ -28,6 +28,7 @@ const KEY_EVENTS: Record<string, string> = {
   ' ': REVIEW_KEY_EVENTS.markHunkRead,
   c: REVIEW_KEY_EVENTS.comment,
   l: REVIEW_KEY_EVENTS.later,
+  v: REVIEW_KEY_EVENTS.markFileRead,
 }
 
 /** Cmd+Enter (Ctrl+Enter off macOS) moves to the verdict bar. */

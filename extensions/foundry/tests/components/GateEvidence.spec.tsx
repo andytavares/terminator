@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, expect } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { GateEvidence } from '../../src/components/GateEvidence'
 
 describe('GateEvidence', () => {
@@ -51,5 +51,16 @@ describe('GateEvidence, until it is asked for', () => {
       <GateEvidence evidence={[{ kind: 'stdout', excerpt: 'Error: Process failed to launch!' }]} />
     )
     expect((screen.getByRole('group') as HTMLDetailsElement).open).toBe(false)
+  })
+})
+
+describe('GateEvidence, a diff', () => {
+  it('draws a diff excerpt as rows with their signs, not as plain text', () => {
+    const excerpt = '@@ -1,2 +1,2 @@\n const a = 1\n-const b = 2\n+const b = 3'
+    render(<GateEvidence evidence={[{ kind: 'diff', path: 'src/a.ts', excerpt }]} />)
+    const removed = within(screen.getByRole('row', { name: /const b = 2/ }))
+    const added = within(screen.getByRole('row', { name: /const b = 3/ }))
+    expect(removed.getByText('-')).toBeTruthy()
+    expect(added.getByText('+')).toBeTruthy()
   })
 })
