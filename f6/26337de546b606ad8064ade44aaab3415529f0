@@ -1,0 +1,36 @@
+packages/core-renderer/tests/unit/renderer/agent/AgentView.spec.tsx
+  s_b9401aa0058ce1::t_b3aeda33d482b7 484-490
+packages/core-renderer/src/components/agent/ChatContext.css
+  s_b9401aa0058ce1::t_e01510a1377919 81-87,89-94
+  s_b9401aa0058ce1::t_9833e1fe487829 88
+packages/core-renderer/tests/unit/renderer/agent/ChatContext.spec.tsx
+  s_b9401aa0058ce1::t_c47e9c9cdbc0a2 192,194,200
+  s_b9401aa0058ce1::t_2c7bc59d0da23a 3,162-164,173-174,183-185
+  s_b9401aa0058ce1::t_7e57cbbd10803a 6-11,15-20,133-161,165-172,175-182,186-191,193,195-199
+packages/core-renderer/src/components/agent/AgentView.tsx
+  s_b9401aa0058ce1::t_e4d8e38d4f281f 306-315,326-331
+  s_b9401aa0058ce1::t_2c7bc59d0da23a 339,344-354
+  s_b9401aa0058ce1::t_931b40ebf8fa99 48
+  s_b9401aa0058ce1::t_487c656b3fd12a 527
+  s_b9401aa0058ce1::t_083a5d4907a029 355-357
+packages/core-renderer/src/components/agent/ChatContext.tsx
+  s_b9401aa0058ce1::t_931b40ebf8fa99 18-19,183-202,204-205,209-211,214
+  s_b9401aa0058ce1::t_e01510a1377919 203,206-208
+  s_b9401aa0058ce1::t_55b471f0abd4b9 212-213
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f626337de546b606ad8064ade44aaab3415529f0",
+  "prompts": {},
+  "sessions": {
+    "s_b9401aa0058ce1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "26365d19-9fe8-4b87-8fbd-955be44e5e18",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
