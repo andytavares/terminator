@@ -1,7 +1,7 @@
 import type { AgentUpdate } from '@terminator/extension-sdk'
 import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, act } from '@testing-library/react'
+import { render, screen, fireEvent, act, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { Composer } from '../../../../src/components/agent/Composer'
@@ -332,6 +332,51 @@ describe('Composer — sending with attached context', () => {
     await mountComposer()
     await user.type(box(), '{Enter}')
     expect(agents.prompt).not.toHaveBeenCalled()
+  })
+})
+
+describe('Composer — the Send button', () => {
+  const send = (): HTMLButtonElement => screen.getByRole('button', { name: 'Send' })
+
+  it('stays disabled until there is something to send', async () => {
+    const user = userEvent.setup()
+    await mountComposer()
+    expect(send().disabled).toBe(true)
+    await user.type(box(), 'Run the tests')
+    expect(send().disabled).toBe(false)
+  })
+
+  it('sends the draft as Enter does and clears the box', async () => {
+    const user = userEvent.setup()
+    await mountComposer()
+    await user.type(box(), 'Run the tests')
+    await user.click(send())
+    expect(agents.prompt).toHaveBeenCalledWith({ sessionId: 'agent-1', text: 'Run the tests' })
+    expect(box().value).toBe('')
+  })
+
+  it('gives way to Steer and Stop while a turn runs', async () => {
+    await mountComposer(true)
+    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Steer' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeTruthy()
+  })
+})
+
+describe('Composer — actions', () => {
+  it('shows the actions it is given inside the composer', async () => {
+    render(
+      <Composer
+        sessionId="agent-1"
+        disabled={false}
+        running={false}
+        onShowSource={onShowSource}
+        commands={[]}
+        actions={<button type="button">Babysit PR</button>}
+      />
+    )
+    await act(async () => {})
+    expect(within(composer()).getByRole('button', { name: 'Babysit PR' })).toBeTruthy()
   })
 })
 

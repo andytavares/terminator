@@ -62,3 +62,47 @@ describe('ToolCard header', () => {
     expect(screen.getByRole('group', { name: 'Ran npm test' })).toBeTruthy()
   })
 })
+
+describe('ToolCard folded', () => {
+  it('shows only its header until the header is pressed, then its output', async () => {
+    const user = userEvent.setup()
+    render(<ToolCard title="Ran" detail="npm test" status="completed" preview="ok" folded />)
+    const header = screen.getByRole('button', { name: /Ran npm test/ })
+    expect(header.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByText('ok')).toBeNull()
+    await user.click(header)
+    expect(header.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByText('ok')).toBeTruthy()
+  })
+
+  it('hides its children until unfolded', async () => {
+    const user = userEvent.setup()
+    render(
+      <ToolCard title="ToolSearch" status="completed" folded>
+        <span>Read</span>
+      </ToolCard>
+    )
+    expect(screen.queryByText('Read')).toBeNull()
+    await user.click(screen.getByRole('button', { name: /ToolSearch/ }))
+    expect(screen.getByText('Read')).toBeTruthy()
+  })
+})
+
+describe('ToolCard folded, when the call fails', () => {
+  it('starts unfolded when the call failed, and folds on a press', async () => {
+    const user = userEvent.setup()
+    render(<ToolCard title="Ran" status="failed" preview="Error: boom" folded />)
+    expect(screen.getByText('Error: boom')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: /Ran/ }))
+    expect(screen.queryByText('Error: boom')).toBeNull()
+  })
+
+  it('unfolds when a running call fails', () => {
+    const { rerender } = render(
+      <ToolCard title="Ran" status="in_progress" preview="Error: boom" folded />
+    )
+    expect(screen.queryByText('Error: boom')).toBeNull()
+    rerender(<ToolCard title="Ran" status="failed" preview="Error: boom" folded />)
+    expect(screen.getByText('Error: boom')).toBeTruthy()
+  })
+})

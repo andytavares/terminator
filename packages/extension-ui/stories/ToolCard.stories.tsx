@@ -57,6 +57,19 @@ export const LongPreview: Story = {
 }
 export const LongPreviewLight = inLight(LongPreview)
 
+export const Folded: Story = {
+  args: { preview: nineLines, folded: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const header = canvas.getByRole('button', { name: /Ran npm test/ })
+    await expect(canvas.queryByText(/branch\.spec\.ts/)).toBeNull()
+    await userEvent.click(header)
+    await expect(header).toHaveAttribute('aria-expanded', 'true')
+    await expect(canvas.getByText(/branch\.spec\.ts/)).toBeVisible()
+  },
+}
+export const FoldedLight = inLight(Folded)
+
 export const ShortPreview: Story = {
   args: {
     icon: <FileText />,

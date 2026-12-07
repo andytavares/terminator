@@ -9,6 +9,8 @@
   color: var(--tm-text-primary);
   font-family: var(--tm-font-ui);
   font-size: var(--tm-font-size-md);
+  /* The log and the composer share one centred column, as a chat reads. */
+  --agent-column: 720px;
 }
 
 /* Positions Jump to latest over the log's bottom edge. */
@@ -28,6 +30,13 @@
   flex-direction: column;
   gap: var(--tm-space-2);
   padding: var(--tm-space-4);
+}
+
+.agent-view__log > * {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--agent-column);
+  margin-inline: auto;
 }
 
 .agent-view__jump {
@@ -50,8 +59,9 @@
   display: flex;
   align-items: center;
   gap: var(--tm-space-3);
-  padding: var(--tm-space-2) var(--tm-space-4);
+  min-width: 0;
   font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-secondary);
 }
 
 .agent-babysit__toggle {
@@ -186,78 +196,64 @@
   font-style: italic;
 }
 
+/* The sent prompt is a bubble on the right, its chips under it. */
+.agent-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--tm-space-2);
+}
+
 .agent-message--user {
-  padding: var(--tm-space-3);
+  max-width: 80%;
+  padding: var(--tm-space-2) var(--tm-space-3);
   background: var(--tm-bg-card);
-  border-radius: var(--tm-radius-md);
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-radius-lg);
+}
+
+.agent-prompt .agent-message-context {
+  justify-content: flex-end;
 }
 
 .agent-turn {
   display: flex;
   flex-direction: column;
   gap: var(--tm-space-3);
+  padding-block: var(--tm-space-2);
 }
 
-/* "Turn 2 · 3 tool calls", then a hairline to the end of the line. */
-.agent-turn__divider {
+/* One row per turn for the work between the prompt and the final reply. */
+.agent-work__summary {
   display: flex;
   align-items: center;
-  gap: var(--tm-space-3);
-  margin: var(--tm-space-2) 0 0;
+  gap: var(--tm-space-2);
+  width: fit-content;
   color: var(--tm-text-muted);
-  font-size: var(--tm-font-size-xs);
+  font-size: var(--tm-font-size-sm);
+  cursor: pointer;
 }
 
-.agent-turn__divider::after {
-  content: '';
-  flex: 1;
-  border-top: 1px solid var(--tm-border);
+.agent-work__summary:hover {
+  color: var(--tm-text-primary);
 }
 
-/* The rail: one line down the left, one node per step the agent took. */
-.agent-rail {
+.agent-work__summary svg {
+  width: 12px;
+  height: 12px;
+}
+
+.agent-work__steps {
   display: flex;
   flex-direction: column;
-  gap: var(--tm-space-3);
-  margin-left: 12px;
-  padding-left: var(--tm-space-5);
-  border-left: 1px solid var(--tm-border-strong);
+  gap: var(--tm-space-2);
+  margin-top: var(--tm-space-2);
+  padding-left: var(--tm-space-3);
+  border-left: 1px solid var(--tm-border);
 }
 
-.agent-rail__step {
-  position: relative;
-  min-width: 0;
-}
-
-/* A node is centred on the line: half its width plus half the line left of the padding. */
-.agent-rail__node {
-  position: absolute;
-  top: 4px;
-  left: calc(-1 * var(--tm-space-5) - 12px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 23px;
-  height: 23px;
-  box-sizing: border-box;
-  border: 1px solid var(--tm-border-strong);
-  border-radius: 50%;
-  background: var(--tm-bg-base);
-  color: var(--tm-text-secondary);
-}
-
-.agent-rail__node svg {
-  width: 13px;
-  height: 13px;
-}
-
-.agent-rail__node--dot {
-  top: var(--tm-space-2);
-  left: calc(-1 * var(--tm-space-5) - 4px);
-  width: 7px;
-  height: 7px;
-  border: none;
-  background: var(--tm-border-strong);
+.agent-work__steps .agent-message {
+  color: var(--tm-text-muted);
 }
 
 .agent-tool-items {
@@ -289,8 +285,11 @@
   display: flex;
   align-items: flex-end;
   gap: var(--tm-space-2);
-  padding: var(--tm-space-3) var(--tm-space-4);
-  border-top: 1px solid var(--tm-border);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--agent-column) + 2 * var(--tm-space-4));
+  margin-inline: auto;
+  padding: var(--tm-space-2) var(--tm-space-4) var(--tm-space-3);
 }
 
 .agent-comment__input,
@@ -309,13 +308,13 @@
   padding: var(--tm-space-2) var(--tm-space-3);
 }
 
-/* The field holds the text, then a row with attach and, during a turn, Steer and Stop. */
+/* The field is a card: the text, then a row with attach, actions, usage and send. */
 .agent-composer__field {
   display: flex;
   flex-direction: column;
-  background: var(--tm-bg-input);
+  background: var(--tm-bg-card);
   border: 1px solid var(--tm-border-control);
-  border-radius: var(--tm-radius-md);
+  border-radius: var(--tm-radius-lg);
 }
 
 .agent-composer__input {
@@ -417,10 +416,33 @@
   gap: var(--tm-space-3);
 }
 
-.agent-composer__usage {
+.agent-composer__end {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
   margin-left: auto;
+}
+
+.agent-composer__usage {
   font-size: var(--tm-font-size-xs);
   color: var(--tm-text-muted);
+}
+
+.agent-composer__send.tmui-icon-button {
+  border-radius: 50%;
+  background: var(--tm-accent);
+  color: var(--tm-on-accent);
+}
+
+.agent-composer__send.tmui-icon-button:hover:not(:disabled) {
+  background: var(--tm-accent-hover);
+  color: var(--tm-on-accent);
+}
+
+.agent-composer__send.tmui-icon-button:disabled {
+  opacity: 1;
+  background: var(--tm-bg-card-hover);
+  color: var(--tm-text-faint);
 }
 
 .agent-composer__hint,
@@ -479,10 +501,35 @@
 }
 
 .agent-changes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-2);
   padding: var(--tm-space-2) var(--tm-space-3);
   background: var(--tm-bg-card);
   border: 1px solid var(--tm-border);
   border-radius: var(--tm-radius-sm);
+}
+
+.agent-changes__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--tm-space-2);
+  margin: 0;
+}
+
+.agent-changes__count {
+  font-weight: 500;
+}
+
+.agent-changes__diffs > summary {
+  width: fit-content;
+  color: var(--tm-text-secondary);
+  font-size: var(--tm-font-size-sm);
+  cursor: pointer;
+}
+
+.agent-changes__diffs[open] > summary {
+  margin-bottom: var(--tm-space-2);
 }
 
 .agent-changes__added {
