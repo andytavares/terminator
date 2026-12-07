@@ -103,28 +103,15 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 16px 8px;
+  padding: 8px 16px;
   flex-shrink: 0;
   border-bottom: 1px solid var(--tm-border);
 }
 
+/* The themed field from controls.css, as the Sort menu beside it is. */
 .pr-search-input {
   flex: 1;
   min-width: 0;
-  padding: 6px 10px;
-  background: var(--tm-overlay-soft);
-  border: 1px solid var(--tm-border-strong);
-  border-radius: 6px;
-  color: var(--tm-text-primary);
-  font-size: var(--tm-font-size-md);
-  outline: none;
-  transition: border-color 0.15s;
-}
-.pr-search-input::placeholder {
-  color: var(--tm-text-muted);
-}
-.pr-search-input:focus {
-  border-color: var(--tm-accent);
 }
 .pr-search-input::-webkit-search-cancel-button {
   cursor: pointer;

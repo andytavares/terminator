@@ -60,6 +60,27 @@ async function classlessFieldIsThemed(theme: 'dark' | 'light'): Promise<void> {
   }
 }
 
+/** Run in the page: the dark theme's field and canvas colours, as [r, g, b] each. */
+function fieldAndCanvas(): number[][] {
+  const swatch = document.createElement('div')
+  document.body.appendChild(swatch)
+  return ['--tm-bg-input', '--tm-bg-base'].map((token) => {
+    swatch.style.color = `var(${token})`
+    return getComputedStyle(swatch).color.match(/\d+/g)!.slice(0, 3).map(Number)
+  })
+}
+
+async function aDarkFieldIsLighterThanTheCanvas(): Promise<void> {
+  await page.setContent(
+    `<!doctype html><html data-theme="dark"><head><style>${extensionBaseCss(ROOT)}</style></head><body></body></html>`
+  )
+  const [field, canvas] = await page.evaluate(fieldAndCanvas)
+  expect(
+    field.every((channel, i) => channel > canvas[i]),
+    `field ${field}, canvas ${canvas}`
+  ).toBe(true)
+}
+
 async function controlsOfOneSizeAreOneHeight(): Promise<void> {
   await page.setContent(
     `<!doctype html><html><head><style>${extensionBaseCss(ROOT)}</style>
@@ -119,6 +140,10 @@ test('the shared sheets theme form controls at one height, audit their alignment
     await test.step(`a classless field is the themed field, in the ${theme} theme`, () =>
       classlessFieldIsThemed(theme))
   }
+  await test.step(
+    'in the dark theme a field is lighter than the canvas it sits on',
+    aDarkFieldIsLighterThanTheCanvas
+  )
   await test.step(
     'a field, a button and an icon button of one size are one height',
     controlsOfOneSizeAreOneHeight
