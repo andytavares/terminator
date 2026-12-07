@@ -10,8 +10,11 @@ import type { ExtensionView } from './extension-page'
  * and the tab has no timer to notice it with. Each change is made again on every look, because
  * macOS arms a watch a moment after it starts and a change made before that has no event. */
 
-/** Untracked before the app starts, so staging one later changes only git's own files. */
-const PREPARED = Array.from({ length: 30 }, (_unused, index) => `prepared-${index}.txt`)
+/** Untracked before the app starts, so staging one later changes only git's own files. Each
+ * checkout's names carry its branch: both tabs list files, and a name that is the same in both
+ * would be found in the tab of the checkout looked at before. */
+const prepared = (branch: string): string[] =>
+  Array.from({ length: 30 }, (_unused, index) => `${branch}-prepared-${index}.txt`)
 
 let handle: AppHandle
 const directories: string[] = []
@@ -44,9 +47,8 @@ let linked: Checkout
 test.beforeAll(async () => {
   own = ownCheckout()
   linked = linkedWorktree()
-  for (const file of PREPARED) {
-    writeFile(own.path, file, 'prepared\n')
-    writeFile(linked.path, file, 'prepared\n')
+  for (const checkout of [own, linked]) {
+    for (const file of prepared(checkout.branch)) writeFile(checkout.path, file, 'prepared\n')
   }
   handle = await launchApp()
   await openRepo(handle, 'Watched', own.path)
@@ -65,16 +67,17 @@ async function gitTabOf(checkout: Checkout): Promise<ExtensionView> {
   const view = await openGitTab(handle)
   // The first status is read once the watch has started: the clocks below time a change, not
   // the view starting up, which a cold CI runner can take two seconds over.
-  await expect(view.getByText(PREPARED[0], { exact: true }).first()).toBeAttached()
+  await expect(view.getByText(prepared(checkout.branch)[0], { exact: true }).first()).toBeAttached()
   return view
 }
 
 async function aSavedFileAppears(checkout: Checkout): Promise<void> {
   const view = await gitTabOf(checkout)
+  const saved = `${checkout.branch}-saved-outside.txt`
   let saves = 0
   const saveAndCount = () => {
-    writeFile(checkout.path, 'saved-outside.txt', `save ${++saves}\n`)
-    return view.getByText('saved-outside.txt').count()
+    writeFile(checkout.path, saved, `save ${++saves}\n`)
+    return view.getByText(saved).count()
   }
   await expect.poll(saveAndCount).toBeGreaterThan(0)
 }
@@ -82,9 +85,10 @@ async function aSavedFileAppears(checkout: Checkout): Promise<void> {
 async function gitAddMovesAFileToStaged(checkout: Checkout): Promise<void> {
   const view = await gitTabOf(checkout)
   await expect(stagedHeading(view)).toHaveText(/^Staged \(0\)/)
+  const files = prepared(checkout.branch)
   let next = 0
   const stageAnotherAndRead = () => {
-    git(checkout.path, 'add', PREPARED[next++])
+    git(checkout.path, 'add', files[next++])
     return stagedHeading(view).textContent()
   }
   await expect.poll(stageAnotherAndRead).toMatch(/^Staged \([1-9]/)

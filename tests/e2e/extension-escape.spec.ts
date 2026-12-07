@@ -1,6 +1,11 @@
 import { test, expect, type Frame } from '@playwright/test'
 import { AppHandle, launchApp, closeApp, createWorkspace } from './helpers'
-import { extensionFrame, findExtensionFrame, treeSettled } from './extension-page'
+import {
+  extensionFrame,
+  findExtensionFrame,
+  focusedExtensionFrame,
+  openFromAppBand,
+} from './extension-page'
 import { expectCentredInWindow } from './modal-centre'
 
 // Working an extension from the keyboard (feature 036, ADR 114). The double-Escape exit and its
@@ -41,15 +46,6 @@ async function viewReady(part: string): Promise<boolean> {
   return frame.evaluate(() => document.readyState === 'complete').catch(() => false)
 }
 
-/** The extension's frame, once its document owns the keyboard: a key pressed before then
- * lands on the host page, where the frame's listeners never see it. */
-async function focusedFrame(part: string): Promise<Frame> {
-  const frame = await findExtensionFrame(handle, part)
-  await frame.evaluate(() => window.focus())
-  await expect.poll(() => frame.evaluate(() => document.hasFocus())).toBe(true)
-  return frame
-}
-
 /** What the frame shim decided for the last Escape it read: 'pending', 'exit' or 'suppressed'. */
 function escapeDecision(frame: Frame): Promise<string | null> {
   return frame.evaluate(() => document.documentElement.getAttribute('data-escape-gesture'))
@@ -57,13 +53,13 @@ function escapeDecision(frame: Frame): Promise<string | null> {
 
 /** Sends a key into an extension's frame as a real key press. */
 async function key(part: string, keyCode: string): Promise<void> {
-  await focusedFrame(part)
+  await focusedExtensionFrame(handle, part)
   await handle.page.keyboard.press(keyCode)
 }
 
 /** Presses Escape in an extension's frame, and waits until the frame shim has decided on it. */
 async function pressEscape(part: string): Promise<void> {
-  const frame = await focusedFrame(part)
+  const frame = await focusedExtensionFrame(handle, part)
   await frame.evaluate(() => document.documentElement.removeAttribute('data-escape-gesture'))
   await handle.page.keyboard.press('Escape')
   await expect.poll(() => escapeDecision(frame)).not.toBeNull()
@@ -81,13 +77,10 @@ function activeExtensionPanel(): Promise<string | null> {
 }
 
 /** Brings an extension's panel up and waits for its view to load. Idempotent: the band button
- * toggles, so clicking it when the panel is already up would put the extension away. */
+ * toggles, so openFromAppBand presses it only while the panel is not showing. */
 async function showPanel({ id, label, part }: Surface): Promise<void> {
-  if ((await activeExtensionPanel()) !== id) {
-    await handle.page.locator(`button[aria-label="${label}"]`).click()
-  }
+  await openFromAppBand(handle, label, part)
   await expect.poll(activeExtensionPanel).toBe(id)
-  await treeSettled(handle.page)
   await expect.poll(() => viewReady(part), { message: `${label} view never loaded` }).toBe(true)
 }
 
@@ -168,6 +161,9 @@ const CONTROLS_WITHOUT_RING = `(() => {
 
 async function everyControlShowsAFocusRing(): Promise<void> {
   await showPanel(NOTES)
+  // The view's controls come after its document has loaded: measure none of them before they exist.
+  const frame = await findExtensionFrame(handle, NOTES.part)
+  await expect(frame.getByRole('button', { name: /new note/i })).toBeVisible()
   const missing = await inView<string[]>(NOTES.part, CONTROLS_WITHOUT_RING)
   expect(missing, `controls with no visible focus indicator: ${missing.join(', ')}`).toHaveLength(0)
 }
@@ -197,6 +193,8 @@ async function quickActionsDrawsOverTheFrame(): Promise<void> {
     return !!atCentre && el!.contains(atCentre)
   })
   expect(hit, 'something else paints over Quick Actions').toBe(true)
+  // Escape reaches the panel only once focus has moved into it.
+  await expect(dialog.locator(':focus')).toHaveCount(1)
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
   await expect(page.locator(`[data-extension-panel="${TASK_VAULT.id}"] iframe`)).toBeVisible()

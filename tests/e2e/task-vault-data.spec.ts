@@ -2,8 +2,9 @@ import { test, expect } from '@playwright/test'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { AppHandle, launchApp, closeApp, openSettingsSection, acceptingDialog } from './helpers'
+import { AppHandle, launchApp, closeApp, closeSettingsPanel, acceptingDialog } from './helpers'
 import { invokeChannel, type ExtensionView } from './extension-page'
+import { openExtensionSettings } from './extension-settings-page'
 import { allTasks, openVault, todayTasks } from './task-vault-harness'
 import { expectCentredInWindow } from './modal-centre'
 
@@ -41,10 +42,9 @@ function dataTools() {
   return vault.getByRole('dialog', { name: 'Data tools' })
 }
 
+/** Opens the dialog, which every step starts closed (each one that opens it also closes it). */
 async function openVaultDataTools(tab: 'Export & import' | 'Database'): Promise<void> {
-  if ((await dataTools().count()) === 0) {
-    await vault.getByRole('button', { name: 'Data tools (export / import)' }).click()
-  }
+  await vault.getByRole('button', { name: 'Data tools (export / import)' }).click()
   await dataTools().getByRole('tab', { name: tab }).click()
   await expectCentredInWindow(dataTools(), `Task Vault: Data tools, ${tab}`)
 }
@@ -67,6 +67,11 @@ function saveNextDownload(filePath: string): Promise<void> {
   )
 }
 
+async function closeDataTools(): Promise<void> {
+  await dataTools().press('Escape')
+  await expect(dataTools()).toHaveCount(0)
+}
+
 async function runSql(sql: string): Promise<void> {
   await dataTools().getByPlaceholder('SELECT * FROM tasks LIMIT 50').fill(sql)
   await dataTools().getByRole('button', { name: 'Run', exact: true }).click()
@@ -86,9 +91,11 @@ async function countAndQuery(): Promise<void> {
 async function sqlWriteShowsOnLog(): Promise<void> {
   await runSql("UPDATE tasks SET text = 'Water the ferns' WHERE text = 'Water the plants'")
   await expect(dataTools().locator('.db-admin__results')).toContainText('1 row affected')
-  expect((await todayTasks(vault)).map((task) => task.text)).toContain('Water the ferns')
+  await expect
+    .poll(async () => (await todayTasks(vault)).map((task) => task.text))
+    .toContain('Water the ferns')
 
-  await dataTools().press('Escape')
+  await closeDataTools()
   await expect(vault.getByText('Water the ferns', { exact: true })).toBeVisible()
 }
 
@@ -100,6 +107,7 @@ async function refuseSchemaChange(): Promise<void> {
     'DDL statements (DROP, CREATE, ALTER) are not permitted'
   )
   await expect.poll(() => allTasks(vault)).toHaveLength(2)
+  await closeDataTools()
 }
 
 /** Export JSON downloads every task, project and area. */
@@ -116,19 +124,13 @@ async function exportJson(): Promise<void> {
     'Back up the laptop',
     'Water the ferns',
   ])
-  await dataTools().press('Escape')
+  await closeDataTools()
 }
 
 async function taskVaultSettingsAction(label: string): Promise<void> {
   const { page } = handle
   await page.bringToFront()
-  await openSettingsSection(page, 'Extensions')
-  const row = page.locator('.extension-item-wrapper').filter({
-    has: page.locator('.extension-item__name', { hasText: 'Task Vault' }),
-  })
-  if ((await row.locator('.extension-settings-panel').count()) === 0) {
-    await row.getByRole('button', { name: 'Configure', exact: true }).click()
-  }
+  const row = await openExtensionSettings(page, 'Task Vault')
   await row.getByRole('button', { name: label, exact: true }).click()
 }
 
@@ -153,7 +155,7 @@ async function reinitialiseInSettings(): Promise<void> {
     text: 'After reinit',
   })
   expect(taskId).toBeTruthy()
-  await handle.page.keyboard.press('Escape')
+  await closeSettingsPanel(handle.page)
 }
 
 /** Import JSON brings back what was exported. */
@@ -163,11 +165,9 @@ async function importJson(): Promise<void> {
   await dataTools().locator('input[type="file"]').setInputFiles(exportFile)
 
   await expect(dataTools()).toContainText(/Imported \d+ records successfully\./)
-  expect((await allTasks(vault)).map((task) => task.text).sort()).toEqual([
-    'After reinit',
-    'Back up the laptop',
-    'Water the ferns',
-  ])
+  await expect
+    .poll(async () => (await allTasks(vault)).map((task) => task.text).sort())
+    .toEqual(['After reinit', 'Back up the laptop', 'Water the ferns'])
 }
 
 const INSPECT_EXPORT_RESTORE: [string, () => Promise<void>][] = [

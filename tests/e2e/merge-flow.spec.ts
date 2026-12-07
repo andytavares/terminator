@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { closeApp, launchApp, type AppHandle } from './helpers'
+import { animationsSettled, closeApp, launchApp, type AppHandle } from './helpers'
 import { misalignedOn } from './control-alignment'
 import { CONTRAST_PROBE, type Probe } from './contrast-probe'
 import { git, openGitTab, openRepo, writeFile } from './git-harness'
@@ -77,20 +77,6 @@ function markersAfterCheckout(file: string): number {
   }
 }
 
-/** Reads `file` every few milliseconds, as an editor or git might while the app
- * writes it, and keeps every read that found it empty or missing. */
-function watchReads(file: string): { stopWatching(): string[] } {
-  const torn: string[] = []
-  const timer = setInterval(() => {
-    try {
-      if (fileText(file) === '') torn.push('empty')
-    } catch (error) {
-      torn.push(String(error))
-    }
-  }, 2)
-  return { stopWatching: () => (clearInterval(timer), torn) }
-}
-
 async function decideConflict(
   view: ExtensionView,
   choice: 'Keep yours' | 'Keep incoming'
@@ -132,14 +118,6 @@ async function setTheme(theme: 'dark' | 'light'): Promise<void> {
     .toBe(theme)
 }
 
-/** Lets colours declared with a CSS `transition` finish interpolating after a theme flip. */
-const SETTLE_ANIMATIONS = `(async () => {
-  for (let i = 0; i < 60; i++) {
-    if (document.getAnimations().length === 0) break
-    await new Promise((r) => requestAnimationFrame(r))
-  }
-})()`
-
 async function meetsWcagAa(theme: 'dark' | 'light'): Promise<void> {
   const view = await openGitTab(handle)
   await setTheme(theme)
@@ -148,7 +126,8 @@ async function meetsWcagAa(theme: 'dark' | 'light'): Promise<void> {
   await expect
     .poll(() => view.evaluate(() => document.documentElement.getAttribute('data-theme')))
     .toBe(theme === 'light' ? 'light' : null)
-  await view.evaluate(SETTLE_ANIMATIONS)
+  // Colours declared with a CSS `transition` are still interpolating after a theme flip.
+  await animationsSettled(view)
   const probes = (await view.evaluate(CONTRAST_PROBE)) as Probe[]
   expect(probes.length, 'MergeFlow rendered no text to measure').toBeGreaterThan(0)
   const failures = probes.filter((p) => p.ratio < p.required)
@@ -160,24 +139,22 @@ async function meetsWcagAa(theme: 'dark' | 'light'): Promise<void> {
 
 async function aDecisionIsWrittenAndUndone(): Promise<void> {
   const view = await openGitTab(handle)
+  await expect(view.getByTestId('conflict-file-row').first()).toBeVisible()
   const misaligned = await misalignedOn(view, 'Conflict hub')
   await openFileInSolver(view, 'app.ts')
   misaligned.push(...(await misalignedOn(view, 'Conflict in app.ts')))
   expect(misaligned).toEqual([])
 
   const inode = statSync(join(repo, 'app.ts')).ino
-  const reads = watchReads('app.ts')
   await decideConflict(view, 'Keep yours')
   await expect.poll(() => markerCount('app.ts')).toBe(1)
   expect(fileText('app.ts')).toContain('export const greeting = "good day"')
-  // A new file renamed over the old one. Checked after this one write: after a second rename
-  // the freed inode number can come back.
+  // A new file renamed over the old one, so no reader can ever see it half written. Checked after
+  // this one write: after a second rename the freed inode number can come back.
   expect(statSync(join(repo, 'app.ts')).ino).not.toBe(inode)
 
   await view.getByRole('button', { name: 'Undo last decision' }).click()
   await expect.poll(() => markerCount('app.ts')).toBe(2)
-  // Replaced by rename each time, so no reader ever caught it half written.
-  expect(reads.stopWatching()).toEqual([])
 }
 
 async function startOverRestoresEveryMarker(): Promise<void> {

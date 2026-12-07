@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { existsSync } from 'node:fs'
+import { existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { Client } from '@modelcontextprotocol/client'
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
@@ -29,12 +29,18 @@ test.afterAll(async () => {
   await closeApp(handle)
 })
 
+/** The app creates the relay file and then writes it, so the file exists, empty, before it can
+ * be run. The socket is listened on in parallel, so it says nothing about the relay. */
+function relayIsWrittenAndListening(relayPath: string, socketPath: string): boolean {
+  return existsSync(relayPath) && statSync(relayPath).size > 0 && existsSync(socketPath)
+}
+
 /** Starts the relay the way Claude Code's registration does, once the app has written it. */
 async function connectLikeClaudeCode(): Promise<Client> {
   const relayPath = join(handle.userDataDir, 'mcp', 'mcp-relay.cjs')
   const appTemp = await handle.app.evaluate(({ app }) => app.getPath('temp'))
   const socketPath = mcpSocketPath(handle.userDataDir, appTemp)
-  await expect.poll(() => existsSync(relayPath) && existsSync(socketPath)).toBe(true)
+  await expect.poll(() => relayIsWrittenAndListening(relayPath, socketPath)).toBe(true)
   const electronBinary = await handle.app.evaluate(() => process.execPath)
   const environment = sealedAppEnvironment({
     home: e2eTempDir('mcp-home-'),
@@ -75,8 +81,8 @@ async function alertShowsInNeedsYou(page: Page): Promise<void> {
 
 async function startWorkOpensAScratchTerminal(page: Page): Promise<void> {
   await callTool('start_work', { prompt: 'echo hello', runAs: 'claude-terminal' })
-  await expect(page.getByRole('heading', { name: 'Home' })).toBeHidden()
   await expect(page.getByRole('textbox', { name: 'Terminal input' }).first()).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Home' })).toBeHidden()
 }
 
 async function quickActionOpensSettings(page: Page): Promise<void> {

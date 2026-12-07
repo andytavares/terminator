@@ -98,14 +98,16 @@ async function groupMenuOpensInsideTheWindow(page: Page): Promise<void> {
     .click()
   const menu = page.getByRole('menu', { name: 'Group by' })
   await expect(menu).toBeVisible()
-  const box = (await menu.boundingBox())!
-  const view = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))
-  expect(box.x).toBeGreaterThanOrEqual(0)
-  expect(box.x + box.width).toBeLessThanOrEqual(view.width)
-  expect(box.y + box.height).toBeLessThanOrEqual(view.height)
+  await expect.poll(() => menu.evaluate(isInsideWindow)).toBe(true)
   await menu.getByRole('menuitemradio', { name: 'workspace' }).click()
   await expect(menu).toBeHidden()
   await expect(tasks(page).getByRole('button', { name: 'Group: workspace' })).toBeVisible()
+}
+
+/** Run in the page: whether the element lies wholly inside the window. */
+function isInsideWindow(element: Element): boolean {
+  const box = element.getBoundingClientRect()
+  return box.x >= 0 && box.right <= innerWidth && box.bottom <= innerHeight
 }
 
 /** The names of the Tasks rows, top to bottom. */

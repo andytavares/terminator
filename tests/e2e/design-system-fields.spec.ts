@@ -132,7 +132,7 @@ async function markdownListIndent(): Promise<number> {
 }
 
 async function markdownKeepsItsListIndent(): Promise<void> {
-  await expect.poll(() => markdownListIndent()).toBe(20)
+  expect(await markdownListIndent()).toBe(20)
 }
 
 test('the shared sheets theme form controls at one height, audit their alignment and keep Markdown indented', async () => {

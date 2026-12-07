@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import {
   AppHandle,
   addAndSelectProject,
@@ -31,7 +33,9 @@ async function screenText(page: Page): Promise<string> {
 
 async function activeWorkspaceName(page: Page): Promise<string> {
   await openSettingsSection(page, 'This workspace')
-  const title = (await page.locator('.settings-section__title').first().textContent()) ?? ''
+  const heading = page.locator('.settings-section__title').first()
+  await expect(heading).toHaveText(/^Settings for: /)
+  const title = (await heading.textContent()) ?? ''
   await closeSettingsPanel(page)
   return title.replace('Settings for: ', '')
 }
@@ -45,9 +49,17 @@ async function splitDownStacksPane(page: Page): Promise<void> {
   await runQuickActionFromPanel(page, 'Split down')
   const panes = page.locator('.terminal-pane .xterm')
   await expect(panes).toHaveCount(2)
-  const [top, bottom] = [await panes.nth(0).boundingBox(), await panes.nth(1).boundingBox()]
-  expect(bottom!.y).toBeGreaterThan(top!.y + top!.height - 2)
-  expect(Math.abs(bottom!.x - top!.x)).toBeLessThan(2)
+  // The panes are fitted to their new boxes after the split, so wait for them to be stacked.
+  const stacked = async (): Promise<boolean> => {
+    const [top, bottom] = [await panes.nth(0).boundingBox(), await panes.nth(1).boundingBox()]
+    return (
+      top !== null &&
+      bottom !== null &&
+      bottom.y > top.y + top.height - 2 &&
+      Math.abs(bottom.x - top.x) < 2
+    )
+  }
+  await expect.poll(stacked, { message: 'the second pane is not under the first' }).toBe(true)
 }
 
 async function closePaneKeepsOther(page: Page): Promise<void> {
@@ -90,14 +102,20 @@ async function recentSessionSwitches(page: Page): Promise<void> {
 }
 
 async function nextWaitingRevealsRungSession(page: Page): Promise<void> {
+  const gateDir = e2eTempDir('qa-gate-')
+  let gateCount = 0
   const [first, last] = [sessionTabs(page).first(), sessionTabs(page).last()]
   for (const [from, to] of [
     [first, last],
     [last, first],
   ] as const) {
     await to.click()
-    await runInVisibleTerminal(page, "sleep 2; printf '\\a'")
+    // The terminal rings once the spec lets it, after the spec has left it.
+    const gate = join(gateDir, `ring-${gateCount++}`)
+    await runInVisibleTerminal(page, `until test -e '${gate}'; do sleep 0.1; done; printf '\\a'`)
     await from.click()
+    await expect(from).toHaveClass(/tab-bar__tab--active/)
+    writeFileSync(gate, '')
     await expect(to.locator('.tab-bar__state[aria-label="Needs you"]')).toBeVisible()
     await runQuickActionFromPanel(page, 'Next that needs you')
     await expect(to).toHaveClass(/tab-bar__tab--active/)
@@ -118,6 +136,7 @@ async function newScratchTerminalOpens(page: Page): Promise<void> {
   await expect(activeTab(page)).toContainText('Scratch')
   await projectGroup(page, 'alpha').click()
   await expect(activeTab(page)).toContainText('Terminal')
+  await expect(activeTab(page)).not.toContainText('Scratch')
 }
 
 async function sessionActions(page: Page): Promise<void> {

@@ -48,6 +48,19 @@ function conversationOf(page: Page, sessionId: string): Promise<string | null> {
   }, sessionId)
 }
 
+/** The wall's tile for the session described as `name`: proof the wall drew that session. */
+function wallTile(page: Page, name: string) {
+  return page.locator('.wall-tile', { hasText: name })
+}
+
+/** The ids of the terminals the app holds a record for. */
+function recordedSessionIds(page: Page): Promise<string[]> {
+  return page.evaluate(async () => {
+    const { data } = await window.electronAPI.sessionRecords.list()
+    return data.map((record) => record.sessionId)
+  })
+}
+
 function resumeButtons(page: Page) {
   return page.getByRole('button', { name: /^Resume/ })
 }
@@ -128,10 +141,10 @@ async function resumeFromKeyboard(page: Page, run: Conversations): Promise<void>
   const resume = resumeButtons(page)
   await expect(resume).toHaveCount(1)
   await resume.focus()
-  expect(
-    await resume.evaluate((el) => getComputedStyle(el, ':focus-visible').outlineWidth)
-  ).not.toBe('0px')
   await expect(resume).toBeFocused()
+  await expect
+    .poll(() => resume.evaluate((el) => getComputedStyle(el, ':focus-visible').outlineWidth))
+    .not.toBe('0px')
   await page.keyboard.press('Enter')
   // The terminal that took the conversation over carries its description.
   await expect(page.locator('.tab-bar__tab--session[title="resume test"]')).toBeVisible()
@@ -142,13 +155,18 @@ async function firstRun(handle: AppHandle, run: Conversations): Promise<void> {
   await createWorkspace(page, 'Repo One', run.folder)
   await addAndSelectProject(page, 'Repo One', 'feature-a')
   await openOverview(page)
-  await test.step('before anything is reported there is nothing to resume', () =>
-    expect(resumeButtons(page)).toHaveCount(0))
+  await test.step('before anything is reported there is nothing to resume', async () => {
+    await expect(page.locator('.wall-tile').first()).toBeVisible()
+    await expect(resumeButtons(page)).toHaveCount(0)
+  })
   await test.step('two conversations on one branch each come back to their own session', () =>
     twoConversationsPairWithTheirSessions(handle, run))
   await openOverview(page)
-  await test.step('a running session offers nothing to resume', () =>
-    expect(resumeButtons(page)).toHaveCount(0))
+  await test.step('a running session offers nothing to resume', async () => {
+    await expect(wallTile(page, 'resume test')).toBeVisible()
+    await expect(wallTile(page, 'the other one')).toBeVisible()
+    await expect(resumeButtons(page)).toHaveCount(0)
+  })
   await test.step('a conversation whose transcript has gone says so instead', () =>
     goneTranscriptSaysSo(page))
   await test.step('a stopped session offers Resume once its conversation is known', () =>
@@ -162,9 +180,13 @@ async function firstRun(handle: AppHandle, run: Conversations): Promise<void> {
 /** A restart starts no agent on its own, and Home no longer lists the last run's ended
  * conversations (ADR 146); Resume a conversation… still reaches them. */
 async function offeredAfterRestart(page: Page): Promise<void> {
+  // The app has drawn its workspaces and holds the last run's two records: what an absence is read against.
+  await expect(page.locator('.repo-header__name', { hasText: 'Repo One' })).toBeVisible()
+  await expect.poll(() => recordedSessionIds(page)).toHaveLength(2)
   await expect(page.locator('.tab-bar__tab--session')).toHaveCount(0)
   await openHome(page)
   const tasks = page.getByRole('region', { name: 'Tasks' })
+  await expect(tasks).toBeVisible()
   await expect(tasks.getByText('resume test')).toHaveCount(0)
   await expect(tasks.getByText('the other one')).toHaveCount(0)
 }

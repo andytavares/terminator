@@ -10,6 +10,8 @@ import {
   e2eTempDir,
   projectGroup,
   workspaceRow,
+  readTerminalRowsIn,
+  visibleTerminalScreen,
 } from './helpers'
 import { expectCentredInWindow } from './modal-centre'
 import { openOverview, runInVisibleTerminal } from './session-views'
@@ -41,15 +43,17 @@ async function workspaceWithBranch(workspace: string, branch: string): Promise<s
 
 // ── Flow 1: opened, navigated and closed ────────────────────────────────────
 
-/** True when the live terminal is scrolled to (or within a line of) the bottom.
+/** True when the terminal on screen is scrolled to (or within a line of) the bottom.
  * xterm 6 scrolls virtually (the `.xterm-viewport` element has no scroll offset), so this
  * reads the vertical scrollbar slider: its bottom edge sits at the track's bottom edge. */
 function viewportAtBottom(): Promise<boolean> {
   return handle.page.evaluate(() => {
-    const track = document.querySelector(
-      '.terminal-pane .xterm-scrollable-element > .scrollbar.vertical'
-    ) as HTMLElement | null
-    const slider = track?.querySelector('.slider') as HTMLElement | null
+    const track = [
+      ...document.querySelectorAll<HTMLElement>(
+        '.terminal-pane .xterm-scrollable-element > .scrollbar.vertical'
+      ),
+    ].find((candidate) => candidate.offsetParent !== null)
+    const slider = track?.querySelector<HTMLElement>('.slider')
     if (!track || !slider) return false
     return track.getBoundingClientRect().bottom - slider.getBoundingClientRect().bottom < 5
   })
@@ -69,6 +73,10 @@ async function terminalFollowsOutput(): Promise<void> {
 async function terminalStaysAtBottomAcrossSwitch(): Promise<void> {
   await workspaceWithBranch('WS-Persist-B', 'Proj-B')
   await selectProject(handle.page, 'WS-Persist-A', 'Proj-A')
+  // The terminal on screen is A's once it shows the last line of its output.
+  await expect
+    .poll(async () => (await readTerminalRowsIn(visibleTerminalScreen(handle.page))).join('\n'))
+    .toContain('300')
   await expect.poll(viewportAtBottom).toBe(true)
 }
 
@@ -82,16 +90,12 @@ async function terminalsSurviveSwitchingWorkspaces(): Promise<void> {
   await expect(sessionTabs()).toHaveCount(2)
 }
 
-async function cmdOneExpandsFirstWorkspace(): Promise<void> {
-  await handle.page.keyboard.press('ControlOrMeta+1')
-  await expect(projectGroup(handle.page, 'Proj-A')).toBeVisible()
-}
-
 async function cmdArrowRightMovesToNextTab(): Promise<void> {
   await selectProject(handle.page, 'WS-Persist-A', 'Proj-A')
   await sessionTabs().first().click()
   await expect(sessionTabs().first()).toHaveClass(/tab-bar__tab--active/)
   await handle.page.keyboard.press('ControlOrMeta+ArrowRight')
+  await expect(sessionTabs().nth(1)).toHaveClass(/tab-bar__tab--active/)
   await expect(sessionTabs().first()).not.toHaveClass(/tab-bar__tab--active/)
 }
 
@@ -156,7 +160,6 @@ async function terminalsOpenAndFollow(): Promise<void> {
     'a branch keeps its terminals while another workspace is used',
     terminalsSurviveSwitchingWorkspaces
   )
-  await test.step('⌘1 expands the first workspace', cmdOneExpandsFirstWorkspace)
   await test.step('⌘→ moves to the next tab', cmdArrowRightMovesToNextTab)
 }
 
@@ -210,12 +213,18 @@ async function paneStepsInUnderItsTerminal(): Promise<void> {
   await expect(visibleScreens()).toHaveCount(2)
   await splitBranch().locator('.branch-row__disclosure').click()
   await expect(terminalRows()).toHaveCount(2)
-  const depths = await page.evaluate(treeDepths)
   // Each level sits to the right of the one above it; without this a pane read as a sibling of
   // the branch rather than as something inside it.
-  expect(depths.repo).toBeLessThan(depths.branch)
-  expect(depths.branch).toBeLessThan(depths.terminal)
-  expect(depths.terminal).toBeLessThan(depths.pane)
+  await expect
+    .poll(async () => {
+      const depths = await page.evaluate(treeDepths)
+      return (
+        depths.repo < depths.branch &&
+        depths.branch < depths.terminal &&
+        depths.terminal < depths.pane
+      )
+    })
+    .toBe(true)
 }
 
 const PROBE = 'SPACING-PROBE-0123456789'
@@ -245,9 +254,12 @@ function probeWidths(text: string): { drawn: number; expected: number } | null {
 async function wallDrawsNoGapsBetweenLetters(): Promise<void> {
   const { page } = handle
   await openOverview(page)
-  await expect.poll(() => page.evaluate(probeWidths, PROBE)).not.toBeNull()
-  const widths = (await page.evaluate(probeWidths, PROBE))!
-  expect(widths.drawn).toBeCloseTo(widths.expected, -1)
+  await expect
+    .poll(async () => {
+      const widths = await page.evaluate(probeWidths, PROBE)
+      return widths === null ? null : Math.abs(widths.drawn - widths.expected) < 5
+    })
+    .toBe(true)
 }
 
 test(

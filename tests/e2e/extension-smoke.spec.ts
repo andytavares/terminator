@@ -1,4 +1,4 @@
-import { test, expect, type Frame } from '@playwright/test'
+import { test, expect, type Frame, type Locator } from '@playwright/test'
 import {
   AppHandle,
   launchApp,
@@ -9,11 +9,12 @@ import {
   openSettingsSection,
   closeSettingsPanel,
   projectGroup,
+  animationsSettled,
 } from './helpers'
-import { findExtensionFrame, type ExtensionView } from './extension-page'
+import { findExtensionFrame, treeSettled, type ExtensionView } from './extension-page'
 import { CONTRAST_PROBE, type Probe } from './contrast-probe'
 import { misalignedOn } from './control-alignment'
-import { openOverview } from './session-views'
+import { openHome, openOverview } from './session-views'
 import { openVault, goToSection } from './task-vault-harness'
 import { openNotepad } from './notepad-harness'
 
@@ -83,17 +84,33 @@ async function viewDrawn(part: string): Promise<boolean> {
   return loaded && (await frame.evaluate<number>('document.body.innerText.length')) > 20
 }
 
+/** Whether the button's surface is the one showing: a band entry says so with aria-current, a
+ * repo's tab button with aria-pressed. */
+async function showsSurface(button: Locator): Promise<boolean> {
+  return (
+    (await button.getAttribute('aria-current')) === 'page' ||
+    (await button.getAttribute('aria-pressed')) === 'true'
+  )
+}
+
 /** Opens the surface's panel, unless it is up (its band button toggles), and waits for it to draw. */
 async function openSurface({ id, label, part }: Surface): Promise<void> {
   const panel = handle.page.locator(`[data-extension-panel="${id}"]`)
   // The band, or the repo header's action where the surface lives there; any repo will do.
   const button = handle.page.locator(`button[aria-label="${label}"]`).first()
   // An extension screen hides the tree, and with it the repo header; Overview shows it again.
+  // The tree slides with that state, so it is read once the tree has stopped.
+  await treeSettled(handle.page)
   if ((await handle.page.locator('.unified-sidebar--hidden').count()) > 0)
     await openOverview(handle.page)
-  // The band draws its buttons before any panel it restores; wait for it before reading the panel.
+  await expect(handle.page.locator('.unified-sidebar--hidden')).toHaveCount(0)
+  // The band draws its buttons before any panel it restores; wait for it before reading its state.
   await expect(button).toBeVisible()
-  if ((await panel.count()) === 0) await button.click()
+  // The button toggles. Its own state (a band entry's aria-current, a repo tab's aria-pressed)
+  // flips with the click; the panel mounts later, so a panel count read now could miss one on its
+  // way and close it.
+  if (!(await showsSurface(button))) await button.click()
+  await expect.poll(() => showsSurface(button)).toBe(true)
   await expect(panel).toHaveCount(1)
   await expect
     .poll(() => viewDrawn(part), {
@@ -119,28 +136,18 @@ async function openDisclosureIfAny(surface: Surface): Promise<void> {
   if (surface.expand) await openDisclosure(surface)
 }
 
-/** Clicks the control that opens the disclosure, and waits for the screen to change. */
+/** Clicks the control that opens the disclosure, and waits for it to say it is open. */
 async function openDisclosure({ label, part, expand }: Surface): Promise<void> {
-  const before = await inView<number>(part, 'document.body.innerText.length')
-  const opened = await inView<boolean>(
-    part,
-    `(function () {
-          var all = document.querySelectorAll('button')
-          for (var i = 0; i < all.length; i++) {
-            var text = (all[i].textContent || '') + ' ' + (all[i].getAttribute('aria-label') || '')
-            if (/${expand}/i.test(text)) { all[i].click(); return true }
-          }
-          return false
-        })()`
-  )
+  const frame = await findExtensionFrame(handle, part)
   // A test that cannot reach the surface must say so rather than pass on the default screen —
   // which is how a crashing settings panel and two unstyled inputs both went unnoticed.
-  expect(opened, `${label}: found no control matching /${expand}/i to open`).toBe(true)
-  await expect
-    .poll(() => inView<number>(part, 'document.body.innerText.length'), {
-      message: `${label}: opening "${expand}" changed nothing on screen`,
-    })
-    .not.toBe(before)
+  const toggle = frame.getByRole('button', { name: new RegExp(expand ?? '', 'i') }).first()
+  await expect(toggle, `${label}: found no control matching /${expand}/i to open`).toBeVisible()
+  await toggle.click()
+  await expect(toggle, `${label}: opening "${expand}" changed nothing on screen`).toHaveAttribute(
+    'aria-expanded',
+    'true'
+  )
 }
 
 interface StyleReport {
@@ -254,24 +261,12 @@ async function expectViewTheme(part: string, theme: Theme): Promise<void> {
     .toBe(theme === 'light' ? 'light' : null)
 }
 
-/** Many colours are declared with a CSS transition, so the computed colour right after a theme
- * flip can be mid-interpolation: this waits for the view's own transitions to finish. */
-async function transitionsSettled(part: string): Promise<void> {
-  await inView(
-    part,
-    `(async () => {
-      for (let i = 0; i < 60; i++) {
-        if (document.getAnimations().length === 0) break
-        await new Promise((r) => requestAnimationFrame(r))
-      }
-    })()`
-  )
-}
-
 async function themeOn(part: string, theme: Theme): Promise<void> {
   await switchAppTheme(theme)
   await expectViewTheme(part, theme)
-  await transitionsSettled(part)
+  // Many colours are declared with a CSS transition, so the computed colour right after a theme
+  // flip can be mid-interpolation: wait for the view's own transitions to finish.
+  await animationsSettled(await findExtensionFrame(handle, part))
 }
 
 /** Dark's base is #0c0c0f and light's #f0f0f5: the attribute is only useful if it repaints. */
@@ -329,8 +324,9 @@ async function surfaceReadsWell(surface: Surface): Promise<void> {
 async function projectCardWithATask(vault: ExtensionView): Promise<string[]> {
   await goToSection(vault, 'Projects')
   await vault.getByRole('button', { name: '+ New project' }).click()
-  const found = await misalignedOn(vault, 'Task Vault: new project form')
   const form = vault.locator('.create-project-form')
+  await expect(form).toBeVisible()
+  const found = await misalignedOn(vault, 'Task Vault: new project form')
   await form.getByPlaceholder('Project name').fill('Launch the website')
   await form.getByRole('button', { name: 'Create project' }).click()
   const card = vault.locator('.projects-browser__card').first()
@@ -351,7 +347,7 @@ async function todayWithATask(vault: ExtensionView): Promise<string[]> {
   await expect(vault.locator('.daily-log__task-text')).toHaveCount(1)
   const found = await misalignedOn(vault, 'Task Vault: today')
   await vault.locator('.daily-log__task-text').dblclick({ position: { x: 4, y: 4 } })
-  await expect(vault.locator('.daily-log__task-edit')).toBeVisible()
+  await expect(vault.locator('.daily-log__task-edit').getByRole('textbox')).toBeFocused()
   found.push(...(await misalignedOn(vault, 'Task Vault: editing a task')))
   await vault.keyboard.press('Escape')
   return found
@@ -370,7 +366,11 @@ async function taskVaultLinesUpWithContent(): Promise<void> {
 async function notepadNewItemLinesUp(): Promise<void> {
   const notepad = await openNotepad(handle)
   await notepad.getByRole('button', { name: /^New/ }).first().click()
+  const dialog = notepad.locator('.notepad-quick-create')
+  await expect(dialog).toBeVisible()
   const found = await misalignedOn(notepad, 'Notepad: new item')
+  // Escape reaches the dialog only while focus is inside it.
+  await expect(dialog.locator(':focus')).toHaveCount(1)
   await notepad.keyboard.press('Escape')
   expect(found).toEqual([])
 }
@@ -381,11 +381,13 @@ async function coreScreensLineUp(): Promise<void> {
   await projectGroup(page, TERMINAL_BRANCH).click()
   await expect(page.getByRole('textbox', { name: 'Terminal input' }).first()).toBeVisible()
   const found = await misalignedOn(page, 'terminal')
-  await page.getByRole('button', { name: /^Home/ }).click()
+  await openHome(page)
   found.push(...(await misalignedOn(page, 'Home desk')))
-  await page.getByRole('radio', { name: 'Insights' }).click()
+  const insights = page.getByRole('radio', { name: 'Insights' })
+  await insights.click()
+  await expect(insights).toBeChecked()
   found.push(...(await misalignedOn(page, 'Home insights')))
-  await page.getByRole('button', { name: 'Overview' }).click()
+  await openOverview(page)
   found.push(...(await misalignedOn(page, 'Overview')))
   expect(found).toEqual([])
 }
@@ -410,11 +412,18 @@ async function settingsSectionsLineUp(): Promise<void> {
 
 // ── The sidebar's columns ────────────────────────────────────────────────────
 
+/** The branch tree is on screen and no longer sliding: its boxes are where they stay. */
+async function sidebarAtRest(): Promise<void> {
+  await expect(handle.page.locator('.unified-sidebar--hidden')).toHaveCount(0)
+  await treeSettled(handle.page)
+}
+
 const COUNTS =
   '.repo-header__count, .branch-row__count, .branch-row__age, .unified-sidebar__scratch-count'
 
 /** Each count's right edge and its type: one column, one type, whatever the repo's name. */
 async function countsShareOneEdgeAndType(): Promise<void> {
+  await sidebarAtRest()
   const counts = await handle.page.evaluate((selector) => {
     const shown = [...document.querySelectorAll(selector)].filter(
       (el) => el.getBoundingClientRect().width >= 1
@@ -433,6 +442,7 @@ async function countsShareOneEdgeAndType(): Promise<void> {
 }
 
 async function newControlsShareOneColumn(): Promise<void> {
+  await sidebarAtRest()
   const rights = await handle.page.evaluate(() => {
     // Reveal the hover groups: they are in flow at rest, but transparent.
     for (const el of document.querySelectorAll<HTMLElement>(
@@ -454,6 +464,7 @@ async function newControlsShareOneColumn(): Promise<void> {
 }
 
 async function chevronsDrawnAtRestInOneColumn(): Promise<void> {
+  await sidebarAtRest()
   const chevrons = await handle.page.evaluate(() =>
     [...document.querySelectorAll('.repo-header__chevron')].map((e) => ({
       left: Math.round(e.getBoundingClientRect().left),

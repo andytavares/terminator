@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { AppHandle, launchApp, closeApp } from './helpers'
+import { AppHandle, launchApp, closeApp, closeSettingsPanel } from './helpers'
 import {
   answerNextOpenDialog,
   invokeChannel,
@@ -134,12 +134,14 @@ async function diagramIsRenamed(): Promise<void> {
   await notepad.locator('.diagram-view__title-input').press('Enter')
 
   await expect(noteRow(notepad, 'System architecture')).toBeVisible()
-  expect((await storedDiagram()).title).toBe('System architecture')
+  await expect.poll(async () => (await storedDiagram()).title).toBe('System architecture')
 }
 
 /** Pins a comment at (`x`, `y`) on the canvas and opens its thread. */
 async function pinComment(body: string, at: { x: number; y: number }): Promise<void> {
   await notepad.getByRole('button', { name: 'Comment' }).click()
+  // The canvas takes a pin only once comment mode is on, which the button's label shows.
+  await expect(notepad.getByRole('button', { name: 'Placing…' })).toBeVisible()
   const box = (await canvas().boundingBox())!
   await notepad.mouse.click(box.x + at.x, box.y + at.y)
   await notepad.getByPlaceholder('Add a comment…').fill(body)
@@ -159,8 +161,11 @@ async function canvasCommentResolved(): Promise<void> {
   await expect(notepad.getByRole('button', { name: 'Comment: Is this the gateway?' })).toHaveCount(
     0
   )
-  const stored = (await diagramComments()).find((c) => c.body === 'Is this the gateway?')
-  expect(stored?.status).toBe('resolved')
+  await expect
+    .poll(
+      async () => (await diagramComments()).find((c) => c.body === 'Is this the gateway?')?.status
+    )
+    .toBe('resolved')
 }
 
 async function canvasCommentDeleted(): Promise<void> {
@@ -168,7 +173,9 @@ async function canvasCommentDeleted(): Promise<void> {
   await notepad.getByRole('button', { name: 'Delete thread' }).click()
 
   await expect(notepad.getByRole('button', { name: 'Comment: Remove this box?' })).toHaveCount(0)
-  expect((await diagramComments()).map((c) => c.body)).not.toContain('Remove this box?')
+  await expect
+    .poll(async () => (await diagramComments()).map((c) => c.body))
+    .not.toContain('Remove this box?')
 }
 
 async function diagramPopsOut(): Promise<void> {
@@ -181,12 +188,12 @@ async function diagramPopsOut(): Promise<void> {
 
 async function diagramRetired(): Promise<void> {
   await rowMenu(notepad, 'System architecture', 'Archive')
-  expect((await storedDiagram()).archivedAt).toBeTruthy()
+  await expect.poll(async () => (await storedDiagram()).archivedAt).toBeTruthy()
   await notepad.getByRole('button', { name: 'Archived (1)' }).click()
 
   await rowMenu(notepad, 'System architecture', 'Restore')
   await expect(notepad.getByRole('button', { name: /^Archived/ })).toHaveCount(0)
-  expect((await storedDiagram()).archivedAt).toBeNull()
+  await expect.poll(async () => (await storedDiagram()).archivedAt).toBeNull()
 
   await rowMenu(notepad, 'System architecture', 'Archive')
   // The row's menu offers Delete only once the row has moved under Archived.
@@ -237,18 +244,22 @@ async function importsFolder(): Promise<void> {
   await expect(noteRow(notepad, 'Über den Wolken')).toBeVisible()
   await expect(noteRow(notepad, '日本の旅行')).toBeVisible()
   await expect(noteRow(notepad, 'Café notes')).toBeVisible()
-  const stored = await storedNotes(notepad)
-  expect(stored.map((note) => note.title).sort()).toEqual([
-    'Café notes',
-    'Über den Wolken',
-    '日本の旅行',
-  ])
-  expect(stored.find((note) => note.id === 'a2')?.tags).toEqual(['reise'])
+  await expect
+    .poll(async () => (await storedNotes(notepad)).map((note) => note.title).sort())
+    .toEqual(['Café notes', 'Über den Wolken', '日本の旅行'])
+  await expect
+    .poll(async () => (await storedNotes(notepad)).find((note) => note.id === 'a2')?.tags)
+    .toEqual(['reise'])
 }
 
+const IMPORTED_NOTE_COUNT = 3
+
+/** The rows a query lists. It starts from the whole list, so the rows read are the query's own
+ * answer and never the previous query's. */
 async function searchList(query: string): Promise<string[]> {
+  await notepad.getByPlaceholder('Search notes…').fill('')
+  await expect(notepad.locator('.notepad-note-row')).toHaveCount(IMPORTED_NOTE_COUNT)
   await notepad.getByPlaceholder('Search notes…').fill(query)
-  // Results replace the list once the query has answered.
   await expect(
     notepad.locator('.notepad-note-row, .notepad-note-list__no-results').first()
   ).toBeVisible()
@@ -265,6 +276,7 @@ async function searchFindsAnyScript(): Promise<void> {
     'No results for "nothing like this"'
   )
   await notepad.getByPlaceholder('Search notes…').fill('')
+  await expect(notepad.locator('.notepad-note-row')).toHaveCount(IMPORTED_NOTE_COUNT)
 }
 
 async function overlayFiltersByTag(): Promise<void> {
@@ -280,6 +292,7 @@ async function overlayFiltersByTag(): Promise<void> {
   await expect(overlay).not.toContainText('Café notes')
   await overlay.getByPlaceholder('Search across all notes').fill('tag:reise wolken')
   await expect(overlay).not.toContainText('日本の旅行')
+  await expect(overlay).toContainText('Über den Wolken')
   await notepad.keyboard.press('Escape')
   await expect(overlay).toHaveCount(0)
 }
@@ -293,10 +306,12 @@ async function tags(): Promise<{ id: string; name: string; noteCount: number }[]
 }
 
 async function remoteApiEditsTags(): Promise<void> {
-  expect((await tags()).map((tag) => [tag.name, tag.noteCount])).toEqual([
-    ['food', 1],
-    ['reise', 2],
-  ])
+  await expect
+    .poll(async () => (await tags()).map((tag) => [tag.name, tag.noteCount]))
+    .toEqual([
+      ['food', 1],
+      ['reise', 2],
+    ])
   const reise = (await tags()).find((tag) => tag.name === 'reise')!
   await invokeChannel(notepad, 'terminator.notepad:tags.rename', { id: reise.id, name: 'travel' })
   const food = (await tags()).find((tag) => tag.name === 'food')!
@@ -398,6 +413,13 @@ async function exportWritesExcalidraw(): Promise<void> {
   })
 }
 
+/** Notepad's settings as the host has stored them. */
+function storedSettings(): Promise<Record<string, unknown>> {
+  return notepad.evaluate(
+    async () => (await window.electronAPI.extension.getSettingsValues()).values
+  )
+}
+
 /** Sets Notepad's export folder to `folder` and its comment format to Inline in Settings. */
 async function configureExportInSettings(folder: string): Promise<void> {
   const { page } = handle
@@ -406,8 +428,12 @@ async function configureExportInSettings(folder: string): Promise<void> {
   await answerNextOpenDialog(handle, folder)
   await settingRow(entry, 'Export folder').getByRole('button', { name: 'Choose…' }).click()
   await expect(settingRow(entry, 'Export folder')).toContainText(folder)
-  await page.keyboard.press('Escape')
-  await expect(page.locator('.settings-panel')).toBeHidden()
+  await closeSettingsPanel(page)
+  // The export dialog reads the stored settings once, as it opens.
+  await expect.poll(storedSettings).toMatchObject({
+    'terminator.notepad.exportPath': folder,
+    'terminator.notepad.commentExportFormat': 'inline',
+  })
 }
 
 async function exportStartsOnSettings(): Promise<void> {
@@ -438,5 +464,5 @@ async function reinitialiseKeepsNotes(): Promise<void> {
     )
     .toContain('Re-initialise database: Done')
   await expect.poll(() => storedNotes(notepad)).toHaveLength(4)
-  await page.keyboard.press('Escape')
+  await closeSettingsPanel(page)
 }

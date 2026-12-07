@@ -81,7 +81,7 @@ test('Cmd+Option+N opens a chat under Scratch, and its first message gets a repl
   await sendMessage(page, 'Hello')
   await expect(page.getByText(REPLY)).toBeVisible()
   await expect(page.getByRole('heading', { name: GREETING })).toBeHidden()
-  expect(promptsSent(handle.userDataDir)).toEqual(['Hello'])
+  await expect.poll(() => promptsSent(handle.userDataDir)).toEqual(['Hello'])
 })
 
 test('a chat with a workspace in New worktree mode starts its first message in a new worktree', async () => {
@@ -90,8 +90,10 @@ test('a chat with a workspace in New worktree mode starts its first message in a
   await createWorkspace(page, 'quicknote', repo)
   await page.keyboard.press('ControlOrMeta+Alt+KeyN')
   await page.getByRole('button', { name: 'Add workspace or folder' }).click()
-  await page.getByRole('checkbox', { name: 'quicknote' }).click()
+  const workspaceChoice = page.getByRole('checkbox', { name: 'quicknote' })
+  await workspaceChoice.click()
   await expect(page.getByRole('radio', { name: 'New worktree' })).toBeChecked()
+  await expect(workspaceChoice).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: 'Remove quicknote' })).toBeVisible()
 
@@ -100,6 +102,6 @@ test('a chat with a workspace in New worktree mode starts its first message in a
   await expect.poll(() => worktreesOf(repo)).toHaveLength(1)
   const [worktree] = worktreesOf(repo)
   expect(worktree.startsWith(join(repo, '.worktrees', 'prompt'))).toBe(true)
-  expect(existsSync(worktree)).toBe(true)
+  await expect.poll(() => existsSync(worktree)).toBe(true)
   await expect(page.getByRole('heading', { name: GREETING })).toBeHidden()
 })

@@ -32,6 +32,11 @@ async function showSidebarAs(page: Page, mode: 'inbox' | 'tree'): Promise<void> 
   await openSettingsSection(page, 'Interface')
   await page.locator('#sidebar-mode').selectOption(mode)
   await closeSettingsPanel(page)
+  // The Inbox loads lazily and the tree is hidden while it shows: wait for the one asked for.
+  const inboxControls = page.locator('.inbox__controls')
+  if (mode === 'inbox') await expect(inboxControls).toBeVisible()
+  else await expect(page.locator('.branch-row').first()).toBeVisible()
+  if (mode === 'tree') await expect(inboxControls).toHaveCount(0)
 }
 
 async function screensOffHeight(page: Page): Promise<string[]> {
@@ -44,11 +49,17 @@ async function screensOffHeight(page: Page): Promise<string[]> {
   await showSidebarAs(page, 'tree')
   await page.keyboard.press('ControlOrMeta+n')
   const launcher = page.getByRole('dialog', { name: 'Start work' })
+  await expect(launcher).toBeVisible()
   for (const tab of ['My tickets', 'Prompt', 'Branch', 'Terminal']) {
-    await launcher.getByRole('tab', { name: tab, exact: true }).click()
+    const tabButton = launcher.getByRole('tab', { name: tab, exact: true })
+    await tabButton.click()
+    await expect(tabButton).toHaveAttribute('aria-selected', 'true')
     found.push(...(await offHeightFieldsOn(page, `Start work: ${tab}`)))
   }
+  // Escape closes the dialog it is pressed in, so the dialog must hold the focus first.
+  await expect(launcher.locator(':focus')).toHaveCount(1)
   await page.keyboard.press('Escape')
+  await expect(launcher).toBeHidden()
   return found
 }
 

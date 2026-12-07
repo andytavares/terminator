@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { AppHandle, launchApp, closeApp } from './helpers'
 import { invokeChannel, type ExtensionView } from './extension-page'
-import { dailyLogTaskRow, localDate, openVault } from './task-vault-harness'
+import { dailyLogTaskRow, openVault, todayLogPath } from './task-vault-harness'
 
 // What only the running app shows: the vault's stylesheet revealing a row's actions, its
 // tooltips in its own view, and a notice that goes to main and comes back as one toast. The
@@ -21,7 +21,7 @@ test.afterAll(async () => {
 
 test('a task is sent to the backlog from the keyboard, and the vault says so once', async () => {
   await invokeChannel(vault, 'task-vault:vault:add-task', {
-    filePath: `daily/${localDate()}.md`,
+    filePath: await todayLogPath(vault),
     text: 'Order the badges',
   })
   const row = dailyLogTaskRow(vault, 'Order the badges')

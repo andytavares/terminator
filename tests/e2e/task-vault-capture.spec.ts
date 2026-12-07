@@ -21,6 +21,14 @@ test.afterAll(async () => {
   await closeApp(handle)
 })
 
+async function backlogTexts(): Promise<string[]> {
+  const result = await invokeChannel<{ tasks: StoredTask[] }>(
+    vault,
+    'task-vault:vault:list-someday'
+  )
+  return result.tasks.map((task) => task.text)
+}
+
 async function inboxTexts(): Promise<string[]> {
   const result = await invokeChannel<{ tasks: StoredTask[] }>(vault, 'task-vault:vault:get-inbox')
   return result.tasks.map((task) => task.text)
@@ -64,11 +72,7 @@ async function moveToBacklog(): Promise<void> {
   await inboxRow('Learn the cello').getByRole('button', { name: 'Move to backlog' }).click()
 
   await expect(inboxRow('Learn the cello')).toHaveCount(0)
-  const backlog = await invokeChannel<{ tasks: StoredTask[] }>(
-    vault,
-    'task-vault:vault:list-someday'
-  )
-  expect(backlog.tasks.map((task) => task.text)).toContain('Learn the cello')
+  await expect.poll(backlogTexts).toContain('Learn the cello')
 }
 
 /** Deleting an inbox item asks first, then removes it for good. */
@@ -135,11 +139,7 @@ async function clarifyInbox(): Promise<void> {
   await expect
     .poll(() => storedTask(vault, 'Draft the budget'))
     .toMatchObject({ project: 'Finances' })
-  const backlog = await invokeChannel<{ tasks: StoredTask[] }>(
-    vault,
-    'task-vault:vault:list-someday'
-  )
-  expect(backlog.tasks.map((task) => task.text)).toContain('Write a novel')
+  await expect.poll(backlogTexts).toContain('Write a novel')
 }
 
 /** Capture to inbox from Quick Actions saves what was typed. */

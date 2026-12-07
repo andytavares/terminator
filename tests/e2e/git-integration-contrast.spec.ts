@@ -5,6 +5,7 @@ import { mkdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { cssFiles, extensionBaseCss } from './extension-base-css'
+import { animationsSettled } from './helpers'
 
 // WCAG 2.1 AA contrast gate for the git-integration surfaces, in both themes.
 // It renders the real components with fixture data in plain Chromium (no
@@ -103,8 +104,14 @@ const SURFACES: Surface[] = [
     name: 'reviews-mine',
     ready: '.rd-row',
     act: async (page) => {
+      // The All list's rows are on screen before the click, so the tab being selected is the
+      // signal: the Yours rows draw in the render that selects it.
       await page.getByRole('tab', { name: /Yours/ }).click()
-      await page.locator('.rd-row').first().waitFor()
+      await expect(page.getByRole('tab', { name: /Yours/ })).toHaveAttribute(
+        'aria-selected',
+        'true'
+      )
+      await expect(page.locator('.rd-row').first()).toBeVisible()
     },
   },
 ]
@@ -161,6 +168,8 @@ async function renderSurface(page: Page, surface: Surface, theme: 'dark' | 'ligh
   await page.locator(surface.ready).first().waitFor()
   await surface.act?.(page)
   await page.evaluate(() => document.fonts.ready)
+  // A colour read mid-transition is not the one a reader ends up with.
+  await animationsSettled(page)
 }
 
 /** A selected row stands out from its panel by 3:1 at least (WCAG 1.4.11). */

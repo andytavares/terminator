@@ -1,9 +1,15 @@
 import { test, expect } from '@playwright/test'
 import { rmSync } from 'node:fs'
-import { closeApp, createWorkspace, e2eTempDir, launchApp, type AppHandle } from './helpers'
-import { makeRepoWithRemote } from './git-harness'
+import {
+  animationsSettled,
+  closeApp,
+  createWorkspace,
+  e2eTempDir,
+  launchApp,
+  type AppHandle,
+} from './helpers'
+import { gitView, makeRepoWithRemote } from './git-harness'
 import { openHome } from './session-views'
-import { gitIntegrationFrame } from './extension-page'
 
 // Layout that only a rendered window shows: Start work and Home stay usable when the window is
 // small. Everything else about these screens has renderer tests.
@@ -14,22 +20,31 @@ let handle: AppHandle
 let repo: string
 let bare: string
 
-test.beforeAll(async () => {
+test.beforeAll(() => {
   ;({ repo, bare } = makeRepoWithRemote('terminator-e2e-small-window'))
+})
+
+test.afterAll(() => {
+  for (const dir of [repo, bare]) rmSync(dir, { recursive: true, force: true })
+})
+
+// An app of its own for each test: the first shrinks its window, which the second must not inherit.
+test.beforeEach(async () => {
   handle = await launchApp(e2eTempDir('small-window-'))
   await createWorkspace(handle.page, 'agents', repo)
 })
 
-test.afterAll(async () => {
+test.afterEach(async () => {
   await closeApp(handle)
-  for (const dir of [repo, bare]) rmSync(dir, { recursive: true, force: true })
 })
 
 /** The Repeat form is the tallest Start work gets: its button stays in the window and the divider
  *  (the side column's left border) runs down to the footer. */
 async function theRepeatFormKeepsScheduleOnScreen(): Promise<void> {
   const { page } = handle
-  await page.keyboard.press('ControlOrMeta+n')
+  // The button, not Cmd+N: a key goes to the focused terminal on Linux, which keeps it.
+  await openHome(page)
+  await page.getByRole('button', { name: /^Start work/ }).click()
   const launcher = page.getByRole('dialog', { name: 'Start work' })
   await launcher.getByRole('tab', { name: 'Prompt' }).click()
   await launcher.getByRole('button', { name: 'Change where it runs' }).click()
@@ -38,14 +53,25 @@ async function theRepeatFormKeepsScheduleOnScreen(): Promise<void> {
   await launcher.getByRole('radio', { name: 'Repeat' }).click()
   await launcher.getByRole('button', { name: 'Every 30 min' }).click()
   await expect(launcher.getByRole('button', { name: /^Schedule/ })).toBeInViewport()
-  const side = await launcher.locator('.start-work__side').boundingBox()
-  const footer = await launcher.locator('.start-work__footer').boundingBox()
-  expect(Math.abs((side?.y ?? 0) + (side?.height ?? 0) - (footer?.y ?? -10))).toBeLessThan(2)
+  // Both boxes are read together, until the form has finished growing to the Repeat controls.
+  const gapBelowDivider = async (): Promise<number> => {
+    const side = await launcher.locator('.start-work__side').boundingBox()
+    const footer = await launcher.locator('.start-work__footer').boundingBox()
+    return side && footer ? Math.abs(side.y + side.height - footer.y) : Infinity
+  }
+  await expect.poll(gapBelowDivider).toBeLessThan(2)
 }
 
-/** The window is small from here on: the app is closed after this test. */
-const shrinkTheWindow = () =>
-  handle.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(800, 500))
+/** The window is small from here on: the app is closed after this test. Returns once the page
+ * has the smaller viewport, so a layout read next is the small one. */
+async function shrinkTheWindow(): Promise<void> {
+  await handle.app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0].setSize(800, 500)
+  )
+  await expect
+    .poll(() => handle.page.evaluate(() => [innerWidth <= 800, innerHeight <= 500]))
+    .toEqual([true, true])
+}
 
 /** Saved from the Repeat form; in a narrow window long cells wrap and the view never scrolls
  *  sideways. */
@@ -76,6 +102,7 @@ async function insightsScrollsInAShortWindow(): Promise<void> {
   await page.getByRole('radio', { name: 'Insights' }).click()
   const firstQuestion = page.getByText('How much shipped?')
   await expect(firstQuestion).toBeVisible()
+  await animationsSettled(page)
   const topBefore = (await firstQuestion.boundingBox())?.y ?? 0
   // A bare mouse move: hover() scrolls the element into view itself, even where a person cannot.
   await page.mouse.move(400, topBefore + 40)
@@ -88,16 +115,18 @@ async function thePeriodPickerOpensUnderItsButton(): Promise<void> {
   const { page } = handle
   await openHome(page)
   await page.getByRole('radio', { name: 'Insights' }).click()
-  await expect.poll(() => Boolean(gitIntegrationFrame(handle, 'home'))).toBe(true)
-  const frame = gitIntegrationFrame(handle, 'home')!
+  const frame = await gitView(handle, 'home')
   const button = frame.getByRole('button', { name: 'This year' })
   await button.click()
   const popover = frame.getByRole('group', { name: 'Period' })
   await expect(popover).toBeVisible()
-  const below = await button.boundingBox()
-  const opened = await popover.boundingBox()
-  expect(Math.abs((opened?.y ?? 0) - ((below?.y ?? 0) + (below?.height ?? 0)))).toBeLessThan(12)
-  await page.keyboard.press('Escape')
+  // The popover is placed after it first draws: both boxes are read together until it has been.
+  const gapUnderButton = async (): Promise<number> => {
+    const below = await button.boundingBox()
+    const opened = await popover.boundingBox()
+    return below && opened ? Math.abs(opened.y - (below.y + below.height)) : Infinity
+  }
+  await expect.poll(gapUnderButton).toBeLessThan(12)
 }
 
 test('Start work and Home fit a small window', async () => {
