@@ -47,6 +47,12 @@ function ScratchHead({ count, onNewScratch }: { count: number; onNewScratch: () 
   return (
     <div className="unified-sidebar__scratch-head">
       <span className="unified-sidebar__scratch-label">Scratch</span>
+      <IconButton
+        icon={MessageSquarePlus}
+        size="sm"
+        label="New chat"
+        onClick={() => void startChat()}
+      />
       <button
         className="unified-sidebar__scratch-add"
         title="New scratch terminal"
@@ -55,12 +61,6 @@ function ScratchHead({ count, onNewScratch }: { count: number; onNewScratch: () 
       >
         +
       </button>
-      <IconButton
-        icon={MessageSquarePlus}
-        size="sm"
-        label="New chat"
-        onClick={() => void startChat()}
-      />
       {/* Last on the row, in the same column as every other count. */}
       <span className="unified-sidebar__scratch-count">{count}</span>
     </div>
