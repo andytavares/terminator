@@ -1,16 +1,15 @@
-import React, { Suspense, lazy } from 'react'
+import React from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { StatusDot } from '@terminator/extension-ui'
 import { DeskGroupMenu } from './DeskGroupMenu'
 import { useNow } from '../session/useNow'
 import { InFlightRow } from './InFlightRow'
+import { OpenThreadDrawer } from './OpenThreadDrawer'
 import { useDeskSelection, useShownRows } from './desk-selection'
 import { useWorkThreads } from './useWorkThreads'
 import { deskGroups, filterThreads, type DeskGroup } from './desk-groups'
 import { useDeskFilter } from './desk-filter'
 import '../sidebar/SidebarMenu.css'
-
-const ThreadDrawer = lazy(() => import('./ThreadDrawer').then((m) => ({ default: m.ThreadDrawer })))
 import './InFlight.css'
 
 const MINUTE_MS = 60_000
@@ -67,17 +66,6 @@ function InFlightHeader({ count }: { count: number }): React.JSX.Element {
         <DeskGroupMenu />
       </span>
     </div>
-  )
-}
-
-/** The drawer of the thread that is open; its code loads the first time one opens. */
-function OpenThreadDrawer(): React.JSX.Element | null {
-  const openThreadKey = useDeskSelection((s) => s.openThreadKey)
-  if (openThreadKey === null) return null
-  return (
-    <Suspense fallback={null}>
-      <ThreadDrawer />
-    </Suspense>
   )
 }
 
