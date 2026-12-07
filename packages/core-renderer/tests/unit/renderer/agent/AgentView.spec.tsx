@@ -495,12 +495,15 @@ describe('AgentView working row during a turn', () => {
   })
 })
 
+/** A turn running at 4s on a fake clock, so the sign's quiet time can be moved on. */
+const runningTurnAt4s = (): void => {
+  vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+  vi.setSystemTime(4_000)
+  useSessionStore.getState().setAgentTurn('agent-1', true)
+}
+
 describe('AgentView working sign', () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
-    vi.setSystemTime(4_000)
-    useSessionStore.getState().setAgentTurn('agent-1', true)
-  })
+  beforeEach(runningTurnAt4s)
   afterEach(() => vi.useRealTimers())
 
   it('turns while updates keep arriving', async () => {
@@ -528,11 +531,7 @@ describe('AgentView working sign', () => {
 })
 
 describe('AgentView working sign, start and end of a turn', () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
-    vi.setSystemTime(4_000)
-    useSessionStore.getState().setAgentTurn('agent-1', true)
-  })
+  beforeEach(runningTurnAt4s)
   afterEach(() => vi.useRealTimers())
 
   it('shows before the first tool call, while the agent only thinks', async () => {
