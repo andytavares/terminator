@@ -18,7 +18,11 @@ import { useSessionStore } from '../../../../src/stores/session.store'
 import { useTaskStore } from '../../../../src/stores/task.store'
 import { useExtensionRegistry } from '../../../../src/extensions/registry'
 import { electronApiOf } from '../../../../../test-support/src/electron-api'
-import { projectFixture, workspaceFixture } from '../../../../../test-support/src/renderer-stores'
+import {
+  projectFixture,
+  terminalSessionOf,
+  workspaceFixture,
+} from '../../../../../test-support/src/renderer-stores'
 import { SCRATCH_PROJECT_ID, type Project } from '../../../../../core-shared/src/types/index'
 import type { ElectronAPI } from '../../../../../core-shared/src/electron-api/api-type'
 import { task } from '../home/fixtures'
@@ -266,5 +270,52 @@ describe('sendFirstMessage — the agent refuses to start', () => {
     expect(await sendFirstMessage('chat-1', 'Explain the auth flow')).toBe(
       'OpenCode can work in one folder only.'
     )
+  })
+})
+
+describe('sendFirstMessage — sent again before it answered', () => {
+  it('starts nothing the second time and says the chat is still starting', async () => {
+    let name: (reply: { text: string }) => void = () => {}
+    homeBranchName.get.mockReturnValue(new Promise((resolve) => (name = resolve)))
+    chatWith([apiRoot, webRoot])
+    const first = sendFirstMessage('chat-1', 'Add rate limits')
+    expect(await sendFirstMessage('chat-1', 'Add rate limits')).toBe(
+      'Still starting this chat. Wait a moment.'
+    )
+    name({ text: 'feat/rate-limits' })
+    expect(await first).toBeNull()
+    expect(agents.start).toHaveBeenCalledOnce()
+  })
+})
+
+describe('sendFirstMessage — tried again after a repo failed', () => {
+  it('keeps the branch it named, so the worktrees already made are used', async () => {
+    const real = createFromDraft.getMockImplementation()!
+    createFromDraft.mockImplementationOnce(real)
+    createFromDraft.mockImplementationOnce(async () => new Error('Worktree error: locked'))
+    chatWith([apiRoot, webRoot])
+    expect(await sendFirstMessage('chat-1', 'Add rate limits')).not.toBeNull()
+    homeBranchName.get.mockResolvedValue({ text: 'feat/another-name' })
+    expect(await sendFirstMessage('chat-1', 'Add rate limits')).toBeNull()
+    const made = createFromDraft.mock.calls.map(([i]) => [i.workspaceId, i.draft.selectedBranch])
+    expect(made).toEqual([
+      ['ws-api', 'feat/rate-limits'],
+      ['ws-web', 'feat/rate-limits'],
+      ['ws-web', 'feat/rate-limits'],
+    ])
+  })
+})
+
+describe('startChat — a chat closed before its first message', () => {
+  it('forgets its chat entry', async () => {
+    agents.start.mockResolvedValue({
+      data: { sessionId: 'chat-1', agentId: 'claude', configOptions: [] },
+    })
+    await startChat()
+    const tab = terminalSessionOf({ id: 'chat-1', projectId: SCRATCH_PROJECT_ID })
+    useSessionStore.setState({ sessions: new Map([['chat-1', tab]]) })
+    expect(useChatContextStore.getState().chats.has('chat-1')).toBe(true)
+    useSessionStore.setState({ sessions: new Map() })
+    expect(useChatContextStore.getState().chats.has('chat-1')).toBe(false)
   })
 })

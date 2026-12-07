@@ -677,4 +677,14 @@ describe('Composer — the first message of a new chat', () => {
     )
     expect(box().value).toBe('Plan the rate limits')
   })
+
+  it('keeps what was typed while it waited, after the message it puts back', async () => {
+    let answer: (reason: string) => void = () => {}
+    sendFirstMessage.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    await mountComposer()
+    await userEvent.type(box(), 'Plan the rate limits{Enter}')
+    await userEvent.type(box(), 'and the docs')
+    await act(async () => answer('The agent could not be started.'))
+    expect(box().value).toBe('Plan the rate limits\nand the docs')
+  })
 })

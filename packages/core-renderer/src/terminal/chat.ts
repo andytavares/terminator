@@ -27,6 +27,7 @@ interface Placed {
 
 const TITLE = 'Chat'
 const NOT_STARTED = 'The agent could not be started.'
+const STILL_STARTING = 'Still starting this chat. Wait a moment.'
 const TASK_TITLE_LENGTH = 80
 
 /** Starts an empty chat in a folder of its own under Scratch and shows it; null when none started. */
@@ -43,10 +44,24 @@ export async function startChat(): Promise<string | null> {
   })
   if (started === null) return null
   useChatContextStore.getState().open(started.sessionId)
+  forgetWhenClosed(started.sessionId)
   useWorkspaceStore.getState().setScratchActive(true)
   useExtensionRegistry.getState().setActiveGlobalTab(null)
   revealSession(started.sessionId)
   return started.sessionId
+}
+
+/** A chat closed before its first message leaves no entry behind. The tab joins the session list
+ * after the start answers, so only a session seen there and then gone counts as closed. */
+function forgetWhenClosed(sessionId: string): void {
+  let seen = false
+  const stop = useSessionStore.subscribe(({ sessions }) => {
+    if (sessions.has(sessionId)) seen = true
+    else if (seen) {
+      stop()
+      useChatContextStore.getState().forget(sessionId)
+    }
+  })
 }
 
 function sendPrompt(sessionId: string, text: string, images?: ChatImage[]): void {
@@ -61,8 +76,12 @@ export async function sendFirstMessage(
   images?: ChatImage[]
 ): Promise<string | null> {
   const chat = useChatContextStore.getState().chats.get(sessionId)
+  if (chat?.sending === true) return STILL_STARTING
   if (chat !== undefined && chat.roots.length > 0) {
-    return moveChat(sessionId, chat, { text, images })
+    useChatContextStore.getState().setSending(sessionId, true)
+    const problem = await moveChat(sessionId, chat, { text, images })
+    useChatContextStore.getState().setSending(sessionId, false)
+    return problem
   }
   sendPrompt(sessionId, text, images)
   useChatContextStore.getState().forget(sessionId)
@@ -78,9 +97,12 @@ const attachedWorkspaces = (roots: ChatRoot[]): Workspace[] =>
   )
 
 /** The one branch every workspace gets in worktree mode; null when no workspace needs one. */
-async function chatBranch(chat: ChatContext, workspaces: Workspace[], text: string) {
-  if (chat.mode !== 'worktree' || workspaces.length === 0) return null
-  return (await askBranchName(text)) ?? promptBranch(text)
+async function chatBranch(sessionId: string, chat: ChatContext, text: string) {
+  if (chat.mode !== 'worktree' || attachedWorkspaces(chat.roots).length === 0) return null
+  if (chat.branch !== undefined) return chat.branch
+  const branch = (await askBranchName(text)) ?? promptBranch(text)
+  useChatContextStore.getState().setBranch(sessionId, branch)
+  return branch
 }
 
 /** The first workspace that cannot take the branch, in plain words; null when all can. */
@@ -147,7 +169,7 @@ interface FirstMessage {
 /** Starts the chat over in its attached folders with the message, then closes the empty tab. */
 async function moveChat(sessionId: string, chat: ChatContext, message: FirstMessage) {
   const workspaces = attachedWorkspaces(chat.roots)
-  const branch = await chatBranch(chat, workspaces, message.text)
+  const branch = await chatBranch(sessionId, chat, message.text)
   const problem = branch === null ? null : await branchProblem(workspaces, branch)
   if (problem !== null) return problem
   const placed = await placeRoots(chat.roots, branch)

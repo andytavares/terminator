@@ -11,6 +11,10 @@ export type ChatMode = 'worktree' | 'checkout'
 export interface ChatContext {
   roots: ChatRoot[]
   mode: ChatMode
+  /** Named on the first try, and kept so a retry uses the worktrees that try made. */
+  branch?: string
+  /** True while the first message is starting the chat over in its folders. */
+  sending?: boolean
 }
 
 interface ChatContextState {
@@ -19,6 +23,8 @@ interface ChatContextState {
   attach: (sessionId: string, root: ChatRoot) => void
   detach: (sessionId: string, root: ChatRoot) => void
   setMode: (sessionId: string, mode: ChatMode) => void
+  setBranch: (sessionId: string, branch: string) => void
+  setSending: (sessionId: string, sending: boolean) => void
   forget: (sessionId: string) => void
 }
 
@@ -65,5 +71,7 @@ export const useChatContextStore = create<ChatContextState>((set) => ({
   attach: (sessionId, root) => changeChat(set, sessionId, withRoot(root)),
   detach: (sessionId, root) => changeChat(set, sessionId, withoutRoot(root)),
   setMode: (sessionId, mode) => changeChat(set, sessionId, (chat) => ({ ...chat, mode })),
+  setBranch: (sessionId, branch) => changeChat(set, sessionId, (chat) => ({ ...chat, branch })),
+  setSending: (sessionId, sending) => changeChat(set, sessionId, (chat) => ({ ...chat, sending })),
   forget: (sessionId) => forgetChat(set, sessionId),
 }))

@@ -330,7 +330,7 @@ type AttachmentState = ReturnType<typeof useAttachments>
 
 interface Draft {
   text: string
-  set: (text: string) => void
+  set: React.Dispatch<React.SetStateAction<string>>
   attached: AttachedContext
   addAttached: (attached: AttachedContext) => void
 }
@@ -367,10 +367,11 @@ function useSender(
   }
 }
 
-/** A message taken off the box, back in it: its text, and its context as chips. */
+/** A message taken off the box, back in it: its text, and its context as chips. Anything typed
+ *  since stays, after it. */
 function putBack(draft: Draft, message: string): void {
   const { text, attached } = splitAttachedContext(message)
-  draft.set(text)
+  draft.set((typed) => (typed === '' ? text : `${text}\n${typed}`))
   draft.addAttached(attached)
 }
 
