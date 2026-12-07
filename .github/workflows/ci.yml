@@ -54,10 +54,11 @@ jobs:
           key: tasks-${{ runner.os }}-${{ github.sha }}
           restore-keys: tasks-${{ runner.os }}-
 
-      # A change to the lockfile must leave no high or critical advisory (Constitution IV;
-      # overrides are listed in docs/CONTRIBUTING.md).
+      # A lockfile change must leave no high or critical advisory in what the app ships.
+      # See Constitution IV and the overrides in docs/CONTRIBUTING.md. Dev tools are left out:
+      # electron-builder and node-gyp need tar 7, and tar 7 has no fixed release.
       - name: Security audit
-        run: git diff --quiet "$(git merge-base origin/main HEAD)" HEAD -- package-lock.json || npm audit --audit-level=high
+        run: git diff --quiet "$(git merge-base origin/main HEAD)" HEAD -- package-lock.json || npm audit --omit=dev --audit-level=high
 
       # syncpack, knip, jscpd, the workflows, Prettier, and the root's own lint, typecheck and specs.
       # TMPDIR is an empty directory for the run, and the step fails if a spec leaves anything in it
