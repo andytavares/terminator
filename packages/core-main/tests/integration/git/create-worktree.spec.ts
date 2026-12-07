@@ -217,7 +217,7 @@ describe('createWorktree — any other failure', () => {
   })
 })
 
-describe('removeLeftoverWorktree', () => {
+describe('removeLeftoverWorktree — what it removes', () => {
   it('deletes the leftover folder and keeps the branch', async () => {
     const repo = repositoryWithACommit()
     gitIn(repo, 'branch', 'rate-limits')
@@ -229,6 +229,18 @@ describe('removeLeftoverWorktree', () => {
     expect(branchExists(repo, 'rate-limits')).toBe(true)
   })
 
+  it('keeps the record of another stale worktree', async () => {
+    const repo = repositoryWithACommit()
+    staleWorktree(repo)
+    const worktreePath = leftoverOf(repo, 'rate-limits')
+
+    await removeLeftoverWorktree(repo, worktreePath, 'rate-limits')
+
+    expect(recorded(repo)).toContain('on-a-drive')
+  })
+})
+
+describe('removeLeftoverWorktree — what it refuses', () => {
   it('refuses a folder the person made and keeps it', async () => {
     const repo = repositoryWithACommit()
     const folder = handMadeFolder(repo, 'rate-limits')
@@ -257,15 +269,5 @@ describe('removeLeftoverWorktree', () => {
     await expect(removeLeftoverWorktree(repo, worktreePath, 'rate-limits')).rejects.toThrow()
 
     expect(await getCurrentBranch(worktreePath)).toBe('rate-limits')
-  })
-
-  it('keeps the record of another stale worktree', async () => {
-    const repo = repositoryWithACommit()
-    staleWorktree(repo)
-    const worktreePath = leftoverOf(repo, 'rate-limits')
-
-    await removeLeftoverWorktree(repo, worktreePath, 'rate-limits')
-
-    expect(recorded(repo)).toContain('on-a-drive')
   })
 })

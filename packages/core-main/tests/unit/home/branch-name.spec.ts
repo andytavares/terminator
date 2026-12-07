@@ -20,7 +20,6 @@ describe('createBranchNamer', () => {
     expect(input.timeoutMs).toBe(NAMING_TIMEOUT_MS)
     expect(input.agentMeta.claudeCode.options.tools).toEqual([])
   })
-
 })
 
 describe('createBranchNamer options', () => {
@@ -32,7 +31,6 @@ describe('createBranchNamer options', () => {
     }
     expect(input.agentMeta.claudeCode.options.settingSources).toEqual([])
   })
-
 })
 
 describe('createBranchNamer failures', () => {

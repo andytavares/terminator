@@ -18,6 +18,7 @@ import { useWorkMarks } from '../../home/work-marks'
 import { workKeyId } from '../../home/work-threads'
 import { promptBranch, semanticBranch } from '../../../../core-shared/src/home/branch-name'
 import type { Branch, IssueSummary, Workspace } from '../../../../core-shared/src/types/index'
+import type { WorktreeFailure } from '../../../../core-shared/src/schemas/git.schema'
 import type {
   Schedule,
   UnattendedLaunch,
@@ -223,26 +224,37 @@ export class LeftoverWorktreeError extends Error {
 
 const GIT_PREFIXES = /^Worktree error: /
 
-/** Why a worktree was refused, in words that need no git knowledge. */
+interface RefusalWords {
+  branch: string
+  name: string
+  folder: string
+  git: string
+}
+
+/** One line per reason a worktree was refused, in words that need no git knowledge. */
+const REFUSAL_LINES: Record<WorktreeFailure, (w: RefusalWords) => string> = {
+  timeout: (w) =>
+    `Setting up ${w.branch} in ${w.name} took longer than 3 minutes, so it stopped. Nothing was left behind. Send again to retry.`,
+  cancelled: (w) => `Stopped setting up ${w.branch} in ${w.name}. Nothing was left behind.`,
+  leftover: (w) =>
+    `${w.name} already has a folder at ${w.folder} from a setup that did not finish. Remove it, then send again.`,
+  'path-exists': (w) => `${w.name} already has a folder at ${w.folder}. Use another branch name.`,
+  'checked-out': (w) =>
+    `${w.branch} is already checked out in another folder of ${w.name}. Use another branch name.`,
+  other: (w) => `Could not set up ${w.branch} in ${w.name}: ${w.git}`,
+}
+
+/** Why a worktree was refused; a refusal that is not about the worktree passes through. */
 function refusalMessage(workspace: Workspace, branch: string, refusal: Refusal): string {
-  const { name } = workspace
-  const folder = worktreeFolder(branch)
-  switch (refusal.reason ?? (GIT_PREFIXES.test(refusal.message) ? 'other' : undefined)) {
-    case undefined:
-      return refusal.message
-    case 'timeout':
-      return `Setting up ${branch} in ${name} took longer than 3 minutes, so it stopped. Nothing was left behind. Send again to retry.`
-    case 'cancelled':
-      return `Stopped setting up ${branch} in ${name}. Nothing was left behind.`
-    case 'leftover':
-      return `${name} already has a folder at ${folder} from a setup that did not finish. Remove it, then send again.`
-    case 'path-exists':
-      return `${name} already has a folder at ${folder}. Use another branch name.`
-    case 'checked-out':
-      return `${branch} is already checked out in another folder of ${name}. Use another branch name.`
-    case 'other':
-      return `Could not set up ${branch} in ${name}: ${refusal.message.replace(GIT_PREFIXES, '')}`
-  }
+  const reason = refusal.reason ?? (GIT_PREFIXES.test(refusal.message) ? 'other' : undefined)
+  if (reason === undefined) return refusal.message
+  const git = refusal.message.replace(GIT_PREFIXES, '')
+  return REFUSAL_LINES[reason]({
+    branch,
+    name: workspace.name,
+    folder: worktreeFolder(branch),
+    git,
+  })
 }
 
 const worktreeDraft = (branch: string, worktreePath: string, branches: Branch[]): ProjectDraft => ({

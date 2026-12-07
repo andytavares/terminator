@@ -701,7 +701,6 @@ export const ELECTRON_API_MANIFEST = [
     },
     signature: signature<(worktreePath: string) => Promise<{ cancelled: boolean }>>(),
     toPayload: (worktreePath) => ({ worktreePath }),
-    extensionView: 'shared',
   }),
   method({
     path: 'git.removeLeftoverWorktree',
@@ -710,7 +709,7 @@ export const ELECTRON_API_MANIFEST = [
     mcp: {
       tool: 'remove_leftover_worktree',
       description:
-        'Deletes a folder left where a worktree failed to set up, and its branch when merged. Refuses a registered worktree.',
+        'Deletes the folder an unfinished worktree setup left at .worktrees/<branch>. Refuses any other folder.',
       destructive: true,
     },
     signature:
@@ -722,7 +721,6 @@ export const ELECTRON_API_MANIFEST = [
         ) => Promise<{ success: true } | Failure>
       >(),
     toPayload: (repoRoot, worktreePath, branch) => ({ repoRoot, worktreePath, branch }),
-    extensionView: 'shared',
   }),
   method({
     path: 'git.removeWorktree',

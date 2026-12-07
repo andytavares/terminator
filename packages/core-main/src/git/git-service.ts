@@ -361,13 +361,9 @@ function worktreeErrorFor(error: unknown): WorktreeError {
   return new WorktreeError(fatal ?? error.message, reason)
 }
 
-/**
- * Adds a worktree. On failure it leaves nothing behind (no folder, no new branch) and throws a
- * WorktreeError. A folder already at `worktreePath` is never touched.
- *
- * @param signal stops the add, as a timeout does.
- * @param timeoutMs @internal only for tests; the app uses WORKTREE_TIMEOUT.
- */
+/** Adds a worktree; on failure it leaves no folder or new branch and throws a WorktreeError. A
+ * folder already at `worktreePath` is never touched. `signal` stops it as a timeout does.
+ * @param timeoutMs @internal only for tests; the app uses WORKTREE_TIMEOUT. */
 export async function createWorktree(
   request: CreateWorktreeRequest,
   signal?: AbortSignal,

@@ -30,7 +30,6 @@ describe('promptBranch', () => {
   it('has a name for a prompt with no words', () => {
     expect(promptBranch('!!!')).toBe('prompt/work')
   })
-
 })
 
 describe('promptBranch with a link or a slash command', () => {
