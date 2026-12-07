@@ -54,6 +54,8 @@ test('the wheel reaches the last of many questions, and Submit sends its answer'
   const redis = page.getByRole('button', { name: 'Redis' })
   const submit = page.getByRole('button', { name: 'Submit' })
   await expect(redis).toHaveCount(10)
+  // Attached first: `not.toBeInViewport` also passes for a button that is not drawn yet.
+  await expect(submit).toBeAttached()
   await expect(submit).not.toBeInViewport()
   await expect(page.getByLabel('Message the agent')).toBeInViewport()
 
@@ -76,6 +78,7 @@ test('typing / lists the skills, and a picked skill is sent with its input', asy
   await openView('commands')
   const field = page.getByRole('combobox', { name: 'Message the agent' })
   await field.click()
+  await expect(field).toBeFocused()
   await field.pressSequentially('/at')
   const menu = page.getByRole('listbox', { name: 'Skills and commands' })
   await expect(menu.getByRole('option')).toHaveText([/^\/at:research/])
@@ -84,7 +87,7 @@ test('typing / lists the skills, and a picked skill is sent with its input', asy
   await expect(field).toHaveValue('/at:research ')
   await expect(menu).toBeHidden()
   await expect(page.getByText('/at:research brief or path')).toBeVisible()
-
+  await expect(field).toBeFocused()
   await field.pressSequentially('docs/brief.md')
   await field.press('Enter')
   await expect

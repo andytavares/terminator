@@ -34,8 +34,7 @@ function searchResult(id: string, title: string) {
 }
 
 beforeEach(() => {
-  // shouldAdvanceTime: Testing Library's async wrapper waits on a real setTimeout(0).
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true })
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   mockInvoke.mockReset().mockResolvedValue({ data: [] })
   mockRecord.mockClear()
 })

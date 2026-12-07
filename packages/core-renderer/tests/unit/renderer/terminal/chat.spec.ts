@@ -223,6 +223,84 @@ describe('sendFirstMessage — a branch that is taken', () => {
   })
 })
 
+const LEFTOVER_FOLDER = '/repos/api/.worktrees/feat/rate-limits'
+
+describe('sendFirstMessage — a leftover folder is in the way', () => {
+  const refuseWithLeftover = (): void => {
+    createFromDraft.mockResolvedValueOnce({
+      field: 'form',
+      message: 'Worktree error: WorktreeError: folder',
+      reason: 'leftover',
+    })
+  }
+
+  it('returns the leftover line and keeps what Remove needs on the chat', async () => {
+    refuseWithLeftover()
+    chatWith([apiRoot])
+    expect(await sendFirstMessage('chat-1', 'Add rate limits')).toBe(
+      'api already has a folder at .worktrees/feat/rate-limits from a setup that did not finish. Remove it, then send again.'
+    )
+    expect(useChatContextStore.getState().chats.get('chat-1')?.leftover).toEqual({
+      repoRoot: '/repos/api',
+      worktreePath: LEFTOVER_FOLDER,
+      branch: 'feat/rate-limits',
+    })
+  })
+
+  it('forgets the leftover when the message is sent again', async () => {
+    refuseWithLeftover()
+    chatWith([apiRoot])
+    await sendFirstMessage('chat-1', 'Add rate limits')
+    expect(await sendFirstMessage('chat-1', 'Add rate limits')).toBeNull()
+    expect(useChatContextStore.getState().chats.get('chat-1')?.leftover).toBeUndefined()
+  })
+})
+
+describe('sendFirstMessage — while a worktree is set up', () => {
+  it('names what is being set up until the workspace is done', async () => {
+    let finish: (projectId: string) => void = () => undefined
+    let asked: () => void = () => undefined
+    const askedForWorktree = new Promise<void>((resolve) => (asked = resolve))
+    createFromDraft.mockImplementationOnce(() => {
+      asked()
+      return new Promise<string>((resolve) => (finish = resolve))
+    })
+    chatWith([apiRoot])
+    const sending = sendFirstMessage('chat-1', 'Add rate limits')
+    await askedForWorktree
+    expect(useChatContextStore.getState().chats.get('chat-1')?.settingUp).toEqual({
+      branch: 'feat/rate-limits',
+      workspaceName: 'api',
+      worktreePath: LEFTOVER_FOLDER,
+    })
+    finish('main-ws-api')
+    await sending
+    expect(useChatContextStore.getState().chats.get('chat-1')?.settingUp).toBeUndefined()
+  })
+})
+
+describe('sendFirstMessage — a worktree setup that failed', () => {
+  it('stops naming it', async () => {
+    createFromDraft.mockResolvedValueOnce({
+      field: 'form',
+      message: 'Worktree error: x',
+      reason: 'timeout',
+    })
+    chatWith([apiRoot])
+    await sendFirstMessage('chat-1', 'Add rate limits')
+    expect(useChatContextStore.getState().chats.get('chat-1')?.settingUp).toBeUndefined()
+  })
+})
+
+describe('sendFirstMessage — a worktree setup that threw', () => {
+  it('stops naming it', async () => {
+    createFromDraft.mockRejectedValueOnce(new Error('IPC gone'))
+    chatWith([apiRoot])
+    await sendFirstMessage('chat-1', 'Add rate limits').catch(() => undefined)
+    expect(useChatContextStore.getState().chats.get('chat-1')?.settingUp).toBeUndefined()
+  })
+})
+
 describe('sendFirstMessage — the repos’ own checkouts', () => {
   it('starts in the repos’ own folders, with no worktree and no task', async () => {
     chatWith([apiRoot, webRoot], 'checkout')

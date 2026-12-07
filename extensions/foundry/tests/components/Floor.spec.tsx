@@ -5,6 +5,7 @@ import React from 'react'
 import { createChangeBus } from '../helpers/change-bus.js'
 import { Floor } from '../../src/components/Floor.js'
 import { timesInvoked } from '../helpers/bridge-calls.js'
+import { eventually } from '../../../../packages/test-support/src/eventually'
 
 // Where you watch, not where you act — with one exception, which is getting
 // into a running agent's terminal.
@@ -1366,9 +1367,11 @@ function refetchingTests() {
   // The graph half of this screen was fetched once, on mount, and never again
   // — so a state chip was a snapshot of whenever the panel happened to open.
   it('refetches the graph when Foundry says this order changed, and not for another', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.useFakeTimers()
     mount(reply({ standing: standing() }))
-    await waitFor(() => expect(invoke).toHaveBeenCalledWith('foundry:run.observe', { id: 'WO-1' }))
+    await eventually(() =>
+      expect(invoke).toHaveBeenCalledWith('foundry:run.observe', { id: 'WO-1' })
+    )
     const before = timesInvoked(invoke, 'foundry:run.observe')
 
     bus.emit({ kind: 'graph', orderId: 'WO-2' })
@@ -1376,26 +1379,22 @@ function refetchingTests() {
     expect(timesInvoked(invoke, 'foundry:run.observe')).toBe(before)
 
     bus.emit({ kind: 'graph', orderId: 'WO-1' })
-    await vi.advanceTimersByTimeAsync(200)
-    expect(timesInvoked(invoke, 'foundry:run.observe')).toBe(before + 1)
-    vi.useRealTimers()
+    await eventually(() => expect(timesInvoked(invoke, 'foundry:run.observe')).toBe(before + 1))
   })
 }
 
 function liveStateTests() {
   it('reads the feed and the stalls when Foundry says live state changed, not on a timer', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.useFakeTimers()
     mount(reply({ standing: standing() }))
     const feedReads = () => invoke.mock.calls.filter((c) => c[0] === 'foundry:feed-list').length
-    await waitFor(() => expect(feedReads()).toBe(1))
+    await eventually(() => expect(feedReads()).toBe(1))
 
     await vi.advanceTimersByTimeAsync(30_000)
     expect(feedReads()).toBe(1)
 
     bus.emit({ kind: 'live', orderId: '' })
-    await vi.advanceTimersByTimeAsync(200)
-    expect(feedReads()).toBe(2)
-    vi.useRealTimers()
+    await eventually(() => expect(feedReads()).toBe(2))
   })
 }
 

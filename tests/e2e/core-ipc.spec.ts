@@ -13,7 +13,7 @@ import {
   quickActionsPanel,
 } from './helpers'
 import { git, makeFixtureRepo } from './foundry-harness'
-import { extensionFrame, findExtensionFrame } from './extension-page'
+import { findExtensionFrame, focusedExtensionFrame, treeSettled } from './extension-page'
 
 declare global {
   interface Window {
@@ -78,9 +78,13 @@ test.afterAll(async () => closeApp(handle))
 async function openNotesView(): Promise<void> {
   const panel = handle.page.locator(`[data-extension-panel="${NOTES}"]`)
   const button = handle.page.locator('button[aria-label="Notes"]')
-  // The band draws its buttons before any panel it restores; wait for it before reading the panel.
+  // The band draws its buttons before any panel it restores; wait for it before reading its state.
   await expect(button).toBeVisible()
-  if ((await panel.count()) === 0) await button.click()
+  // The button toggles. Its aria-current is the app's own state and flips with the click; the
+  // panel mounts later, so a panel count read now could miss one on its way and close it.
+  await treeSettled(handle.page)
+  if ((await button.getAttribute('aria-current')) !== 'page') await button.click()
+  await expect(button).toHaveAttribute('aria-current', 'page')
   await expect(panel).toHaveCount(1)
   await expect
     .poll(() => inExtensionView<boolean>(handle, NOTES, '!!window.electronAPI').catch(() => false))
@@ -144,6 +148,10 @@ async function fileWatchReportsUntilStopped(): Promise<void> {
   }, watched)
   await writeUntilViewIsTold([watched], watched)
   // The view asked, so the view is told: the window, which did not, hears nothing.
+  // main sent the view's event and the window's, if it sent one, in the same handler. A round
+  // trip on the window's own channel returns after anything main sent it before, so no event for
+  // the window is still on its way when this reads.
+  await handle.page.evaluate(() => window.electronAPI.workspace.list())
   expect(await handle.page.evaluate(() => window.__windowFsEvents)).toEqual([])
   const watchStop = (api: ViewElectronAPI) => api.fs.watchStop()
   expect(await fromView(watchStop)).toEqual({ ok: true })
@@ -196,10 +204,8 @@ async function worktreeRemovalDeletesIt(): Promise<void> {
 
 async function quickActionsOpenInsideView(): Promise<void> {
   await openNotesView()
-  const frame = extensionFrame(handle, NOTES)
-  if (!frame) throw new Error(`no frame for ${NOTES}`)
   // The frame's document must own focus for its listeners to see the key.
-  await frame.evaluate(() => (document.body as HTMLElement).focus())
+  await focusedExtensionFrame(handle, NOTES)
   await handle.page.keyboard.press('ControlOrMeta+p')
   const panel = quickActionsPanel(handle.page)
   await expect(panel).toBeVisible()
@@ -214,7 +220,9 @@ async function listSessionsAndCloseAllEndEveryTerminal(): Promise<void> {
   // A sidebar click closes an open extension panel and unloads its frame, so the view's calls
   // all run after it.
   await projectGroup(page, 'made-in-app').click()
-  const open = await page.locator('.tab-bar__tab--session').count()
+  // The two terminals the spec opened on main went with the branch when the checkout renamed it.
+  const OPEN_TABS = 2
+  await expect(page.locator('.tab-bar__tab--session')).toHaveCount(OPEN_TABS)
   await openNotesView()
   const listSessions = (api: ViewElectronAPI) => api.terminal.listSessions()
   const listed = await fromView(listSessions)
@@ -223,12 +231,12 @@ async function listSessionsAndCloseAllEndEveryTerminal(): Promise<void> {
   )
   const closed = await fromView((api) => api.terminal.closeAll())
   expect(closed.terminatedCount).toBe(listed.length)
-  expect(await fromView(listSessions)).toEqual([])
+  await expect.poll(() => fromView(listSessions)).toEqual([])
   // Back on the branch, every tab that was open says its terminal ended.
   await projectGroup(page, 'made-in-app').click()
   const ended = page.locator('.tab-bar__tab--session', { hasText: '[exited]' })
-  await expect(ended).toHaveCount(open)
-  await expect(ended.locator('.tab-bar__state[aria-label="Exited"]')).toHaveCount(open)
+  await expect(ended).toHaveCount(OPEN_TABS)
+  await expect(ended.locator('.tab-bar__state[aria-label="Exited"]')).toHaveCount(OPEN_TABS)
 }
 
 async function theViewReadsTheWorkspace(): Promise<void> {

@@ -104,7 +104,11 @@ function extensionView(handle: AppHandle, urlPart: string, frame: Frame): Extens
     mouse: page.mouse,
     screenshot: (options) => iframe().screenshot(options),
     reload: async (): Promise<void> => {
+      // The load state of a frame that has not yet left its old document is already
+      // 'domcontentloaded', so wait for the navigation to commit before asking.
+      const committed = page.waitForEvent('framenavigated', (navigated) => navigated === frameNow())
       await frameNow().evaluate(() => location.reload())
+      await committed
       await frameNow().waitForLoadState('domcontentloaded')
     },
     bringToFront: () => Promise.resolve(),
@@ -118,14 +122,27 @@ export async function extensionPage(handle: AppHandle, urlPart: string): Promise
   return extensionView(handle, urlPart, frame)
 }
 
+/** The extension's frame, once its document owns the keyboard: a key pressed before then lands on
+ * the host page, where the frame's listeners never see it. */
+export async function focusedExtensionFrame(handle: AppHandle, urlPart: string): Promise<Frame> {
+  const frame = await findExtensionFrame(handle, urlPart)
+  await frame.evaluate(() => window.focus())
+  await expect.poll(() => frame.evaluate(() => document.hasFocus())).toBe(true)
+  return frame
+}
+
 /** Opens an extension from the app band and returns its view. The entry toggles its surface, so
- * it is pressed only when the surface is not already showing: a click on the open one closes it. */
+ * it is pressed only when the surface is not already showing: a click on the open one closes it.
+ * The entry's `aria-current` is the app's own state and flips with the click; it is read once
+ * the branch tree, which slides with that state, has stopped, never from the panel it mounts. */
 export async function openFromAppBand(
   handle: AppHandle,
   bandLabel: string,
   urlPart: string
 ): Promise<ExtensionView> {
   const entry = handle.page.locator(`.app-band__entry[aria-label="${bandLabel}"]`)
+  await expect(entry).toBeVisible()
+  await treeSettled(handle.page)
   if ((await entry.getAttribute('aria-current')) !== 'page') await entry.click()
   await expect(entry).toHaveAttribute('aria-current', 'page')
   await treeSettled(handle.page)

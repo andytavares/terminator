@@ -1,6 +1,6 @@
 import { test, expect, type Browser, type Page } from '@playwright/test'
 import { AppHandle, addAndSelectProject, closeApp, createWorkspace, launchApp } from './helpers'
-import { openFromAppBand, type ExtensionView } from './extension-page'
+import { invokeChannel, openFromAppBand, type ExtensionView } from './extension-page'
 import { expectCentredInWindow } from './modal-centre'
 
 // Remote Control's channels, driven from its view, with each effect read where it lands: a
@@ -47,17 +47,33 @@ test.afterAll(async () => {
   await closeApp(handle)
 })
 
-/** The view's Settings section, opened. */
-async function openRemoteSettings(): Promise<void> {
-  const toggle = view.getByRole('button', { name: /^Settings/ })
-  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
+/** What Remote Control has stored, as its own view reads it. */
+function storedRemoteSettings(): Promise<{ port: number; maxSubscribers: number }> {
+  return invokeChannel(view, 'remote:get-settings', {})
 }
 
-/** Types `value` into the settings field labelled `label` and leaves it, which saves it. */
-async function saveRemoteField(label: string, value: string): Promise<void> {
+/** The view's Settings section, opened. It starts closed and only the first step opens it. */
+async function openRemoteSettings(): Promise<void> {
+  await view.getByRole('button', { name: /^Settings/ }).click()
+  await expect(view.getByRole('button', { name: /^Settings/ })).toHaveAttribute(
+    'aria-expanded',
+    'true'
+  )
+  // The section loads the stored values as it opens and writes them over its fields. This call
+  // answers after that load's own, so the fields are the user's to type in once it returns.
+  await storedRemoteSettings()
+}
+
+/** Types `value` into the settings field labelled `label` and leaves it, which saves it as `key`. */
+async function saveRemoteField(
+  label: string,
+  value: string,
+  key: 'port' | 'maxSubscribers'
+): Promise<void> {
   const field = view.getByLabel(label, { exact: true })
   await field.fill(value)
   await field.blur()
+  await expect.poll(async () => (await storedRemoteSettings())[key]).toBe(Number(value))
 }
 
 /** A phone's browser signing in on the remote renderer's own page and opening
@@ -82,7 +98,7 @@ async function turnedOnWithAPassword(): Promise<void> {
   await view.getByPlaceholder('New password').fill(PASSWORD)
   await view.getByRole('button', { name: 'Set password' }).click()
   await expect(view.getByText('A password is set.')).toBeVisible()
-  await saveRemoteField('Port', String(PORT))
+  await saveRemoteField('Port', String(PORT), 'port')
   await view.getByRole('button', { name: 'Turn on' }).click()
   await expect(heading(LOCAL_HEADING)).toBeVisible()
 }
@@ -94,8 +110,7 @@ async function phoneSignsInAndWatches(): Promise<void> {
 }
 
 async function viewerLimitTurnsTheNextAway(): Promise<void> {
-  await openRemoteSettings()
-  await saveRemoteField('Viewers per terminal', '1')
+  await saveRemoteField('Viewers per terminal', '1', 'maxSubscribers')
   await expect(view.getByText('up to 1 viewers')).toBeVisible()
   await expect(view.locator('.rc-count')).toHaveText('1 of 1')
   const second = await openPhone()

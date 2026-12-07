@@ -65,8 +65,17 @@ async function switchToFactory(): Promise<void> {
   await expectListPressed()
   await expect.poll(() => clickByName(handle, 'button', 'Factory view')).toBe(true)
   await expectFactoryPressed()
-  await expect.poll(async () => (await bodyText(handle)).length).toBeGreaterThan(0)
+  await expect.poll(() => hallCardDrawn()).toBe(true)
   await captureFoundry(handle, 'foundry-factory-view.png')
+}
+
+/** Run in Foundry's view: the hall's card has drawn its picture of the floor. Only the Factory view
+ * has one, so the List view's text, which names the same order, cannot stand in for it. */
+function hallCardDrawn(): Promise<boolean> {
+  return inFoundry<boolean>(
+    handle,
+    `!!document.querySelector('[role="img"][aria-label="Factory floor for Add retry backoff to the sync job"] canvas')`
+  )
 }
 
 /** The view the operator chose, as the settings store holds it. */
@@ -103,14 +112,6 @@ async function backToList(): Promise<void> {
   await expect.poll(() => clickByName(handle, 'button', 'List view')).toBe(true)
   await expectListPressed()
   await expect.poll(() => bodyText(handle)).toContain('New order')
-}
-
-async function openOrderRow(id: string, listShot?: string): Promise<string> {
-  await listOrdersInForge(handle, id)
-  if (listShot !== undefined) await captureFoundry(handle, listShot)
-  const list = await bodyText(handle)
-  await openListedOrder(handle, id)
-  return list
 }
 
 /** One node of a run graph that has passed. */
@@ -228,9 +229,11 @@ async function seedWatchedDraft(): Promise<string> {
 async function ciOnTheFloor(id: string): Promise<void> {
   // The order's row says the same as its Floor before it is opened: the pull
   // request, and the CI round with a spinner while the checks run.
-  const list = await openOrderRow(id, 'order-list-ci.png')
-  expect(list).toContain('#7')
-  expect(list).toContain('Fix 1 of 2')
+  await listOrdersInForge(handle, id)
+  await expect.poll(() => bodyText(handle)).toContain('#7')
+  await expect.poll(() => bodyText(handle)).toContain('Fix 1 of 2')
+  await captureFoundry(handle, 'order-list-ci.png')
+  await openListedOrder(handle, id)
 
   await expect.poll(ciBand).toContain('Fix 1 of 2')
   await expect.poll(() => ciBand()).toContain('Test')
@@ -341,13 +344,12 @@ function artifactLinks(): Promise<{ count: number; insideButton: boolean }> {
 
 /** The factory site's card links the artifact beside the hall, and the hall's HUD offers it. */
 async function researchArtifactInTheFactory(): Promise<void> {
-  await expect.poll(async () => (await artifactLinks()).count).toBe(1)
-  expect((await artifactLinks()).insideButton).toBe(false)
+  await expect.poll(artifactLinks).toEqual({ count: 1, insideButton: false })
   await captureFoundry(handle, 'foundry-factory-research-card.png')
   await expect.poll(() => clickContaining(handle, 'button', RESEARCH_TITLE)).toBe(true)
   // The hall loads after the click: wait for its HUD, not for the card's link still on screen.
   await expect.poll(() => bodyText(handle)).toContain('Open artifact')
-  expect((await artifactLinks()).count).toBe(1)
+  await expect.poll(async () => (await artifactLinks()).count).toBe(1)
   await captureFoundry(handle, 'foundry-factory-research-hall.png')
   await expect.poll(() => clickByName(handle, 'button', 'All halls')).toBe(true)
 }
@@ -362,10 +364,9 @@ async function ledgerFactoryNumbers(): Promise<void> {
   await expect.poll(() => clickByName(handle, 'button', 'Ledger')).toBe(true)
   await expect.poll(() => clickByName(handle, 'button', 'Factory')).toBe(true)
 
-  await expect.poll(async () => (await metricTiles()).Shipped).toBe('1')
-  const finalTiles = await metricTiles()
-  expect(finalTiles['First-pass yield']).toBe('100%')
-  expect(finalTiles['Median lead time']).toBe('30 min')
+  await expect
+    .poll(metricTiles)
+    .toMatchObject({ Shipped: '1', 'First-pass yield': '100%', 'Median lead time': '30 min' })
   await expect.poll(() => bodyText(handle)).toContain('a shipped order to measure')
 
   await captureFoundry(handle, 'ledger-factory.png')
@@ -637,14 +638,7 @@ async function openHall(): Promise<void> {
   await expect.poll(() => pressedByLabel(handle, 'Factory view')).toBe('true')
 
   // The hall's card carries a still picture of its floor, drawn from the run graph.
-  await expect
-    .poll(() =>
-      inFoundry<boolean>(
-        handle,
-        `!!document.querySelector('[role="img"][aria-label="Factory floor for Add retry backoff to the sync job"] canvas')`
-      )
-    )
-    .toBe(true)
+  await expect.poll(() => hallCardDrawn()).toBe(true)
   await captureFoundry(handle, 'foundry-factory-site-cards.png')
 
   await expect

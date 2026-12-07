@@ -19,6 +19,8 @@ export interface ShellExecInput {
   input?: string
   /** Each chunk of stdout and stderr as it arrives, in text mode. */
   onOutput?: (chunk: string) => void
+  /** Stops the command's process group when it aborts, before or while it runs. */
+  signal?: AbortSignal
 }
 
 export interface ShellExecOutput<Output extends string | Buffer = string> {
@@ -84,6 +86,7 @@ interface CommandRun {
   stdout: Buffer[]
   stderr: Buffer[]
   timedOut: boolean
+  cancelled: boolean
   exceededMaxBuffer: boolean
   /** Why the command could not start, when it could not. */
   failure?: string
@@ -122,6 +125,7 @@ function startCommand(input: ShellExecInput, environment: NodeJS.ProcessEnv): Co
     stdout: [],
     stderr: [],
     timedOut: false,
+    cancelled: false,
     exceededMaxBuffer: false,
   }
   running.add(child)
@@ -163,9 +167,16 @@ function timeOut(run: CommandRun): void {
   void stopGroup(run.child)
 }
 
+function cancel(run: CommandRun): void {
+  run.cancelled = true
+  void stopGroup(run.child)
+}
+
 /** A command's output, and whether it ran to an answer of its own. */
 interface Finish {
   output: ShellExecOutput<string | Buffer>
+  /** True when `input.signal` stopped the command. */
+  cancelled: boolean
   /** True when the command never started or a signal ended it: its exit code is then a stand-in
    * (1), not something it said. A timeout is `output.timedOut`, not this. */
   didNotRun: boolean
@@ -177,14 +188,17 @@ function finished(run: CommandRun, input: ShellExecInput): Promise<Finish> {
   const timer = timeoutMs > 0 ? setTimeout(() => timeOut(run), timeoutMs) : undefined
   return new Promise((resolve) => {
     let settled = false
+    const onAbort = (): void => cancel(run)
     const settle = (code: number | null): void => {
       if (settled) return
       settled = true
       clearTimeout(timer)
+      input.signal?.removeEventListener('abort', onAbort)
       running.delete(run.child)
       const endedBySignal = code === null && !run.timedOut && run.failure === undefined
       resolve({
         output: toOutput(run, code, input.encoding),
+        cancelled: run.cancelled,
         didNotRun: run.failure !== undefined || endedBySignal,
       })
     }
@@ -193,6 +207,8 @@ function finished(run: CommandRun, input: ShellExecInput): Promise<Finish> {
       settle(null)
     })
     run.child.once('close', settle)
+    if (input.signal?.aborted) onAbort()
+    else input.signal?.addEventListener('abort', onAbort, { once: true })
   })
 }
 
@@ -208,6 +224,8 @@ export async function runProcess(
  * extension API's `ShellExecOutput` does not carry it. */
 export interface TextCommandResult extends ShellExecOutput {
   didNotRun: boolean
+  /** The command's `signal` aborted and stopped it. */
+  cancelled: boolean
 }
 
 /**
@@ -217,11 +235,12 @@ export async function runTextCommand(
   input: Omit<ShellExecInput, 'encoding'>,
   environment: NodeJS.ProcessEnv
 ): Promise<TextCommandResult> {
-  const { output, didNotRun } = await finished(startCommand(input, environment), input)
+  const { output, didNotRun, cancelled } = await finished(startCommand(input, environment), input)
   return {
     ...output,
     stdout: output.stdout.toString(),
     stderr: output.stderr.toString(),
     didNotRun,
+    cancelled,
   }
 }

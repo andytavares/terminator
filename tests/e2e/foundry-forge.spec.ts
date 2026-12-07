@@ -135,22 +135,28 @@ async function startForgeRun(id: string): Promise<void> {
 
 /** The agent's launch: supervised, in the mode its role earns, with its whole brief, on its own. */
 async function expectSupervisedLaunch(): Promise<void> {
-  await expect.poll(() => supervisedLaunch(handle)).not.toBeNull()
-  const launched = supervisedLaunch(handle)!
-
-  // Never the thing this replaced: an invisible agent approving its own tool calls.
-  expect(launched.mode).not.toBe('bypassPermissions')
-
-  // The builder writes anywhere in its checkout, at the default autonomy with auto mode on:
-  // `modeFor` gives it auto mode, and Foundry decides what auto mode still asks about.
-  expect(launched.mode).toBe('auto')
-
-  // And it does not carry the parent Claude Code session in with it, which is
-  // how an agent ends up waiting on somebody else's bridge for ever.
-  expect(launched.inherited).toBe(false)
-
-  // The whole brief reached it, rather than the first kilobyte of it.
-  expect(launched.briefLength).toBeGreaterThan(1024)
+  // Read once per look, as one value: the record only grows, and a later session of the run (the
+  // newest one counts) must not be read half-way through a field-by-field check.
+  const launch = () => {
+    const launched = supervisedLaunch(handle)
+    return (
+      launched && {
+        // Never the thing this replaced: an invisible agent approving its own tool calls
+        // (`bypassPermissions`). The builder writes anywhere in its checkout, at the default
+        // autonomy with auto mode on: `modeFor` gives it auto mode, and Foundry decides what auto
+        // mode still asks about.
+        mode: launched.mode,
+        // It does not carry the parent Claude Code session in with it, which is how an agent ends
+        // up waiting on somebody else's bridge for ever.
+        inherited: launched.inherited,
+        // The whole brief reached it, rather than the first kilobyte of it.
+        wholeBrief: launched.briefLength > 1024,
+      }
+    )
+  }
+  await expect
+    .poll(launch, { message: 'no supervised agent was launched with its brief' })
+    .toEqual({ mode: 'auto', inherited: false, wholeBrief: true })
 
   // It shows in an agent tab, not an invisible process.
   await handle.page.locator('.tab-bar__tab--session').filter({ hasText: 'Builder' }).click()
@@ -212,14 +218,12 @@ const END_CONTROLS = `(function () {
 async function expectEndControlsOnScreen(offScreen: string): Promise<void> {
   const onScreen = (): Promise<Record<string, { inView: boolean }>> =>
     inFoundry(handle, END_CONTROLS)
-  // Polled until both controls have rendered, rather than slept for a guessed
-  // settle time.
+  // Polled until both controls have rendered and the layout has settled, in one read each time.
+  const inView = async () =>
+    Object.fromEntries(Object.entries(await onScreen()).map(([label, box]) => [label, box.inView]))
   await expect
-    .poll(async () => Object.keys(await onScreen()).sort())
-    .toEqual(['Delete this order', 'Discard this order'])
-  for (const [label, box] of Object.entries(await onScreen())) {
-    expect(box.inView, `"${label}" ${offScreen}`).toBe(true)
-  }
+    .poll(inView, { message: `a control that ends an order ${offScreen}` })
+    .toEqual({ 'Delete this order': true, 'Discard this order': true })
 }
 
 /** Run in Foundry's view: drives every scroller on the surface to its end. */
@@ -241,10 +245,24 @@ const STEP_SIZE = `(function () {
 async function expectStepWithinFrame(): Promise<void> {
   // The order's controls draw before the Forge has read the order ("Loading the order…"),
   // so the step is waited for, not read once after the controls appear.
-  const step = () => inFoundry<{ height: number; viewport: number } | null>(handle, STEP_SIZE)
-  await expect.poll(step, { message: 'the Forge step did not render' }).not.toBeNull()
-  const drawn = (await step()) as { height: number; viewport: number }
-  expect(drawn.height).toBeLessThanOrEqual(drawn.viewport)
+  const stepFitsTheWindow = async () => {
+    const drawn = await inFoundry<{ height: number; viewport: number } | null>(handle, STEP_SIZE)
+    return drawn && drawn.height <= drawn.viewport
+  }
+  await expect
+    .poll(stepFitsTheWindow, {
+      message: 'the Forge step did not render, or is taller than the window',
+    })
+    .toBe(true)
+}
+
+/** Resolves once the page's viewport is the window's content area: the window resizes at once and
+ * the page follows, so a layout read before then is the old window's. */
+async function viewportFollowsWindow(): Promise<void> {
+  const contentArea = () =>
+    handle.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getContentSize())
+  const viewport = () => handle.page.evaluate(() => [window.innerWidth, window.innerHeight])
+  await expect.poll(async () => viewport()).toEqual(await contentArea())
 }
 
 /** Runs `check` with the main window at `width` x `height`, restoring its size afterwards. */
@@ -259,6 +277,7 @@ async function withWindowSize(
     ({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setSize(size[0], size[1]),
     [width, height]
   )
+  await viewportFollowsWindow()
   try {
     await check()
   } finally {
@@ -267,6 +286,7 @@ async function withWindowSize(
         BrowserWindow.getAllWindows()[0].setSize(size[0] as number, size[1] as number),
       before
     )
+    await viewportFollowsWindow()
   }
 }
 
@@ -286,9 +306,11 @@ async function openOrderIsAFrame(): Promise<string> {
     await inFoundry(handle, SCROLL_EVERYTHING)
     await expectEndControlsOnScreen('scrolled off the screen')
     await expectStepWithinFrame()
-    expect(
-      await misalignedOn(await extensionPage(handle, 'terminator.foundry'), 'Forge order')
-    ).toEqual([])
+    await expect
+      .poll(async () =>
+        misalignedOn(await extensionPage(handle, 'terminator.foundry'), 'Forge order')
+      )
+      .toEqual([])
   })
   return id
 }
@@ -327,32 +349,43 @@ const OVERSIZED_TEXT = `(function () {
     return out
   })()`
 
+/** Run in Foundry's view, read until it settles: the oversized text of one surface, named for it. */
+const oversizedTextOn = (surface: string) => async (): Promise<string[]> =>
+  (await inFoundry<string[]>(handle, OVERSIZED_TEXT)).map((item) => `${surface}: ${item}`)
+
 /** The order list fits the window, its row controls share one height, and no text on it renders
  *  at the 16px browser default. Only a browser computes these, so they are read here. */
-async function forgeListDrawnToScale(id: string): Promise<string[]> {
+async function forgeListDrawnToScale(id: string): Promise<void> {
   await listOrdersInForge(handle, id)
   // The rail was 260px whatever the window, so stacked panels ran past the bottom.
-  const size = await inFoundry<{ scroll: number; view: number }>(handle, PAGE_HEIGHT)
-  expect(size.scroll, 'the Forge needs scrolling to show its orders').toBeLessThanOrEqual(
-    size.view + 8
-  )
-  // Fields got one height in the shared stylesheet and buttons did not.
-  const rows = await inFoundry<Record<string, number[]>>(handle, ROW_HEIGHTS)
-  expect(Object.keys(rows).length, 'the Forge drew no seed row').toBeGreaterThan(0)
-  for (const [row, heights] of Object.entries(rows)) {
-    expect(new Set(heights).size, `${row}: ${heights.join(', ')}`).toBe(1)
+  const overflow = async () => {
+    const size = await inFoundry<{ scroll: number; view: number }>(handle, PAGE_HEIGHT)
+    return size.scroll - size.view
   }
-  return (await inFoundry<string[]>(handle, OVERSIZED_TEXT)).map((item) => `Forge: ${item}`)
+  await expect
+    .poll(overflow, { message: 'the Forge needs scrolling to show its orders' })
+    .toBeLessThanOrEqual(8)
+  // Fields got one height in the shared stylesheet and buttons did not.
+  const rowsShareOneHeight = async () => {
+    const rows = Object.values(await inFoundry<Record<string, number[]>>(handle, ROW_HEIGHTS))
+    return rows.length > 0 && rows.every((heights) => new Set(heights).size === 1)
+  }
+  await expect
+    .poll(rowsShareOneHeight, { message: 'the Forge drew no seed row, or its heights differ' })
+    .toBe(true)
+  await expect
+    .poll(oversizedTextOn('Forge'), { message: 'these render at the untouched 16px default' })
+    .toEqual([])
 }
 
 async function surfacesDrawnToScale(id: string): Promise<void> {
-  const found = await forgeListDrawnToScale(id)
+  await forgeListDrawnToScale(id)
   // The shared stylesheet sets no body size, so a rule that forgets one lands on 16px.
   await expect.poll(() => clickByName(handle, 'button', 'Ledger')).toBe(true)
   await expect.poll(() => bodyText(handle)).toContain('What do I keep rejecting?')
-  for (const item of await inFoundry<string[]>(handle, OVERSIZED_TEXT))
-    found.push(`Ledger: ${item}`)
-  expect(found, 'these render at the untouched 16px default').toEqual([])
+  await expect
+    .poll(oversizedTextOn('Ledger'), { message: 'these render at the untouched 16px default' })
+    .toEqual([])
 }
 
 async function budgetsOf(id: string): Promise<Record<string, number | null>> {
@@ -428,8 +461,9 @@ async function openPlanStep(): Promise<void> {
     )
     .toBe(true)
 
-  const plan = await inFoundry<boolean>(handle, CLICK_PLAN_STEP)
-  expect(plan, 'no Plan step').toBe(true)
+  await expect
+    .poll(() => inFoundry<boolean>(handle, CLICK_PLAN_STEP), { message: 'no Plan step' })
+    .toBe(true)
   await expect
     .poll(() =>
       inFoundry<boolean>(
@@ -450,17 +484,19 @@ async function setBudgets(id: string): Promise<void> {
   await expect
     .poll(() => fillByName(handle, 'Agents at once', '4'), { message: 'no agents field' })
     .toBe(true)
-  expect(
-    await inFoundry<boolean>(
-      handle,
-      `(function () {
+  await expect
+    .poll(() =>
+      inFoundry<boolean>(
+        handle,
+        `(function () {
       var box = document.querySelector('input[aria-label="No limit on minutes"]')
       if (!box) return false
       box.click()
       return true
     })()`
+      )
     )
-  ).toBe(true)
+    .toBe(true)
   await expect.poll(() => clickByName(handle, 'button', 'Save budgets')).toBe(true)
   await expect
     .poll(() => budgetsOf(id))
@@ -505,10 +541,20 @@ async function raiseAtGate(id: string, summary: string): Promise<void> {
   await expect.poll(() => fillByName(handle, 'Agents at once', '8')).toBe(true)
   await expect.poll(() => clickByName(handle, 'button', 'Raise and resume')).toBe(true)
   await expect.poll(async () => (await budgetsOf(id)).agents).toBe(8)
-  const decided = JSON.parse(
-    readFileSync(join(repo, '.foundry', 'orders', id, 'gates.json'), 'utf8')
-  ) as { decision: { option: string } | null }[]
-  expect(decided[0].decision?.option).toBe('raise')
+  await expect.poll(() => optionDecidedAt(id)).toBe('raise')
+}
+
+/** The option the order's first gate was decided with, or null while the file has none (it is
+ * rewritten as the gate is decided, so a read can find it half written). */
+function optionDecidedAt(id: string): string | null {
+  try {
+    const gates = JSON.parse(
+      readFileSync(join(repo, '.foundry', 'orders', id, 'gates.json'), 'utf8')
+    ) as { decision: { option: string } | null }[]
+    return gates[0]?.decision?.option ?? null
+  } catch {
+    return null
+  }
 }
 
 async function budgetsSetOnPlan(): Promise<string> {

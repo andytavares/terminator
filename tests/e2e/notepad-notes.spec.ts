@@ -59,7 +59,9 @@ async function typingSaves(): Promise<void> {
   // A note's title follows its first heading, so the body opens with one.
   await typeInEditor(notepad, '# Groceries\nMilk and eggs')
   await waitForSave(notepad)
-  expect((await storedNote(notepad, 'Groceries'))?.body).toContain('Milk and eggs')
+  await expect
+    .poll(async () => (await storedNote(notepad, 'Groceries'))?.body)
+    .toContain('Milk and eggs')
 }
 
 async function tableCellEditSaves(): Promise<void> {
@@ -77,7 +79,9 @@ async function tableCellEditSaves(): Promise<void> {
   await notepad.locator('.notepad-view__editor .cm-content').getByText('After the table').click()
   await waitForSave(notepad)
   await expect(notepad.locator('.notepad-table td')).toHaveText(['Bread', '12'])
-  expect((await storedNote(notepad, 'Groceries'))?.body).toContain('| Bread | 12 |')
+  await expect
+    .poll(async () => (await storedNote(notepad, 'Groceries'))?.body)
+    .toContain('| Bread | 12 |')
 }
 
 async function titleAndTagsFromMenu(): Promise<void> {
@@ -100,7 +104,9 @@ async function handSetTitleStays(): Promise<void> {
   await waitForSave(notepad)
 
   await expect(noteRow(notepad, 'Weekly groceries')).toBeVisible()
-  expect((await storedNote(notepad, 'Weekly groceries'))?.body).toContain('And bread')
+  await expect
+    .poll(async () => (await storedNote(notepad, 'Weekly groceries'))?.body)
+    .toContain('And bread')
 }
 
 async function titleFollowsHeading(): Promise<void> {
@@ -117,12 +123,12 @@ async function archivedRestoredDeleted(): Promise<void> {
   await createItem(notepad, 'Note', 'Old draft')
   await rowMenu(notepad, 'Old draft', 'Archive')
   await expect(notepad.getByRole('button', { name: 'Archived (1)' })).toBeVisible()
-  expect((await storedNote(notepad, 'Old draft'))?.archivedAt).toBeTruthy()
+  await expect.poll(async () => (await storedNote(notepad, 'Old draft'))?.archivedAt).toBeTruthy()
 
   await notepad.getByRole('button', { name: 'Archived (1)' }).click()
   await rowMenu(notepad, 'Old draft', 'Restore')
   await expect(notepad.getByRole('button', { name: /^Archived/ })).toHaveCount(0)
-  expect((await storedNote(notepad, 'Old draft'))?.archivedAt).toBeNull()
+  await expect.poll(async () => (await storedNote(notepad, 'Old draft'))?.archivedAt).toBeNull()
 
   await rowMenu(notepad, 'Old draft', 'Archive')
   // The section stays expanded from before.
@@ -136,6 +142,7 @@ async function archivedRestoredDeleted(): Promise<void> {
 
 async function dragReorders(): Promise<void> {
   await createItem(notepad, 'Note', 'Reading list')
+  await expect(noteRow(notepad, 'Reading list')).toBeVisible()
   const noteTitles = () => notepad.locator('.notepad-note-row__title').allTextContents()
   const before = await noteTitles()
   const [first, second] = [before[0], before[1]]
@@ -147,8 +154,14 @@ async function dragReorders(): Promise<void> {
   })
 
   await expect.poll(noteTitles).toEqual([second, first, ...before.slice(2)])
-  const stored = (await storedNotes(notepad)).filter((note) => !note.archivedAt)
-  expect(stored.map((note) => note.title).slice(0, 2)).toEqual([second, first])
+  await expect
+    .poll(async () =>
+      (await storedNotes(notepad))
+        .filter((note) => !note.archivedAt)
+        .map((note) => note.title)
+        .slice(0, 2)
+    )
+    .toEqual([second, first])
 }
 
 async function folderOfReadingList(): Promise<string | null | undefined> {
@@ -448,6 +461,13 @@ test("Notepad's settings change the editor's text size and how long it waits to 
     debounceDelaysSave())
 })
 
+/** Notepad's settings as the host has stored them. */
+function storedSettings(): Promise<Record<string, unknown>> {
+  return notepad.evaluate(
+    async () => (await window.electronAPI.extension.getSettingsValues()).values
+  )
+}
+
 async function changeNotepadSetting(label: string, value: string): Promise<void> {
   const page = await openExtensionSettings(handle.page, 'Notepad')
   await settingRow(page, label).locator('input').fill(value)
@@ -466,14 +486,66 @@ async function fontSizeApplies(): Promise<void> {
   await expect.poll(fontSize).toBe('18px')
 }
 
+interface HeldAutosaves {
+  held: Map<number, () => void>
+  release: () => void
+}
+
+/** Holds every timer the editor sets for `delayMs`, so a save waits for the test, not the clock. */
+function holdTimersOf(delayMs: number): Promise<void> {
+  return notepad.evaluate((delay) => {
+    const realSet = window.setTimeout.bind(window)
+    const realClear = window.clearTimeout.bind(window)
+    const held = new Map<number, () => void>()
+    let nextId = -1
+    window.setTimeout = ((handler: () => void, ms?: number, ...args: unknown[]) => {
+      if (ms !== delay) return realSet(handler, ms, ...args)
+      const id = nextId--
+      held.set(id, () => handler.apply(window, args as []))
+      return id
+    }) as typeof window.setTimeout
+    window.clearTimeout = ((id?: number) => {
+      held.delete(id as number)
+      realClear(id)
+    }) as typeof window.clearTimeout
+    const release = () => {
+      window.setTimeout = realSet as typeof window.setTimeout
+      window.clearTimeout = realClear
+      for (const run of held.values()) run()
+      held.clear()
+    }
+    Object.assign(window, { heldAutosaves: { held, release } satisfies HeldAutosaves })
+  }, delayMs)
+}
+
+const heldTimerCount = () =>
+  notepad.evaluate(
+    () => (window as unknown as { heldAutosaves: HeldAutosaves }).heldAutosaves.held.size
+  )
+
+const releaseHeldTimers = () =>
+  notepad.evaluate(() =>
+    (window as unknown as { heldAutosaves: HeldAutosaves }).heldAutosaves.release()
+  )
+
 async function debounceDelaysSave(): Promise<void> {
   await changeNotepadSetting('Autosave debounce', '3000')
+  await expect.poll(storedSettings).toMatchObject({ 'terminator.notepad.autosaveMs': 3000 })
+  // The view reads the stored settings as it opens, and shows the font size they hold once it has.
+  await notepad.reload()
+  await noteRow(notepad, 'Settings').click()
+  await expect.poll(fontSize).toBe('18px')
+  await holdTimersOf(3000)
+
   // A note's title follows its first heading, so the body opens with one.
   await typeInEditor(notepad, '# Settings\nwaited')
 
-  // The save waits for the pause: until it lands the note shows as unsaved and the store lacks the text.
+  // The editor asked to save once typing pauses for the 3000 ms set, and nothing has saved yet.
+  await expect.poll(heldTimerCount).toBe(1)
   await expect(notepad.locator('.notepad-view__save-status')).toHaveText('Unsaved')
   expect((await storedNote(notepad, 'Settings'))?.body ?? '').not.toContain('waited')
+
+  await releaseHeldTimers()
   await waitForSave(notepad)
-  expect((await storedNote(notepad, 'Settings'))?.body).toContain('waited')
+  await expect.poll(async () => (await storedNote(notepad, 'Settings'))?.body).toContain('waited')
 }

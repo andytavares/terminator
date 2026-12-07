@@ -8,6 +8,20 @@ export type ChatRoot = { kind: 'workspace'; workspaceId: string } | { kind: 'fol
 /** 'worktree': each workspace gets a branch of its own. 'checkout': the repo's own folder. */
 export type ChatMode = 'worktree' | 'checkout'
 
+/** The worktree a chat is waiting on. */
+export interface SettingUp {
+  branch: string
+  workspaceName: string
+  worktreePath: string
+}
+
+/** A folder an earlier setup left, which the next one trips on. */
+export interface LeftoverWorktree {
+  repoRoot: string
+  worktreePath: string
+  branch: string
+}
+
 export interface ChatContext {
   roots: ChatRoot[]
   mode: ChatMode
@@ -15,6 +29,10 @@ export interface ChatContext {
   branch?: string
   /** True while the first message is starting the chat over in its folders. */
   sending?: boolean
+  /** Set while a workspace's worktree is being made, so the chat can show it and offer Cancel. */
+  settingUp?: SettingUp
+  /** The folder that stopped the last send; Remove clears it. */
+  leftover?: LeftoverWorktree
 }
 
 interface ChatContextState {
@@ -25,6 +43,8 @@ interface ChatContextState {
   setMode: (sessionId: string, mode: ChatMode) => void
   setBranch: (sessionId: string, branch: string) => void
   setSending: (sessionId: string, sending: boolean) => void
+  setSettingUp: (sessionId: string, settingUp: SettingUp | undefined) => void
+  setLeftover: (sessionId: string, leftover: LeftoverWorktree | undefined) => void
   forget: (sessionId: string) => void
 }
 
@@ -73,5 +93,9 @@ export const useChatContextStore = create<ChatContextState>((set) => ({
   setMode: (sessionId, mode) => changeChat(set, sessionId, (chat) => ({ ...chat, mode })),
   setBranch: (sessionId, branch) => changeChat(set, sessionId, (chat) => ({ ...chat, branch })),
   setSending: (sessionId, sending) => changeChat(set, sessionId, (chat) => ({ ...chat, sending })),
+  setSettingUp: (sessionId, settingUp) =>
+    changeChat(set, sessionId, (chat) => ({ ...chat, settingUp })),
+  setLeftover: (sessionId, leftover) =>
+    changeChat(set, sessionId, (chat) => ({ ...chat, leftover })),
   forget: (sessionId) => forgetChat(set, sessionId),
 }))

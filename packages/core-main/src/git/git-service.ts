@@ -1,20 +1,48 @@
-import { access, readFile, realpath, stat } from 'fs/promises'
+import { access, readFile, realpath, rm, stat } from 'fs/promises'
 import { dirname, join, resolve } from 'path'
 import type { Branch, WorktreeInfo } from '../../../core-shared/src/types/index.js'
-import type { ChangeStats } from '../../../core-shared/src/schemas/git.schema.js'
+import type { ChangeStats, WorktreeFailure } from '../../../core-shared/src/schemas/git.schema.js'
 import { runTextCommand } from '../shell/command-runner.js'
 import { GIT_ENV } from './git-env.js'
 
 const GIT_TIMEOUT = 10_000
 const FETCH_TIMEOUT = 60_000
+/** A checkout of a large repository can take minutes. */
+const WORKTREE_TIMEOUT = 180_000
 
-/** Runs git and resolves with its trimmed stdout, or rejects with its stderr. Through
+export type { WorktreeFailure }
+
+/** A git command that did not succeed: `kind` says whether it ran out of time, was cancelled, or
+ * ended with an error, whose words are in `stderr`. */
+class GitCommandError extends Error {
+  constructor(
+    message: string,
+    readonly kind: 'timeout' | 'cancelled' | 'failed',
+    readonly stderr: string
+  ) {
+    super(message)
+    this.name = 'GitCommandError'
+  }
+}
+
+/** Runs git and resolves with its trimmed stdout, or rejects with a GitCommandError. Through
  * runTextCommand, so a git still running when the app quits is stopped with whatever it started
  * (stopRunningCommands). */
-async function git(args: string[], cwd: string, timeoutMs = GIT_TIMEOUT): Promise<string> {
-  const result = await runTextCommand({ command: 'git', args, cwd, timeoutMs }, GIT_ENV)
+async function git(
+  args: string[],
+  cwd: string,
+  limits: { timeoutMs?: number; signal?: AbortSignal } = {}
+): Promise<string> {
+  const { timeoutMs = GIT_TIMEOUT, signal } = limits
+  const result = await runTextCommand({ command: 'git', args, cwd, timeoutMs, signal }, GIT_ENV)
+  const command = `git ${args.join(' ')}`
+  if (result.cancelled) throw new GitCommandError(`Command cancelled: ${command}`, 'cancelled', '')
+  if (result.timedOut) {
+    throw new GitCommandError(`Command timed out after ${timeoutMs} ms: ${command}`, 'timeout', '')
+  }
   if (result.exitCode !== 0) {
-    throw new Error(`Command failed: git ${args.join(' ')}\n${result.stderr}`)
+    const message = `Command failed: ${command}\n${result.stderr}`
+    throw new GitCommandError(message, 'failed', result.stderr)
   }
   return result.stdout.trim()
 }
@@ -64,11 +92,6 @@ export async function getChangeStats(cwd: string): Promise<ChangeStats> {
  * `HEAD` of a bare repository (https://git-scm.com/docs/git#Documentation/git.txt-GITCEILINGDIRECTORIES).
  * Real paths, as git walks them. */
 async function hasRepositoryMarker(dirPath: string): Promise<boolean> {
-  const exists = (path: string) =>
-    access(path).then(
-      () => true,
-      () => false
-    )
   for (let dir = await realpath(dirPath); ; dir = dirname(dir)) {
     if ((await exists(join(dir, '.git'))) || (await exists(join(dir, 'HEAD')))) return true
     if (dirname(dir) === dir) return false
@@ -203,7 +226,7 @@ export async function listBranches(dirPath: string): Promise<Branch[]> {
 }
 
 export async function fetchRemotes(dirPath: string): Promise<void> {
-  await git(['fetch', '--all', '--prune'], dirPath, FETCH_TIMEOUT)
+  await git(['fetch', '--all', '--prune'], dirPath, { timeoutMs: FETCH_TIMEOUT })
 }
 
 export async function checkoutBranch(dirPath: string, branch: string): Promise<void> {
@@ -254,17 +277,126 @@ export interface CreateWorktreeRequest {
   isNewBranch: boolean
 }
 
-export async function createWorktree({
-  repoRoot,
-  worktreePath,
-  branch,
-  isNewBranch,
-}: CreateWorktreeRequest): Promise<void> {
-  if (isNewBranch) {
-    await git(['worktree', 'add', '-b', branch, worktreePath], repoRoot)
-  } else {
-    await git(['worktree', 'add', worktreePath, branch], repoRoot)
+/** Setting up a worktree did not finish, or could not start; `reason` says which. */
+export class WorktreeError extends Error {
+  constructor(
+    message: string,
+    readonly reason: WorktreeFailure
+  ) {
+    super(message)
+    this.name = 'WorktreeError'
   }
+}
+
+async function exists(path: string): Promise<boolean> {
+  return access(path).then(
+    () => true,
+    () => false
+  )
+}
+
+/** Whether git has a worktree at `path`. Git lists real paths, so a path through a symlink
+ * (macOS's /var) is matched by its real path too. */
+async function isRegisteredWorktree(repoRoot: string, path: string): Promise<boolean> {
+  const real = await realpath(path).catch(() => path)
+  const worktrees = await listWorktrees(repoRoot)
+  return worktrees.some((worktree) => worktree.path === path || worktree.path === real)
+}
+
+async function localBranchExists(repoRoot: string, branch: string): Promise<boolean> {
+  return git(['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`], repoRoot).then(
+    () => true,
+    () => false
+  )
+}
+
+/** The folder `.git/worktrees` that holds git's record of each worktree, as a real path. */
+async function worktreeRecords(repoRoot: string): Promise<string> {
+  const common = await git(['rev-parse', '--git-common-dir'], repoRoot)
+  return join(await realpath(resolve(repoRoot, common)), 'worktrees')
+}
+
+/** Whether `folder` is what an unfinished `git worktree add` leaves: not a worktree git lists,
+ * but holding git's `.git` file that points at this repository's worktree records. A folder the
+ * person made has no such file, so it is never taken for one. */
+async function isLeftover(repoRoot: string, folder: string): Promise<boolean> {
+  if (await isRegisteredWorktree(repoRoot, folder)) return false
+  const pointer = await readFile(join(folder, '.git'), 'utf8').catch(() => '')
+  const gitdir = /^gitdir: (.+)$/m.exec(pointer)?.[1]
+  if (gitdir === undefined) return false
+  return dirname(resolve(folder, gitdir.trim())) === (await worktreeRecords(repoRoot))
+}
+
+/** Says which the folder in the way is, and touches nothing. */
+async function refuseExistingFolder(repoRoot: string, worktreePath: string): Promise<void> {
+  if (!(await exists(worktreePath))) return
+  if (await isLeftover(repoRoot, worktreePath)) {
+    throw new WorktreeError(`${worktreePath} is left from a setup that did not finish`, 'leftover')
+  }
+  throw new WorktreeError(`A folder already exists at ${worktreePath}`, 'path-exists')
+}
+
+/** Puts back what a worktree add that failed may have left: git's record of this one worktree,
+ * its folder, which did not exist before, and the new branch. Each step is tried on its own, so
+ * none of them hides the failure that led here. No prune: it would forget other worktrees too. */
+async function undoWorktreeAdd(request: CreateWorktreeRequest, branchExisted: boolean) {
+  const { repoRoot, worktreePath, branch, isNewBranch } = request
+  await git(['worktree', 'remove', '--force', worktreePath], repoRoot).catch(() => {})
+  await rm(worktreePath, { recursive: true, force: true }).catch(() => {})
+  if (isNewBranch && !branchExisted) await git(['branch', '-D', branch], repoRoot).catch(() => {})
+}
+
+const CHECKED_OUT = /is already checked out at|is already used by worktree at/
+
+function worktreeErrorFor(error: unknown): WorktreeError {
+  if (!(error instanceof GitCommandError)) {
+    return new WorktreeError(error instanceof Error ? error.message : String(error), 'other')
+  }
+  if (error.kind === 'timeout')
+    return new WorktreeError('Setting up the worktree timed out', 'timeout')
+  if (error.kind === 'cancelled')
+    return new WorktreeError('Setting up the worktree was cancelled', 'cancelled')
+  const reason = CHECKED_OUT.test(error.stderr) ? 'checked-out' : 'other'
+  const fatal = error.stderr.split('\n').find((line) => line.startsWith('fatal:'))
+  return new WorktreeError(fatal ?? error.message, reason)
+}
+
+/** Adds a worktree; on failure it leaves no folder or new branch and throws a WorktreeError. A
+ * folder already at `worktreePath` is never touched. `signal` stops it as a timeout does.
+ * @param timeoutMs @internal only for tests; the app uses WORKTREE_TIMEOUT. */
+export async function createWorktree(
+  request: CreateWorktreeRequest,
+  signal?: AbortSignal,
+  timeoutMs = WORKTREE_TIMEOUT
+): Promise<void> {
+  const { repoRoot, worktreePath, branch, isNewBranch } = request
+  await refuseExistingFolder(repoRoot, worktreePath)
+  const branchExisted = isNewBranch && (await localBranchExists(repoRoot, branch))
+  const args = isNewBranch
+    ? ['worktree', 'add', '-b', branch, worktreePath]
+    : ['worktree', 'add', worktreePath, branch]
+  try {
+    await git(args, repoRoot, { timeoutMs, signal })
+  } catch (error) {
+    await undoWorktreeAdd(request, branchExisted)
+    throw worktreeErrorFor(error)
+  }
+}
+
+/** Deletes the folder an unfinished setup of `branch` left at `.worktrees/<branch>`. Anything
+ * else is refused: another path, a folder the person made, a worktree git lists. The branch stays:
+ * nothing shows this call made it, and sending again checks it out. */
+export async function removeLeftoverWorktree(
+  repoRoot: string,
+  worktreePath: string,
+  branch: string
+): Promise<void> {
+  const expected = join(await realpath(repoRoot), '.worktrees', branch)
+  const actual = await realpath(worktreePath).catch(() => worktreePath)
+  if (actual !== expected || !(await isLeftover(repoRoot, worktreePath))) {
+    throw new WorktreeError(`${worktreePath} is not a leftover worktree folder`, 'path-exists')
+  }
+  await rm(worktreePath, { recursive: true, force: true })
 }
 
 export async function removeWorktree(repoRoot: string, worktreePath: string): Promise<void> {

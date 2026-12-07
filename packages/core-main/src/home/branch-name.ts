@@ -32,6 +32,8 @@ export function createBranchNamer(deps: BranchNamerDeps) {
             tools: [],
             systemPrompt: NAMING_INSTRUCTION,
             persistSession: false,
+            // The adapter loads user, project and local settings by default; naming needs none.
+            settingSources: [],
           },
         },
       },

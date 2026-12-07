@@ -15,12 +15,7 @@ export function SortSelect({
   onChange: (mode: SortMode) => void
 }): React.JSX.Element {
   return (
-    <select
-      className="rd-sort"
-      aria-label="Sort"
-      value={value}
-      onChange={(e) => onChange(e.target.value as SortMode)}
-    >
+    <select aria-label="Sort" value={value} onChange={(e) => onChange(e.target.value as SortMode)}>
       {OPTIONS.map((o) => (
         <option key={o.value} value={o.value}>
           {o.label}

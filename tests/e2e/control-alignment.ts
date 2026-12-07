@@ -1,4 +1,5 @@
 import type { Frame, Page } from '@playwright/test'
+import { animationsSettled } from './helpers'
 
 // Each function below runs in the page, so each uses only the DOM and the functions sent with it.
 
@@ -69,16 +70,9 @@ function misalignedControls(): Misalignment[] {
   )
 }
 
-/** Resolves once the page has drawn the frame its last change asked for. */
-function afterDrawnFrame(): Promise<void> {
-  return new Promise((resolve) =>
-    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-  )
-}
-
 /** The misaligned control pairs, any radio or checkbox drawn wrong, and any field not at the one
- * control height, on `page` (or an extension frame), read after a drawn frame so a
- * layout still being applied is not measured, labelled with `screen`. */
+ * control height, on `page` (or an extension frame), read once its transitions have ended so a
+ * layout still moving is not measured, labelled with `screen`. */
 export async function misalignedOn(
   page: Pick<Page, 'evaluate'> | Pick<Frame, 'evaluate'>,
   screen: string
@@ -92,9 +86,9 @@ export async function misalignedOn(
     mismatch,
     misalignedControls,
   ]
-  const script = `(async () => { ${[afterDrawnFrame, ...helpers].map(String).join('\n')}
-    await afterDrawnFrame()
+  const script = `(() => { ${helpers.map(String).join('\n')}
     return misalignedControls() })()`
+  await animationsSettled(page)
   const found = (await page.evaluate(script)) as Misalignment[]
   const misaligned = found.map(
     (m) =>
@@ -136,9 +130,9 @@ async function wronglyDrawnTogglesOn(
   screen: string
 ): Promise<string[]> {
   const helpers = [visibleOnScreen, described, wronglyDrawnToggles]
-  const script = `(async () => { ${[afterDrawnFrame, ...helpers].map(String).join('\n')}
-    await afterDrawnFrame()
+  const script = `(() => { ${helpers.map(String).join('\n')}
     return wronglyDrawnToggles() })()`
+  await animationsSettled(page)
   const found = (await page.evaluate(script)) as DrawnWrong[]
   return found.map(
     (t) => `${screen}: ${t.control} is ${t.size[0]}x${t.size[1]}, radius ${t.radius}`
@@ -152,8 +146,7 @@ const FIELDS =
 /** Runs in the page, so it uses only the DOM and its argument, the field selector, which
  *  Playwright passes as data. Each field's box: the field when it paints an edge, else the one
  *  wrapper that paints it (a search box with an icon), else null (a bare field in a chip row). */
-async function fieldBoxesOf(fields: string): Promise<{ expected: number; boxes: FieldBox[] }> {
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+function fieldBoxesOf(fields: string): { expected: number; boxes: FieldBox[] } {
   const swatch = document.body.appendChild(document.createElement('div'))
   swatch.style.height = 'var(--tm-control-height)'
   const expected = swatch.getBoundingClientRect().height
@@ -195,6 +188,7 @@ export async function offHeightFieldsOn(
   page: Pick<Page, 'evaluate'> | Pick<Frame, 'evaluate'>,
   screen: string
 ): Promise<string[]> {
+  await animationsSettled(page)
   const { expected, boxes } = await page.evaluate(fieldBoxesOf, FIELDS)
   if (expected === 0) return []
   const off = boxes.filter((b) => b.shown && b.width > 0 && Math.abs(b.height - expected) > 0.5)

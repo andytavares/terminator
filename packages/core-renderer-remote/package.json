@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile ../../node_modules/.cache/typecheck/packages-core-renderer-remote-tsconfig.test.tsbuildinfo -p tsconfig.test.json",
     "lint": "oxlint .",
     "test": "cd ../.. && vitest run packages/core-renderer-remote/",
-    "test:coverage": "cd ../.. && vitest run packages/core-renderer-remote/ --coverage.enabled --coverage.reportsDirectory=packages/core-renderer-remote/coverage"
+    "test:coverage": "cd ../.. && vitest run packages/core-renderer-remote/ --coverage.enabled --coverage.reportsDirectory=packages/core-renderer-remote/coverage --coverage.include='packages/core-renderer-remote/src/**/*.{ts,tsx}' --coverage.include='packages/core-shared/src/**/*.{ts,tsx}'"
   },
   "dependencies": {
     "@terminator/core-shared": "1.0.0"

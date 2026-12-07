@@ -2,7 +2,15 @@ import { test, expect, type Page } from '@playwright/test'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { closeApp, createWorkspace, launchApp, projectGroup, type AppHandle } from './helpers'
+import {
+  closeApp,
+  closeSettingsPanel,
+  createWorkspace,
+  launchApp,
+  openSettingsSection,
+  projectGroup,
+  type AppHandle,
+} from './helpers'
 import { git } from './git-harness'
 import { allowCredentialsWithoutKeychain } from './main-stubs'
 import { expectCentredInWindow } from './modal-centre'
@@ -79,16 +87,11 @@ test.afterAll(async () => {
 
 async function openIntegrations(): Promise<Page> {
   const { page } = handle
-  await page.keyboard.press('Meta+,')
-  await expect(page.locator('.settings-panel')).toBeVisible()
-  await page.locator('.settings-panel__nav-item').filter({ hasText: 'Integrations' }).click()
+  await openSettingsSection(page, 'Integrations')
   return page
 }
 
-async function escapeSettings(): Promise<void> {
-  await handle.page.keyboard.press('Escape')
-  await expect(handle.page.locator('.settings-panel')).toBeHidden()
-}
+const closeSettings = (): Promise<void> => closeSettingsPanel(handle.page)
 
 const trackerRow = (page: Page, name: string) =>
   page.locator('.integrations__tracker').filter({ hasText: name })
@@ -110,7 +113,7 @@ async function linearConnects(): Promise<void> {
   await page.locator('#linear-api-key').fill('lin_api_e2e')
   await page.getByRole('button', { name: 'Connect Linear' }).click()
   await connected(page, 'Linear')
-  await escapeSettings()
+  await closeSettings()
 }
 
 const linkDialog = (page: Page) => page.getByRole('dialog', { name: 'Link a ticket' })
@@ -128,6 +131,9 @@ async function linkListsMineAndSearchLinks(): Promise<void> {
   const page = await openIssueLinkDialog()
   await expectCentredInWindow(linkDialog(page), 'Link a ticket')
   await expect(issueRows(page)).toHaveText(['ENG-12'], { useInnerText: true })
+  // Grace's issue is not in the list above, so the list changing is the search having run.
+  await page.getByPlaceholder('Search, or type a ticket key').fill('dark mode')
+  await expect(issueRows(page)).toHaveText(['ENG-40'])
   await page.getByPlaceholder('Search, or type a ticket key').fill('crash')
   await expect(issueRows(page)).toHaveText(['ENG-12'])
   await expect(page.locator('.link-issue__failures')).toHaveCount(0)
@@ -157,7 +163,9 @@ async function drawerFeedsAndComments(): Promise<void> {
   await drawer.getByPlaceholder('Add a comment to ENG-12…').fill('Reproduced at 640px.')
   await drawer.getByRole('button', { name: 'Post comment' }).click()
   await expect(drawer.locator('.issue-drawer__comment')).toContainText('Reproduced at 640px.')
-  expect(stub.linear.issues[0].comments.map((c) => c.body)).toEqual(['Reproduced at 640px.'])
+  await expect
+    .poll(() => stub.linear.issues[0].comments.map((c) => c.body))
+    .toEqual(['Reproduced at 640px.'])
 }
 
 async function sessionStartsWith(key: string): Promise<void> {
@@ -189,7 +197,7 @@ async function mineChangesAndDisconnectedGo(): Promise<void> {
   const mine = trackerRow(page, 'Linear').getByLabel('Assigned-issue lookup')
   await mine.fill('grace@acme.dev')
   await mine.blur()
-  await escapeSettings()
+  await closeSettings()
   page = await openIssueLinkDialog()
   await expect(issueRows(page)).toHaveText(['ENG-40'])
   await page.getByRole('button', { name: 'Cancel' }).click()
@@ -199,7 +207,7 @@ async function mineChangesAndDisconnectedGo(): Promise<void> {
     'Not connected'
   )
   await expect(page.getByRole('button', { name: 'Connect Linear' })).toBeVisible()
-  await escapeSettings()
+  await closeSettings()
 }
 
 /** A flow's steps in order, each titled for the behaviour it checks. */

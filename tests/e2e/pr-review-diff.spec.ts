@@ -38,9 +38,12 @@ function largePrFiles(): Record<string, string> {
   return files
 }
 
-/** Presses the overview's own Start review. The queue's rows say "Continue review" too, and stay
- *  on screen while the clicked pull request loads. */
-async function startReview(view: ExtensionView): Promise<void> {
+/** Opens the pull request from the queue, then presses the overview's own Start review. The
+ *  queue's rows say "Continue review" too, and stay on screen while the clicked pull request loads,
+ *  so the overview's heading shows which pull request the bar belongs to. */
+async function startReview(view: ExtensionView, title: string): Promise<void> {
+  await view.locator('.rd-row').filter({ hasText: title }).click()
+  await expect(view.getByRole('heading', { level: 1 })).toContainText(title)
   const bar = view.getByRole('region', { name: 'Decision bar' })
   await bar.getByRole('button', { name: /^(Start|Continue|Resume) review/ }).click()
 }
@@ -66,8 +69,7 @@ test.afterAll(async () => {
 
 test("a pull request's diff is drawn on the review screen with its controls lined up", async () => {
   const view = await openCodeReviews(handle, 'Review Diff')
-  await view.locator('.rd-row').filter({ hasText: 'Add subtract' }).click()
-  await startReview(view)
+  await startReview(view, 'Add subtract')
   // A three-line pull request is the page band: every file is on the page, with no chapter rail.
   await expect(view.locator('[data-review-path="src/math.ts"]')).toContainText('return a - b')
   await expect(view.getByRole('navigation', { name: 'PR chapters' })).toHaveCount(0)
@@ -76,8 +78,7 @@ test("a pull request's diff is drawn on the review screen with its controls line
 
 test('a pull request over 800 lines shows one chapter at a time and folds repeated changes', async () => {
   const view = await openCodeReviews(handle, 'Review Diff')
-  await view.locator('.rd-row').filter({ hasText: 'Add settings' }).click()
-  await startReview(view)
+  await startReview(view, 'Add settings')
   const rail = view.getByRole('navigation', { name: 'PR chapters' })
   await expect(rail.getByRole('button')).toHaveCount(5)
   await expect(view.getByRole('group', { name: 'Folded hunk' }).first()).toContainText(
@@ -92,26 +93,30 @@ test("a chapter's long path name ends in an ellipsis inside the fixed-width rail
     BrowserWindow.getAllWindows()[0].setSize(1600, 800)
   )
   const view = await openCodeReviews(handle, 'Review Diff')
-  await view.locator('.rd-row').filter({ hasText: 'Add settings' }).click()
-  await startReview(view)
+  await startReview(view, 'Add settings')
   const rail = view.getByRole('navigation', { name: 'PR chapters' })
   const name = rail.getByRole('button', { name: /^python\/klaviyo/ }).locator('.chapter-nav-name')
   await expect(name).toBeVisible()
-  const fit = await name.evaluate((el) => {
-    const nameBox = el.getBoundingClientRect()
-    const railBox = el.closest('nav')!.getBoundingClientRect()
-    return { overflow: getComputedStyle(el).textOverflow, inside: nameBox.right <= railBox.right }
-  })
+  await expect
+    .poll(() =>
+      name.evaluate((el) => {
+        const nameBox = el.getBoundingClientRect()
+        const railBox = el.closest('nav')!.getBoundingClientRect()
+        return {
+          overflow: getComputedStyle(el).textOverflow,
+          inside: nameBox.right <= railBox.right,
+        }
+      })
+    )
+    .toEqual({ overflow: 'ellipsis', inside: true })
   await handle.app.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()[0].setSize(1280, 800)
   )
-  expect(fit).toEqual({ overflow: 'ellipsis', inside: true })
 })
 
 test("a click on a line's + opens your draft there, with both agent actions beside Save draft", async () => {
   const view = await openCodeReviews(handle, 'Review Diff')
-  await view.locator('.rd-row').filter({ hasText: 'Add subtract' }).click()
-  await startReview(view)
+  await startReview(view, 'Add subtract')
   const file = view.locator('[data-review-path="src/math.ts"]')
   const row = file.locator('tr[data-new-line="2"]')
   await row.hover()
@@ -127,8 +132,7 @@ test("a click on a line's + opens your draft there, with both agent actions besi
 
 test('a drag down the + gutter opens your draft on the dragged lines', async () => {
   const view = await openCodeReviews(handle, 'Review Diff')
-  await view.locator('.rd-row').filter({ hasText: 'Add subtract' }).click()
-  await startReview(view)
+  await startReview(view, 'Add subtract')
   const file = view.locator('[data-review-path="src/math.ts"]')
   const first = file.locator('tr[data-new-line="1"]')
   await first.hover()

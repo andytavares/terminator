@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, rmSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
+import { mkdirSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { launchApp, closeApp, createWorkspace, type AppHandle, e2eTempDir } from './helpers'
 import {
@@ -299,25 +299,36 @@ async function noticedOnOpening(): Promise<void> {
   // Two things wait on you: the interrupted run's gate, and the run that
   // finished but failed to open its pull request — which has no gate, and so
   // until ADR 090 was counted and listed nowhere.
-  const listed = (await foundry('foundry:inbox.list')) as {
-    gates: { rule: string; why: string; options: { id: string }[] }[]
-    waiting: { orderId: string; headline: string; detail: string }[]
+  const waitingOnYou = async () => {
+    const listed = (await foundry('foundry:inbox.list')) as {
+      gates: { rule: string; why: string; options: { id: string }[] }[]
+      waiting: { orderId: string; headline: string; detail: string }[]
+    }
+    return {
+      waiting: listed.waiting,
+      rules: listed.gates.map((g) => g.rule),
+      why: listed.gates[0]?.why ?? '',
+      options: listed.gates[0]?.options.map((o) => o.id) ?? [],
+    }
   }
-  expect(listed.waiting).toEqual([
-    expect.objectContaining({
-      orderId: UNSHIPPED_ID,
-      headline: 'Finished, but not shipped',
-      detail: 'Opening the pull request for fixture failed: exit code 1',
-    }),
-  ])
-  expect(listed.gates.map((g) => g.rule)).toEqual(['run.interrupted'])
-  expect(listed.gates[0].why).toContain('builder · U-1 refresh the token on a 401')
-  expect(listed.gates[0].options.map((o) => o.id)).toEqual(['resume', 'stop', 'hold'])
+  await expect.poll(waitingOnYou).toEqual({
+    waiting: [
+      expect.objectContaining({
+        orderId: UNSHIPPED_ID,
+        headline: 'Finished, but not shipped',
+        detail: 'Opening the pull request for fixture failed: exit code 1',
+      }),
+    ],
+    rules: ['run.interrupted'],
+    why: expect.stringContaining('builder · U-1 refresh the token on a 401'),
+    options: ['resume', 'stop', 'hold'],
+  })
 }
 
 async function floorSaysNothingRunsIt(): Promise<void> {
-  const view = (await foundry('foundry:run.observe', { id: ORDER_ID })) as { orphaned: string[] }
-  expect(view.orphaned).toEqual(['build:U-1'])
+  const orphaned = async () =>
+    ((await foundry('foundry:run.observe', { id: ORDER_ID })) as { orphaned: string[] }).orphaned
+  await expect.poll(orphaned).toEqual(['build:U-1'])
 }
 
 async function refusesADeadTerminal(): Promise<void> {
@@ -347,9 +358,6 @@ async function inboxRendersTheMove(): Promise<void> {
     join(process.cwd(), 'test-results', 'foundry-interrupted-inbox.png'),
     await view.screenshot()
   )
-  expect(existsSync(join(process.cwd(), 'test-results', 'foundry-interrupted-inbox.png'))).toBe(
-    true
-  )
 }
 
 /** Waits for the order's row in the Forge list, then opens it. */
@@ -361,8 +369,10 @@ async function openOrderRowInView(id: string, missing: string): Promise<void> {
       )
     )
     .toContain(id)
-  expect(
-    await inFoundry<boolean>(`(function () {
+  await expect
+    .poll(
+      () =>
+        inFoundry<boolean>(`(function () {
       var rows = document.querySelectorAll('.fdry-orders button')
       for (var i = 0; i < rows.length; i++) {
         if ((rows[i].textContent || '').indexOf(${JSON.stringify(id)}) >= 0) {
@@ -371,8 +381,9 @@ async function openOrderRowInView(id: string, missing: string): Promise<void> {
       }
       return false
     })()`),
-    missing
-  ).toBe(true)
+      { message: missing }
+    )
+    .toBe(true)
 }
 
 /** Run in Foundry's view: opens the collapsed gate's reason, and says whether there was one. */
@@ -437,12 +448,16 @@ async function unshippedRunSaysSo(): Promise<void> {
   await expect
     .poll(() => bodyText())
     .toContain('Opening the pull request for fixture failed: exit code 1')
-  await expect.poll(() => bodyText()).not.toContain('Between steps')
 
   // The standing text also shows in the order's list row, so it can be on
   // screen before the Floor renders its move: wait for the button itself.
   await expect.poll(() => inFoundry<boolean>(HAS_TRY_AGAIN)).toBe(true)
+  // Only now, with the Floor drawn, is its absence of a "Between steps" line a finding.
+  await expect.poll(() => bodyText()).not.toContain('Between steps')
 }
+
+const ledgerOnDisk = () =>
+  readFileSync(join(dataRoot(), 'orders', ORDER_ID, 'ledger.jsonl'), 'utf8')
 
 async function answeringRequeuesTheStep(): Promise<void> {
   expect(graphOnDisk().nodes[0].state).toBe('running')
@@ -454,11 +469,10 @@ async function answeringRequeuesTheStep(): Promise<void> {
   expect(decided.error, JSON.stringify(decided)).toBeUndefined()
   expect(decided.ok).toBe(true)
 
-  // Reclaimed and written down. The executor then starts it again — which is
-  // asynchronous and cuts a worktree, so what is asserted here is the reclaim
-  // itself: the state the scheduler can act on, and the attempt given back.
-  await expect.poll(() => graphOnDisk().nodes[0].attempts).toBeLessThanOrEqual(1)
-  await expect.poll(() => graphOnDisk().nodes[0].state).toMatch(/^(waiting|running)$/)
+  // Reclaimed and written down. The executor then starts the step again at once, so its state
+  // and attempts say nothing settled; the ledger line the reclaim writes is its own signal, and
+  // the seeded ledger has none.
+  await expect.poll(ledgerOnDisk).toContain('run.reclaimed')
 }
 
 async function stoppingStopsTheRun(): Promise<void> {
@@ -466,20 +480,26 @@ async function stoppingStopsTheRun(): Promise<void> {
   expect(stopped.ok).toBe(true)
 
   // Read from the record rather than from `order.list`, which filters a
-  // cancelled order out by design — the list is what needs doing.
-  const saved = JSON.parse(
-    readFileSync(join(dataRoot(), 'orders', ORDER_ID, 'order.json'), 'utf8')
-  ) as { status: string }
-  expect(saved.status).toBe('cancelled')
-
-  const listed = (await foundry('foundry:order.list')) as {
-    orders: { id: string }[]
+  // cancelled order out by design — the list is what needs doing. Polled: the files
+  // are rewritten as the run stops, so a read can find one half written.
+  const savedStatus = () => {
+    try {
+      const file = join(dataRoot(), 'orders', ORDER_ID, 'order.json')
+      return (JSON.parse(readFileSync(file, 'utf8')) as { status: string }).status
+    } catch {
+      return null
+    }
   }
-  expect(listed.orders.some((o) => o.id === ORDER_ID)).toBe(false)
+  await expect.poll(savedStatus).toBe('cancelled')
 
-  const ledger = readFileSync(join(dataRoot(), 'orders', ORDER_ID, 'ledger.jsonl'), 'utf8')
-  expect(ledger).toContain('run.interrupted')
-  expect(ledger).toContain('run.stopped')
+  const listsTheOrder = async () =>
+    ((await foundry('foundry:order.list')) as { orders: { id: string }[] }).orders.some(
+      (o) => o.id === ORDER_ID
+    )
+  await expect.poll(listsTheOrder).toBe(false)
+
+  await expect.poll(ledgerOnDisk).toContain('run.interrupted')
+  await expect.poll(ledgerOnDisk).toContain('run.stopped')
 }
 
 test('a run that died with the app is noticed on opening, shown with its move, resumed and stopped', async () => {

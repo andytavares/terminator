@@ -513,6 +513,7 @@ describe('StartWork — Enter on a ticket, run another way — a refused worktre
     launched.createFromDraft.mockResolvedValue({
       field: 'form',
       message: 'Worktree error: fatal: 128 raw git output',
+      reason: 'checked-out',
     })
     const onClose = await open()
     await pressInBox(user, '{Enter}')
@@ -521,6 +522,49 @@ describe('StartWork — Enter on a ticket, run another way — a refused worktre
     expect(alert.textContent).toMatch(/tav-33-retry/)
     expect(onClose).not.toHaveBeenCalled()
     expect(launched.inBranch).not.toHaveBeenCalled()
+  })
+})
+
+const REFUSALS: [string, string, string][] = [
+  [
+    'timeout',
+    'Worktree error: slow',
+    'Setting up tav-33-retry in terminator took longer than 3 minutes, so it stopped. Nothing was left behind. Send again to retry.',
+  ],
+  [
+    'cancelled',
+    'Worktree error: stopped',
+    'Stopped setting up tav-33-retry in terminator. Nothing was left behind.',
+  ],
+  [
+    'leftover',
+    'Worktree error: folder',
+    'terminator already has a folder at .worktrees/tav-33-retry from a setup that did not finish. Remove it, then send again.',
+  ],
+  [
+    'path-exists',
+    'Worktree error: A folder already exists at /x',
+    'terminator already has a folder at .worktrees/tav-33-retry. Use another branch name.',
+  ],
+  [
+    'checked-out',
+    'Worktree error: taken',
+    'tav-33-retry is already checked out in another folder of terminator. Use another branch name.',
+  ],
+  [
+    'other',
+    'Worktree error: fatal: no space left',
+    'Could not set up tav-33-retry in terminator: fatal: no space left',
+  ],
+]
+
+describe('StartWork — a refused worktree — each cause', () => {
+  it.each(REFUSALS)('says the %s cause in its own line', async (reason, message, line) => {
+    const user = userEvent.setup()
+    launched.createFromDraft.mockResolvedValue({ field: 'form', message, reason })
+    await open()
+    await pressInBox(user, '{Enter}')
+    expect((await screen.findByRole('alert')).textContent).toBe(line)
   })
 })
 
@@ -998,12 +1042,12 @@ describe('StartWork — the branch summary of a prompt', () => {
   afterEach(() => void vi.useRealTimers())
 
   it('shows the branch, who named it, and a new worktree', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     await open()
     await goToTab(user, 'Prompt')
     await user.click(searchBox())
-    // Testing Library's own waits need the clock to move; the 800 ms naming pause is jumped below.
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true })
+    // The 800 ms naming pause is jumped below.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     await user.paste("fix the dev's build")
     await showRunAs(user)
     const summary = screen.getByRole('group', { name: 'Where it runs' })

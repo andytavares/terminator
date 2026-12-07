@@ -1,21 +1,28 @@
 import { expect, type Page } from '@playwright/test'
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { treeSettled } from './extension-page'
 
 // The session views the Home, wall, resume and Quick Actions flows move between.
 
-/** Shows Home, unless it already is. */
-export async function openHome(page: Page): Promise<void> {
-  const entry = page.getByRole('button', { name: /^Home/ })
+/** Presses the band entry named `entryName`, unless its view already shows, and waits for the
+ * view's heading. The entry toggles by its own `aria-current`, which flips with the click; it is
+ * read once the branch tree, which slides with that state, has stopped. */
+async function showView(page: Page, entryName: RegExp, heading: string): Promise<void> {
+  const entry = page.getByRole('button', { name: entryName })
+  await treeSettled(page)
   if ((await entry.getAttribute('aria-current')) !== 'page') await entry.click()
-  await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: heading })).toBeVisible()
+}
+
+/** Shows Home, unless it already is. */
+export function openHome(page: Page): Promise<void> {
+  return showView(page, /^Home/, 'Home')
 }
 
 /** Shows the Overview wall, unless it already is. */
-export async function openOverview(page: Page): Promise<void> {
-  const entry = page.getByRole('button', { name: /^Overview/ })
-  if ((await entry.getAttribute('aria-current')) !== 'page') await entry.click()
-  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
+export function openOverview(page: Page): Promise<void> {
+  return showView(page, /^Overview/, 'Overview')
 }
 
 /** Waits until a terminal's input owns the keyboard: keys typed before then land on the page. */
@@ -61,11 +68,11 @@ export function reportConversation(
   renameSync(`${target}.tmp`, target)
 }
 
-/** The ids of the session records written so far, oldest first. */
-function recordIds(page: Page): Promise<string[]> {
+/** The session records written so far, oldest first. */
+function records(page: Page): Promise<Array<{ sessionId: string; description: string | null }>> {
   return page.evaluate(async () => {
     const { data } = await window.electronAPI.sessionRecords.list()
-    return data.map((r) => r.sessionId)
+    return data.map((r) => ({ sessionId: r.sessionId, description: r.description }))
   })
 }
 
@@ -77,12 +84,15 @@ function recordIds(page: Page): Promise<string[]> {
  * environment instead, which no browser context can see.
  */
 export async function describeAndLearnId(page: Page, tab: { index: number; text: string }) {
-  const before = await recordIds(page)
+  const known = new Set((await records(page)).map((r) => r.sessionId))
   await page.locator('.tab-bar__tab--session').nth(tab.index).click({ button: 'right' })
   await page.locator('.ctx-menu').getByRole('menuitem', { name: 'Add description…' }).click()
   const box = page.getByRole('textbox', { name: 'What is this session doing?' })
   await box.fill(tab.text)
   await box.press('Enter')
-  await expect.poll(async () => (await recordIds(page)).length).toBe(before.length + 1)
-  return (await recordIds(page)).find((id) => !before.includes(id))!
+  // The record that carries this description and is new: not just the next one to appear.
+  const described = async () =>
+    (await records(page)).find((r) => r.description === tab.text && !known.has(r.sessionId))
+  await expect.poll(async () => (await described())?.sessionId).toBeTruthy()
+  return (await described())!.sessionId
 }

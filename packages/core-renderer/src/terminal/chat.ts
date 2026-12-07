@@ -8,7 +8,12 @@ import { recordUse } from '../usage/record'
 import { startAgentTab } from './agent-tab'
 import { branchPlace } from './start-session'
 import { revealSession } from './navigate-to-session'
-import { askBranchName, mainProjectId, projectForBranch } from '../components/home/start-work'
+import {
+  LeftoverWorktreeError,
+  askBranchName,
+  mainProjectId,
+  projectForBranch,
+} from '../components/home/start-work'
 import { checkRepos } from '../components/home/across-repos'
 import { promptBranch } from '../../../core-shared/src/home/branch-name'
 import { SCRATCH_PROJECT_ID, type Workspace } from '../../../core-shared/src/types/index'
@@ -119,20 +124,35 @@ function placedIn(projectId: string | Error): Placed | Error {
 }
 
 /** Where `root` runs: on `branch` in a worktree of its own, else in the repo's own checkout. */
-async function placeRoot(root: ChatRoot, branch: string | null): Promise<Placed | Error> {
+async function placeRoot(
+  root: ChatRoot,
+  branch: string | null,
+  sessionId: string
+): Promise<Placed | Error> {
   if (root.kind === 'folder') return { folder: root.path, projectId: SCRATCH_PROJECT_ID }
   const workspace = openWorkspace(root.workspaceId)
   if (workspace === undefined) return new Error('A workspace in this chat is no longer open.')
-  return placedIn(
-    branch === null ? mainProjectId(workspace) : await projectForBranch(workspace, branch)
-  )
+  if (branch === null) return placedIn(mainProjectId(workspace))
+  const { setSettingUp } = useChatContextStore.getState()
+  try {
+    const projectId = await projectForBranch(workspace, branch, (worktreePath) =>
+      setSettingUp(sessionId, { branch, workspaceName: workspace.name, worktreePath })
+    )
+    return placedIn(projectId)
+  } finally {
+    setSettingUp(sessionId, undefined)
+  }
 }
 
 /** Places each root in order, one after another (git takes a lock per repo); stops at a failure. */
-async function placeRoots(roots: ChatRoot[], branch: string | null): Promise<Placed[] | Error> {
+async function placeRoots(
+  roots: ChatRoot[],
+  branch: string | null,
+  sessionId: string
+): Promise<Placed[] | Error> {
   const placed: Placed[] = []
   for (const root of roots) {
-    const place = await placeRoot(root, branch)
+    const place = await placeRoot(root, branch, sessionId)
     if (place instanceof Error) return place
     placed.push(place)
   }
@@ -168,11 +188,15 @@ interface FirstMessage {
 
 /** Starts the chat over in its attached folders with the message, then closes the empty tab. */
 async function moveChat(sessionId: string, chat: ChatContext, message: FirstMessage) {
+  useChatContextStore.getState().setLeftover(sessionId, undefined)
   const workspaces = attachedWorkspaces(chat.roots)
   const branch = await chatBranch(sessionId, chat, message.text)
   const problem = branch === null ? null : await branchProblem(workspaces, branch)
   if (problem !== null) return problem
-  const placed = await placeRoots(chat.roots, branch)
+  const placed = await placeRoots(chat.roots, branch, sessionId)
+  if (placed instanceof LeftoverWorktreeError) {
+    useChatContextStore.getState().setLeftover(sessionId, placed.leftover)
+  }
   if (placed instanceof Error) return placed.message
   const started = await startInFolders(placed)
   if (typeof started === 'string') return started

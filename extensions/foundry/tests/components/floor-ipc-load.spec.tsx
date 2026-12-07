@@ -65,7 +65,7 @@ afterEach(() => {
 
 describe('an open Floor with nothing happening', () => {
   it('reads its state once and asks again only for what the agents are saying', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.useFakeTimers()
     const invoke = mountOpenFloor()
     await waitFor(() =>
       expect(invoke).toHaveBeenCalledWith('foundry:run-transcript', expect.anything())
@@ -79,7 +79,7 @@ describe('an open Floor with nothing happening', () => {
   })
 
   it('asks for nothing at all while hidden', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.useFakeTimers()
     const invoke = mountOpenFloor()
     await waitFor(() =>
       expect(invoke).toHaveBeenCalledWith('foundry:run-transcript', expect.anything())

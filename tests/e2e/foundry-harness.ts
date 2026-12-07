@@ -10,7 +10,7 @@ import {
   e2eTempDir,
   inExtensionView,
 } from './helpers'
-import { extensionPage } from './extension-page'
+import { extensionPage, treeSettled } from './extension-page'
 import type { AppHandle } from './helpers'
 
 // Shared helpers for every `tests/e2e/foundry-*.spec.ts` file. Each spec keeps
@@ -181,9 +181,13 @@ export async function restartFoundry(handle: AppHandle, workspaceName: string): 
 export async function openFoundry(handle: AppHandle): Promise<void> {
   const panel = handle.page.locator('[data-extension-panel="terminator.foundry"]')
   const button = handle.page.locator('button[aria-label="Foundry"]')
-  // The band draws its buttons before any panel it restores; wait for it before reading the panel.
+  // The band draws its buttons before any panel it restores; wait for it before reading its state.
   await expect(button).toBeVisible()
-  if ((await panel.count()) === 0) await button.click()
+  // The button toggles. Its aria-pressed is the app's own state and flips with the click; the
+  // panel mounts later, so a panel count read now could miss one on its way and close it.
+  await treeSettled(handle.page)
+  if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click()
+  await expect(button).toHaveAttribute('aria-pressed', 'true')
   await expect(panel).toHaveCount(1)
   // The channel answers through the main window's own bridge, which needs
   // nothing from the extension's frame — so it is checked first, exactly as
@@ -244,9 +248,14 @@ function clickOrderRow(id: string): string {
 export async function listOrdersInForge(handle: AppHandle, id: string): Promise<void> {
   await expect.poll(() => clickByName(handle, 'button', 'Forge')).toBe(true)
   await expect.poll(() => bodyText(handle)).toMatch(/New order|Steps|All orders/)
-  // An earlier order may already be open; get back to the list first.
-  await clickByName(handle, 'button', 'All orders')
-  await expect.poll(() => inFoundry<boolean>(handle, orderRowListed(id))).toBe(true)
+  // An earlier order may already be open; get back to the list on every look, since the button is
+  // not there until the view has drawn.
+  await expect
+    .poll(async () => {
+      await clickByName(handle, 'button', 'All orders')
+      return inFoundry<boolean>(handle, orderRowListed(id))
+    })
+    .toBe(true)
 }
 
 /** Clicks the listed Forge row whose visible text contains `id`, opening it. */

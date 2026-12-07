@@ -38,9 +38,13 @@ let agentReply: string
 const BRANCH = 'feat/greeting'
 const PANEL = '[data-extension-panel="terminator.git-integration"]'
 
-/** Plain git pre-commit hooks, no hook manager: progress lines, then an exit status. */
-const PASSING_HOOK =
-  '#!/bin/sh\necho "lint: checking staged files"\nsleep 1\necho "lint: clean"\nsleep 1\n'
+/** Plain git pre-commit hooks, no hook manager: progress lines, then an exit status. The slow one
+ * holds the commit open until `release` exists, so the test sees its live output for as long as
+ * it needs; it also ends when the repository is removed, so a failed test leaves no hook running. */
+const slowHook = (release: string, repository: string): string =>
+  `#!/bin/sh\necho "lint: checking staged files"\n` +
+  `while [ ! -e "${release}" ] && [ -d "${repository}" ]; do sleep 0.1; done\n` +
+  `echo "lint: clean"\n`
 const FAILING_HOOK = '#!/bin/sh\necho "lint: src/greeting.ts has a problem"\nexit 1\n'
 
 /** A feature branch with a pull request template pushed, and two files changed on top of it. */
@@ -57,21 +61,27 @@ function makeFeatureBranchRepo(): void {
   writeFile(repo, 'src/math.ts', 'export function add(a: number, b: number) {\n  return b + a\n}\n')
 }
 
-test.beforeAll(async () => {
-  makeFeatureBranchRepo()
-  stub = await startGithubStub({ bareRepo: bare })
-  const replyDir = mkdtempSync(join(tmpdir(), 'terminator-e2e-draft-reply-'))
-  directories.push(replyDir)
-  agentReply = join(replyDir, 'reply.json')
-  handle = await launchApp(undefined, { ...stub.env, E2E_AGENT_REPLY: agentReply })
-  await openRepo(handle, 'Commit Flow', repo)
-})
-
-test.afterAll(async () => {
-  await closeApp(handle)
-  await stub?.shutDown()
+test.afterAll(() => {
   for (const dir of directories) rmSync(dir, { recursive: true, force: true })
 })
+
+/** The flow that goes from an edit to a pull request shares one app, step after step. */
+function commitFlowApp(): void {
+  test.beforeAll(async () => {
+    makeFeatureBranchRepo()
+    stub = await startGithubStub({ bareRepo: bare })
+    const replyDir = mkdtempSync(join(tmpdir(), 'terminator-e2e-draft-reply-'))
+    directories.push(replyDir)
+    agentReply = join(replyDir, 'reply.json')
+    handle = await launchApp(undefined, { ...stub.env, E2E_AGENT_REPLY: agentReply })
+    await openRepo(handle, 'Commit Flow', repo)
+  })
+
+  test.afterAll(async () => {
+    await closeApp(handle)
+    await stub?.shutDown()
+  })
+}
 
 function installPreCommitHook(script: string): void {
   writeFile(repo, '.git/hooks/pre-commit', script)
@@ -90,6 +100,10 @@ async function noGitChangesSidePanel(): Promise<void> {
   const { page } = handle
   await expect(page.getByRole('button', { name: 'Git Changes' })).toHaveCount(0)
   await page.keyboard.press('Meta+Shift+G')
+  // An absence has no event to wait for. The app takes input in order, so once the Git tab, clicked
+  // after the key, has drawn its panel, a panel that the key opened would be on screen too.
+  await projectTab(page, 'Git').click()
+  await expect(page.locator(`${PANEL}[data-view-param="project"]`)).toBeVisible()
   await expect(page.locator(`${PANEL}[data-view-param="sidebar"]`)).toHaveCount(0)
 }
 
@@ -140,7 +154,10 @@ async function styleReport(): Promise<StyleReport | null> {
 }
 
 async function everythingOnTheGitTabIsStyled(): Promise<void> {
-  // The view is its own chunk (React.lazy), so it renders after the load event.
+  // The view is its own chunk (React.lazy), so it renders after the load event. Its file list is
+  // what is probed: a report taken of the loading state has no button or field to find at fault.
+  const view = await openGitTab(handle)
+  await expect(fileRow(view, 'src/math.ts')).toBeVisible()
   await expect.poll(async () => (await styleReport())?.bodyLength ?? 0).toBeGreaterThan(20)
   await expect
     .poll(() => styleReport())
@@ -164,17 +181,17 @@ async function stagingFollowsTheCheckboxes(): Promise<void> {
   const view = await openGitTab(handle)
   await fileRow(view, 'src/greeting.ts').locator('input[type=checkbox]').click()
   await expect(gitViewSection(view, /^Staged \(1\)/)).toContainText('src/greeting.ts')
-  expect(git(repo, 'diff', '--cached', '--name-only')).toBe('src/greeting.ts')
+  await expect.poll(() => git(repo, 'diff', '--cached', '--name-only')).toBe('src/greeting.ts')
 
   await fileRow(view, 'src/greeting.ts').locator('input[type=checkbox]').click()
   await expect(gitViewSection(view, /^Changes \(2\)/)).toContainText('src/greeting.ts')
-  expect(git(repo, 'diff', '--cached', '--name-only')).toBe('')
+  await expect.poll(() => git(repo, 'diff', '--cached', '--name-only')).toBe('')
 
   await view.getByRole('button', { name: 'Stage All' }).click()
   await expect(gitViewSection(view, /^Staged \(2\)/)).toBeVisible()
   await view.getByRole('button', { name: 'Unstage All' }).click()
   await expect(gitViewSection(view, /^Staged \(0\)/)).toBeVisible()
-  expect(git(repo, 'diff', '--cached', '--name-only')).toBe('')
+  await expect.poll(() => git(repo, 'diff', '--cached', '--name-only')).toBe('')
 }
 
 async function stageOneAndWriteMessage(path: string, message: string): Promise<ExtensionView> {
@@ -196,20 +213,23 @@ async function aFailingHookIsReportedAndBypassed(): Promise<void> {
   expect(git(repo, 'log', '-1', '--format=%s')).toBe('add a pull request template')
 
   await view.getByRole('button', { name: 'Commit without hooks' }).click()
-  await expect(view.locator('.git-view__commit-error')).toBeHidden()
   await expect.poll(() => git(repo, 'log', '-1', '--format=%s')).toBe('Add a greeting')
+  await expect(view.locator('.git-view__commit-error')).toBeHidden()
 }
 
 async function aSlowHookStreamsThenCommitAndPushReachesTheRemote(): Promise<void> {
-  installPreCommitHook(PASSING_HOOK)
+  const release = join(repo, '.git', 'release-hook')
+  installPreCommitHook(slowHook(release, repo))
   const view = await stageOneAndWriteMessage('src/math.ts', 'Add in either order')
   await view.getByRole('button', { name: 'Commit & Push' }).click()
 
   await expect(view.locator('.git-view__hook-live')).toContainText('lint: checking staged files')
+  writeFile(repo, '.git/release-hook', '')
   await expect(view.getByPlaceholder('Commit message…')).toHaveValue('')
   await expect(view.locator('.git-view__commit-error')).toBeHidden()
   await expect.poll(() => git(bare, 'log', '-1', '--format=%s', BRANCH)).toBe('Add in either order')
-  await expect(gitViewSection(view, /^Changes \(0\)/)).toBeVisible()
+  // Staged, not Changes: the one file left was staged before the click, so Changes was 0 already.
+  await expect(gitViewSection(view, /^Staged \(0\)/)).toBeVisible()
 }
 
 async function fillAndCreateDraftPr(dialog: Locator): Promise<void> {
@@ -264,6 +284,7 @@ async function runGitQuickAction(mnemonic: string): Promise<void> {
 
 async function commitQuickActionShowsTheMessageBox(): Promise<void> {
   await projectTab(handle.page, 'Terminal').click()
+  await expect(projectTab(handle.page, 'Terminal')).toHaveClass(/tab-bar__tab--active/)
   await runGitQuickAction('c')
   // Not openGitTab: its click on the tab would take the cursor out of the box.
   await expect(projectTab(handle.page, 'Git')).toHaveClass(/tab-bar__tab--active/)
@@ -370,13 +391,17 @@ const CHANGE_TO_PULL_REQUEST: Steps = [
   ],
 ]
 
-test(
-  'a change is diffed, staged, committed through its hooks, pushed and opened as a pull request',
-  { tag: '@mac' },
-  async () => {
-    await runSteps(CHANGE_TO_PULL_REQUEST)
-  }
-)
+test.describe('a change from edit to pull request', () => {
+  commitFlowApp()
+
+  test(
+    'a change is diffed, staged, committed through its hooks, pushed and opened as a pull request',
+    { tag: '@mac' },
+    async () => {
+      await runSteps(CHANGE_TO_PULL_REQUEST)
+    }
+  )
+})
 
 // The settings flow: two more checkouts, told apart in the sidebar by their branch names.
 
@@ -405,11 +430,21 @@ const globalDefaultButtonIn = (settings: Locator) =>
     .locator('.extension-settings-panel', { hasText: 'Git Integration' })
     .getByRole('button', { name: 'Use global default' })
 
-/** Stages everything and commits it from the Git tab of `branch`; returns the message. */
-async function commitAllFrom(branch: string, checkout: string, message: string): Promise<string> {
+/** What `commitAllFrom` commits: `file` is one that only `checkout` has changed, so the Git tab
+ * is that checkout's once it lists it. */
+interface WorkspaceCommit {
+  branch: string
+  checkout: string
+  file: string
+  message: string
+}
+
+/** Stages everything and commits it from the Git tab of `branch`; returns the commit's message. */
+async function commitAllFrom(commit: WorkspaceCommit): Promise<string> {
+  const { branch, checkout, file, message } = commit
   await projectGroup(handle.page, branch).click()
   const view = await openGitTab(handle)
-  await expect(view.locator('.staging-area__file-row').first()).toBeVisible()
+  await expect(fileRow(view, file)).toBeVisible()
   await view.getByRole('button', { name: 'Stage All' }).click()
   await view.getByPlaceholder('Commit message…').fill(message)
   await view.getByRole('button', { name: 'Commit', exact: true }).click()
@@ -431,11 +466,13 @@ async function workspaceSignOffSignsOnlyItsCommits(signed: string, plain: string
   await closeSettingsPanel(handle.page)
 
   writeFile(signed, 'one.md', 'one\n')
-  expect(await commitAllFrom('signed-work', signed, 'Add one.md')).toBe(
+  const signedCommit = { branch: 'signed-work', checkout: signed, file: 'one.md' }
+  expect(await commitAllFrom({ ...signedCommit, message: 'Add one.md' })).toBe(
     'Add one.md\n\nSigned-off-by: E2E <e2e@example.com>'
   )
-  writeFile(plain, 'one.md', 'one\n')
-  expect(await commitAllFrom('plain-work', plain, 'Add one.md')).toBe('Add one.md')
+  writeFile(plain, 'plain.md', 'plain\n')
+  const plainCommit = { branch: 'plain-work', checkout: plain, file: 'plain.md' }
+  expect(await commitAllFrom({ ...plainCommit, message: 'Add plain.md' })).toBe('Add plain.md')
 
   const plainSettings = await openWorkspaceSettings('plain-work')
   await expect(signOffSwitchIn(plainSettings)).toHaveAttribute('aria-checked', 'false')
@@ -452,7 +489,8 @@ async function globalDefaultButtonInHandsSignOffBack(signed: string): Promise<vo
   await closeSettingsPanel(handle.page)
 
   writeFile(signed, 'two.md', 'two\n')
-  expect(await commitAllFrom('signed-work', signed, 'Add two.md')).toBe('Add two.md')
+  const commit = { branch: 'signed-work', checkout: signed, file: 'two.md', message: 'Add two.md' }
+  expect(await commitAllFrom(commit)).toBe('Add two.md')
 }
 
 async function changedFilesStopAtTheLimit(plain: string): Promise<void> {
@@ -476,15 +514,12 @@ async function globalSignOffSignsCommits(plain: string): Promise<void> {
   const page = await openExtensionSettings(handle.page, 'Git Integration')
   await settingRow(page, 'Add sign-off to commits').getByRole('switch').click()
   await closeSettingsPanel(handle.page)
-  expect(await commitAllFrom('plain-work', plain, 'Add notes')).toBe(
-    'Add notes\n\nSigned-off-by: E2E <e2e@example.com>'
-  )
+  const commit = { branch: 'plain-work', checkout: plain, file: 'note-00.md', message: 'Add notes' }
+  expect(await commitAllFrom(commit)).toBe('Add notes\n\nSigned-off-by: E2E <e2e@example.com>')
 }
 
-test('Git settings limit the changed-files list and sign commits off, globally and per workspace', async () => {
-  const signed = await openRepoOnBranch('Signed Repo', 'signed-work')
-  const plain = await openRepoOnBranch('Plain Repo', 'plain-work')
-  await runSteps([
+function settingsSteps(signed: string, plain: string): Steps {
+  return [
     [
       'the Git Integration settings section appears in the settings panel',
       settingsListGitIntegration,
@@ -505,5 +540,22 @@ test('Git settings limit the changed-files list and sign commits off, globally a
       'a commit with "Add sign-off to commits" on ends with Signed-off-by',
       () => globalSignOffSignsCommits(plain),
     ],
-  ])
+  ]
+}
+
+test.describe('Git settings', () => {
+  // An app of its own: these settings are global, and the flow above must not see them.
+  test.beforeEach(async () => {
+    handle = await launchApp()
+  })
+
+  test.afterEach(async () => {
+    await closeApp(handle)
+  })
+
+  test('Git settings limit the changed-files list and sign commits off, globally and per workspace', async () => {
+    const signed = await openRepoOnBranch('Signed Repo', 'signed-work')
+    const plain = await openRepoOnBranch('Plain Repo', 'plain-work')
+    await runSteps(settingsSteps(signed, plain))
+  })
 })

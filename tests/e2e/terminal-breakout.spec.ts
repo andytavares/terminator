@@ -6,6 +6,7 @@ import {
   createWorkspace,
   addAndSelectProject,
   e2eTempDir,
+  inkIn,
   readTerminalRowsIn,
   visibleTerminalScreen,
 } from './helpers'
@@ -47,14 +48,23 @@ async function echoInto(page: Page, marker: string): Promise<void> {
   await expect.poll(() => rowsOf(page)).toContain(`\n${marker}`)
 }
 
-/** The rows hold the output whether or not xterm draws it, so this compares pixels: a terminal
- * that stopped drawing looks the same before and after the echo. */
+/** Ink in the screen's row that holds `marker` alone: the echo's output, never the cursor's row. */
+async function inkInRowOf(page: Page, marker: string): Promise<number> {
+  const rows = (await rowsOf(page)).split('\n')
+  const box = (await visibleTerminalScreen(page).boundingBox())!
+  const rowHeight = box.height / rows.length
+  const y = box.y + rows.indexOf(marker) * rowHeight
+  return inkIn(
+    page,
+    await page.screenshot({ clip: { x: box.x, y, width: box.width, height: rowHeight } })
+  )
+}
+
+/** The rows hold the output whether or not xterm draws it, so this reads pixels: the output row
+ * was blank before the echo, and a terminal that stopped drawing leaves it blank. */
 async function echoDrawnInto(page: Page, marker: string): Promise<void> {
-  const before = await visibleTerminalScreen(page).screenshot()
   await echoInto(page, marker)
-  await expect
-    .poll(async () => (await visibleTerminalScreen(page).screenshot()).equals(before))
-    .toBe(false)
+  await expect.poll(() => inkInRowOf(page, marker)).toBeGreaterThan(0)
 }
 
 /** Clicks the Window menu's item in the main process; a native accelerator cannot be pressed

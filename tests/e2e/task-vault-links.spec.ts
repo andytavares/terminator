@@ -62,10 +62,14 @@ async function linkTaskToTerminal(): Promise<void> {
       name: 'Jump to linked terminal',
     })
   ).toBeVisible()
-  const stored = (await storedTask(vault, 'Deploy the fix')) as StoredTask & {
-    terminatorLinks: string[]
-  }
-  expect(stored.terminatorLinks).toHaveLength(1)
+  await expect
+    .poll(async () => {
+      const stored = (await storedTask(vault, 'Deploy the fix')) as StoredTask & {
+        terminatorLinks: string[]
+      }
+      return stored.terminatorLinks
+    })
+    .toHaveLength(1)
 }
 
 /** Jumping from the task brings its terminal forward. */

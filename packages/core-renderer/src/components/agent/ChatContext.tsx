@@ -13,10 +13,13 @@ import {
   type ChatContext,
   type ChatMode,
   type ChatRoot,
+  type LeftoverWorktree,
+  type SettingUp,
 } from '../../stores/chat-context.store'
 import { useWorkspaceStore } from '../../stores/workspace.store'
 import { useSessionRecordsStore } from '../../stores/session-records.store'
 import type { Project, Workspace } from '../../../../core-shared/src/types/index'
+import { worktreeFolder } from '../home/start-work'
 import './ChatContext.css'
 
 const ADD_LABEL = 'Add workspace or folder'
@@ -152,10 +155,77 @@ function AddContext({ sessionId, chat }: { sessionId: string; chat: ChatContext 
   )
 }
 
+/** The setup in progress, said plainly, with a way to stop it. */
+function SettingUpStatus({ settingUp }: { settingUp: SettingUp }) {
+  const { branch, workspaceName, worktreePath } = settingUp
+  return (
+    <div role="status" className="chat-context__status">
+      <span>
+        Setting up {branch} in {workspaceName}… Large workspaces can take a minute.
+      </span>
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => void window.electronAPI.git.cancelWorktree(worktreePath)}
+      >
+        Cancel
+      </Button>
+    </div>
+  )
+}
+
+/** Removes the leftover folder; on success the chat forgets it and `onRetry` sends again. The
+ *  error to show when it could not be removed, else null. */
+function useRemoveLeftover(sessionId: string, onRetry: () => void) {
+  const [removeError, setRemoveError] = useState<string | null>(null)
+  const remove = async ({ repoRoot, worktreePath, branch }: LeftoverWorktree): Promise<void> => {
+    const removed = await window.electronAPI.git.removeLeftoverWorktree(
+      repoRoot,
+      worktreePath,
+      branch
+    )
+    if ('error' in removed) {
+      setRemoveError(`Could not remove ${worktreeFolder(branch)}: ${removed.error}`)
+      return
+    }
+    setRemoveError(null)
+    useChatContextStore.getState().setLeftover(sessionId, undefined)
+    onRetry()
+  }
+  return { removeError, remove }
+}
+
+/** Why the first message did not start, with Remove folder when a leftover folder is the cause. */
+function ChatProblem(props: {
+  sessionId: string
+  problem: string
+  leftover?: LeftoverWorktree
+  onRetry: () => void
+}) {
+  const { sessionId, problem, leftover, onRetry } = props
+  const { removeError, remove } = useRemoveLeftover(sessionId, onRetry)
+  return (
+    <div className="chat-context__problem-row">
+      <p role="alert" className="chat-context__problem">
+        {removeError ?? problem}
+      </p>
+      {leftover && (
+        <Button variant="ghost" size="sm" onClick={() => void remove(leftover)}>
+          Remove folder
+        </Button>
+      )}
+    </div>
+  )
+}
+
 /** Where a new chat will work: its attached workspaces and folders, and the picker that adds them.
- *  `problem` is why its first message could not start, in plain words. */
-export function ChatContextRow(props: { sessionId: string; problem: string | null }) {
-  const { sessionId, problem } = props
+ *  `problem` is why its first message could not start, in plain words; `onRetry` sends it again. */
+export function ChatContextRow(props: {
+  sessionId: string
+  problem: string | null
+  onRetry: () => void
+}) {
+  const { sessionId, problem, onRetry } = props
   const chat = useChat(sessionId)
   if (chat === undefined) return null
   return (
@@ -172,11 +242,8 @@ export function ChatContextRow(props: { sessionId: string; problem: string | nul
         )}
         <AddContext sessionId={sessionId} chat={chat} />
       </ul>
-      {problem && (
-        <p role="alert" className="chat-context__problem">
-          {problem}
-        </p>
-      )}
+      {chat.settingUp && <SettingUpStatus settingUp={chat.settingUp} />}
+      {problem && <ChatProblem {...{ sessionId, problem, onRetry }} leftover={chat.leftover} />}
     </div>
   )
 }

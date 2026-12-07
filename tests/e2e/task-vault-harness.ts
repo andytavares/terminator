@@ -21,12 +21,10 @@ export interface StoredTask {
 
 const VAULT_URL = 'terminator.task-vault/dist/index.html?view=main'
 
-/** The local date `offsetDays` from today, as the vault names a daily log: YYYY-MM-DD. */
-export function localDate(offsetDays = 0): string {
-  const date = new Date()
-  date.setDate(date.getDate() + offsetDays)
-  const zeroPadded = (n: number) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${zeroPadded(date.getMonth() + 1)}-${zeroPadded(date.getDate())}`
+/** The file the vault keeps today's log in, named by the vault's own clock, not the test's. */
+export async function todayLogPath(vault: ExtensionView): Promise<string> {
+  const result = await invokeChannel<{ filePath: string }>(vault, 'task-vault:vault:get-today')
+  return result.filePath
 }
 
 /** Opens Task Vault from the app band and waits for its navigation. */
@@ -39,7 +37,10 @@ export async function openVault(handle: AppHandle): Promise<ExtensionView> {
 
 /** Clicks a section in the vault's own sidebar: Today, Inbox, Projects, Areas or History. */
 export async function goToSection(vault: ExtensionView, section: string): Promise<void> {
-  await vault.locator('.vault-sidebar').getByRole('button', { name: section, exact: true }).click()
+  const item = vault.locator('.vault-sidebar').getByRole('button', { name: section, exact: true })
+  await item.click()
+  // The section shows in the same render that marks its item, so a caller reads the new section.
+  await expect(item).toHaveClass(/vault-sidebar__item--active/)
 }
 
 /** Every task the vault holds, whatever its status. */

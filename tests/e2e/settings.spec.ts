@@ -9,6 +9,7 @@ import {
   closeSettingsPanel,
   projectGroup,
   readTerminalRows,
+  animationsSettled,
 } from './helpers'
 import { openExtensionSettings } from './extension-settings-page'
 import { expectCentredInWindow } from './modal-centre'
@@ -97,6 +98,8 @@ async function listSettingIsStoredAsList(): Promise<void> {
 async function escapeClosesSettings(): Promise<void> {
   const { page } = handle
   await expect(settingsPanel(page)).toBeVisible()
+  // Escape reaches the panel only while focus is inside it.
+  await expect(settingsPanel(page).locator(':focus')).toHaveCount(1)
   await page.keyboard.press('Escape')
   await expect(settingsPanel(page)).toHaveCount(0)
 }
@@ -137,11 +140,18 @@ async function workspaceShellOpensNewTerminals(): Promise<void> {
   const shell = page.getByRole('textbox', { name: 'Default shell' })
   await shell.fill('/bin/bash')
   await shell.blur()
+  // The shell is saved on blur: its "Use global default" button shows once the override is in.
+  await expect(
+    page
+      .getByRole('group', { name: 'Default shell' })
+      .getByRole('button', { name: 'Use global default' })
+  ).toBeVisible()
   await closeSettingsPanel(page)
   const sessionTabs = page.locator('.tab-bar__tab--session')
-  const tabsBefore = await sessionTabs.count()
+  // Proj opened with its one terminal, and nothing before this step added another.
+  await expect(sessionTabs).toHaveCount(1)
   await page.keyboard.press('ControlOrMeta+t')
-  await expect(sessionTabs).toHaveCount(tabsBefore + 1)
+  await expect(sessionTabs).toHaveCount(2)
   await expect(sessionTabs.last()).toHaveClass(/tab-bar__tab--active/)
   const newPane = page.locator('.terminal-pane').filter({ visible: true })
   await expect(newPane.locator('.xterm-helper-textarea')).toBeFocused()
@@ -156,13 +166,16 @@ async function namePromptOpensCentred(): Promise<void> {
   await openSettingsSection(page, 'Terminal')
   await page.getByLabel('Prompt for session name on creation').check()
   await closeSettingsPanel(page)
-  const tabsBefore = await page.locator('.tab-bar__tab--session').count()
+  // Proj has the two terminals the shell step left.
+  await expect(page.locator('.tab-bar__tab--session')).toHaveCount(2)
   await page.keyboard.press('ControlOrMeta+t')
   const dialog = page.getByRole('dialog', { name: 'Name this terminal' })
   await expectCentredInWindow(dialog, 'Name this terminal')
+  // Escape reaches the dialog only while focus is inside it.
+  await expect(dialog.locator(':focus')).toHaveCount(1)
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
-  await expect(page.locator('.tab-bar__tab--session')).toHaveCount(tabsBefore)
+  await expect(page.locator('.tab-bar__tab--session')).toHaveCount(2)
 }
 
 /** Run in the page: how the focused field is painted, and the tokens it should use. */
@@ -191,7 +204,10 @@ async function nameFieldThemedAfterRestart(): Promise<void> {
   const { page } = handle
   await projectGroup(page, 'Proj').click()
   await page.keyboard.press('ControlOrMeta+t')
-  await expect(page.getByRole('textbox', { name: 'Terminal name' })).toBeVisible()
+  const field = page.getByRole('textbox', { name: 'Terminal name' })
+  await expect(field).toBeFocused()
+  // The ring and the fill are drawn with a transition: read them once it has ended.
+  await animationsSettled(page)
   const paint = await page.evaluate(fieldPaint)
   expect(paint.background).toBe(paint.backgroundToken)
   expect(paint.ring, 'the field ring, not the white app-wide one').toBe(paint.ringToken)

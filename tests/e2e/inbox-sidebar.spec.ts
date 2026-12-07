@@ -72,6 +72,8 @@ test('a terminal opened on a dismissed branch shows in the Inbox', { tag: '@mac'
   await openHome(page)
   await page.getByRole('button', { name: 'Work actions' }).first().click()
   await page.locator('.ctx-menu__item', { hasText: 'Settle' }).click()
+  // The toast comes with the settling: the new terminal below must start on a settled branch.
+  await expect(page.locator('.tmui-toast__message', { hasText: 'Settled' })).toBeVisible()
   await projectGroup(page, 'main').click()
   await page.locator('.tab-bar__new-tab').click()
   await expect(terminalTabs(page)).toHaveCount(2)
@@ -145,18 +147,22 @@ test('the Inbox search has a row of its own above the Filter and Start work butt
   const search = controls.locator('.sidebar-search')
   const filter = controls.getByRole('button', { name: 'Filter', exact: true })
 
-  await expect
-    .poll(async () => {
-      const band = await controls.evaluate((el) => {
-        const style = getComputedStyle(el)
-        return el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
-      })
-      return Math.round(band - (await search.boundingBox())!.width)
+  // Read together, until the controls have been laid out: the search fills its row, and the
+  // Filter button sits below it.
+  const layout = async () => {
+    const band = await controls.evaluate((el) => {
+      const style = getComputedStyle(el)
+      return el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
     })
-    .toBe(0)
-  const searchBox = (await search.boundingBox())!
-  const filterBox = (await filter.boundingBox())!
-  expect(filterBox.y).toBeGreaterThanOrEqual(searchBox.y + searchBox.height)
+    const searchBox = await search.boundingBox()
+    const filterBox = await filter.boundingBox()
+    // A box that is not there yet reads as NaN, which no comparison below accepts.
+    return {
+      searchFillsTheRow: Math.round(band - (searchBox?.width ?? NaN)) === 0,
+      filterIsBelow: (filterBox?.y ?? NaN) >= (searchBox?.y ?? NaN) + (searchBox?.height ?? NaN),
+    }
+  }
+  await expect.poll(layout).toEqual({ searchFillsTheRow: true, filterIsBelow: true })
 })
 
 // Reported: a card for a pull request opened Home, though its agent's terminal was running. The
@@ -220,7 +226,9 @@ test('an ask card names the lane that asks, and its number key answers in that t
   await showInbox(page)
   const card = page.locator('.inbox-ask', { hasText: 'Do you want to create BoardScreen.tsx?' })
   await expect(card).toContainText('api-gateway · rate-limits')
-  await card.locator('.inbox-card__open').focus()
+  const open = card.locator('.inbox-card__open')
+  await open.focus()
+  await expect(open).toBeFocused()
   await page.keyboard.press('1')
   await expect(page.locator('.inbox-ask')).toHaveCount(0)
   // The question stays on screen, so an ask may be guessed again; its card names the task only in
@@ -249,16 +257,21 @@ test('the Inbox adds, renames and removes a workspace', { tag: '@mac' }, async (
   await page.getByPlaceholder('My Workspace').fill('quicknote')
   await page.getByPlaceholder('/path/to/folder').fill(gitFolder())
   await page.click('.tmui-dialog__actions .tmui-button--primary')
-  await page.getByRole('button', { name: /^Workspaces/ }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  const foldToggle = page.getByRole('button', { name: /^Workspaces/ })
+  await foldToggle.click()
+  await expect(foldToggle).toHaveAttribute('aria-expanded', 'true')
   const workspaces = page.getByRole('list', { name: 'Workspaces' })
   await expect(workspaces.getByRole('listitem', { name: 'quicknote' })).toBeVisible()
   await page.getByRole('button', { name: 'Actions for quicknote' }).click()
   await page.getByRole('menuitem', { name: 'Edit workspace' }).click()
   await page.getByRole('dialog').getByRole('textbox').first().fill('notes')
   await page.click('.tmui-dialog__actions .tmui-button--primary')
+  await expect(page.getByRole('dialog')).toBeHidden()
   await expect(workspaces.getByRole('listitem', { name: 'notes' })).toBeVisible()
   await page.getByRole('button', { name: 'Actions for notes' }).click()
   await page.getByRole('menuitem', { name: 'Remove workspace' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
   await expect(emptyLine).toBeVisible()
 })

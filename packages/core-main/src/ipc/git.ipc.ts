@@ -13,6 +13,8 @@ import {
   suggestWorktreePath,
   createWorktree,
   removeWorktree,
+  removeLeftoverWorktree,
+  WorktreeError,
   listWorktrees,
   getChangeStats,
 } from '../git/git-service.js'
@@ -110,6 +112,21 @@ const branchChannels: ChannelSpec[] = [
   }),
 ]
 
+/** The worktree adds running, by worktree path, so 'git:cancel-worktree' can stop one. */
+const addsRunning = new Map<string, AbortController>()
+
+async function createWorktreeCancellably(request: Parameters<typeof createWorktree>[0]) {
+  const controller = new AbortController()
+  addsRunning.set(request.worktreePath, controller)
+  try {
+    await createWorktree(request, controller.signal)
+  } finally {
+    if (addsRunning.get(request.worktreePath) === controller) {
+      addsRunning.delete(request.worktreePath)
+    }
+  }
+}
+
 const worktreeChannels: ChannelSpec[] = [
   defineChannel({
     channel: 'git:suggest-worktree-path',
@@ -133,7 +150,35 @@ const worktreeChannels: ChannelSpec[] = [
     }),
     invalid: { error: 'VALIDATION_ERROR' },
     run: async (request) => {
-      await createWorktree(request)
+      await createWorktreeCancellably(request)
+      return { success: true }
+    },
+    // A WorktreeError's message is git's own words; String(e) would add its class name.
+    onError: (e) =>
+      e instanceof WorktreeError
+        ? { error: e.message, reason: e.reason }
+        : { error: String(e), reason: 'other' },
+  }),
+  defineChannel({
+    channel: 'git:cancel-worktree',
+    schema: z.object({ worktreePath: z.string().min(1) }),
+    invalid: { cancelled: false },
+    run: ({ worktreePath }) => {
+      const running = addsRunning.get(worktreePath)
+      running?.abort()
+      return { cancelled: running !== undefined }
+    },
+  }),
+  defineChannel({
+    channel: 'git:remove-leftover-worktree',
+    schema: z.object({
+      repoRoot: z.string().min(1),
+      worktreePath: z.string().min(1),
+      branch: z.string().min(1),
+    }),
+    invalid: { error: 'VALIDATION_ERROR' },
+    run: async ({ repoRoot, worktreePath, branch }) => {
+      await removeLeftoverWorktree(repoRoot, worktreePath, branch)
       return { success: true }
     },
     onError: (e) => ({ error: String(e) }),

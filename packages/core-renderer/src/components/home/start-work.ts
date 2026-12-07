@@ -12,11 +12,13 @@ import {
   startSessionInBranch,
 } from '../../terminal/start-session'
 import { openSnapshot } from '../../sidebar/session-facts'
-import { createFromDraft } from '../sidebar/create-project'
+import { createFromDraft, type Refusal } from '../sidebar/create-project'
+import type { LeftoverWorktree } from '../../stores/chat-context.store'
 import { useWorkMarks } from '../../home/work-marks'
 import { workKeyId } from '../../home/work-threads'
 import { promptBranch, semanticBranch } from '../../../../core-shared/src/home/branch-name'
 import type { IssueSummary, Workspace } from '../../../../core-shared/src/types/index'
+import type { WorktreeFailure } from '../../../../core-shared/src/schemas/git.schema'
 import type {
   Schedule,
   UnattendedLaunch,
@@ -210,23 +212,71 @@ type Outcome = string | null
 const branchCardsOf = (workspaceId: string) =>
   useWorkspaceStore.getState().projectsByWorkspaceId.get(workspaceId) ?? []
 
-/** Why a worktree was refused, in words that need no git knowledge. */
-function refusalMessage(workspace: Workspace, branch: string, message: string): string {
-  if (!message.startsWith('Worktree error')) return message
-  return `Could not set up ${branch} in ${workspace.name}. Check that the branch is not already checked out somewhere else.`
+/** A leftover folder stopped the worktree; what removing it needs. */
+export class LeftoverWorktreeError extends Error {
+  constructor(
+    message: string,
+    readonly leftover: LeftoverWorktree
+  ) {
+    super(message)
+  }
 }
 
-/** The card for `branch` in this repo, creating its worktree first when it has none. */
+const GIT_PREFIXES = /^Worktree error: /
+
+interface RefusalWords {
+  branch: string
+  name: string
+  folder: string
+  git: string
+}
+
+/** One line per reason a worktree was refused, in words that need no git knowledge. */
+const REFUSAL_LINES: Record<WorktreeFailure, (w: RefusalWords) => string> = {
+  timeout: (w) =>
+    `Setting up ${w.branch} in ${w.name} took longer than 3 minutes, so it stopped. Nothing was left behind. Send again to retry.`,
+  cancelled: (w) => `Stopped setting up ${w.branch} in ${w.name}. Nothing was left behind.`,
+  leftover: (w) =>
+    `${w.name} already has a folder at ${w.folder} from a setup that did not finish. Remove it, then send again.`,
+  'path-exists': (w) => `${w.name} already has a folder at ${w.folder}. Use another branch name.`,
+  'checked-out': (w) =>
+    `${w.branch} is already checked out in another folder of ${w.name}. Use another branch name.`,
+  other: (w) => `Could not set up ${w.branch} in ${w.name}: ${w.git}`,
+}
+
+/** Why a worktree was refused; a refusal that is not about the worktree passes through. */
+function refusalMessage(workspace: Workspace, branch: string, refusal: Refusal): string {
+  const reason = refusal.reason ?? (GIT_PREFIXES.test(refusal.message) ? 'other' : undefined)
+  if (reason === undefined) return refusal.message
+  const git = refusal.message.replace(GIT_PREFIXES, '')
+  return REFUSAL_LINES[reason]({
+    branch,
+    name: workspace.name,
+    folder: worktreeFolder(branch),
+    git,
+  })
+}
+
+type OnSettingUp = (worktreePath: string) => void
+
+/** The card for `branch` in this repo, creating its worktree first when it has none.
+ * `onSettingUp` is told the worktree's path just before it is asked for. */
 export async function projectForBranch(
   workspace: Workspace,
-  branch: string
+  branch: string,
+  onSettingUp?: OnSettingUp
 ): Promise<string | Error> {
   const existing = branchCardsOf(workspace.id).find((p) => p.gitBranch === branch)
-  if (existing !== undefined) return existing.id
+  return existing?.id ?? worktreeProject(workspace, branch, onSettingUp)
+}
+
+async function worktreeProject(workspace: Workspace, branch: string, onSettingUp?: OnSettingUp) {
   const repo = await window.electronAPI.git.isRepo(workspace.folderPath)
   if ('error' in repo) return new Error(`Could not read the git repository of ${workspace.name}.`)
   if (!repo.isRepo || !repo.root) return new Error(`${workspace.name} is not a git repo.`)
   const { branches } = await window.electronAPI.git.listBranches(repo.root)
+  const worktreePath = `${repo.root}/${worktreeFolder(branch)}`
+  onSettingUp?.(worktreePath)
   const created = await createFromDraft({
     workspaceId: workspace.id,
     folderPath: workspace.folderPath,
@@ -238,11 +288,14 @@ export async function projectForBranch(
       newBranchName: branch,
       isNewBranch: false,
       worktreeIsNewBranch: !branches.some((b) => b.name === branch),
-      worktreePath: `${repo.root}/${worktreeFolder(branch)}`,
+      worktreePath,
     },
   })
   if (typeof created === 'string') return created
-  return new Error(refusalMessage(workspace, branch, created.message))
+  const message = refusalMessage(workspace, branch, created)
+  return created.reason === 'leftover'
+    ? new LeftoverWorktreeError(message, { repoRoot: repo.root, worktreePath, branch })
+    : new Error(message)
 }
 
 /** The repo's own checkout: the first card that is not a worktree. */

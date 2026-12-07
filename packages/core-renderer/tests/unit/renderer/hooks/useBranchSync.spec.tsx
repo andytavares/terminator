@@ -32,7 +32,7 @@ async function settle(): Promise<void> {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  vi.useFakeTimers({ shouldAdvanceTime: true })
+  vi.useFakeTimers()
   installElectronApi({ git: { currentBranch: mockCurrentBranch } })
   seedStore(useWorkspaceStore, {
     updateProjectBranch: mockUpdateProjectBranch,

@@ -58,6 +58,8 @@ async function marksOnlyTheNewRepo(page: Page): Promise<void> {
   await createWorkspace(page, 'terminator', gitFolder())
   await openNewestMain(page, 'terminator')
   await expect(marked(page)).toHaveCount(1)
+  // The first repo's terminal row, which was marked, is not the one marked now.
+  await expect(marked(page)).not.toHaveClass(/terminal-row/)
 }
 
 async function marksNothingUnderHome(page: Page): Promise<void> {
@@ -69,19 +71,22 @@ async function rowMenuIsDrawnWhole(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Work actions' }).first().click()
   const items = page.locator('.ctx-menu__item')
   await expect(items.first()).toBeVisible()
-  const viewport =
-    page.viewportSize() ?? (await page.evaluate(() => ({ width: innerWidth, height: innerHeight })))
-  for (const item of await items.all()) {
-    const box = (await item.boundingBox())!
-    expect(box.x + box.width).toBeLessThanOrEqual(viewport.width)
-    expect(box.y + box.height).toBeLessThanOrEqual(viewport.height)
-    // Clipped or covered, the point would hit whatever is drawn there instead.
-    const hit = await page.evaluate(
-      ([x, y]) => document.elementFromPoint(x, y)?.textContent ?? null,
-      [box.x + box.width - 4, box.y + box.height / 2]
-    )
-    expect(hit).toBe(await item.textContent())
-  }
+  await expect.poll(() => page.evaluate(menuItemsNotDrawnWhole)).toEqual([])
+}
+
+/** Run in the page: the open menu's items that run past the window, or that something else covers
+ * at their right edge (clipped or covered, the point would hit whatever is drawn there instead). */
+function menuItemsNotDrawnWhole(): (string | null)[] {
+  const items = [...document.querySelectorAll('.ctx-menu__item')]
+  return items
+    .filter((item) => {
+      const box = item.getBoundingClientRect()
+      const hit = document.elementFromPoint(box.right - 4, box.top + box.height / 2)
+      return (
+        box.right > innerWidth || box.bottom > innerHeight || hit?.textContent !== item.textContent
+      )
+    })
+    .map((item) => item.textContent)
 }
 
 /** Run in the page: whether the open menu reaches past the sidebar, and is drawn on top there. */
@@ -106,7 +111,7 @@ function chromeAboveFirstRow(): number {
 /** The panel is wider than a narrow sidebar, so it reaches past the edge: there it must be drawn
  * over the pane beside it. Chromium resolves anchor() only with position-anchor: auto. */
 async function displayMenuIsAnchoredOnTop(page: Page): Promise<void> {
-  expect(await page.evaluate(chromeAboveFirstRow)).toBeLessThanOrEqual(99)
+  await expect.poll(() => page.evaluate(chromeAboveFirstRow)).toBeLessThanOrEqual(99)
   const sidebar = page.locator('.unified-sidebar')
   const width = await sidebar.evaluate((element: HTMLElement) => element.style.width)
   await sidebar.evaluate((element: HTMLElement) => (element.style.width = '200px'))
@@ -114,10 +119,16 @@ async function displayMenuIsAnchoredOnTop(page: Page): Promise<void> {
   await trigger.click()
   const menu = page.getByRole('menu', { name: 'Display' })
   await expect(menu).toBeVisible()
-  const [menuBox, buttonBox] = await Promise.all([menu.boundingBox(), trigger.boundingBox()])
-  expect(menuBox!.y).toBeGreaterThanOrEqual(buttonBox!.y + buttonBox!.height)
-  expect(Math.round(menuBox!.x)).toBe(Math.round(buttonBox!.x))
-  expect(await page.evaluate(menuPastSidebar)).toEqual({ overhangs: true, onTop: true })
+  await expect
+    .poll(async () => {
+      const [menuBox, buttonBox] = await Promise.all([menu.boundingBox(), trigger.boundingBox()])
+      return {
+        below: menuBox!.y >= buttonBox!.y + buttonBox!.height,
+        sameLeftEdge: Math.round(menuBox!.x) === Math.round(buttonBox!.x),
+      }
+    })
+    .toEqual({ below: true, sameLeftEdge: true })
+  await expect.poll(() => page.evaluate(menuPastSidebar)).toEqual({ overhangs: true, onTop: true })
   await page.keyboard.press('Escape')
   await expect(menu).toBeHidden()
   await sidebar.evaluate((element: HTMLElement, before) => (element.style.width = before), width)

@@ -84,7 +84,7 @@ beforeEach(() => {
 
 describe('FactorySite reading', () => {
   it('reads the orders again when Foundry says one changed, and not for time passing', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.useFakeTimers()
     const { invoke } = mount([])
     await waitFor(() => expect(timesInvoked(invoke, 'foundry:order.list')).toBe(1))
 

@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { closeApp, createWorkspace, e2eTempDir, launchApp, projectGroup } from './helpers'
 import type { AppHandle } from './helpers'
-import { openHome } from './session-views'
+import { expectTerminalFocused, openHome } from './session-views'
 
 // Layout that only a rendered window shows: a task drawer whose terminal printed one long,
 // unbroken line (a shell prompt with a deep path) still fits its panel and never scrolls sideways.
@@ -42,6 +42,7 @@ test('a task drawer with a long terminal line never scrolls sideways', async () 
   await createWorkspace(page, 'reports', gitFolder())
   await projectGroup(page, 'main').click()
   await page.locator('.xterm').first().click()
+  await expectTerminalFocused(page)
   // Left unsent, so the line stays the terminal's latest line, as a long prompt does.
   await page.keyboard.type(`echo ${LONG_LINE}`)
   await openHome(page)

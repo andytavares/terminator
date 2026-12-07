@@ -110,7 +110,7 @@ async function aTextFieldAndASelectAreTheSameHeight(): Promise<void> {
   const { page, context } = await render(`
     <div class="pr-search-row">
       <input class="pr-search-input" type="search" placeholder="Search open PRs">
-      <select class="rd-sort"><option>Newest first</option></select>
+      <select aria-label="Sort"><option>Newest first</option></select>
     </div>
     <div><input type="text"><select><option>Plain</option></select></div>`)
   try {
@@ -118,6 +118,42 @@ async function aTextFieldAndASelectAreTheSameHeight(): Promise<void> {
       [...document.querySelectorAll('input, select')].map((e) => e.getBoundingClientRect().height)
     )
     expect(new Set(heights).size, `heights were ${heights.join(', ')}`).toBe(1)
+  } finally {
+    await context.close()
+  }
+}
+
+/** The Code reviews header bar, then the search row under it, as ReviewQueue draws them. */
+const QUEUE_TOP = `<div class="rd-bar"><span class="rd-t">Code reviews</span></div>
+  <div class="pr-search-row">
+    <input class="pr-search-input" type="search" placeholder="Search open PRs">
+    <select aria-label="Sort"><option>Newest first</option></select>
+  </div>`
+
+async function theSearchRowSitsClearOfTheHeaderBar(): Promise<void> {
+  const { page, context } = await render(QUEUE_TOP)
+  try {
+    const gap = await page.evaluate(
+      () =>
+        document.querySelector('.pr-search-input')!.getBoundingClientRect().top -
+        document.querySelector('.rd-bar')!.getBoundingClientRect().bottom
+    )
+    expect(gap, 'space between the header bar and the search box').toBeGreaterThanOrEqual(8)
+  } finally {
+    await context.close()
+  }
+}
+
+async function theSearchBoxAndTheSortMenuLookAlike(): Promise<void> {
+  const { page, context } = await render(QUEUE_TOP)
+  try {
+    const paint = await page.evaluate(() =>
+      ['.pr-search-input', 'select'].map((selector) => {
+        const style = getComputedStyle(document.querySelector(selector)!)
+        return [style.backgroundColor, style.borderTopColor, style.fontSize, style.borderRadius]
+      })
+    )
+    expect(paint[1], 'Sort menu: background, border, font size, corners').toEqual(paint[0])
   } finally {
     await context.close()
   }
@@ -214,6 +250,11 @@ const STEPS: Array<[title: string, run: () => Promise<void>]> = [
     theStickyOwnerHeadingStaysAboveScrolledRows,
   ],
   ['a text field and a select beside it are the same height', aTextFieldAndASelectAreTheSameHeight],
+  ['the Code reviews search row sits clear of the header bar', theSearchRowSitsClearOfTheHeaderBar],
+  [
+    'the Code reviews search box and Sort menu share one field look',
+    theSearchBoxAndTheSortMenuLookAlike,
+  ],
   [
     'a unified review diff spans the pane, hunk header and code alike',
     aUnifiedReviewDiffSpansThePane,

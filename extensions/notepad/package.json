@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile ../../node_modules/.cache/typecheck/extensions-notepad-tsconfig.tsbuildinfo -p tsconfig.json && tsc --noEmit --incremental --tsBuildInfoFile ../../node_modules/.cache/typecheck/extensions-notepad-tsconfig.test.tsbuildinfo -p tsconfig.test.json",
     "lint": "oxlint .",
     "test": "cd ../.. && vitest run extensions/notepad/",
-    "test:coverage": "cd ../.. && vitest run extensions/notepad/ --coverage.enabled --coverage.reportsDirectory=extensions/notepad/coverage"
+    "test:coverage": "cd ../.. && vitest run extensions/notepad/ --coverage.enabled --coverage.reportsDirectory=extensions/notepad/coverage --coverage.include='extensions/notepad/src/**/*.{ts,tsx}' --coverage.include='packages/extension-ui/src/**/*.{ts,tsx}'"
   },
   "dependencies": {
     "@codemirror/commands": "6.11.1",

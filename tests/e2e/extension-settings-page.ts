@@ -26,9 +26,13 @@ export function settingRow(panel: Locator, label: string): Locator {
 export async function openExtensionSettings(page: Page, name: string): Promise<Locator> {
   await openSettingsSection(page, 'Extensions')
   const entry = extensionEntry(page, name)
-  if ((await entry.locator('.extension-settings-panel').count()) === 0) {
-    await entry.getByRole('button', { name: 'Configure', exact: true }).click()
-  }
+  const configure = entry.getByRole('button', { name: 'Configure', exact: true })
+  await expect(configure).toBeVisible()
+  // The button toggles its panel. Its own class flips with the click, while the panel mounts after
+  // the extension's schema has loaded, so a count of panels read now could miss one on its way.
+  const isOpen = await configure.evaluate((el) => el.classList.contains('ext-btn--settings-open'))
+  if (!isOpen) await configure.click()
+  await expect(configure).toHaveClass(/ext-btn--settings-open/)
   await expect(entry.locator('.extension-settings-panel')).toBeVisible()
   return entry
 }

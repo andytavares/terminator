@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile ../../node_modules/.cache/typecheck/extensions-remote-control-tsconfig.tsbuildinfo -p tsconfig.json && tsc --noEmit --incremental --tsBuildInfoFile ../../node_modules/.cache/typecheck/extensions-remote-control-tsconfig.test.tsbuildinfo -p tsconfig.test.json",
     "lint": "oxlint .",
     "test": "cd ../.. && vitest run extensions/remote-control/",
-    "test:coverage": "cd ../.. && vitest run extensions/remote-control/ --coverage.enabled --coverage.reportsDirectory=extensions/remote-control/coverage"
+    "test:coverage": "cd ../.. && vitest run extensions/remote-control/ --coverage.enabled --coverage.reportsDirectory=extensions/remote-control/coverage --coverage.include='extensions/remote-control/src/**/*.{ts,tsx}' --coverage.include='packages/extension-ui/src/**/*.{ts,tsx}'"
   },
   "dependencies": {
     "@fastify/rate-limit": "11.2.2",

@@ -18,8 +18,18 @@ const gitService = vi.hoisted(() => ({
   suggestWorktreePath: vi.fn(),
   createWorktree: vi.fn(),
   removeWorktree: vi.fn(),
+  removeLeftoverWorktree: vi.fn(),
   listWorktrees: vi.fn(),
   getChangeStats: vi.fn(),
+  WorktreeError: class WorktreeError extends Error {
+    constructor(
+      message: string,
+      readonly reason: string
+    ) {
+      super(message)
+      this.name = 'WorktreeError'
+    }
+  },
 }))
 vi.mock('../../../src/git/git-service.js', () => gitService)
 
@@ -258,12 +268,10 @@ describe('git:create-worktree and git:remove-worktree', () => {
     await expect(handler('git:create-worktree')({}, createPayload)).resolves.toEqual({
       success: true,
     })
-    expect(gitService.createWorktree).toHaveBeenCalledWith({
-      repoRoot: '/r',
-      worktreePath: '/wt',
-      branch: 'dev',
-      isNewBranch: true,
-    })
+    expect(gitService.createWorktree).toHaveBeenCalledWith(
+      { repoRoot: '/r', worktreePath: '/wt', branch: 'dev', isNewBranch: true },
+      expect.any(AbortSignal)
+    )
     await expect(
       handler('git:remove-worktree')({}, { repoRoot: '/r', worktreePath: '/wt' })
     ).resolves.toEqual({ success: true })
@@ -274,11 +282,91 @@ describe('git:create-worktree and git:remove-worktree', () => {
     gitService.createWorktree.mockRejectedValue(new Error('dirty'))
     await expect(handler('git:create-worktree')({}, createPayload)).resolves.toEqual({
       error: 'Error: dirty',
+      reason: 'other',
     })
     gitService.removeWorktree.mockRejectedValue(new Error('locked'))
     await expect(
       handler('git:remove-worktree')({}, { repoRoot: '/r', worktreePath: '/wt' })
     ).resolves.toEqual({ error: 'Error: locked' })
+  })
+})
+
+describe('git:create-worktree — why it failed', () => {
+  const createPayload = { repoRoot: '/r', worktreePath: '/wt', branch: 'dev', isNewBranch: true }
+
+  it('carries the reason of a worktree error in the reply', async () => {
+    gitService.createWorktree.mockRejectedValue(
+      new gitService.WorktreeError('/wt exists and is not a worktree', 'leftover')
+    )
+
+    await expect(handler('git:create-worktree')({}, createPayload)).resolves.toEqual({
+      error: '/wt exists and is not a worktree',
+      reason: 'leftover',
+    })
+  })
+})
+
+describe('git:cancel-worktree', () => {
+  const createPayload = { repoRoot: '/r', worktreePath: '/wt', branch: 'dev', isNewBranch: true }
+
+  it('aborts the add running for that path', async () => {
+    let signalOfAdd: AbortSignal | undefined
+    gitService.createWorktree.mockImplementation(
+      (_request: unknown, signal: AbortSignal) =>
+        new Promise((_resolve, reject) => {
+          signalOfAdd = signal
+          signal.addEventListener('abort', () =>
+            reject(new gitService.WorktreeError('cancelled', 'cancelled'))
+          )
+        })
+    )
+    const reply = handler('git:create-worktree')({}, createPayload)
+
+    const cancelled = await handler('git:cancel-worktree')({}, { worktreePath: '/wt' })
+
+    expect(cancelled).toEqual({ cancelled: true })
+    expect(signalOfAdd?.aborted).toBe(true)
+    await expect(reply).resolves.toMatchObject({ reason: 'cancelled' })
+  })
+
+  it('cancels nothing when no add is running for that path', async () => {
+    await expect(handler('git:cancel-worktree')({}, { worktreePath: '/wt' })).resolves.toEqual({
+      cancelled: false,
+    })
+  })
+})
+
+describe('git:cancel-worktree — an add that is over', () => {
+  const createPayload = { repoRoot: '/r', worktreePath: '/wt', branch: 'dev', isNewBranch: true }
+
+  it('cancels nothing once the add has finished', async () => {
+    gitService.createWorktree.mockResolvedValue(undefined)
+    await handler('git:create-worktree')({}, createPayload)
+
+    await expect(handler('git:cancel-worktree')({}, { worktreePath: '/wt' })).resolves.toEqual({
+      cancelled: false,
+    })
+  })
+})
+
+describe('git:remove-leftover-worktree', () => {
+  const payload = { repoRoot: '/r', worktreePath: '/wt', branch: 'dev' }
+
+  it('removes the leftover and reports success', async () => {
+    gitService.removeLeftoverWorktree.mockResolvedValue(undefined)
+
+    await expect(handler('git:remove-leftover-worktree')({}, payload)).resolves.toEqual({
+      success: true,
+    })
+    expect(gitService.removeLeftoverWorktree).toHaveBeenCalledWith('/r', '/wt', 'dev')
+  })
+
+  it('reports why it refused', async () => {
+    gitService.removeLeftoverWorktree.mockRejectedValue(new Error('is a worktree'))
+
+    await expect(handler('git:remove-leftover-worktree')({}, payload)).resolves.toEqual({
+      error: 'Error: is a worktree',
+    })
   })
 })
 

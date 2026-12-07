@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile ../../node_modules/.cache/typecheck/extensions-task-vault-tsconfig.tsbuildinfo -p tsconfig.json && tsc --noEmit --incremental --tsBuildInfoFile ../../node_modules/.cache/typecheck/extensions-task-vault-tsconfig.view.tsbuildinfo -p tsconfig.view.json && tsc --noEmit --incremental --tsBuildInfoFile ../../node_modules/.cache/typecheck/extensions-task-vault-tsconfig.test.tsbuildinfo -p tsconfig.test.json",
     "lint": "oxlint .",
     "test": "cd ../.. && vitest run extensions/task-vault/",
-    "test:coverage": "cd ../.. && vitest run extensions/task-vault/ --coverage.enabled --coverage.reportsDirectory=extensions/task-vault/coverage"
+    "test:coverage": "cd ../.. && vitest run extensions/task-vault/ --coverage.enabled --coverage.reportsDirectory=extensions/task-vault/coverage --coverage.include='extensions/task-vault/src/**/*.{ts,tsx}' --coverage.include='packages/extension-ui/src/**/*.{ts,tsx}'"
   },
   "dependencies": {
     "@terminator/extension-sdk": "6.3.0",

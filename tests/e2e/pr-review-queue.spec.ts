@@ -93,17 +93,16 @@ async function aCommentAndReadyAndUpdateReachGitHub(view: ExtensionView): Promis
   await view.getByPlaceholder('Leave a comment…').fill('Looking now.')
   await view.getByRole('button', { name: 'Comment', exact: true }).click()
   await expect(view.locator('.pr-issue-comment-list')).toContainText('Looking now.')
-  expect(stub.pullRequest(1).issueComments.map((c) => c.body)).toEqual([
-    'Ready for a look once CI is green.',
-    'Looking now.',
-  ])
+  await expect
+    .poll(() => stub.pullRequest(1).issueComments.map((c) => c.body))
+    .toEqual(['Ready for a look once CI is green.', 'Looking now.'])
   await view.getByRole('button', { name: 'Mark as ready' }).click()
   const decisionBar = view.getByRole('region', { name: 'Decision bar' })
   await expect(decisionBar.getByText('Open', { exact: true })).toBeVisible()
-  expect(stub.pullRequest(1).isDraft).toBe(false)
+  await expect.poll(() => stub.pullRequest(1).isDraft).toBe(false)
   await view.getByRole('button', { name: 'Update from main' }).click()
   await expect(view.getByText('Behind main')).toBeHidden()
-  expect(stub.pullRequest(1).branchUpdates).toBe(1)
+  await expect.poll(() => stub.pullRequest(1).branchUpdates).toBe(1)
 }
 
 async function anOpenedReviewStaysInProgressUntilDismissed(view: ExtensionView): Promise<void> {
@@ -114,6 +113,7 @@ async function anOpenedReviewStaysInProgressUntilDismissed(view: ExtensionView):
   await expect(queueRow(view, 'Add subtract')).toHaveCount(0)
   // Still open on GitHub, it comes back as not started: its review session is gone.
   await view.getByRole('button', { name: 'Refresh pull requests' }).click()
+  await expect(queueRow(view, 'Add subtract')).toBeVisible()
   await expect(queueRow(view, 'Add subtract')).not.toContainText('viewed')
 }
 
@@ -144,9 +144,11 @@ async function anApprovalFromThePopOutReachesGitHub(view: ExtensionView): Promis
     .getByRole('button', { name: /^(Start|Continue|Resume) review/ })
     .click()
   const verdictBar = popout.getByRole('region', { name: 'Review verdict' })
+  // The window closes on approval, so the listener is in place before the click.
+  const closed = popout.waitForEvent('close')
   await verdictBar.getByRole('button', { name: 'Approve' }).click()
-  await popout.waitForEvent('close')
-  expect(stub.pullRequest(1).reviews.at(-1)?.state).toBe('APPROVED')
+  await closed
+  await expect.poll(() => stub.pullRequest(1).reviews.at(-1)?.state).toBe('APPROVED')
   await expect(queueRow(view, 'Add subtract')).toContainText('1 approved')
 }
 

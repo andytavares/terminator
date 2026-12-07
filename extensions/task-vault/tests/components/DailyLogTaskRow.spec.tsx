@@ -56,7 +56,7 @@ function selectTests() {
   })
 
   it('selects an open task a moment after a single click', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.useFakeTimers()
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     const { props } = renderDailyLog(task('t1', 'Write'), { onSelectTask: vi.fn() })
     await user.click(screen.getByText('Write'))
@@ -84,7 +84,7 @@ function selectTestsPart2() {
   })
 
   it('cancels a pending select when unmounted', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.useFakeTimers()
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     const { props } = renderDailyLog(task('t1', 'Write'), { onSelectTask: vi.fn() })
     await user.click(screen.getByText('Write'))

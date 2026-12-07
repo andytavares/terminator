@@ -8,6 +8,7 @@ import {
   closeApp,
   createWorkspace,
   launchApp,
+  inkIn,
   readTerminalRowsIn,
 } from './helpers'
 import { expectTerminalFocused } from './session-views'
@@ -69,36 +70,21 @@ function scrollbarGeometry(selector: string): Promise<Geometry> {
  * zero-width scrollbar means OS overlay scrollbars, which let glyphs render underneath. */
 async function expectTextClearOfScrollbar(container: string): Promise<void> {
   await expect
-    .poll(async () => (await scrollbarGeometry(container)).scrollbarPx)
-    .toBe(SCROLLBAR_WIDTH_PX)
-  const g = await scrollbarGeometry(container)
-  expect(g.screenRight).toBeLessThanOrEqual(g.viewportContentRight)
-  expect(g.renderedRight).toBeLessThanOrEqual(g.viewportContentRight)
+    .poll(async () => {
+      const g = await scrollbarGeometry(container)
+      return {
+        scrollbarPx: g.scrollbarPx,
+        screenClear: g.screenRight <= g.viewportContentRight,
+        renderedClear: g.renderedRight <= g.viewportContentRight,
+      }
+    })
+    .toEqual({ scrollbarPx: SCROLLBAR_WIDTH_PX, screenClear: true, renderedClear: true })
 }
 
 // The canvas's rightmost 4px, inside the last cell, must be blank before the ruler and inked
 // after, or the last column was clipped or never drawn. A screenshot is the only read-back:
 // WebGL clears its buffer after compositing.
 const STRIP_WIDTH_PX = 4
-
-/** Pixels in `png` that differ from its first: the ink drawn in the strip. */
-function inkIn(base64: string): Promise<number> {
-  return handle.page.evaluate(async (png) => {
-    const blob = await (await fetch(`data:image/png;base64,${png}`)).blob()
-    const bitmap = await createImageBitmap(blob)
-    const canvas = document.createElement('canvas')
-    canvas.width = bitmap.width
-    canvas.height = bitmap.height
-    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D
-    ctx.drawImage(bitmap, 0, 0)
-    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height)
-    let ink = 0
-    for (let i = 4; i < data.length; i += 4) {
-      if (data[i] !== data[0] || data[i + 1] !== data[1] || data[i + 2] !== data[2]) ink++
-    }
-    return ink
-  }, base64)
-}
 
 async function lastColumnInk(): Promise<number> {
   const { page } = handle
@@ -109,7 +95,7 @@ async function lastColumnInk(): Promise<number> {
   const png = await page.screenshot({
     clip: { x: right - STRIP_WIDTH_PX, y: box.y, width: STRIP_WIDTH_PX, height: box.height },
   })
-  return inkIn(png.toString('base64'))
+  return inkIn(page, png)
 }
 
 // Exactly `tput cols` '#'s, so the advance drift accumulates across the full width; awk is on
@@ -117,11 +103,20 @@ async function lastColumnInk(): Promise<number> {
 const RULER_COMMAND =
   'clear; C=$(tput cols); awk -v c=$C \'BEGIN{s="";for(i=0;i<c;i++)s=s"#";printf "%s",s}\'\n'
 
+/** The index of the ruler row on the screen, or -1 while the ruler has not been printed. Found by
+ * content, not at row 0: on CI the shell may print a notice first. */
+async function rulerRowIndex(): Promise<number> {
+  const rows = await readTerminalRowsIn(handle.page.locator(PANE_SCREEN))
+  return rows.findIndex((row) => /^#+$/.test(row) && row.length >= 40)
+}
+
 /** WebGL draws to a canvas, so the ruler's last column is read as ink in the pixels. */
 async function expectRulerInkInLastColumn(page: Page): Promise<void> {
   await page.keyboard.type('clear\n')
   await expect.poll(lastColumnInk).toBe(0)
   await page.keyboard.type(RULER_COMMAND)
+  // The typed command is longer than a row and inks the last column too, so wait for the ruler.
+  await expect.poll(rulerRowIndex).toBeGreaterThanOrEqual(0)
   await expect
     .poll(lastColumnInk, {
       message: 'the last column of the full-width ruler line was not drawn',
@@ -133,11 +128,8 @@ async function expectRulerInkInLastColumn(page: Page): Promise<void> {
 async function measureRulerRow(
   page: Page
 ): Promise<{ cols: number; scrollW: number; clientW: number }> {
-  // Found by content, not at row 0: on CI the shell may print a notice first.
   const screen = page.locator(PANE_SCREEN)
-  const rulerRow = async () =>
-    (await readTerminalRowsIn(screen)).findIndex((row) => /^#+$/.test(row) && row.length >= 40)
-  await expect.poll(rulerRow).toBeGreaterThanOrEqual(0)
+  await expect.poll(rulerRowIndex).toBeGreaterThanOrEqual(0)
   // The DOM renderer draws the screen's rows in order, one div each; its clip box is the
   // thing under test, so this measures the DOM on purpose.
   return screen.evaluate(
@@ -146,7 +138,7 @@ async function measureRulerRow(
       const text = (el.textContent ?? '').replace(/\u00a0/g, ' ').trimEnd()
       return { cols: text.length, scrollW: el.scrollWidth, clientW: el.clientWidth }
     },
-    await rulerRow()
+    await rulerRowIndex()
   )
 }
 
@@ -179,15 +171,16 @@ async function splitPaneTextClearOfScrollbar(): Promise<void> {
 }
 
 async function paddingIsTheTerminalsColour(): Promise<void> {
-  const colours = await handle.page.evaluate(() => {
-    const xterm = document.querySelector('.xterm')!
-    return {
-      surround: getComputedStyle(xterm.parentElement!).backgroundColor,
-      padding: getComputedStyle(xterm.querySelector('.xterm-viewport')!).backgroundColor,
-    }
-  })
+  const colours = () =>
+    handle.page.evaluate(() => {
+      const xterm = document.querySelector('.xterm')!
+      return {
+        surround: getComputedStyle(xterm.parentElement!).backgroundColor,
+        padding: getComputedStyle(xterm.querySelector('.xterm-viewport')!).backgroundColor,
+      }
+    })
   // XTERM_THEMES.dark.background behind a clear viewport: the padding shows the cells' colour.
-  expect(colours).toEqual({ surround: 'rgb(25, 25, 29)', padding: 'rgba(0, 0, 0, 0)' })
+  await expect.poll(colours).toEqual({ surround: 'rgb(25, 25, 29)', padding: 'rgba(0, 0, 0, 0)' })
 }
 
 /** A flow's steps in order, each titled for the behaviour it checks. */

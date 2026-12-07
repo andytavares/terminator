@@ -45,7 +45,7 @@ import type {
   WorkspaceSettings,
   WorktreeInfo,
 } from '../types/index'
-import type { ChangeStats } from '../schemas/git.schema'
+import type { ChangeStats, WorktreeFailure } from '../schemas/git.schema'
 import type {
   ReportAttachment,
   ReportFailure,
@@ -685,8 +685,42 @@ export const ELECTRON_API_MANIFEST = [
     kind: 'invoke',
     channel: 'git:create-worktree',
     mcp: { tool: 'create_worktree', description: 'Creates a git worktree for a branch.' },
-    signature: signature<(payload: unknown) => Promise<{ success: true } | Failure>>(),
+    signature:
+      signature<
+        (payload: unknown) => Promise<{ success: true } | (Failure & { reason?: WorktreeFailure })>
+      >(),
     extensionView: 'shared',
+  }),
+  method({
+    path: 'git.cancelWorktree',
+    kind: 'invoke',
+    channel: 'git:cancel-worktree',
+    mcp: {
+      tool: 'cancel_worktree_setup',
+      description: 'Stops a worktree that is being set up and removes what it had made.',
+    },
+    signature: signature<(worktreePath: string) => Promise<{ cancelled: boolean }>>(),
+    toPayload: (worktreePath) => ({ worktreePath }),
+  }),
+  method({
+    path: 'git.removeLeftoverWorktree',
+    kind: 'invoke',
+    channel: 'git:remove-leftover-worktree',
+    mcp: {
+      tool: 'remove_leftover_worktree',
+      description:
+        'Deletes the folder an unfinished worktree setup left at .worktrees/<branch>. Refuses any other folder.',
+      destructive: true,
+    },
+    signature:
+      signature<
+        (
+          repoRoot: string,
+          worktreePath: string,
+          branch: string
+        ) => Promise<{ success: true } | Failure>
+      >(),
+    toPayload: (repoRoot, worktreePath, branch) => ({ repoRoot, worktreePath, branch }),
   }),
   method({
     path: 'git.removeWorktree',

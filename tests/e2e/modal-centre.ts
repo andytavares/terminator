@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test'
+import { endingAnimations } from './helpers'
 
 /** How far a modal's centre may sit from its window's centre, in CSS pixels: a box of odd
  * size in a window of even size is half a pixel off. */
@@ -22,9 +23,11 @@ function centreOffset(modal: Element): CentreOffset {
 }
 
 /** Every modal sits in the middle of its window on both axes (ADR 110). Each measurement is
- * recorded on the test as a `modal-centre` annotation. */
+ * recorded on the test as a `modal-centre` annotation. It is taken once the modal's opening
+ * transition has ended: a modal that is still sliding in is not where it will stay. */
 export async function expectCentredInWindow(modal: Locator, name: string): Promise<void> {
   await expect(modal).toBeVisible()
+  await expect.poll(() => modal.evaluate(endingAnimations)).toBe(0)
   const offset = await modal.evaluate(centreOffset)
   test.info().annotations.push({
     type: 'modal-centre',

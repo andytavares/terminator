@@ -8,6 +8,7 @@ import { draftOrder } from '../../src/order/draft.js'
 import { compileOrder } from '../../src/order/compile.js'
 import { partialFake } from '../../../../packages/test-support/src/fakes'
 import { timesInvoked } from '../helpers/bridge-calls.js'
+import { eventually } from '../../../../packages/test-support/src/eventually'
 import { stubOffScreenObserver } from '../helpers/off-screen-observer.js'
 
 // Two surfaces and a way into settings. The board, the card drawer, the phase
@@ -369,18 +370,17 @@ async function expectLastCountKeptWhenAReadFails(): Promise<void> {
 
 describe('the counts on the chrome', () => {
   it('are read on mount, then again only when Foundry says something changed', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.useFakeTimers()
     render(<App />)
-    await waitFor(() => expect(timesInvoked(mockBridgeInvoke, 'foundry:attention')).toBe(1))
+    await eventually(() => expect(timesInvoked(mockBridgeInvoke, 'foundry:attention')).toBe(1))
 
     await vi.advanceTimersByTimeAsync(60_000)
     expect(timesInvoked(mockBridgeInvoke, 'foundry:attention')).toBe(1)
-    vi.useRealTimers()
 
     everyHandler['foundry:changed'].forEach((handler) =>
       handler({ kind: 'gates', orderId: 'WO-1' })
     )
-    await waitFor(() => expect(timesInvoked(mockBridgeInvoke, 'foundry:attention')).toBe(2))
+    await eventually(() => expect(timesInvoked(mockBridgeInvoke, 'foundry:attention')).toBe(2))
   })
 
   it('leave the last count up when a later read fails', async () => {

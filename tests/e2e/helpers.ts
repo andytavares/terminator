@@ -603,6 +603,21 @@ export async function untilDrawn(page: Page): Promise<void> {
   await page.screenshot({ clip: { x: 0, y: 0, width: 1, height: 1 } })
 }
 
+/** Run in a document: how many of its transitions and animations will end. A looping one, such
+ * as a spinner, never does, so it is not counted. `getAnimations` brings the document's styles up
+ * to date first, so a transition that a change has just started is counted too. */
+export function endingAnimations(): number {
+  return document
+    .getAnimations()
+    .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity).length
+}
+
+/** Resolves once every transition and finite animation in `view`'s document has ended, so a
+ * colour or a box read next is the final one and not a frame of the way there. */
+export async function animationsSettled(view: Pick<Frame, 'evaluate'>): Promise<void> {
+  await expect.poll(() => view.evaluate(endingAnimations)).toBe(0)
+}
+
 /** Runs `action`, which opens a confirm dialog, and accepts that dialog; settles when both have. */
 export async function acceptingDialog(page: Page, action: () => Promise<void>): Promise<void> {
   await Promise.all([page.waitForEvent('dialog').then((dialog) => dialog.accept()), action()])
@@ -610,12 +625,17 @@ export async function acceptingDialog(page: Page, action: () => Promise<void>): 
 
 /** Opens Settings with ⌘, (Ctrl+, off macOS) on the named section. */
 export async function openSettingsSection(page: Page, section: string): Promise<void> {
+  // ⌘, opens the panel and never closes it (useSettingsPanel.open), so the key is pressed only
+  // while the panel is closed: a second press would land after the click below and reset the page.
   if (!(await page.locator('.settings-panel').isVisible())) {
     await page.keyboard.press('ControlOrMeta+,')
   }
   await expect(page.locator('.settings-panel')).toBeVisible()
   await untilDrawn(page)
-  await page.locator('.settings-panel__nav-item', { hasText: section }).click()
+  const navItem = page.locator('.settings-panel__nav-item', { hasText: section })
+  await navItem.click()
+  // The page shows in the same render that marks its nav item, so a caller reads the new page.
+  await expect(navItem).toHaveClass(/settings-panel__nav-item--active/)
 }
 
 /** Closes Settings with its close button. */
@@ -649,6 +669,26 @@ export function readTerminalRows(page: Page): Promise<string[]> {
 /** The screen (`.xterm-screen`) of the first terminal that is on screen. */
 export function visibleTerminalScreen(page: Page): Locator {
   return page.locator('.xterm-screen').filter({ visible: true }).first()
+}
+
+/** Pixels in the `png` screenshot that differ from its first pixel: the ink drawn in it. WebGL
+ * clears its buffer after compositing, so a screenshot is the only read-back. */
+export function inkIn(page: Page, png: Buffer): Promise<number> {
+  return page.evaluate(async (base64) => {
+    const blob = await (await fetch(`data:image/png;base64,${base64}`)).blob()
+    const bitmap = await createImageBitmap(blob)
+    const canvas = document.createElement('canvas')
+    canvas.width = bitmap.width
+    canvas.height = bitmap.height
+    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D
+    ctx.drawImage(bitmap, 0, 0)
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height)
+    let ink = 0
+    for (let i = 4; i < data.length; i += 4) {
+      if (data[i] !== data[0] || data[i + 1] !== data[1] || data[i + 2] !== data[2]) ink++
+    }
+    return ink
+  }, png.toString('base64'))
 }
 
 /** The rows of the one terminal drawn in `screen`, a pane's `.xterm-screen`, top to bottom. */

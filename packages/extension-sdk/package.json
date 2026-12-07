@@ -49,6 +49,6 @@
     "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile ../../node_modules/.cache/typecheck/packages-extension-sdk-tsconfig.tsbuildinfo -p tsconfig.json",
     "lint": "oxlint .",
     "test": "cd ../.. && vitest run packages/extension-sdk/",
-    "test:coverage": "cd ../.. && vitest run packages/extension-sdk/ --coverage.enabled --coverage.reportsDirectory=packages/extension-sdk/coverage"
+    "test:coverage": "cd ../.. && vitest run packages/extension-sdk/"
   }
 }

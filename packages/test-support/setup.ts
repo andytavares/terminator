@@ -36,6 +36,13 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+// Testing Library finds a fake clock only through a `jest` global, so under vi.useFakeTimers() its
+// waitFor, findBy* and user-event wait on a timer nothing advances. With this it advances the fake
+// clock itself, and a test need not let real time move it (`shouldAdvanceTime`).
+Object.assign(globalThis, {
+  jest: { advanceTimersByTime: (ms: number) => vi.advanceTimersByTime(ms) },
+})
+
 // findBy* and waitFor wait on a condition; one second failed lazy views on a cold CI runner.
 // The bound only catches a hang.
 configure({ asyncUtilTimeout: WAIT_BOUND_MS })

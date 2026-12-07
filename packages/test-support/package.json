@@ -7,6 +7,6 @@
   "scripts": {
     "lint": "oxlint .",
     "test": "cd ../.. && vitest run packages/test-support/",
-    "test:coverage": "cd ../.. && vitest run packages/test-support/ --coverage.enabled --coverage.reportsDirectory=packages/test-support/coverage"
+    "test:coverage": "cd ../.. && vitest run packages/test-support/"
   }
 }

@@ -24,8 +24,8 @@
   --tm-bg-elevated: #26262d;
   /* Hover, and the one selected row. 1.27:1. */
   --tm-bg-card-hover: #2c2c34;
-  /* A field, set into its surface; its border carries it. */
-  --tm-bg-input: #0f0f11;
+  /* A field: one step lighter than the canvas, so it reads as a place to type. */
+  --tm-bg-input: #27272b;
   /* Neutral greys: a lavender grey read as a link (chroma 0.076 against the accent's 0.118). */
   --tm-text-primary: #ededf3;
   --tm-text-secondary: #babad0;
