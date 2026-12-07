@@ -2,8 +2,8 @@
 // the file its first argument names. Foundry's roles get scripted answers in the real adapter's shape
 // (see answerWithProposal, answerRung, writeUnitFile); any other prompt behaves as described there.
 import { randomUUID } from 'node:crypto'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, watch, writeFileSync } from 'node:fs'
+import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Readable, Writable } from 'node:stream'
 import {
@@ -128,7 +128,27 @@ async function scripted(connection, { sessionId, asked }) {
   return answerRung(asked, session?.cwd) ? 'acp-stub: answered' : null
 }
 
-/** Answers with the reply file when there is one; otherwise works until it is cancelled. */
+/** Resolves with the reply once a spec writes the file (renamed into place, so never half
+ * written), or with null when the turn is cancelled first. */
+function replyOrCancel(sessionId) {
+  const file = process.env.E2E_AGENT_REPLY
+  return new Promise((resolve) => {
+    const watcher = file
+      ? watch(dirname(file), (_event, name) => {
+          if (name !== basename(file) || reply() === null) return
+          watcher.close()
+          resolve(reply())
+        })
+      : null
+    cancels.set(sessionId, () => {
+      watcher?.close()
+      resolve(null)
+    })
+  })
+}
+
+/** Answers with the reply file when there is one; otherwise works until the file appears or
+ * the turn is cancelled. */
 function prompter(connection) {
   return async ({ sessionId, prompt }) => {
     const asked = prompt.map((block) => block.text ?? '').join(' ')
@@ -141,8 +161,13 @@ function prompter(connection) {
       update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text } },
     })
     if (done !== null || reply() !== null) return { stopReason: 'end_turn' }
-    await new Promise((resolve) => cancels.set(sessionId, resolve))
-    return { stopReason: 'cancelled' }
+    const late = await replyOrCancel(sessionId)
+    if (late === null) return { stopReason: 'cancelled' }
+    await connection.sessionUpdate({
+      sessionId,
+      update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: late } },
+    })
+    return { stopReason: 'end_turn' }
   }
 }
 

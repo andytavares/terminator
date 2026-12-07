@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { existsSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { closeApp, launchApp, type AppHandle } from './helpers'
@@ -199,10 +199,22 @@ async function aFindingsFollowUpContinuesInAnAgentTab(): Promise<void> {
   await expect(handle.page.getByRole('log', { name: 'Agent transcript' })).toBeVisible()
 }
 
+/** Hands the stub agent its reply. The rename puts the whole file in place at once, so the
+ * stub never reads it half written. */
+function answerTheRunningReview(): void {
+  const draft = join(replyDir, 'reply.json.draft')
+  writeFileSync(draft, JSON.stringify(REPLY))
+  renameSync(draft, join(replyDir, 'reply.json'))
+}
+
+/** A new run that finishes only after the panel shows it running, so the finding it lists
+ * is this run's and never one left by an earlier step. */
 async function aFinishedReviewListsItsFinding(): Promise<ExtensionView> {
-  writeFileSync(join(replyDir, 'reply.json'), JSON.stringify(REPLY))
+  rmSync(join(replyDir, 'reply.json'), { force: true })
   const view = await askReviewAgent()
-  await startReview(view)
+  await runReview(view)
+  answerTheRunningReview()
+  await expect(panel(view)).not.toContainText('Reviewing')
   await expect(panel(view)).toContainText('1 findings')
   await expect(panel(view)).toContainText('subtract swaps its operands')
   return view
@@ -215,6 +227,8 @@ async function aDismissedFindingStaysDismissed(): Promise<void> {
 
   await view.getByRole('button', { name: 'Close review' }).click()
   await askReviewAgent()
+  // The summary shows the finished run has loaded, so its count is the stored one.
+  await expect(panel(view)).toContainText(REPLY.summary)
   await expect(panel(view)).toContainText('0 findings')
   await expect(panel(view)).not.toContainText('subtract swaps its operands')
 }
