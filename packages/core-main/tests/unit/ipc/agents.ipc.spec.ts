@@ -145,9 +145,9 @@ describe('agents questions answers', () => {
 describe('agents steer, queue and images', () => {
   it('steers a session and replaces its queue', async () => {
     await invoke('agents:steer', { sessionId: 's1', text: 'instead' })
-    await invoke('agents:queue-set', { sessionId: 's1', messages: ['next'] })
-    expect(service.steer).toHaveBeenCalledWith('s1', 'instead')
-    expect(service.queueSet).toHaveBeenCalledWith('s1', ['next'])
+    await invoke('agents:queue-set', { sessionId: 's1', messages: [{ text: 'next' }] })
+    expect(service.steer).toHaveBeenCalledWith('s1', 'instead', undefined)
+    expect(service.queueSet).toHaveBeenCalledWith('s1', [{ text: 'next' }])
   })
 
   it('answers the queue of a session as it stands', async () => {
@@ -155,10 +155,13 @@ describe('agents steer, queue and images', () => {
     expect(service.queueOf).toHaveBeenCalledWith('s1')
   })
 
-  it('passes the images of a prompt to the service', async () => {
+  it.each([
+    ['agents:prompt', 'prompt'],
+    ['agents:steer', 'steer'],
+  ] as const)('passes the images of %s to the service', async (channel, method) => {
     const images = [{ mimeType: 'image/png', data: 'aGk=' }]
-    await invoke('agents:prompt', { sessionId: 's1', text: 'look', images })
-    expect(service.prompt).toHaveBeenCalledWith('s1', 'look', images)
+    await invoke(channel, { sessionId: 's1', text: 'look', images })
+    expect(service[method]).toHaveBeenCalledWith('s1', 'look', images)
   })
 })
 

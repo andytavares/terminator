@@ -52,8 +52,8 @@ const agentChannels: ChannelSpec[] = [
     channel: 'agents:steer',
     schema: AgentSteerInputSchema,
     invalid: validationError,
-    run: async ({ sessionId, text }) => {
-      await agentService().steer(sessionId, text)
+    run: async ({ sessionId, text, images }) => {
+      await agentService().steer(sessionId, text, images)
       return { data: true }
     },
   }),

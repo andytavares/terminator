@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { AgentPermissionAsk, AgentUpdate } from '@terminator/extension-sdk'
 import type { AgentQuestionsAsk } from '../../../../core-shared/src/types/index'
+import type { QueuedMessage } from '../../../../core-shared/src/schemas/agents.schema'
 import { emptyTranscript, foldUpdates, type Transcript } from './fold-updates'
 
 /** What an agent waits on a person for: a tool call to allow, or questions to answer. */
@@ -85,8 +86,10 @@ export function useAgentTranscript(sessionId: string): AgentTranscriptState {
 }
 
 /** The follow-up messages waiting for the turn to end; changing them tells main. */
-export function useFollowUpQueue(sessionId: string): [string[], (messages: string[]) => void] {
-  const [messages, setMessages] = useState<string[]>([])
+export function useFollowUpQueue(
+  sessionId: string
+): [QueuedMessage[], (messages: QueuedMessage[]) => void] {
+  const [messages, setMessages] = useState<QueuedMessage[]>([])
   useEffect(() => {
     // The queue lives in main; a tab that opens later reads what is there, then follows changes.
     void window.electronAPI.agents.queueGet({ sessionId }).then((answer) => {
@@ -96,7 +99,7 @@ export function useFollowUpQueue(sessionId: string): [string[], (messages: strin
       if (p.sessionId === sessionId) setMessages(p.messages)
     })
   }, [sessionId])
-  const change = (next: string[]): void => {
+  const change = (next: QueuedMessage[]): void => {
     setMessages(next)
     void window.electronAPI.agents.queueSet({ sessionId, messages: next })
   }

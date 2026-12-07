@@ -78,6 +78,7 @@ import type {
   AgentSetConfigInputSchema,
   AgentStartInputSchema,
   KnownAgentStatus,
+  QueuedMessage,
 } from '../schemas/agents.schema'
 import type { AgentUsageInputSchema, ThreadSummaryInputSchema } from '../schemas/agent-usage.schema'
 import type { AgentUsage } from '../agents/agent-usage'
@@ -1828,7 +1829,7 @@ export const ELECTRON_API_MANIFEST = [
       signature<
         (
           input: z.input<typeof AgentSessionInputSchema>
-        ) => Promise<{ data: string[] } | { error: string; message: string }>
+        ) => Promise<{ data: QueuedMessage[] } | { error: string; message: string }>
       >(),
     remote: 'omit',
   }),
@@ -2011,7 +2012,9 @@ export const ELECTRON_API_MANIFEST = [
     channel: 'agents:queue',
     signature:
       signature<
-        (handler: (payload: { sessionId: string; messages: string[] }) => void) => Unsubscribe
+        (
+          handler: (payload: { sessionId: string; messages: QueuedMessage[] }) => void
+        ) => Unsubscribe
       >(),
     remote: 'omit',
   }),

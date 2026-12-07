@@ -68,7 +68,7 @@ describe('the follow-up queue', () => {
     const { texts, release } = gatedAgent(agent)
     const first = service.prompt(sessionId, 'first')
     await eventually(() => expect(texts).toEqual(['first']))
-    service.queueSet(sessionId, ['second', 'third'])
+    service.queueSet(sessionId, [{ text: 'second' }, { text: 'third' }])
     release()
     await first
     await eventually(() => expect(texts).toEqual(['first', 'second', 'third']))
@@ -79,13 +79,68 @@ describe('the follow-up queue', () => {
     const { texts, release } = gatedAgent(agent)
     const first = service.prompt(sessionId, 'first')
     await eventually(() => expect(texts).toEqual(['first']))
-    service.queueSet(sessionId, ['second'])
+    service.queueSet(sessionId, [{ text: 'second' }])
     release()
     await first
     await eventually(() =>
       expect(broadcast).toHaveBeenLastCalledWith('agents:queue', { sessionId, messages: [] })
     )
-    expect(broadcast).toHaveBeenCalledWith('agents:queue', { sessionId, messages: ['second'] })
+    expect(broadcast).toHaveBeenCalledWith('agents:queue', {
+      sessionId,
+      messages: [{ text: 'second' }],
+    })
+  })
+})
+
+describe('a queued message with an image', () => {
+  it('sends the image with the queued text when the turn before it ends', async () => {
+    const { service, agent, sessionId } = await started()
+    const { texts, release } = gatedAgent(agent)
+    const prompts: PromptRequest['prompt'][] = []
+    const record = agent.onPrompt
+    agent.onPrompt = (params) => {
+      prompts.push(params.prompt)
+      return record(params)
+    }
+    const screenshot = { mimeType: 'image/png', data: 'iVBORw0KGgo=' }
+    const first = service.prompt(sessionId, 'first')
+    await eventually(() => expect(texts).toEqual(['first']))
+    service.queueSet(sessionId, [{ text: 'fix this UI', images: [screenshot] }])
+    release()
+    await first
+    await eventually(() =>
+      expect(prompts[1]).toEqual([
+        { type: 'text', text: 'fix this UI' },
+        { type: 'image', ...screenshot },
+      ])
+    )
+  })
+})
+
+describe('a queued image for an agent that cannot read images', () => {
+  it('skips that message with a notice and sends the next one', async () => {
+    const fakes = fakeConnector({}, { image: false, steering: false })
+    const broadcast = vi.fn()
+    const service = createAgentService({
+      connect: fakes.connect,
+      listAgents: () => [{ id: 'claude', label: 'Claude Code' }],
+      defaultAgentId: () => 'claude',
+      log: createAgentLog({ directory: makeTempDir('agent-queue-'), now: () => 1 }),
+      scratchDirectory: makeTempDir('agent-queue-scratch-'),
+      scrollbackLimit: () => 5000,
+      broadcast,
+      recordTab: vi.fn(),
+      now: () => 0,
+    })
+    const started = await service.start({ cwd: '/work' })
+    const texts = scriptedAgent(fakes.agents[0], [])
+    const screenshot = { mimeType: 'image/png', data: 'iVBORw0KGgo=' }
+    service.queueSet(started!.sessionId, [
+      { text: 'fix this UI', images: [screenshot] },
+      { text: 'then lint' },
+    ])
+    await eventually(() => expect(texts).toEqual(['then lint']))
+    expect(JSON.stringify(broadcast.mock.calls)).toContain('cannot read images')
   })
 })
 
@@ -93,7 +148,7 @@ describe('the follow-up queue while idle or reopened', () => {
   it('sends a message queued while no turn runs at once', async () => {
     const { service, agent, sessionId } = await started()
     const texts = scriptedAgent(agent, [])
-    service.queueSet(sessionId, ['now'])
+    service.queueSet(sessionId, [{ text: 'now' }])
     await eventually(() => expect(texts).toEqual(['now']))
   })
 
@@ -102,8 +157,8 @@ describe('the follow-up queue while idle or reopened', () => {
     const { texts, release } = gatedAgent(agent)
     const first = service.prompt(sessionId, 'first')
     await eventually(() => expect(texts).toEqual(['first']))
-    service.queueSet(sessionId, ['later'])
-    expect(service.queueOf(sessionId)).toEqual(['later'])
+    service.queueSet(sessionId, [{ text: 'later' }])
+    expect(service.queueOf(sessionId)).toEqual([{ text: 'later' }])
     release()
     await first
   })
@@ -139,7 +194,7 @@ describe('Stop', () => {
     }
     const first = service.prompt(sessionId, 'first')
     await eventually(() => expect(texts).toEqual(['first']))
-    service.queueSet(sessionId, ['second'])
+    service.queueSet(sessionId, [{ text: 'second' }])
     stop()
     expect(await first).toEqual({ stopReason: 'cancelled' })
     expect(texts).toEqual(['first'])
