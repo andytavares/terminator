@@ -22,7 +22,8 @@ export function commandHint(draft: string, commands: AgentCommand[]): string | n
 /** The highlighted row, kept only for the draft it was moved in, so new typing starts at the top. */
 function useHighlight(draft: string, count: number) {
   const [moved, setMoved] = useState({ draft: '', index: 0 })
-  const highlight = moved.draft === draft ? moved.index : 0
+  // The agent can send a shorter list while the draft stays the same.
+  const highlight = moved.draft === draft && moved.index < count ? moved.index : 0
   const move = (step: number): void =>
     setMoved({ draft, index: (highlight + step + count) % count })
   return { highlight, move }
@@ -32,7 +33,9 @@ function useHighlight(draft: string, count: number) {
 const keyHandler =
   (keys: Record<string, () => void>) =>
   (e: React.KeyboardEvent): boolean => {
-    const action = keys[e.key]
+    // Cmd/Ctrl+Enter steers and Shift+Enter adds a line, menu or not.
+    const modified = e.metaKey || e.ctrlKey || e.shiftKey
+    const action = modified && e.key === 'Enter' ? undefined : keys[e.key]
     if (action === undefined) return false
     e.preventDefault()
     action()

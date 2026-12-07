@@ -605,3 +605,28 @@ describe('Composer — sending past the skills menu', () => {
     })
   })
 })
+
+describe('Composer — the skills menu and modifier keys', () => {
+  it('steers with Cmd+Enter while the menu is open, as it would without the menu', async () => {
+    await mountComposer(true, COMMANDS)
+    const user = userEvent.setup()
+    await user.type(box(), '/comp')
+    await user.keyboard('{Meta>}{Enter}{/Meta}')
+    expect(agents.steer).toHaveBeenCalledWith({ sessionId: 'agent-1', text: '/comp' })
+  })
+})
+
+describe('Composer — the skills menu when the agent’s list shrinks', () => {
+  it('moves the highlight back to the top instead of past the end of the list', async () => {
+    const props = { sessionId: 'agent-1', disabled: false, running: false, onShowSource }
+    const { rerender } = render(<Composer {...props} commands={COMMANDS} />)
+    await act(async () => {})
+    const user = userEvent.setup()
+    await user.type(box(), '/')
+    await user.keyboard('{ArrowUp}')
+    rerender(<Composer {...props} commands={COMMANDS.slice(0, 1)} />)
+    expect(highlighted().textContent).toContain(`/${COMMANDS[0].name}`)
+    await user.keyboard('{Enter}')
+    expect(box().value).toBe(`/${COMMANDS[0].name} `)
+  })
+})
