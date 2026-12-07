@@ -438,6 +438,26 @@ describe('Composer — the queue list', () => {
   })
 })
 
+describe('Composer — sending a queued message now', () => {
+  it('sends a queued message into the running turn on Send now, with its images, and keeps the rest queued', async () => {
+    const user = userEvent.setup()
+    const image = { mimeType: 'image/png', data: 'aGk=' }
+    agents.queueGet.mockResolvedValue({
+      data: [{ text: 'Then lint' }, { text: 'Use this', images: [image] }],
+    })
+    await mountComposer(true)
+    await user.click(screen.getByRole('button', { name: 'Send now Use this' }))
+    expect(agents.steer.mock.calls).toEqual([
+      [{ sessionId: 'agent-1', text: 'Use this', images: [image] }],
+    ])
+    expect(agents.queueSet).toHaveBeenLastCalledWith({
+      sessionId: 'agent-1',
+      messages: [{ text: 'Then lint' }],
+    })
+    expect(screen.getByText('1 message sends when this turn ends')).toBeTruthy()
+  })
+})
+
 describe('Composer — editing a queued message beside attached chips', () => {
   it('keeps the chips already above the box and adds the queued ones', async () => {
     const user = userEvent.setup()
