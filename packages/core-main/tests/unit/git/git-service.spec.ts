@@ -271,7 +271,8 @@ describe('createWorktree', () => {
       branch: 'new-feature',
       isNewBranch: true,
     })
-    expect(customMock().mock.calls[0][1]).toEqual([
+    const gitCalls = customMock().mock.calls.map(([, args]) => args)
+    expect(gitCalls).toContainEqual([
       'worktree',
       'add',
       '-b',
@@ -288,7 +289,8 @@ describe('createWorktree', () => {
       branch: 'main',
       isNewBranch: false,
     })
-    expect(customMock().mock.calls[0][1]).toEqual(['worktree', 'add', '/worktrees/main', 'main'])
+    const gitCalls = customMock().mock.calls.map(([, args]) => args)
+    expect(gitCalls).toEqual([['worktree', 'add', '/worktrees/main', 'main']])
   })
 })
 
