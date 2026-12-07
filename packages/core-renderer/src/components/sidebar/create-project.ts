@@ -1,4 +1,5 @@
 import type { Branch, Project, WorktreeInfo } from '../../../../core-shared/src/types/index'
+import type { WorktreeFailure } from '../../../../core-shared/src/schemas/git.schema'
 import { useWorkspaceStore } from '../../stores/workspace.store'
 
 // The Create Branch dialog's rules and its submit, apart from its fields.
@@ -23,6 +24,8 @@ export interface ProjectDraft {
 export interface Refusal {
   field: 'name' | 'form'
   message: string
+  /** Why a worktree was refused; absent for any other refusal. */
+  reason?: WorktreeFailure
 }
 
 export interface CreateRequest {
@@ -129,7 +132,8 @@ async function createOnWorktree(
     branch,
     isNewBranch: draft.worktreeIsNewBranch,
   })
-  if ('error' in wt) return formRefusal(`Worktree error: ${wt.error}`)
+  if ('error' in wt)
+    return { ...formRefusal(`Worktree error: ${wt.error}`), reason: wt.reason ?? 'other' }
   const result = await useWorkspaceStore.getState().createProject({
     workspaceId,
     name: branch,

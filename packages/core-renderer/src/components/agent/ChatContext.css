@@ -40,6 +40,24 @@
   color: var(--tm-danger);
 }
 
+.chat-context__problem-row,
+.chat-context__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tm-space-2);
+  margin-top: var(--tm-space-2);
+}
+
+.chat-context__status {
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-muted);
+}
+
+.chat-context__problem-row .chat-context__problem {
+  margin: 0;
+}
+
 .chat-picker {
   display: flex;
   flex-direction: column;

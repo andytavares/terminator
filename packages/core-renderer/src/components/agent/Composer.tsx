@@ -682,7 +682,11 @@ function ComposerField(field: {
   const { disabled, usage } = props
   return (
     <div className="agent-composer__field">
-      <ChatContextRow sessionId={props.sessionId} problem={field.chatProblem} />
+      <ChatContextRow
+        sessionId={props.sessionId}
+        problem={field.chatProblem}
+        onRetry={() => onSubmit(false)}
+      />
       <ComposerInput {...{ draft, disabled, menu, onSubmit, onFiles }} />
       <div className="agent-composer__row">
         <AttachButton disabled={disabled} onFiles={onFiles} />

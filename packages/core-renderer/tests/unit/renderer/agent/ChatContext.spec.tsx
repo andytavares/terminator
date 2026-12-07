@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import {
@@ -20,10 +20,15 @@ import {
 } from '../../../../../test-support/src/renderer-stores'
 
 const openDirectory = vi.fn()
+const cancelWorktree = vi.fn()
+const removeLeftoverWorktree = vi.fn()
 
 beforeEach(() => {
   vi.clearAllMocks()
-  installElectronApi({ dialog: { openDirectory } })
+  installElectronApi({
+    dialog: { openDirectory },
+    git: { cancelWorktree, removeLeftoverWorktree },
+  })
   resetStore(useChatContextStore, { chats: new Map() })
   resetStore(useWorkspaceStore, {
     workspaces: [workspaceFixture({ id: 'ws-api', name: 'api-gateway' })],
@@ -35,7 +40,7 @@ function mountChat(sessionId = 'chat-1'): void {
   render(
     <>
       <ChatGreeting sessionId={sessionId} />
-      <ChatContextRow sessionId={sessionId} problem={null} />
+      <ChatContextRow sessionId={sessionId} problem={null} onRetry={vi.fn()} />
     </>
   )
 }
@@ -62,7 +67,7 @@ describe('ChatContext — a new chat', () => {
     render(
       <>
         <ChatGreeting sessionId="agent-1" />
-        <ChatContextRow sessionId="agent-1" problem={null} />
+        <ChatContextRow sessionId="agent-1" problem={null} onRetry={vi.fn()} />
       </>
     )
     expect(screen.queryByRole('heading')).toBeNull()
@@ -196,5 +201,77 @@ describe('ChatFolders — a chat in one folder', () => {
     recordWorkingIn(API_TREE)
     render(<ChatFolders sessionId="agent-2" />)
     expect(screen.queryByRole('group', { name: 'Working in' })).toBeNull()
+  })
+})
+
+describe('ChatContext — while a worktree is set up', () => {
+  const settingUp = {
+    branch: 'feat/limits',
+    workspaceName: 'api-gateway',
+    worktreePath: '/repos/api/.worktrees/feat/limits',
+  }
+
+  it('says what is being set up and stops it with Cancel', async () => {
+    cancelWorktree.mockResolvedValue({ cancelled: true })
+    mountChat()
+    act(() => useChatContextStore.getState().setSettingUp('chat-1', settingUp))
+    expect(screen.getByRole('status').textContent).toBe(
+      'Setting up feat/limits in api-gateway… Large workspaces can take a minute.Cancel'
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(cancelWorktree).toHaveBeenCalledWith('/repos/api/.worktrees/feat/limits')
+  })
+
+  it('shows no status when nothing is being set up', () => {
+    mountChat()
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+})
+
+const leftover = {
+  repoRoot: '/repos/api',
+  worktreePath: '/repos/api/.worktrees/feat/limits',
+  branch: 'feat/limits',
+}
+
+function mountRefused(onRetry = vi.fn()): typeof onRetry {
+  useChatContextStore.getState().open('chat-1')
+  useChatContextStore.getState().setLeftover('chat-1', leftover)
+  render(
+    <ChatContextRow sessionId="chat-1" problem="Remove it, then send again." onRetry={onRetry} />
+  )
+  return onRetry
+}
+
+describe('ChatContext — a leftover folder', () => {
+  it('removes the folder, then sends the message again', async () => {
+    removeLeftoverWorktree.mockResolvedValue({ success: true })
+    const onRetry = mountRefused()
+    await userEvent.click(screen.getByRole('button', { name: 'Remove folder' }))
+    expect(removeLeftoverWorktree).toHaveBeenCalledWith(
+      '/repos/api',
+      '/repos/api/.worktrees/feat/limits',
+      'feat/limits'
+    )
+    expect(onRetry).toHaveBeenCalledOnce()
+    expect(chatOf()?.leftover).toBeUndefined()
+  })
+
+  it('offers no Remove folder when the chat has no leftover', () => {
+    useChatContextStore.getState().open('chat-1')
+    render(<ChatContextRow sessionId="chat-1" problem="Some other problem" onRetry={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: 'Remove folder' })).toBeNull()
+  })
+})
+
+describe('ChatContext — a leftover folder that cannot be removed', () => {
+  it('says why and does not send', async () => {
+    removeLeftoverWorktree.mockResolvedValue({ error: 'permission denied' })
+    const onRetry = mountRefused()
+    await userEvent.click(screen.getByRole('button', { name: 'Remove folder' }))
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Could not remove .worktrees/feat/limits: permission denied'
+    )
+    expect(onRetry).not.toHaveBeenCalled()
   })
 })
