@@ -53,6 +53,21 @@ describe('CommandMenu — match and pick', () => {
     expect(marked).toEqual(['at:re', 'at:re'])
   })
 
+  it('marks the prefix in the name’s own case when the typed case differs', () => {
+    render(
+      <CommandMenu
+        id="menu"
+        label="Commands"
+        options={options}
+        match="AT:RE"
+        highlight={0}
+        onPick={vi.fn()}
+      />
+    )
+    const marked = screen.getAllByRole('mark').map((mark) => mark.textContent)
+    expect(marked).toEqual(['at:re', 'at:re'])
+  })
+
   it('picks an option on mouse down, by its index', async () => {
     const { onPick } = renderCommandMenu()
     await userEvent

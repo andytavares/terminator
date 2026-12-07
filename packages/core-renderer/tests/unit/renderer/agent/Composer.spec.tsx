@@ -11,6 +11,7 @@ import {
   type AttachedContext,
   type Citation,
 } from '../../../../src/components/agent/attached-context'
+import type { AgentCommand } from '../../../../src/components/agent/fold-updates'
 import { SESSION_DRAG_TYPE } from '../../../../src/components/agent/session-drag'
 import { attachedOf, useAttachedContextStore } from '../../../../src/stores/attached-context.store'
 import { useSessionStore } from '../../../../src/stores/session.store'
@@ -75,9 +76,15 @@ beforeEach(() => {
   seedSessions()
 })
 
-async function mountComposer(running = false): Promise<void> {
+async function mountComposer(running = false, commands: AgentCommand[] = []): Promise<void> {
   render(
-    <Composer sessionId="agent-1" disabled={false} running={running} onShowSource={onShowSource} />
+    <Composer
+      sessionId="agent-1"
+      disabled={false}
+      running={running}
+      onShowSource={onShowSource}
+      commands={commands}
+    />
   )
   await act(async () => {})
 }
@@ -402,7 +409,15 @@ describe('Composer — editing a queued message beside attached chips', () => {
 
 describe('Composer — a send asked for from outside', () => {
   it('sends nothing once the agent has exited', async () => {
-    render(<Composer sessionId="agent-1" disabled running={false} onShowSource={onShowSource} />)
+    render(
+      <Composer
+        sessionId="agent-1"
+        disabled
+        running={false}
+        onShowSource={onShowSource}
+        commands={[]}
+      />
+    )
     await act(async () => {})
     await dropSession()
     act(() => useAttachedContextStore.getState().requestSend('agent-1'))
@@ -418,5 +433,130 @@ describe('Composer — images', () => {
     fireEvent.drop(box(), { dataTransfer: { types: ['Files'], files: [png] } })
     expect(await screen.findByText('shot.png')).toBeTruthy()
     expect(attached()).toBe(noAttachedContext)
+  })
+})
+
+const COMMANDS: AgentCommand[] = [
+  {
+    name: 'at:research',
+    description: 'Turn a brief into a design document',
+    hint: 'brief or path',
+  },
+  { name: 'at:review', description: 'Review the branch', hint: null },
+  { name: 'compact', description: 'Clear history but keep a summary', hint: null },
+]
+
+const skillsMenu = () => screen.queryByRole('listbox', { name: 'Skills and commands' })
+const optionNames = (): string[] =>
+  screen.getAllByRole('option').map((option) => option.textContent ?? '')
+
+const highlighted = (): HTMLElement => screen.getByRole('option', { selected: true })
+
+describe('Composer — listing skills and commands after a slash', () => {
+  it('lists every command, in the agent order, when the draft is a bare slash', async () => {
+    await mountComposer(false, COMMANDS)
+    await userEvent.setup().type(box(), '/')
+    expect(skillsMenu()).toBeTruthy()
+    expect(optionNames()).toEqual([
+      '/at:researchTurn a brief into a design document',
+      '/at:reviewReview the branch',
+      '/compactClear history but keep a summary',
+    ])
+    expect(box().getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('keeps only the commands that start with the typed name, case ignored', async () => {
+    await mountComposer(false, COMMANDS)
+    await userEvent.setup().type(box(), '/AT:RE')
+    expect(optionNames()).toEqual([
+      '/at:researchTurn a brief into a design document',
+      '/at:reviewReview the branch',
+    ])
+  })
+
+  it('marks the typed part of the name', async () => {
+    await mountComposer(false, COMMANDS)
+    await userEvent.setup().type(box(), '/at:res')
+    expect(optionNames()).toEqual(['/at:researchTurn a brief into a design document'])
+    expect(screen.getByText('at:res', { selector: 'mark' })).toBeTruthy()
+  })
+})
+
+describe('Composer — no skills menu', () => {
+  it('shows no menu when the agent offers no commands', async () => {
+    await mountComposer(false, [])
+    await userEvent.setup().type(box(), '/')
+    expect(skillsMenu()).toBeNull()
+    expect(box().getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('shows no menu once a space follows the name, nor when no command matches', async () => {
+    await mountComposer(false, COMMANDS)
+    const user = userEvent.setup()
+    await user.type(box(), '/compact now')
+    expect(skillsMenu()).toBeNull()
+    await user.clear(box())
+    await user.type(box(), '/zzz')
+    expect(skillsMenu()).toBeNull()
+  })
+})
+
+describe('Composer — moving through the skills menu', () => {
+  it('moves the highlight with the arrows, wrapping at both ends', async () => {
+    await mountComposer(false, COMMANDS)
+    const user = userEvent.setup()
+    await user.type(box(), '/')
+    expect(highlighted().textContent).toContain('/at:research')
+    await user.keyboard('{ArrowDown}')
+    expect(highlighted().textContent).toContain('/at:review')
+    expect(box().getAttribute('aria-activedescendant')).toBe(highlighted().id)
+    await user.keyboard('{ArrowUp}{ArrowUp}')
+    expect(highlighted().textContent).toContain('/compact')
+  })
+})
+
+describe('Composer — picking from the skills menu', () => {
+  it('completes the highlighted command with a trailing space on Tab and closes', async () => {
+    await mountComposer(false, COMMANDS)
+    const user = userEvent.setup()
+    await user.type(box(), '/at')
+    await user.keyboard('{ArrowDown}{Tab}')
+    expect(box().value).toBe('/at:review ')
+    expect(skillsMenu()).toBeNull()
+    expect(box().getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('completes on Enter while the menu is open and sends nothing', async () => {
+    await mountComposer(false, COMMANDS)
+    await userEvent.setup().type(box(), '/comp{Enter}')
+    expect(box().value).toBe('/compact ')
+    expect(agents.prompt).not.toHaveBeenCalled()
+  })
+
+  it('shows what to type after a completed command that takes input', async () => {
+    await mountComposer(false, COMMANDS)
+    await userEvent.setup().type(box(), '/at:res{Tab}')
+    expect(screen.getByText('/at:research brief or path')).toBeTruthy()
+  })
+})
+
+describe('Composer — sending past the skills menu', () => {
+  it('closes on Escape and keeps the text, then Enter sends it', async () => {
+    await mountComposer(false, COMMANDS)
+    const user = userEvent.setup()
+    await user.type(box(), '/comp{Escape}')
+    expect(skillsMenu()).toBeNull()
+    expect(box().value).toBe('/comp')
+    await user.keyboard('{Enter}')
+    expect(agents.prompt).toHaveBeenCalledWith({ sessionId: 'agent-1', text: '/comp' })
+  })
+
+  it('sends the completed command and its input on Enter once the menu has closed', async () => {
+    await mountComposer(false, COMMANDS)
+    await userEvent.setup().type(box(), '/at:res{Tab}docs/brief.md{Enter}')
+    expect(agents.prompt).toHaveBeenCalledWith({
+      sessionId: 'agent-1',
+      text: '/at:research docs/brief.md',
+    })
   })
 })

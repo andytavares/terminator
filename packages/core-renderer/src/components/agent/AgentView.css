@@ -590,3 +590,9 @@
   font-size: var(--tm-font-size-xs);
   color: var(--tm-text-muted);
 }
+
+/* The `/` menu opens above the composer, over the end of the transcript. */
+.agent-composer .tmui-command-menu {
+  bottom: calc(100% + var(--tm-space-1));
+  left: 0;
+}

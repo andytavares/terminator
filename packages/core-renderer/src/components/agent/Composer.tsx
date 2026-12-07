@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { CornerDownLeft, MessagesSquare, Paperclip, Pencil, Quote, Square, X } from 'lucide-react'
-import { Button, Chip, IconButton } from '@terminator/extension-ui'
+import { Button, Chip, CommandMenu, IconButton } from '@terminator/extension-ui'
 import { useFollowUpQueue } from './use-agent-transcript'
 import { recordUse } from '../../usage/record'
-import type { Usage } from './fold-updates'
+import type { AgentCommand, Usage } from './fold-updates'
+import { commandHint, useSlashMenu } from './slash-menu'
 import {
   hasAttachedContext,
   promptWithContext,
@@ -276,6 +277,8 @@ interface ComposerProps {
   /** Finds a citation's quote in the transcript. */
   onShowSource: (quote: string) => void
   usage?: Usage
+  /** The skills and commands the agent offers after a `/`. */
+  commands: AgentCommand[]
 }
 
 /** Context used as a percentage, and the cost when the agent reports one. */
@@ -287,11 +290,14 @@ function contextLabel({ used, size, cost }: Usage): string {
   return `${percent}% of context${spent}`
 }
 
-/** Under the field: the keys while a turn runs, and how much context the agent has used. */
-function ComposerFooter({ running, usage }: { running: boolean; usage?: Usage }) {
-  if (!running && !usage) return null
+/** Under the field: what a picked command takes, the keys while a turn runs, and how much context
+ *  the agent has used. */
+function ComposerFooter(props: { running: boolean; usage?: Usage; commandHint: string | null }) {
+  const { running, usage, commandHint } = props
+  if (!running && !usage && commandHint === null) return null
   return (
     <div className="agent-composer__footer">
+      {commandHint !== null && <p className="agent-composer__hint">{commandHint}</p>}
       {running && <p className="agent-composer__hint">↵ queue · ⌘↵ steer now</p>}
       {usage && <span className="agent-composer__usage">{contextLabel(usage)}</span>}
     </div>
@@ -410,22 +416,37 @@ function submitOnEnter(e: React.KeyboardEvent, submit: (steer: boolean) => void)
   submit(e.metaKey || e.ctrlKey)
 }
 
+type SlashMenu = ReturnType<typeof useSlashMenu>
+
+/** The combobox state of the field, which owns the keys of the `/` menu. */
+const comboboxOf = ({ id, open, options, highlight }: SlashMenu) =>
+  ({
+    role: 'combobox',
+    'aria-autocomplete': 'list',
+    'aria-expanded': open,
+    'aria-controls': id,
+    'aria-activedescendant': open ? options[highlight].id : undefined,
+  }) as const
+
 function ComposerInput(props: {
   draft: Draft
   disabled: boolean
+  menu: SlashMenu
   onSubmit: (steer: boolean) => void
   onFiles: (files: File[]) => void
 }): React.JSX.Element {
-  const { onFiles } = props
+  const { onFiles, menu } = props
   return (
     <textarea
       aria-label="Message the agent"
+      {...comboboxOf(menu)}
       className="agent-composer__input"
+      placeholder="Ask anything. Type / for skills and commands"
       rows={2}
       value={props.draft.text}
       disabled={props.disabled}
       onChange={(e) => props.draft.set(e.target.value)}
-      onKeyDown={(e) => submitOnEnter(e, props.onSubmit)}
+      onKeyDown={(e) => menu.onKeyDown(e) || submitOnEnter(e, props.onSubmit)}
       onPaste={(e) => onFiles(imagesOf(e.clipboardData.files))}
       onDrop={(e) => {
         if (isContextDrag(e)) return
@@ -558,6 +579,32 @@ function useSendRequests(sessionId: string, submit: (steer: boolean) => void, di
   })
 }
 
+/** The text box, then a row with attach and, during a turn, Steer and Stop. */
+function ComposerField(field: {
+  draft: Draft
+  menu: SlashMenu
+  props: ComposerProps
+  onSubmit: (steer: boolean) => void
+  onFiles: (files: File[]) => void
+}) {
+  const { draft, menu, onSubmit, onFiles } = field
+  const { sessionId, disabled, running } = field.props
+  return (
+    <div className="agent-composer__field">
+      <ComposerInput {...{ draft, disabled, menu, onSubmit, onFiles }} />
+      <div className="agent-composer__row">
+        <AttachButton disabled={disabled} onFiles={onFiles} />
+        {running && !disabled && (
+          <TurnButtons
+            onSteer={() => onSubmit(true)}
+            onStop={() => void window.electronAPI.agents.cancel({ sessionId })}
+          />
+        )}
+      </div>
+    </div>
+  )
+}
+
 export function Composer(props: ComposerProps): React.JSX.Element {
   const { sessionId, disabled, running } = props
   const draft = useDraft(sessionId)
@@ -566,25 +613,20 @@ export function Composer(props: ComposerProps): React.JSX.Element {
   useSendRequests(sessionId, submit, disabled)
   const takeFiles = (files: File[]): void => void attachments.add(files)
   const addText = (text: string): void => draft.set(draft.text ? `${draft.text}\n${text}` : text)
+  const menu = useSlashMenu(draft.text, props.commands, draft.set)
   return (
     <ContextDropZone sessionId={sessionId} onText={addText}>
       <QueueList messages={queue} onEdit={edit} onRemove={remove} />
       <Attachments attachments={attachments}>
         <ContextChips sessionId={sessionId} onShowSource={props.onShowSource} />
       </Attachments>
-      <div className="agent-composer__field">
-        <ComposerInput draft={draft} disabled={disabled} onSubmit={submit} onFiles={takeFiles} />
-        <div className="agent-composer__row">
-          <AttachButton disabled={disabled} onFiles={takeFiles} />
-          {running && !disabled && (
-            <TurnButtons
-              onSteer={() => submit(true)}
-              onStop={() => void window.electronAPI.agents.cancel({ sessionId })}
-            />
-          )}
-        </div>
-      </div>
-      <ComposerFooter running={running} usage={props.usage} />
+      <CommandMenu label="Skills and commands" match={draft.text.slice(1)} {...menu} />
+      <ComposerField {...{ draft, menu, props }} onSubmit={submit} onFiles={takeFiles} />
+      <ComposerFooter
+        running={running}
+        usage={props.usage}
+        commandHint={commandHint(draft.text, props.commands)}
+      />
     </ContextDropZone>
   )
 }

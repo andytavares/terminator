@@ -22,7 +22,7 @@ export interface CommandMenuProps {
 }
 
 function MarkedName({ name, match }: { name: string; match: string }): React.JSX.Element {
-  const marked = name.startsWith(match) ? match.length : 0
+  const marked = name.toLowerCase().startsWith(match.toLowerCase()) ? match.length : 0
   return (
     <span className="tmui-command-menu__name">
       /{marked > 0 && <mark className="tmui-command-menu__match">{name.slice(0, marked)}</mark>}

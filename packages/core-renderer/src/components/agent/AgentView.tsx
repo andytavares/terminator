@@ -453,7 +453,11 @@ export function AgentView({ sessionId }: { sessionId: string }): React.JSX.Eleme
       <TranscriptLog {...{ transcript, cwd, log, marks }} />
       <CiteLayer log={log} tabId={sessionId} />
       {exited && <p className="agent-view__exited">The agent exited.</p>}
-      <Composer {...composer} usage={transcript.usage ?? undefined} />
+      <Composer
+        {...composer}
+        usage={transcript.usage ?? undefined}
+        commands={transcript.commands}
+      />
     </section>
   )
 }

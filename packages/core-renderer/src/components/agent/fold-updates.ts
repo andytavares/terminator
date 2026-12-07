@@ -24,7 +24,7 @@ export type TranscriptEntry =
   { kind: 'message'; role: MessageRole; text: string; at: number } | ToolEntry
 
 /** A skill or command the agent offers, typed after a `/`. */
-interface AgentCommand {
+export interface AgentCommand {
   name: string
   description: string
   /** What to type after the name, when the command takes input. */
