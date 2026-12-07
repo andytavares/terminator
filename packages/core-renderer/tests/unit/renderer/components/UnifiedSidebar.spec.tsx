@@ -234,6 +234,9 @@ const sidebar = () => screen.getByRole('complementary', { name: 'Sidebar' })
 const recordUse = vi.hoisted(() => vi.fn())
 vi.mock('../../../../src/usage/record', () => ({ recordUse }))
 
+const startChat = vi.hoisted(() => vi.fn())
+vi.mock('../../../../src/terminal/chat', () => ({ startChat }))
+
 describe('UnifiedSidebar — the Sidebar setting', () => {
   const setSidebarMode = (sidebarMode: 'tree' | 'inbox') =>
     act(() => {
@@ -640,6 +643,14 @@ describe('UnifiedSidebar — scratch is the one place a terminal is still a row 
     renderSidebar()
     const row = within(scratchSection()).getByRole('button', { name: /^notes — / })
     expect(row.style.getPropertyValue('--ws-color')).toBe('')
+  })
+})
+describe('UnifiedSidebar — Scratch section header', () => {
+  it('starts a new chat from the section header', async () => {
+    const user = userEvent.setup()
+    renderSidebar()
+    await user.click(within(scratchSection()).getByRole('button', { name: 'New chat' }))
+    expect(startChat).toHaveBeenCalledOnce()
   })
 })
 describe('UnifiedSidebar — shell behaviour preserved', () => {

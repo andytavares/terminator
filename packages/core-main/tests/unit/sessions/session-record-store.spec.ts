@@ -463,6 +463,29 @@ describe('session-record-store — the branch of a stored conversation', () => {
   })
 })
 
+describe('session-record-store — the other folders of a stored conversation', () => {
+  it('keeps the other folders across a reload', async () => {
+    const folders = ['/code/northwind-web', '/code/northwind-docs']
+    expect(await storedAgent({ ...CONVERSATION, additionalDirectories: folders })).toMatchObject({
+      additionalDirectories: folders,
+    })
+  })
+
+  it('keeps only the folders that are non-empty strings', async () => {
+    const stored = { ...CONVERSATION, additionalDirectories: ['/code/web', 7, null, ''] }
+    expect(await storedAgent(stored)).toMatchObject({ additionalDirectories: ['/code/web'] })
+  })
+
+  it('reads a conversation with no other folders as having none', async () => {
+    expect(await storedAgent(CONVERSATION)).not.toHaveProperty('additionalDirectories')
+  })
+
+  it('reads stored other folders that are not a list as none', async () => {
+    const stored = { ...CONVERSATION, additionalDirectories: '/code/web' }
+    expect(await storedAgent(stored)).not.toHaveProperty('additionalDirectories')
+  })
+})
+
 describe('session-record-store — conversations stored by an earlier version, invalid', () => {
   it('drops a terminal conversation that has no transcript', async () => {
     const bad = {

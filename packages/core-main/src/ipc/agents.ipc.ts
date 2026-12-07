@@ -1,4 +1,8 @@
+import { randomUUID } from 'node:crypto'
+import { mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { app } from 'electron'
 import { defineChannel, validationError, type ChannelSpec } from '@terminator/extension-sdk'
 import { registerInvokeTable, noPayload } from './invoke-table.js'
 import { knownAgentStatuses } from '../agents/acp/agent-registry.js'
@@ -42,9 +46,27 @@ const agentChannels: ChannelSpec[] = [
     channel: 'agents:start',
     schema: AgentStartInputSchema,
     invalid: validationError,
-    run: async (input) => ({
-      data: await agentService().start(input.cwd === '~' ? { ...input, cwd: homedir() } : input),
-    }),
+    run: async (input) => {
+      let reason: string | null = null
+      const cwd = input.cwd === '~' ? homedir() : input.cwd
+      const onStartFailed = (why: string): void => {
+        reason = why
+      }
+      const data = await agentService().start({ ...input, cwd, onStartFailed })
+      return data === null && reason !== null
+        ? { error: 'START_FAILED', message: reason }
+        : { data }
+    },
+  }),
+  defineChannel({
+    channel: 'agents:chat-folder',
+    schema: noPayload,
+    invalid: validationError,
+    run: () => {
+      const folder = join(app.getPath('userData'), 'agent-chats', randomUUID())
+      mkdirSync(folder, { recursive: true })
+      return { data: folder }
+    },
   }),
   defineChannel({
     channel: 'agents:prompt',

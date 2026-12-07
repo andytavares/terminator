@@ -1,5 +1,5 @@
 import React from 'react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, act, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { AgentPermissionAsk, AgentUpdate } from '@terminator/extension-sdk'
@@ -462,14 +462,93 @@ describe('AgentView worked row', () => {
   })
 })
 
-describe('AgentView worked row while the agent runs', () => {
-  it('labels the last turn as working and opens it', async () => {
-    useSessionStore.getState().setAgentTurn('agent-1', true)
+describe('AgentView working row during a turn', () => {
+  beforeEach(() => useSessionStore.getState().setAgentTurn('agent-1', true))
+
+  it('labels the last turn as working and keeps it folded', async () => {
     agents.history.mockResolvedValue(workedTurn())
+    await mountView()
+    expect(workRow('Working… · 2 tools').open).toBe(false)
+  })
+
+  it('keeps the working row open once clicked, as more tool calls arrive', async () => {
+    agents.history.mockResolvedValue(workedTurn())
+    await mountView()
+    await userEvent.click(within(workRow('Working… · 2 tools')).getByText('Working… · 2 tools'))
+    act(() =>
+      updates.deliver({ sessionId: 'agent-1', update: readCall('c'), position: 5, at: 5_000 })
+    )
+    expect(workRow('Working… · 3 tools').open).toBe(true)
+  })
+
+  it('counts opening the working row while the turn runs', async () => {
+    agents.history.mockResolvedValue(workedTurn())
+    await mountView()
+    await userEvent.click(within(workRow('Working… · 2 tools')).getByText('Working… · 2 tools'))
+    expect(recordUse).toHaveBeenCalledWith('core.agent.work-row.open', 'click', expect.anything())
+  })
+
+  it('opens the working row when a tool failed', async () => {
+    agents.history.mockResolvedValue(workedTurn('failed'))
     await mountView()
     expect(workRow('Working… · 2 tools').open).toBe(true)
   })
+})
 
+/** A turn running at 4s on a fake clock, so the sign's quiet time can be moved on. */
+const runningTurnAt4s = (): void => {
+  vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+  vi.setSystemTime(4_000)
+  useSessionStore.getState().setAgentTurn('agent-1', true)
+}
+
+describe('AgentView working sign', () => {
+  beforeEach(runningTurnAt4s)
+  afterEach(() => vi.useRealTimers())
+
+  it('turns while updates keep arriving', async () => {
+    agents.history.mockResolvedValue(workedTurn())
+    await mountView()
+    expect(screen.getByRole('img', { name: 'Still working' })).toBeTruthy()
+  })
+
+  it('stops and says how long it has been quiet after a minute with no update', async () => {
+    agents.history.mockResolvedValue(workedTurn())
+    await mountView()
+    await act(async () => vi.advanceTimersByTime(120_000))
+    expect(screen.queryByRole('img', { name: 'Still working' })).toBeNull()
+    expect(screen.getByText('quiet for 2m 0s')).toBeTruthy()
+  })
+
+  it('turns again when an update arrives', async () => {
+    agents.history.mockResolvedValue(workedTurn())
+    await mountView()
+    await act(async () => vi.advanceTimersByTime(120_000))
+    const at = Date.now()
+    act(() => updates.deliver({ sessionId: 'agent-1', update: readCall('c'), position: 5, at }))
+    expect(screen.getByRole('img', { name: 'Still working' })).toBeTruthy()
+  })
+})
+
+describe('AgentView working sign, start and end of a turn', () => {
+  beforeEach(runningTurnAt4s)
+  afterEach(() => vi.useRealTimers())
+
+  it('shows before the first tool call, while the agent only thinks', async () => {
+    agents.history.mockResolvedValue({ data: [text('user_message_chunk', 'Hi')], at: [3_900] })
+    await mountView()
+    expect(screen.getByRole('img', { name: 'Still working' })).toBeTruthy()
+  })
+
+  it('is gone once the turn ends', async () => {
+    useSessionStore.getState().setAgentTurn('agent-1', false)
+    agents.history.mockResolvedValue(workedTurn())
+    await mountView()
+    expect(screen.queryByRole('img', { name: 'Still working' })).toBeNull()
+  })
+})
+
+describe('AgentView worked row after a turn', () => {
   it('opens a finished turn whose tool failed', async () => {
     agents.history.mockResolvedValue(workedTurn('failed'))
     await mountView()

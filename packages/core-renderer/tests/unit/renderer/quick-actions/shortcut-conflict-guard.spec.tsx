@@ -99,7 +99,10 @@ function keyEventFor(entry: ShortcutEntry) {
 
 async function renderShortcuts(onDirectShortcut: (actionId: string) => void) {
   // ⌘K clears the focused terminal, which reaches the main process.
-  installElectronApi({ terminal: { input: vi.fn() } })
+  installElectronApi({
+    terminal: { input: vi.fn() },
+    agents: { chatFolder: vi.fn().mockResolvedValue({ error: 'not in this spec' }) },
+  })
   const { useKeyboardShortcuts } = await import('../../../../src/hooks/useKeyboardShortcuts')
   return renderHook(() =>
     useKeyboardShortcuts({

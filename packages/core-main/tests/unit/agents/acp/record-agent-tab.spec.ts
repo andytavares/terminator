@@ -19,9 +19,9 @@ describe('transcriptPathFor', () => {
   })
 })
 
-describe('conversationOfTab', () => {
-  const tab = { sessionId: 's1', cwd: '/code', tab: { projectId: 'p1', title: 'Fix' } }
+const tab = { sessionId: 's1', cwd: '/code', tab: { projectId: 'p1', title: 'Fix' } }
 
+describe('conversationOfTab', () => {
   it('is an acp conversation with the derived transcript for claude', () => {
     const conversation = conversationOfTab({ ...tab, agentId: 'claude' }, '2026-10-26T00:00:00Z')
     expect(conversation).toEqual({
@@ -37,6 +37,25 @@ describe('conversationOfTab', () => {
 
   it('has no transcript for another agent', () => {
     expect(conversationOfTab({ ...tab, agentId: 'opencode' }, 'now').transcriptPath).toBeNull()
+  })
+})
+
+describe('conversationOfTab in several folders', () => {
+  it('keeps the other folders the session works in', () => {
+    const folders = ['/code/web', '/code/docs']
+    const conversation = conversationOfTab(
+      { ...tab, agentId: 'claude', additionalDirectories: folders },
+      'now'
+    )
+    expect(conversation.additionalDirectories).toEqual(folders)
+  })
+
+  it('has no other folders when the session works in one', () => {
+    const conversation = conversationOfTab(
+      { ...tab, agentId: 'claude', additionalDirectories: [] },
+      'now'
+    )
+    expect(conversation).not.toHaveProperty('additionalDirectories')
   })
 })
 

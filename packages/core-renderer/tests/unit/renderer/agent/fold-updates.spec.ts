@@ -135,8 +135,12 @@ describe('foldUpdates — plan and usage', () => {
     expect(state.usage).toEqual({ used: 50, size: 200, cost: { amount: 0.5, currency: 'USD' } })
   })
 
-  it('leaves state alone for an update it does not draw', () => {
-    expect(foldAll([{ sessionUpdate: 'current_mode_update' }])).toEqual(emptyTranscript)
+  it('draws nothing for an update it does not know, but notes when it came', () => {
+    const updates: AgentUpdate[] = [
+      chunk('agent_message_chunk', 'Hi'),
+      { sessionUpdate: 'current_mode_update' },
+    ]
+    expect(foldAll(updates)).toEqual({ ...foldAll(updates.slice(0, 1)), updatedAt: 1000 })
   })
 })
 

@@ -8,6 +8,7 @@ export const AgentStartInputSchema = z.object({
   resume: SessionId.optional(),
   agentMeta: z.record(z.string(), z.unknown()).optional(),
   mode: z.string().min(1).optional(),
+  additionalDirectories: z.array(z.string().min(1)).optional(),
   tab: z
     .object({ projectId: z.string().min(1), title: z.string(), hidden: z.boolean().optional() })
     .optional(),

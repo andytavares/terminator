@@ -50,6 +50,8 @@ export interface FakeAgent {
 export interface Advertised {
   image: boolean
   steering: boolean
+  /** Whether it takes `additionalDirectories` beside `cwd`; by default it does not. */
+  additionalDirectories?: boolean
 }
 
 export const SESSION_ID = 'session-1'
@@ -83,7 +85,12 @@ const configOptionsAnswer = async () => ({ configOptions: CONFIG_OPTIONS })
 function initializeAnswer(advertised: Advertised) {
   return {
     protocolVersion: 1,
-    agentCapabilities: { promptCapabilities: { image: advertised.image } },
+    agentCapabilities: {
+      promptCapabilities: { image: advertised.image },
+      ...(advertised.additionalDirectories
+        ? { sessionCapabilities: { additionalDirectories: {} } }
+        : {}),
+    },
     _meta: advertised.steering ? { steering: { supported: true } } : undefined,
   }
 }

@@ -566,9 +566,21 @@ Terminator starts agents over the Agent Client Protocol (ACP) and shows each age
 
 **Known agents** above your list shows Codex, Gemini CLI, OpenCode and Cursor with the command each one runs, and whether its program is installed. **Add** puts it in your list; it is disabled for an agent that is not installed.
 
+#### New chat
+
+**New chat** opens an agent tab at once. Press `Cmd+Option+N`, or use the button left of **Start work** on Home, the chat button in the sidebar's Scratch row, or Quick Actions. It asks **What do you want to work on today?** and needs no prompt, workspace or branch first.
+
+The row above the text box says where the agent works. With nothing attached it says **No folders · works on its own**. The chat then runs in a new empty folder of its own and is listed under Scratch, like a scratch terminal.
+
+**Add workspace or folder** attaches context before your first message. Tick any of your workspaces, or press **Choose a folder…** for any folder on this Mac. **New worktree** is the default. Your first message names one branch, such as `feat/per-key-rate-limits`. Each attached repo then gets a worktree on it at `.worktrees/<branch>`. **Current checkout** works in the repos' own folders instead. A folder that isn't a git repo is used as it is. When you send, the agent starts in the first folder and can also read and edit the others. A **Working in** strip at the top of the tab then names each repo and its branch. A chat in two or more repos is one task on Home, with a lane for each repo. If a repo already has that branch checked out somewhere else, the chat says so. Then nothing starts.
+
+Some agents can work in only one folder. The chat then says so when you send, so remove the other folders and send again. Resume brings a chat back with all its folders. Closing a chat never deletes its worktrees.
+
 #### How a conversation reads
 
-An agent tab reads like a chat. Your message sits on the right in a bubble, and the agent's reply is plain text below it. The work in between folds into one row, such as **Worked for 2m 14s · 4 tools**. Click the row to see each tool call, and click a tool call to see its output. The row stays open while the agent works and closes when the turn ends. It stays open after a tool call fails, so a failure never hides.
+An agent tab reads like a chat. Your message sits on the right in a bubble, and the agent's reply is plain text below it. The work in between folds into one row, such as **Worked for 2m 14s · 4 tools**. Click the row to see each tool call, and click a tool call to see its output. The row stays folded while the agent works, so its words stay in view. Click it to watch each tool call, and it stays open for that turn. It opens on its own after a tool call fails, so a failure never hides.
+
+While the agent works, a small spinner turns beside **Working…**. It turns as long as the agent keeps sending something. After a minute with nothing new, it stops and says how long, such as **quiet for 2m 0s**. A stuck agent reads this way, but so does one long silent command, like a test run. It starts turning again as soon as the agent sends something.
 
 The text box sits at the bottom with the paperclip, **Babysit PR**, how much context the agent has used, and the **Send** button. While the agent works, **Steer** and **Stop** take the place of **Send**.
 

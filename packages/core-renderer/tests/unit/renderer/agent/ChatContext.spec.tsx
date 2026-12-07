@@ -1,0 +1,200 @@
+import React from 'react'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+
+import {
+  ChatContextRow,
+  ChatFolders,
+  ChatGreeting,
+} from '../../../../src/components/agent/ChatContext'
+import { useSessionRecordsStore } from '../../../../src/stores/session-records.store'
+import { useChatContextStore } from '../../../../src/stores/chat-context.store'
+import { useWorkspaceStore } from '../../../../src/stores/workspace.store'
+import { installElectronApi } from '../../../../../test-support/src/electron-api'
+import {
+  projectFixture,
+  resetStore,
+  sessionRecordOf,
+  workspaceFixture,
+} from '../../../../../test-support/src/renderer-stores'
+
+const openDirectory = vi.fn()
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  installElectronApi({ dialog: { openDirectory } })
+  resetStore(useChatContextStore, { chats: new Map() })
+  resetStore(useWorkspaceStore, {
+    workspaces: [workspaceFixture({ id: 'ws-api', name: 'api-gateway' })],
+  })
+})
+
+function mountChat(sessionId = 'chat-1'): void {
+  useChatContextStore.getState().open(sessionId)
+  render(
+    <>
+      <ChatGreeting sessionId={sessionId} />
+      <ChatContextRow sessionId={sessionId} problem={null} />
+    </>
+  )
+}
+
+const chatOf = (sessionId = 'chat-1') => useChatContextStore.getState().chats.get(sessionId)
+
+async function openPicker(): Promise<void> {
+  await userEvent.click(screen.getByRole('button', { name: 'Add workspace or folder' }))
+}
+
+describe('ChatContext — a new chat', () => {
+  it('greets and says it works on its own while nothing is attached', () => {
+    mountChat()
+    expect(screen.getByRole('heading', { name: 'What do you want to work on today?' })).toBeTruthy()
+    expect(
+      screen.getByText(
+        'Talk it through first. Attach a workspace when the agent should work in one.'
+      )
+    ).toBeTruthy()
+    expect(screen.getByText('No folders · works on its own')).toBeTruthy()
+  })
+
+  it('shows none of it for a tab that is not a new chat', () => {
+    render(
+      <>
+        <ChatGreeting sessionId="agent-1" />
+        <ChatContextRow sessionId="agent-1" problem={null} />
+      </>
+    )
+    expect(screen.queryByRole('heading')).toBeNull()
+    expect(screen.queryByText('No folders · works on its own')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Add workspace or folder' })).toBeNull()
+  })
+})
+
+describe('ChatContext — attaching a workspace', () => {
+  it('attaches a ticked workspace and shows its chip in place of No folders', async () => {
+    mountChat()
+    await openPicker()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'api-gateway' }))
+    expect(chatOf()?.roots).toEqual([{ kind: 'workspace', workspaceId: 'ws-api' }])
+    expect(screen.getByRole('button', { name: 'Remove api-gateway' })).toBeTruthy()
+    expect(screen.queryByText('No folders · works on its own')).toBeNull()
+  })
+
+  it('detaches a workspace when its chip is removed', async () => {
+    mountChat()
+    useChatContextStore.getState().attach('chat-1', { kind: 'workspace', workspaceId: 'ws-api' })
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove api-gateway' }))
+    expect(chatOf()?.roots).toEqual([])
+    expect(screen.getByText('No folders · works on its own')).toBeTruthy()
+  })
+})
+
+describe('ChatContext — choosing a folder', () => {
+  it('attaches the picked folder and names it by its last segment, the full path as its title', async () => {
+    openDirectory.mockResolvedValue({ filePath: '/Users/me/notes/specs' })
+    mountChat()
+    await openPicker()
+    await userEvent.click(screen.getByRole('button', { name: 'Choose a folder…' }))
+    expect(chatOf()?.roots).toEqual([{ kind: 'folder', path: '/Users/me/notes/specs' }])
+    expect(screen.getByTitle('/Users/me/notes/specs').textContent).toContain('specs')
+  })
+
+  it('attaches nothing when the folder dialog is cancelled', async () => {
+    openDirectory.mockResolvedValue({ cancelled: true })
+    mountChat()
+    await openPicker()
+    await userEvent.click(screen.getByRole('button', { name: 'Choose a folder…' }))
+    expect(chatOf()?.roots).toEqual([])
+  })
+})
+
+const WORKTREE_LINE =
+  'Each repo gets .worktrees/<branch> on one branch, named from your first message.'
+
+describe('ChatContext — where attached repos run', () => {
+  it('starts on New worktree and says what that makes', async () => {
+    mountChat()
+    await openPicker()
+    expect(screen.getByRole('radio', { name: 'New worktree' }).getAttribute('aria-checked')).toBe(
+      'true'
+    )
+    expect(screen.getByText(WORKTREE_LINE)).toBeTruthy()
+  })
+
+  it('switches to Current checkout and drops the worktree line', async () => {
+    mountChat()
+    await openPicker()
+    await userEvent.click(screen.getByRole('radio', { name: 'Current checkout' }))
+    expect(chatOf()?.mode).toBe('checkout')
+    expect(screen.queryByText(WORKTREE_LINE)).toBeNull()
+  })
+})
+
+const API_TREE = '/code/api/.worktrees/feat/limits'
+const WEB_TREE = '/code/web/.worktrees/feat/limits'
+
+function recordWorkingIn(cwd: string, additionalDirectories?: string[]): void {
+  const snapshot = {
+    sessionId: 'agent-2',
+    projectId: 'wt-api',
+    workspaceName: 'api-gateway',
+    projectName: null,
+    branch: 'feat/limits',
+    tabTitle: 'Chat',
+    shell: null,
+    startedAt: '2026-12-07T00:00:00Z',
+  }
+  const agent = {
+    agentId: 'claude',
+    transport: 'acp' as const,
+    sessionId: 'agent-2',
+    transcriptPath: null,
+    cwd,
+    branch: null,
+    capturedAt: '2026-12-07T00:00:00Z',
+    ...(additionalDirectories ? { additionalDirectories } : {}),
+  }
+  const records = new Map([['agent-2', sessionRecordOf(snapshot, { agent })]])
+  resetStore(useSessionRecordsStore, { records })
+}
+
+const worktreeCard = (workspaceId: string, worktreePath: string) =>
+  projectFixture({ id: `wt-${workspaceId}`, workspaceId, gitBranch: 'feat/limits', worktreePath })
+
+describe('ChatFolders — a chat working in several repos', () => {
+  beforeEach(() => {
+    resetStore(useWorkspaceStore, {
+      workspaces: [
+        workspaceFixture({ id: 'ws-api', name: 'api-gateway', folderPath: '/code/api' }),
+        workspaceFixture({ id: 'ws-web', name: 'web-console', folderPath: '/code/web' }),
+      ],
+      projectsByWorkspaceId: new Map([
+        ['ws-api', [worktreeCard('ws-api', API_TREE)]],
+        ['ws-web', [worktreeCard('ws-web', WEB_TREE)]],
+      ]),
+    })
+  })
+
+  it('names each repo and its branch, with the folder as the title', () => {
+    recordWorkingIn(API_TREE, [WEB_TREE, '/Users/me/notes'])
+    render(<ChatFolders sessionId="agent-2" />)
+    const strip = screen.getByRole('group', { name: 'Working in' })
+    const names = within(strip)
+      .getAllByRole('listitem')
+      .map((item) => [item.textContent, item.title])
+    expect(names).toEqual([
+      ['api-gateway · feat/limits', API_TREE],
+      ['web-console · feat/limits', WEB_TREE],
+      ['notes', '/Users/me/notes'],
+    ])
+  })
+})
+
+describe('ChatFolders — a chat in one folder', () => {
+  it('shows nothing for a session that works in one folder', () => {
+    recordWorkingIn(API_TREE)
+    render(<ChatFolders sessionId="agent-2" />)
+    expect(screen.queryByRole('group', { name: 'Working in' })).toBeNull()
+  })
+})

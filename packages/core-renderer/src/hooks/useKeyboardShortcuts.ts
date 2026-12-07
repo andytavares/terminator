@@ -5,6 +5,7 @@ import { useTerminalSession } from './useTerminalSession'
 import { useSettingsStore } from '../stores/settings.store'
 import { useExtensionRegistry, matchesAccelerator } from '../extensions/registry'
 import { useStartWorkStore } from '../components/home/start-work'
+import { startChat } from '../terminal/chat'
 import { trackNavigation, goBack, goForward } from '../stores/navigation-sync'
 import {
   cycleMostRecentlyAttended,
@@ -97,9 +98,15 @@ const APP_KEYS: CoreKey[] = [
   },
   // Cmd+N: the Start work launcher. The menu has no New Window item, so the key reaches the page.
   {
-    test: (e, at) => at.isMeta && !e.shiftKey && e.key === 'n',
+    test: (e, at) => at.isMeta && !e.shiftKey && !e.altKey && e.key === 'n',
     actionId: 'core.start-work',
     run: () => useStartWorkStore.getState().openLauncher(),
+  },
+  // Cmd+Option+N: New chat. Notepad's menu takes Cmd+Shift+N, and Option changes e.key on macOS.
+  {
+    test: (e, at) => at.isMeta && e.altKey && !e.shiftKey && (e.code === 'KeyN' || e.key === 'n'),
+    actionId: 'core.new-chat',
+    run: () => void startChat(),
   },
   {
     test: (e, at) => at.isMeta && e.shiftKey && e.key === 't',

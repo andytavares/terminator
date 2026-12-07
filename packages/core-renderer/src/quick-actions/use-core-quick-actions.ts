@@ -11,6 +11,7 @@ import { revealSession } from '../terminal/navigate-to-session'
 import { qualifiedBranchLabel } from '../sidebar/branch-display'
 import { agentStateOf } from '../sidebar/agent-state'
 import { useStartWorkStore } from '../components/home/start-work'
+import { startChat } from '../terminal/chat'
 import { useTaskSwitcher } from '../components/task-switcher/task-switcher.store'
 import { useDeskSelection } from '../components/home/desk-selection'
 import { useSessionRecordsStore } from '../stores/session-records.store'
@@ -289,6 +290,7 @@ function coreActionDeps(
     ...shellHandlers(c.shell),
     onToggleSidebarMode: toggleSidebarMode,
     onStartWork: () => useStartWorkStore.getState().openLauncher(),
+    onNewChat: () => void startChat(),
     onTaskSwitcher: () => useTaskSwitcher.getState().show(),
     canReportBug: window.electronAPI.bugReport?.capture !== undefined,
     onReportBug: () => openBugReport(),

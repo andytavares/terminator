@@ -16,6 +16,7 @@ const state = vi.hoisted(() => ({
 }))
 const answer = vi.hoisted(() => vi.fn(() => true))
 const reveal = vi.hoisted(() => vi.fn())
+const startChat = vi.hoisted(() => vi.fn())
 
 vi.mock('../../../../src/components/session/useSessionFacts', () => ({
   useSessionFacts: () => state.facts,
@@ -34,6 +35,7 @@ vi.mock('../../../../src/components/home/start-work-model', () => ({
 }))
 vi.mock('../../../../src/terminal/session-controller', () => ({ answerChoice: answer }))
 vi.mock('../../../../src/terminal/navigate-to-session', () => ({ revealSession: reveal }))
+vi.mock('../../../../src/terminal/chat', () => ({ startChat }))
 vi.mock('../../../../src/components/home/InFlight', () => ({
   InFlight: () => <div>In flight rows</div>,
 }))
@@ -160,6 +162,18 @@ describe('HomeScreen — the Quiet desk', () => {
     render(<HomeScreen />)
     await user.click(screen.getAllByRole('button', { name: /Start work/ })[buttonIndex])
     expect(useStartWorkStore.getState().open).toBe(true)
+  })
+})
+
+describe('HomeScreen — New chat', () => {
+  it('starts a new chat from the header button left of Start work', async () => {
+    const user = userEvent.setup()
+    render(<HomeScreen />)
+    const newChat = screen.getByRole('button', { name: 'New chat ⌘⌥N' })
+    const startWork = screen.getAllByRole('button', { name: /Start work/ })[0]
+    expect(newChat.compareDocumentPosition(startWork)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    await user.click(newChat)
+    expect(startChat).toHaveBeenCalledOnce()
   })
 })
 

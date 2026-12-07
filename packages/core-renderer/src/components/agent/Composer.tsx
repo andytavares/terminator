@@ -33,6 +33,9 @@ import { useTabDragStore } from '../../terminal/tab-drag'
 import { THREAD_DRAG_TYPE, heldThreadOf } from '../home/thread-drag'
 import type { WorkThread } from '../../home/work-threads'
 import { CitationCommentPopover } from './cite'
+import { ChatContextRow } from './ChatContext'
+import { useChatContextStore } from '../../stores/chat-context.store'
+import { sendFirstMessage } from '../../terminal/chat'
 import { readBase64 } from '../../../../core-shared/src/read-base64'
 import type { QueuedMessage } from '../../../../core-shared/src/schemas/agents.schema'
 
@@ -327,7 +330,7 @@ type AttachmentState = ReturnType<typeof useAttachments>
 
 interface Draft {
   text: string
-  set: (text: string) => void
+  set: React.Dispatch<React.SetStateAction<string>>
   attached: AttachedContext
   addAttached: (attached: AttachedContext) => void
 }
@@ -339,6 +342,7 @@ function useSender(
   draft: Draft
 ) {
   const [queue, setQueue] = useFollowUpQueue(sessionId)
+  const { chatProblem, prompt } = usePrompt(sessionId, draft, attachments.restore)
   const api = window.electronAPI.agents
   const send = (text: string, steer: boolean): void => {
     useAttachedContextStore.getState().clear(sessionId)
@@ -346,7 +350,7 @@ function useSender(
     attachments.clear()
     if (!running) {
       recordUse('core.agent.send', 'shortcut')
-      void api.prompt({ sessionId, text, ...images })
+      prompt(text, images)
     } else if (steer) {
       recordUse('core.agent.steer', 'shortcut')
       void api.steer({ sessionId, text, ...images })
@@ -357,9 +361,37 @@ function useSender(
   }
   return {
     queue,
+    chatProblem,
     sendNow: queuedSender(sessionId, { queue, setQueue }),
     ...draftActions(draft, send, { queue, setQueue, restore: attachments.restore }),
   }
+}
+
+/** A message taken off the box, back in it: its text, and its context as chips. Anything typed
+ *  since stays, after it. */
+function putBack(draft: Draft, message: string): void {
+  const { text, attached } = splitAttachedContext(message)
+  draft.set((typed) => (typed === '' ? text : `${text}\n${typed}`))
+  draft.addAttached(attached)
+}
+
+/** Prompts the agent. A new chat's first message goes to the chat instead, which may start it over
+ *  in its folders; when that cannot start, the message goes back in the box and the reason shows. */
+function usePrompt(sessionId: string, draft: Draft, restore: Queueing['restore']) {
+  const [chatProblem, setChatProblem] = useState<string | null>(null)
+  const sendFirst = async (text: string, images?: PromptImage[]): Promise<void> => {
+    setChatProblem(null)
+    const reason = await sendFirstMessage(sessionId, text, images)
+    if (reason === null) return
+    setChatProblem(reason)
+    putBack(draft, text)
+    restore(images ?? [])
+  }
+  const prompt = (text: string, images: { images?: PromptImage[] }): void => {
+    if (useChatContextStore.getState().chats.has(sessionId)) void sendFirst(text, images.images)
+    else void window.electronAPI.agents.prompt({ sessionId, text, ...images })
+  }
+  return { chatProblem, prompt }
 }
 
 /** Sends a queued message into the running turn, as Steer does, and takes it off the queue. */
@@ -391,9 +423,7 @@ function draftActions(
   }
   const remove = (index: number): void => setQueue(queue.filter((_, i) => i !== index))
   const edit = (index: number): void => {
-    const { text, attached } = splitAttachedContext(queue[index].text)
-    draft.set(text)
-    draft.addAttached(attached)
+    putBack(draft, queue[index].text)
     restore(queue[index].images ?? [])
     remove(index)
   }
@@ -639,11 +669,12 @@ function SendButtons(field: {
   )
 }
 
-/** The text box, then a row with attach, the session's actions, usage and the send buttons. */
+/** A new chat's context row, the text box, then a row with attach, the session's actions, usage and the send buttons. */
 function ComposerField(field: {
   draft: Draft
   menu: SlashMenu
   props: ComposerProps
+  chatProblem: string | null
   onSubmit: (steer: boolean) => void
   onFiles: (files: File[]) => void
 }) {
@@ -651,6 +682,7 @@ function ComposerField(field: {
   const { disabled, usage } = props
   return (
     <div className="agent-composer__field">
+      <ChatContextRow sessionId={props.sessionId} problem={field.chatProblem} />
       <ComposerInput {...{ draft, disabled, menu, onSubmit, onFiles }} />
       <div className="agent-composer__row">
         <AttachButton disabled={disabled} onFiles={onFiles} />
@@ -668,7 +700,7 @@ export function Composer(props: ComposerProps): React.JSX.Element {
   const { sessionId, disabled, running } = props
   const draft = useDraft(sessionId)
   const attachments = useAttachments()
-  const { queue, sendNow, submit, remove, edit } = useSender(props, attachments, draft)
+  const { queue, chatProblem, sendNow, submit, remove, edit } = useSender(props, attachments, draft)
   useSendRequests(sessionId, submit, disabled)
   const takeFiles = (files: File[]): void => void attachments.add(files)
   const addText = (text: string): void => draft.set(draft.text ? `${draft.text}\n${text}` : text)
@@ -680,7 +712,11 @@ export function Composer(props: ComposerProps): React.JSX.Element {
         <ContextChips sessionId={sessionId} onShowSource={props.onShowSource} />
       </Attachments>
       <CommandMenu label="Skills and commands" match={draft.text.slice(1)} {...menu} />
-      <ComposerField {...{ draft, menu, props }} onSubmit={submit} onFiles={takeFiles} />
+      <ComposerField
+        {...{ draft, menu, props, chatProblem }}
+        onSubmit={submit}
+        onFiles={takeFiles}
+      />
       <ComposerFooter running={running} commandHint={commandHint(draft.text, props.commands)} />
     </ContextDropZone>
   )

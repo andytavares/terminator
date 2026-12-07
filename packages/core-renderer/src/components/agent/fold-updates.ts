@@ -48,9 +48,17 @@ export interface Transcript {
   plan: PlanItem[] | null
   usage: Usage | null
   commands: AgentCommand[]
+  /** When the last update arrived; null before the first. */
+  updatedAt: number | null
 }
 
-export const emptyTranscript: Transcript = { entries: [], plan: null, usage: null, commands: [] }
+export const emptyTranscript: Transcript = {
+  entries: [],
+  plan: null,
+  usage: null,
+  commands: [],
+  updatedAt: null,
+}
 
 const ROLE_OF: Record<string, MessageRole> = {
   agent_message_chunk: 'agent',
@@ -164,7 +172,16 @@ const commandsOf = (update: Json): AgentCommand[] =>
 
 /** Adds one agent update, which arrived `at` ms since the epoch, to the transcript; an update that
  *  draws nothing returns it unchanged. */
-export function foldUpdates(transcript: Transcript, update: AgentUpdate, at: number): Transcript {
+export const foldUpdates = (
+  transcript: Transcript,
+  update: AgentUpdate,
+  at: number
+): Transcript => ({
+  ...foldUpdate(transcript, update, at),
+  updatedAt: at,
+})
+
+function foldUpdate(transcript: Transcript, update: AgentUpdate, at: number): Transcript {
   const role = ROLE_OF[update.sessionUpdate]
   if (role) return foldChunk(transcript, update, { role, at })
   switch (update.sessionUpdate) {

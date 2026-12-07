@@ -217,7 +217,10 @@ function refusalMessage(workspace: Workspace, branch: string, message: string): 
 }
 
 /** The card for `branch` in this repo, creating its worktree first when it has none. */
-async function projectForBranch(workspace: Workspace, branch: string): Promise<string | Error> {
+export async function projectForBranch(
+  workspace: Workspace,
+  branch: string
+): Promise<string | Error> {
   const existing = branchCardsOf(workspace.id).find((p) => p.gitBranch === branch)
   if (existing !== undefined) return existing.id
   const repo = await window.electronAPI.git.isRepo(workspace.folderPath)
@@ -243,7 +246,7 @@ async function projectForBranch(workspace: Workspace, branch: string): Promise<s
 }
 
 /** The repo's own checkout: the first card that is not a worktree. */
-function mainProjectId(workspace: Workspace): string | Error {
+export function mainProjectId(workspace: Workspace): string | Error {
   const projects = branchCardsOf(workspace.id)
   const main = projects.find((p) => !p.isWorktree) ?? projects[0]
   return main?.id ?? new Error(`Add a branch to ${workspace.name} first, then start it there.`)

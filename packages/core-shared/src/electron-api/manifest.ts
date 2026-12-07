@@ -1779,6 +1779,14 @@ export const ELECTRON_API_MANIFEST = [
     remote: 'omit',
   }),
   method({
+    path: 'agents.chatFolder',
+    kind: 'invoke',
+    channel: 'agents:chat-folder',
+    mcp: false,
+    signature: signature<() => Promise<{ data: string } | { error: string; message: string }>>(),
+    remote: 'omit',
+  }),
+  method({
     path: 'agents.prompt',
     kind: 'invoke',
     channel: 'agents:prompt',

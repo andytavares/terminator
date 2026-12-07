@@ -45,9 +45,11 @@ import {
 } from './find'
 import { useAgentTranscript, useBabysit, type AgentAsk } from './use-agent-transcript'
 import { QuestionsBand } from './QuestionsBand'
+import { ChatFolders, ChatGreeting } from './ChatContext'
 import { AgentMarkdown } from './AgentMarkdown'
 import { recordUse } from '../../usage/record'
 import { shortDuration } from './duration'
+import { WorkingSign } from './working-sign'
 import './AgentView.css'
 
 function AskBand({
@@ -296,42 +298,74 @@ interface WorkRowProps {
   workedMs: number | null
   /** The last turn while the agent runs. */
   live: boolean
+  updatedAt: number | null
   cwd: string
   marks: TranscriptMarks
 }
 
-/** The tool calls and interim notes of a turn as one row. It opens while the turn runs, when a
- *  tool failed, and while find has a query; `open` only changes with that, so a toggle sticks. */
+/** Counts how often someone opens a running turn's row, to learn whether folding it fits. */
+const countOpenWhileLive =
+  (live: boolean) =>
+  (e: React.SyntheticEvent<HTMLDetailsElement>): void => {
+    if (live && e.currentTarget.open)
+      recordUse('core.agent.work-row.open', 'click', {
+        declare: { label: 'Open a running turn', kind: 'control', source: 'core' },
+      })
+  }
+
+/** The tool calls and interim notes of a turn as one row, folded even while the turn runs. It
+ *  opens when a tool failed and while find has a query; `open` only changes with that, so a
+ *  toggle sticks. */
 function WorkRow(props: WorkRowProps): React.JSX.Element {
   const tools = props.work.filter((entry): entry is ToolEntry => entry.kind === 'tool')
   const failed = tools.some((tool) => toolStatus(tool.status) === 'failed')
   const icons = [...new Set(tools.map((tool) => KIND_ICON[tool.toolKind ?? ''] ?? Wrench))]
   const label = workLabel(tools.length, props.live, props.workedMs)
-  const open = props.live || failed || props.marks.find.query !== ''
+  const open = failed || props.marks.find.query !== ''
   return (
-    <details className="agent-work" aria-label={label} open={open}>
+    <details
+      className="agent-work"
+      aria-label={label}
+      open={open}
+      onToggle={countOpenWhileLive(props.live)}
+    >
       <summary className="agent-work__summary">
         <span>{label}</span>
         {icons.map((Icon, i) => (
           <Icon key={i} aria-hidden="true" />
         ))}
+        {props.live && <WorkingSign updatedAt={props.updatedAt} />}
       </summary>
-      <div className="agent-work__steps">
-        {props.work.map((entry, i) =>
-          entry.kind === 'tool' ? (
-            <ToolStep key={entry.toolCallId} tool={entry} cwd={props.cwd} />
-          ) : (
-            <Message key={i} entry={entry} marks={props.marks} />
-          )
-        )}
-      </div>
+      <WorkSteps work={props.work} cwd={props.cwd} marks={props.marks} />
     </details>
   )
 }
 
+function WorkSteps(props: Pick<WorkRowProps, 'work' | 'cwd' | 'marks'>): React.JSX.Element {
+  return (
+    <div className="agent-work__steps">
+      {props.work.map((entry, i) =>
+        entry.kind === 'tool' ? (
+          <ToolStep key={entry.toolCallId} tool={entry} cwd={props.cwd} />
+        ) : (
+          <Message key={i} entry={entry} marks={props.marks} />
+        )
+      )}
+    </div>
+  )
+}
+
+interface TurnViewProps {
+  turn: Turn
+  live: boolean
+  updatedAt: number | null
+  cwd: string
+  marks: TranscriptMarks
+}
+
 /** A turn as a chat: the prompt bubble, its work row, the final reply, then what it changed. */
-function TurnView(props: { turn: Turn; live: boolean; cwd: string; marks: TranscriptMarks }) {
-  const { turn, cwd, marks } = props
+function TurnView(props: TurnViewProps) {
+  const { turn, cwd, marks, live, updatedAt } = props
   const { prompt, work, reply } = partsOf(turn)
   return (
     <div className="agent-turn">
@@ -341,7 +375,13 @@ function TurnView(props: { turn: Turn; live: boolean; cwd: string; marks: Transc
         </div>
       )}
       {work.length > 0 && (
-        <WorkRow work={work} workedMs={turn.workedMs} live={props.live} cwd={cwd} marks={marks} />
+        <WorkRow {...{ work, live, updatedAt, cwd, marks }} workedMs={turn.workedMs} />
+      )}
+      {work.length === 0 && live && (
+        <div className="agent-work__summary">
+          <span>Working…</span>
+          <WorkingSign updatedAt={updatedAt} />
+        </div>
       )}
       {reply.map((entry, i) => (
         <Message key={i} entry={entry} marks={marks} />
@@ -386,6 +426,7 @@ function TranscriptLog(props: TranscriptLogProps): React.JSX.Element {
             key={i}
             turn={turn}
             live={props.running && i === last}
+            updatedAt={transcript.updatedAt}
             cwd={cwd}
             marks={marks}
           />
@@ -483,10 +524,12 @@ export function AgentView({ sessionId }: { sessionId: string }): React.JSX.Eleme
   return (
     <section className="agent-view" aria-label="Agent session" onKeyDown={openFindOnKey(controls)}>
       {controls.find && <FindBar find={controls.find} controls={controls} />}
+      <ChatFolders sessionId={sessionId} />
       <AskBands sessionId={sessionId} asks={asks} />
       <TranscriptLog {...{ transcript, running, cwd, log, marks }} />
       <CiteLayer log={log} tabId={sessionId} />
       {exited && <p className="agent-view__exited">The agent exited.</p>}
+      {transcript.entries.length === 0 && <ChatGreeting sessionId={sessionId} />}
       <Composer
         {...composer}
         usage={transcript.usage ?? undefined}

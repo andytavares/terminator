@@ -9,6 +9,7 @@ interface ShortcutEvent {
   ctrlKey: boolean
   shiftKey: boolean
   altKey: boolean
+  code?: string
 }
 
 interface ShortcutSpec {
@@ -48,7 +49,12 @@ export const CORE_SHORTCUTS: ShortcutSpec[] = [
   {
     actionId: 'core.start-work',
     display: '⌘N',
-    firedBy: (e) => meta(e) && !e.shiftKey && e.key.toLowerCase() === 'n',
+    firedBy: (e) => meta(e) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'n',
+  },
+  {
+    actionId: 'core.new-chat',
+    display: '⌘⌥N',
+    firedBy: (e) => meta(e) && e.altKey && !e.shiftKey && (e.code === 'KeyN' || e.key === 'n'),
   },
   {
     actionId: 'core.new-scratch',
