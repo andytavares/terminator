@@ -1,0 +1,24 @@
+package.json
+  s_564ccc7e0d0ba3::t_2dbf635ec646af 139
+  s_564ccc7e0d0ba3::t_f6ef0e47f0dce1 150-153,156-159
+docs/CONTRIBUTING.md
+  s_564ccc7e0d0ba3::t_82d3c5da1034bc 279-292
+package-lock.json
+  s_564ccc7e0d0ba3::t_c60532499d1b11 13710-13712,21172-21174,21178
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1ad786a86d1692da896605212f7af95b1dfda0e0",
+  "prompts": {},
+  "sessions": {
+    "s_564ccc7e0d0ba3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "519945ae-008a-411b-af22-21ee4d74929a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
