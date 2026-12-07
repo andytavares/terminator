@@ -1,0 +1,25 @@
+packages/core-renderer/tests/unit/renderer/agent/AgentView.spec.tsx
+  s_b9401aa0058ce1::t_abcaaf0a84c5d9 468-474,477-486
+  s_b9401aa0058ce1::t_12b297e37089ea 465-467,489,491
+packages/core-renderer/src/components/agent/AgentView.css
+  s_b9401aa0058ce1::t_49ad798dc0d6ec 48
+  s_b9401aa0058ce1::t_c055ad919fa7fe 42
+packages/core-renderer/src/components/agent/AgentView.tsx
+  s_b9401aa0058ce1::t_49ad798dc0d6ec 303-305,311
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7e68069c259fe13d614e0ba3408f46a0aedfc8f2",
+  "prompts": {},
+  "sessions": {
+    "s_b9401aa0058ce1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "26365d19-9fe8-4b87-8fbd-955be44e5e18",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
