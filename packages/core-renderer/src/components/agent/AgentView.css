@@ -110,19 +110,28 @@
   color: var(--tm-text-secondary);
 }
 
+/* Two columns: the choices share one width, so their hints start at one edge. */
 .agent-ask__choices {
-  display: flex;
-  flex-direction: column;
-  gap: var(--tm-space-1);
+  display: grid;
+  grid-template-columns: fit-content(40%) 1fr;
+  align-items: baseline;
+  gap: var(--tm-space-2) var(--tm-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .agent-ask__choices li {
-  display: flex;
-  align-items: center;
-  gap: var(--tm-space-2);
+  display: contents;
+}
+
+/* A long title wraps inside the button, so the button grows past one field's height. */
+.agent-ask__choices .tmui-button {
+  justify-content: center;
+  height: auto;
+  min-height: var(--tm-control-height);
+  padding-block: var(--tm-space-1);
+  text-align: center;
 }
 
 .agent-ask__choice {
