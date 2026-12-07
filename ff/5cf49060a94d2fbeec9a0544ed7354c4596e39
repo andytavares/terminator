@@ -1,0 +1,23 @@
+packages/core-renderer/src/components/home/OpenThreadDrawer.tsx
+  s_c0db96bd6faeee::t_fd102fff4318de 1-15
+packages/core-renderer/src/components/home/InFlight.tsx
+  s_c0db96bd6faeee::t_0836ecec066cf2 1,7
+packages/core-renderer/src/components/home/TaskList.tsx
+  s_c0db96bd6faeee::t_0836ecec066cf2 1,4,79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ff5cf49060a94d2fbeec9a0544ed7354c4596e39",
+  "prompts": {},
+  "sessions": {
+    "s_c0db96bd6faeee": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "910fd4c2-d204-4abe-89e8-61f367257c8c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
