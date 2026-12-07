@@ -112,3 +112,42 @@ describe('steer without steering advertised', () => {
     expect(agent.calls.filter((call) => call.method === 'prompt')).toHaveLength(2)
   })
 })
+
+const screenshot = { mimeType: 'image/png', data: 'iVBORw0KGgo=' }
+
+describe('steer with an image', () => {
+  it('sends the image in the steering prompt, after the text', async () => {
+    const { service, agent, sessionId, texts, release } = await started({
+      image: true,
+      steering: true,
+    })
+    const running = service.prompt(sessionId, 'first')
+    await eventually(() => expect(texts).toEqual(['first']))
+    await service.steer(sessionId, 'fix this UI', [screenshot])
+    expect(agent.calls.find((call) => call.method === '_session/steering')?.params).toMatchObject({
+      prompt: [
+        { type: 'text', text: 'fix this UI' },
+        { type: 'image', ...screenshot },
+      ],
+    })
+    release()
+    await running
+  })
+})
+
+describe('steer with an image to an agent that cannot read images', () => {
+  it('sends nothing, and leaves the running turn alone', async () => {
+    const { service, agent, sessionId, texts, release, methods } = await started({
+      image: false,
+      steering: true,
+    })
+    const running = service.prompt(sessionId, 'first')
+    await eventually(() => expect(texts).toEqual(['first']))
+    await service.steer(sessionId, 'fix this UI', [screenshot])
+    expect(methods()).not.toContain('_session/steering')
+    expect(methods()).not.toContain('cancel')
+    release()
+    await running
+    expect(agent.calls.filter((call) => call.method === 'prompt')).toHaveLength(1)
+  })
+})

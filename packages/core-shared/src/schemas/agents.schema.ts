@@ -15,17 +15,27 @@ export const AgentStartInputSchema = z.object({
 
 export const AgentSessionInputSchema = z.object({ sessionId: SessionId })
 
+const PromptImages = z.array(z.object({ mimeType: z.string().min(1), data: z.string().min(1) }))
+
 export const AgentPromptInputSchema = z.object({
   sessionId: SessionId,
   text: z.string(),
-  images: z.array(z.object({ mimeType: z.string().min(1), data: z.string().min(1) })).optional(),
+  images: PromptImages.optional(),
 })
 
-export const AgentSteerInputSchema = z.object({ sessionId: SessionId, text: z.string() })
+export const AgentSteerInputSchema = z.object({
+  sessionId: SessionId,
+  text: z.string(),
+  images: PromptImages.optional(),
+})
+
+const QueuedMessageSchema = z.object({ text: z.string(), images: PromptImages.optional() })
+
+export type QueuedMessage = z.infer<typeof QueuedMessageSchema>
 
 export const AgentQueueInputSchema = z.object({
   sessionId: SessionId,
-  messages: z.array(z.string()),
+  messages: z.array(QueuedMessageSchema),
 })
 
 export const AgentBabysitInputSchema = z.object({ sessionId: SessionId, on: z.boolean() })

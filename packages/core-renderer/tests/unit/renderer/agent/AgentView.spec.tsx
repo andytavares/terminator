@@ -4,6 +4,7 @@ import { render, screen, act, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { AgentPermissionAsk, AgentUpdate } from '@terminator/extension-sdk'
 import type { AgentQuestionsAsk } from '../../../../../core-shared/src/types/index'
+import type { QueuedMessage } from '../../../../../core-shared/src/schemas/agents.schema'
 
 import { AgentView } from '../../../../src/components/agent/AgentView'
 import { AgentMarkdown } from '../../../../src/components/agent/AgentMarkdown'
@@ -79,7 +80,7 @@ const agents = {
   setBabysit: vi.fn(),
   babysitGet: vi.fn(),
 }
-const queues = pushedEvent<[{ sessionId: string; messages: string[] }]>()
+const queues = pushedEvent<[{ sessionId: string; messages: QueuedMessage[] }]>()
 const babysits =
   pushedEvent<[{ sessionId: string; cwd: string; on: boolean; status: string | null }]>()
 const shell = { openExternal: vi.fn(async (_url: string) => ({ ok: true as const })) }
@@ -578,6 +579,11 @@ describe('AgentView prompt box', () => {
   })
 })
 
+const queueOf = (...texts: string[]) => ({
+  sessionId: 'agent-1',
+  messages: texts.map((text) => ({ text })),
+})
+
 describe('AgentView follow-up queue and steer', () => {
   beforeEach(() => useSessionStore.getState().setAgentTurn('agent-1', true))
 
@@ -587,7 +593,7 @@ describe('AgentView follow-up queue and steer', () => {
     expect(box().disabled).toBe(false)
     await user.type(box(), 'Then lint')
     await user.keyboard('{Enter}')
-    expect(agents.queueSet).toHaveBeenCalledWith({ sessionId: 'agent-1', messages: ['Then lint'] })
+    expect(agents.queueSet).toHaveBeenCalledWith(queueOf('Then lint'))
     expect(agents.prompt).not.toHaveBeenCalled()
     expect(box().value).toBe('')
     expect(recordUse).toHaveBeenCalledWith('core.agent.queue', 'shortcut')
@@ -618,11 +624,11 @@ describe('AgentView queue list', () => {
   it('shows the queue from the main process, edits and removes items', async () => {
     const user = userEvent.setup()
     await mountView()
-    act(() => queues.deliver({ sessionId: 'agent-1', messages: ['one', 'two'] }))
+    act(() => queues.deliver(queueOf('one', 'two')))
     expect(screen.getByText('2 messages send when this turn ends')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Edit one' }))
     expect(box().value).toBe('one')
-    expect(agents.queueSet).toHaveBeenLastCalledWith({ sessionId: 'agent-1', messages: ['two'] })
+    expect(agents.queueSet).toHaveBeenLastCalledWith(queueOf('two'))
     await user.click(screen.getByRole('button', { name: 'Remove two' }))
     expect(agents.queueSet).toHaveBeenLastCalledWith({ sessionId: 'agent-1', messages: [] })
     expect(screen.queryByText(/send when this turn ends/)).toBeNull()
@@ -630,7 +636,7 @@ describe('AgentView queue list', () => {
 
   it('ignores another session’s queue', async () => {
     await mountView()
-    act(() => queues.deliver({ sessionId: 'other', messages: ['x'] }))
+    act(() => queues.deliver({ sessionId: 'other', messages: [{ text: 'x' }] }))
     expect(screen.queryByText(/send when this turn ends/)).toBeNull()
   })
 
@@ -834,6 +840,67 @@ describe('AgentView images', () => {
       images: [{ mimeType: 'image/png', data: btoa('x') }],
     })
     expect(screen.queryByText('shot.png')).toBeNull()
+  })
+})
+
+const screenshot = { mimeType: 'image/png', data: btoa('x') }
+const attachShot = async (): Promise<void> => {
+  const file = new File(['x'], 'shot.png', { type: 'image/png' })
+  await userEvent.setup().upload(screen.getByLabelText('Attach an image'), file)
+  expect(await screen.findByText('shot.png')).toBeTruthy()
+}
+
+describe('AgentView queued image', () => {
+  beforeEach(() => useSessionStore.getState().setAgentTurn('agent-1', true))
+
+  it('queues the attached image with the text on Enter', async () => {
+    const user = userEvent.setup()
+    await mountView()
+    await attachShot()
+    await user.type(box(), 'Fix this UI')
+    await user.keyboard('{Enter}')
+    expect(agents.queueSet).toHaveBeenCalledWith({
+      sessionId: 'agent-1',
+      messages: [{ text: 'Fix this UI', images: [screenshot] }],
+    })
+    expect(screen.queryByText('shot.png')).toBeNull()
+  })
+})
+
+describe('AgentView steered image', () => {
+  beforeEach(() => useSessionStore.getState().setAgentTurn('agent-1', true))
+
+  it('steers with the attached image', async () => {
+    const user = userEvent.setup()
+    await mountView()
+    await attachShot()
+    await user.type(box(), 'Fix this UI')
+    await user.click(screen.getByRole('button', { name: 'Steer' }))
+    expect(agents.steer).toHaveBeenCalledWith({
+      sessionId: 'agent-1',
+      text: 'Fix this UI',
+      images: [screenshot],
+    })
+    expect(screen.queryByText('shot.png')).toBeNull()
+  })
+})
+
+describe('AgentView editing a queued image', () => {
+  beforeEach(() => useSessionStore.getState().setAgentTurn('agent-1', true))
+
+  it('puts a queued image back in the composer when its message is edited', async () => {
+    const user = userEvent.setup()
+    await mountView()
+    act(() =>
+      queues.deliver({
+        sessionId: 'agent-1',
+        messages: [{ text: 'Fix this UI', images: [screenshot] }],
+      })
+    )
+    expect(screen.getByText('Fix this UI · 1 attached')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Edit Fix this UI' }))
+    expect(box().value).toBe('Fix this UI')
+    expect(screen.getByText('Image 1')).toBeTruthy()
   })
 })
 

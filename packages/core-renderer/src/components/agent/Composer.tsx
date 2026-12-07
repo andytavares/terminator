@@ -23,6 +23,9 @@ import { THREAD_DRAG_TYPE, heldThreadOf } from '../home/thread-drag'
 import type { WorkThread } from '../../home/work-threads'
 import { CitationCommentPopover } from './cite'
 import { readBase64 } from '../../../../core-shared/src/read-base64'
+import type { QueuedMessage } from '../../../../core-shared/src/schemas/agents.schema'
+
+type PromptImage = NonNullable<QueuedMessage['images']>[number]
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
@@ -41,6 +44,14 @@ function imageProblem(file: File): string | null {
   if (file.size > MAX_IMAGE_BYTES) return `${file.name} is larger than 5 MB.`
   return null
 }
+
+/** Images of a queued message, back in the composer; the queue kept no names. */
+const restored = (queued: PromptImage[], before: number): Attachment[] =>
+  queued.map((image, i) => ({
+    ...image,
+    name: `Image ${before + i + 1}`,
+    size: Math.floor((image.data.length * 3) / 4),
+  }))
 
 function useAttachments() {
   const [images, setImages] = useState<Attachment[]>([])
@@ -61,8 +72,14 @@ function useAttachments() {
     setImages((current) => [...current, ...read])
   }
   const remove = (index: number): void => setImages((c) => c.filter((_, i) => i !== index))
-  return { images, problem, add, remove, clear: () => setImages([]) }
+  const restore = (queued: PromptImage[]): void =>
+    setImages((current) => [...current, ...restored(queued, current.length)])
+  const sent = (): PromptImage[] => images.map(({ mimeType, data }) => ({ mimeType, data }))
+  return { images, problem, add, remove, restore, sent, clear: () => setImages([]) }
 }
+
+const withImages = (images: PromptImage[]): { images?: PromptImage[] } =>
+  images.length > 0 ? { images } : {}
 
 const imagesOf = (files: FileList | null): File[] =>
   Array.from(files ?? []).filter((file) => file.type.startsWith('image/'))
@@ -82,14 +99,14 @@ const cutQuote = (quote: string): string =>
   quote.length > CHIP_QUOTE_CHARS ? `${quote.slice(0, CHIP_QUOTE_CHARS)}…` : quote
 
 /** The typed text of a queued message, and how many attached items went with it. */
-function queuedLabel(message: string): string {
-  const { text, attached } = splitAttachedContext(message)
-  const count = attached.sessions.length + attached.citations.length
+function queuedLabel(message: QueuedMessage): string {
+  const { text, attached } = splitAttachedContext(message.text)
+  const count = attached.sessions.length + attached.citations.length + (message.images?.length ?? 0)
   return count === 0 ? text : `${text} · ${count} attached`
 }
 
 function QueueList(props: {
-  messages: string[]
+  messages: QueuedMessage[]
   onEdit: (index: number) => void
   onRemove: (index: number) => void
 }): React.JSX.Element | null {
@@ -103,7 +120,7 @@ function QueueList(props: {
       </p>
       <ul>
         {messages.map((message, i) => {
-          const { text } = splitAttachedContext(message)
+          const { text } = splitAttachedContext(message.text)
           return (
             <li key={i} className="agent-queue__item">
               <span className="agent-queue__text">{queuedLabel(message)}</span>
@@ -298,30 +315,37 @@ function useSender(
 ) {
   const [queue, setQueue] = useFollowUpQueue(sessionId)
   const api = window.electronAPI.agents
-  const prompt = (text: string): void => {
-    recordUse('core.agent.send', 'shortcut')
-    const sent = attachments.images.map(({ mimeType, data }) => ({ mimeType, data }))
-    void api.prompt({ sessionId, text, ...(sent.length > 0 && { images: sent }) })
-    attachments.clear()
-  }
   const send = (text: string, steer: boolean): void => {
     useAttachedContextStore.getState().clear(sessionId)
-    if (!running) return prompt(text)
-    if (steer) {
+    const images = withImages(attachments.sent())
+    attachments.clear()
+    if (!running) {
+      recordUse('core.agent.send', 'shortcut')
+      void api.prompt({ sessionId, text, ...images })
+    } else if (steer) {
       recordUse('core.agent.steer', 'shortcut')
-      void api.steer({ sessionId, text })
+      void api.steer({ sessionId, text, ...images })
     } else {
       recordUse('core.agent.queue', 'shortcut')
-      setQueue([...queue, text])
+      setQueue([...queue, { text, ...images }])
     }
   }
-  return { queue, ...draftActions(draft, send, { queue, setQueue }) }
+  return {
+    queue,
+    ...draftActions(draft, send, { queue, setQueue, restore: attachments.restore }),
+  }
+}
+
+interface Queueing {
+  queue: QueuedMessage[]
+  setQueue: (messages: QueuedMessage[]) => void
+  restore: (images: PromptImage[]) => void
 }
 
 function draftActions(
   draft: Draft,
   send: (text: string, steer: boolean) => void,
-  { queue, setQueue }: { queue: string[]; setQueue: (messages: string[]) => void }
+  { queue, setQueue, restore }: Queueing
 ) {
   const submit = (steer: boolean): void => {
     const text = draft.text.trim()
@@ -331,9 +355,10 @@ function draftActions(
   }
   const remove = (index: number): void => setQueue(queue.filter((_, i) => i !== index))
   const edit = (index: number): void => {
-    const { text, attached } = splitAttachedContext(queue[index])
+    const { text, attached } = splitAttachedContext(queue[index].text)
     draft.set(text)
     draft.addAttached(attached)
+    restore(queue[index].images ?? [])
     remove(index)
   }
   return { submit, remove, edit }
