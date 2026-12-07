@@ -12,8 +12,8 @@
         "scripts/**/*.{cjs,mjs,mts,js}",
         // Bundled by esbuild from a string: git-integration-contrast.spec.ts:139.
         "tests/e2e/git-integration-contrast.entry.tsx",
-        // Bundled by esbuild by its path: agent-questions-scroll.spec.ts.
-        "tests/e2e/agent-questions-scroll.entry.tsx",
+        // Bundled by esbuild by its path: agent-view.spec.ts.
+        "tests/e2e/agent-view.entry.tsx",
         // electron-builder reads its config file by name
         // (https://www.electron.build/configuration); `npm run package`.
         "electron-builder.cjs",

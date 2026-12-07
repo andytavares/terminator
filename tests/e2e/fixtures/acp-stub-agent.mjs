@@ -36,16 +36,6 @@ const CONFIG_OPTIONS = [
   },
 ]
 
-// The skills and commands the stub offers, in the real adapter's shape: no `type` field.
-const COMMANDS = [
-  {
-    name: 'at:research',
-    description: 'Turn a brief into a design document',
-    input: { hint: 'brief or path' },
-  },
-  { name: 'compact', description: 'Clear history but keep a summary', input: null },
-]
-
 const cancels = new Map()
 const sessions = new Map()
 const PROPOSAL = join(dirname(fileURLToPath(import.meta.url)), 'stub-proposal.json')
@@ -166,25 +156,14 @@ const withParams =
   ({ params }) =>
     answer(params)
 
-/** Opens the session, then offers the commands after the response, as the real adapter does. */
-const offeringCommands =
-  (answer) =>
-  async ({ params, client }) => {
-    const response = await answer(params)
-    const sessionId = response.sessionId ?? params.sessionId
-    const update = { sessionUpdate: 'available_commands_update', availableCommands: COMMANDS }
-    setTimeout(() => void toClient(client).sessionUpdate({ sessionId, update }), 0)
-    return response
-  }
-
 const app = agent()
   .onRequest(methods.agent.initialize, async () => ({
     protocolVersion: PROTOCOL_VERSION,
     agentCapabilities: { loadSession: true, promptCapabilities: { image: true } },
   }))
   .onRequest(methods.agent.authenticate, async () => ({}))
-  .onRequest(methods.agent.session.new, offeringCommands(sessionHandlers.newSession))
-  .onRequest(methods.agent.session.load, offeringCommands(sessionHandlers.loadSession))
+  .onRequest(methods.agent.session.new, withParams(sessionHandlers.newSession))
+  .onRequest(methods.agent.session.load, withParams(sessionHandlers.loadSession))
   .onRequest(methods.agent.session.setMode, withParams(sessionHandlers.setSessionMode))
   .onRequest(
     methods.agent.session.setConfigOption,

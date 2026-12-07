@@ -1,0 +1,93 @@
+import { test, expect, chromium, type Browser, type Page } from '@playwright/test'
+import { build } from 'esbuild'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { extensionBaseCss } from './extension-base-css'
+
+// The real AgentView and its stylesheet in plain Chromium (no Electron, no agent process): only a
+// rendered document shows what the wheel reaches, and real key presses drive the `/` menu.
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+
+let browser: Browser
+let page: Page
+
+test.beforeAll(async () => {
+  const out = await build({
+    entryPoints: [join(ROOT, 'tests/e2e/agent-view.entry.tsx')],
+    bundle: true,
+    write: false,
+    outdir: 'out',
+    format: 'iife',
+    jsx: 'automatic',
+    platform: 'browser',
+    define: { 'process.env.NODE_ENV': '"production"' },
+    loader: { '.wasm': 'empty', '.svg': 'empty' },
+    logLevel: 'silent',
+  })
+  const js = out.outputFiles.find((f) => f.path.endsWith('.js'))?.text ?? ''
+  const css = out.outputFiles.find((f) => f.path.endsWith('.css'))?.text ?? ''
+  const html =
+    '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>agent view</title>' +
+    `<style>${extensionBaseCss(ROOT)}</style><style>${css}</style>` +
+    '<style>body { margin: 0 } #app { display: flex; height: 100vh }</style>' +
+    '</head><body><div id="app"></div></body></html>'
+  browser = await chromium.launch()
+  page = await browser.newPage({ viewport: { width: 1280, height: 860 } })
+  await page.setContent(html)
+  await page.addScriptTag({ content: js })
+})
+
+test.afterAll(async () => {
+  await browser?.close()
+})
+
+/** A fresh agent tab, in its own session, after the agent sent what `scenario` names. */
+async function openView(scenario: 'questions' | 'commands'): Promise<void> {
+  await page.evaluate((name) => window.__MOUNT__(name), scenario)
+}
+
+const sentToMain = () => page.evaluate(() => window.__SENT__)
+
+test('the wheel reaches the last of many questions, and Submit sends its answer', async () => {
+  await openView('questions')
+  const redis = page.getByRole('button', { name: 'Redis' })
+  const submit = page.getByRole('button', { name: 'Submit' })
+  await expect(redis).toHaveCount(10)
+  await expect(submit).not.toBeInViewport()
+  await expect(page.getByLabel('Message the agent')).toBeInViewport()
+
+  // A person scrolls with the wheel; scrollIntoView would also move a box that hides its overflow.
+  await redis.first().hover()
+  await page.mouse.wheel(0, 5000)
+  await expect(submit).toBeInViewport()
+  await expect(page.getByLabel('Message the agent')).toBeInViewport()
+
+  await redis.last().click()
+  await submit.click()
+  await expect
+    .poll(sentToMain)
+    .toEqual([
+      { sessionId: 'agent-questions', requestId: 'questions-1', content: { question_9: 'Redis' } },
+    ])
+})
+
+test('typing / lists the skills, and a picked skill is sent with its input', async () => {
+  await openView('commands')
+  const field = page.getByRole('combobox', { name: 'Message the agent' })
+  await field.click()
+  await field.pressSequentially('/at')
+  const menu = page.getByRole('listbox', { name: 'Skills and commands' })
+  await expect(menu.getByRole('option')).toHaveText([/^\/at:research/])
+
+  await field.press('Tab')
+  await expect(field).toHaveValue('/at:research ')
+  await expect(menu).toBeHidden()
+  await expect(page.getByText('/at:research brief or path')).toBeVisible()
+
+  await field.pressSequentially('docs/brief.md')
+  await field.press('Enter')
+  await expect
+    .poll(sentToMain)
+    .toEqual([{ sessionId: 'agent-commands', text: '/at:research docs/brief.md' }])
+})
