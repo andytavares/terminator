@@ -1,0 +1,19 @@
+packages/core-renderer/tests/unit/renderer/components/TaskList.spec.tsx
+  s_c0db96bd6faeee::t_58a28f2748293e 207,215-217
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8d21f9b14ad5cb4ee51da2d61c6ecd5affe7885b",
+  "prompts": {},
+  "sessions": {
+    "s_c0db96bd6faeee": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "910fd4c2-d204-4abe-89e8-61f367257c8c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
