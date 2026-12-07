@@ -1,6 +1,7 @@
-import React, { Suspense, lazy } from 'react'
+import React from 'react'
 import { StateGlyph } from './StateGlyph'
 import { TaskRow } from './TaskRow'
+import { OpenThreadDrawer } from './OpenThreadDrawer'
 import { DeskGroupMenu } from './DeskGroupMenu'
 import { useNow } from '../session/useNow'
 import { useDeskSelection, useShownRows } from './desk-selection'
@@ -9,8 +10,6 @@ import { useDeskFilter } from './desk-filter'
 import { filterThreads, taskGroups, type DeskGroup } from './desk-groups'
 import { TASK_STATES, type TaskState } from '../../home/task-state'
 import './Tasks.css'
-
-const ThreadDrawer = lazy(() => import('./ThreadDrawer').then((m) => ({ default: m.ThreadDrawer })))
 
 const MINUTE_MS = 60_000
 
@@ -57,17 +56,6 @@ function GroupRows({ group, now }: { group: DeskGroup; now: number }): React.JSX
   )
 }
 
-/** The drawer of the task that is open; its code loads the first time one opens. */
-function OpenTaskDrawer(): React.JSX.Element | null {
-  const openThreadKey = useDeskSelection((s) => s.openThreadKey)
-  if (openThreadKey === null) return null
-  return (
-    <Suspense fallback={null}>
-      <ThreadDrawer />
-    </Suspense>
-  )
-}
-
 /** Home's list of tasks, one row each, grouped by state in the order they are read. */
 export function TaskList(): React.JSX.Element {
   const { threads } = useWorkThreads()
@@ -88,7 +76,7 @@ export function TaskList(): React.JSX.Element {
           <GroupRows group={group} now={now} />
         </React.Fragment>
       ))}
-      <OpenTaskDrawer />
+      <OpenThreadDrawer />
     </section>
   )
 }
