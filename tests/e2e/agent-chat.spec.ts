@@ -1,0 +1,105 @@
+import { test, expect, type Page } from '@playwright/test'
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { agentRecordFile, closeApp, createWorkspace, e2eTempDir, launchApp } from './helpers'
+import type { AppHandle } from './helpers'
+
+// The stub agent (fixtures/acp-stub-agent.mjs) ends each turn with the reply file's text. It names
+// no branch, so a chat's branch is the `prompt/...` name made from its first message.
+const REPLY = 'acp-stub: ready for the next prompt'
+const GREETING = 'What do you want to work on today?'
+
+let handle: AppHandle
+
+test.beforeEach(async () => {
+  const replyFile = join(e2eTempDir('agent-reply-'), 'reply.txt')
+  writeFileSync(replyFile, REPLY)
+  handle = await launchApp(undefined, { E2E_AGENT_REPLY: replyFile })
+})
+
+test.afterEach(async () => {
+  await closeApp(handle)
+})
+
+/** A repository with one commit on main. */
+function gitFolder(): string {
+  const folder = e2eTempDir('chat-repo-')
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: folder, stdio: 'ignore' })
+  git('init', '-q', '-b', 'main')
+  git(
+    '-c',
+    'user.name=Demo',
+    '-c',
+    'user.email=demo@example.com',
+    'commit',
+    '-q',
+    '--allow-empty',
+    '-m',
+    'Start'
+  )
+  return realpathSync(folder)
+}
+
+/** The text of every prompt the stub agent has received. */
+function promptsSent(userDataDir: string): string[] {
+  const file = agentRecordFile(userDataDir)
+  if (!existsSync(file)) return []
+  return readFileSync(file, 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as { kind: string; text?: string })
+    .filter((entry) => entry.kind === 'prompt')
+    .map((entry) => entry.text ?? '')
+}
+
+/** The folders `git worktree list` reports for the repo, its own checkout left out. */
+function worktreesOf(repo: string): string[] {
+  const listed = execFileSync('git', ['worktree', 'list', '--porcelain'], { cwd: repo })
+  return listed
+    .toString()
+    .split('\n')
+    .filter((line) => line.startsWith('worktree ') && !line.endsWith(repo))
+    .map((line) => line.slice('worktree '.length))
+}
+
+async function sendMessage(page: Page, text: string): Promise<void> {
+  const field = page.getByRole('combobox', { name: 'Message the agent' })
+  await field.click()
+  await expect(field).toBeFocused()
+  await field.fill(text)
+  await field.press('Enter')
+}
+
+test('Cmd+Option+N opens a chat under Scratch, and its first message gets a reply there', async () => {
+  const { page } = handle
+  await page.keyboard.press('ControlOrMeta+Alt+KeyN')
+  await expect(page.getByRole('heading', { name: GREETING })).toBeVisible()
+  await expect(page.getByText('No folders · works on its own')).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Scratch' })).toContainText('Chat')
+
+  await sendMessage(page, 'Hello')
+  await expect(page.getByText(REPLY)).toBeVisible()
+  await expect(page.getByRole('heading', { name: GREETING })).toBeHidden()
+  expect(promptsSent(handle.userDataDir)).toEqual(['Hello'])
+})
+
+test('a chat with a workspace in New worktree mode starts its first message in a new worktree', async () => {
+  const { page } = handle
+  const repo = gitFolder()
+  await createWorkspace(page, 'quicknote', repo)
+  await page.keyboard.press('ControlOrMeta+Alt+KeyN')
+  await page.getByRole('button', { name: 'Add workspace or folder' }).click()
+  await page.getByRole('checkbox', { name: 'quicknote' }).click()
+  await expect(page.getByRole('radio', { name: 'New worktree' })).toBeChecked()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Remove quicknote' })).toBeVisible()
+
+  await sendMessage(page, 'Add rate limits')
+  await expect(page.getByText(REPLY)).toBeVisible()
+  await expect.poll(() => worktreesOf(repo)).toHaveLength(1)
+  const [worktree] = worktreesOf(repo)
+  expect(worktree.startsWith(join(repo, '.worktrees', 'prompt'))).toBe(true)
+  expect(existsSync(worktree)).toBe(true)
+  await expect(page.getByRole('heading', { name: GREETING })).toBeHidden()
+})

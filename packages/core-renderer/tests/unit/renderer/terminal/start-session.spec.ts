@@ -477,6 +477,17 @@ describe('resumeSession — a conversation run in an agent tab', () => {
     expect(create).not.toHaveBeenCalled()
     expect(navigate).toHaveBeenCalledWith('acp-1')
   })
+
+  it('starts the agent in the folders it worked in beside its own', async () => {
+    const facts = stoppedTab()
+    await resumeSession({
+      ...facts,
+      agent: { ...tabConversation, additionalDirectories: ['/code/web'] },
+    })
+    expect(resumeStart).toHaveBeenCalledWith(
+      expect.objectContaining({ cwd: '/code/repo-wt', additionalDirectories: ['/code/web'] })
+    )
+  })
 })
 
 describe('resumeSession — an agent tab, moving context', () => {

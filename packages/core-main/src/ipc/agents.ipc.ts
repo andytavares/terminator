@@ -46,9 +46,17 @@ const agentChannels: ChannelSpec[] = [
     channel: 'agents:start',
     schema: AgentStartInputSchema,
     invalid: validationError,
-    run: async (input) => ({
-      data: await agentService().start(input.cwd === '~' ? { ...input, cwd: homedir() } : input),
-    }),
+    run: async (input) => {
+      let reason: string | null = null
+      const cwd = input.cwd === '~' ? homedir() : input.cwd
+      const onStartFailed = (why: string): void => {
+        reason = why
+      }
+      const data = await agentService().start({ ...input, cwd, onStartFailed })
+      return data === null && reason !== null
+        ? { error: 'START_FAILED', message: reason }
+        : { data }
+    },
   }),
   defineChannel({
     channel: 'agents:chat-folder',

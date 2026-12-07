@@ -1,0 +1,270 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+const reveal = vi.hoisted(() => vi.fn())
+const recordUse = vi.hoisted(() => vi.fn())
+const createFromDraft = vi.hoisted(() => vi.fn())
+
+vi.mock('../../../../src/terminal/navigate-to-session', () => ({ revealSession: reveal }))
+vi.mock('../../../../src/usage/record', () => ({ recordUse }))
+vi.mock('../../../../src/components/sidebar/create-project', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  createFromDraft,
+}))
+
+import { startChat, sendFirstMessage } from '../../../../src/terminal/chat'
+import { useChatContextStore, type ChatRoot } from '../../../../src/stores/chat-context.store'
+import { useWorkspaceStore } from '../../../../src/stores/workspace.store'
+import { useSessionStore } from '../../../../src/stores/session.store'
+import { useTaskStore } from '../../../../src/stores/task.store'
+import { useExtensionRegistry } from '../../../../src/extensions/registry'
+import { electronApiOf } from '../../../../../test-support/src/electron-api'
+import { projectFixture, workspaceFixture } from '../../../../../test-support/src/renderer-stores'
+import { SCRATCH_PROJECT_ID, type Project } from '../../../../../core-shared/src/types/index'
+import type { ElectronAPI } from '../../../../../core-shared/src/electron-api/api-type'
+import { task } from '../home/fixtures'
+
+const api = workspaceFixture({ id: 'ws-api', name: 'api', folderPath: '/repos/api' })
+const web = workspaceFixture({ id: 'ws-web', name: 'web', folderPath: '/repos/web' })
+const mainCard = (workspaceId: string): Project =>
+  projectFixture({ id: `main-${workspaceId}`, workspaceId, gitBranch: 'main', isWorktree: false })
+
+const agents = {
+  chatFolder: vi.fn<ElectronAPI['agents']['chatFolder']>(),
+  start: vi.fn<ElectronAPI['agents']['start']>(),
+  prompt: vi.fn<ElectronAPI['agents']['prompt']>(),
+}
+const git = {
+  isRepo: vi.fn<ElectronAPI['git']['isRepo']>(),
+  listBranches: vi.fn<ElectronAPI['git']['listBranches']>(),
+  listWorktrees: vi.fn<ElectronAPI['git']['listWorktrees']>(),
+}
+const homeBranchName = { get: vi.fn<ElectronAPI['homeBranchName']['get']>() }
+const closeSession = vi.fn()
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  agents.chatFolder.mockResolvedValue({ data: '/userData/agent-chats/c1' })
+  agents.start.mockResolvedValue({
+    data: { sessionId: 'agent-2', agentId: 'claude', configOptions: [] },
+  })
+  agents.prompt.mockResolvedValue({ data: { stopReason: 'end_turn' } })
+  git.isRepo.mockImplementation(async (path) => ({ isRepo: true, root: path }))
+  git.listBranches.mockResolvedValue({ branches: [] })
+  git.listWorktrees.mockResolvedValue({ worktrees: [] })
+  homeBranchName.get.mockResolvedValue({ text: 'feat/rate-limits' })
+  vi.stubGlobal('window', { electronAPI: electronApiOf({ agents, git, homeBranchName }) })
+  closeSession.mockResolvedValue(undefined)
+  useSessionStore.setState({ ...useSessionStore.getInitialState(), closeSession })
+  useChatContextStore.setState({ chats: new Map() })
+  useExtensionRegistry.setState(useExtensionRegistry.getInitialState(), true)
+  useExtensionRegistry.getState().setActiveGlobalTab('core.home')
+})
+
+beforeEach(() => {
+  useWorkspaceStore.setState({
+    ...useWorkspaceStore.getInitialState(),
+    workspaces: [api, web],
+    projectsByWorkspaceId: new Map([
+      ['ws-api', [mainCard('ws-api')]],
+      ['ws-web', [mainCard('ws-web')]],
+    ]),
+  })
+  // As main answers it: the worktree's card joins its repo's cards.
+  createFromDraft.mockImplementation(async ({ workspaceId, draft }) => {
+    const card = projectFixture({
+      id: `wt-${workspaceId}`,
+      workspaceId,
+      gitBranch: draft.selectedBranch,
+      isWorktree: true,
+      worktreePath: draft.worktreePath,
+    })
+    const cards = new Map(useWorkspaceStore.getState().projectsByWorkspaceId)
+    cards.set(workspaceId, [...(cards.get(workspaceId) ?? []), card])
+    useWorkspaceStore.setState({ projectsByWorkspaceId: cards })
+    return card.id
+  })
+})
+
+beforeEach(() => {
+  // As main answers it: the new task joins the list.
+  useTaskStore.setState({
+    tasks: [],
+    create: vi.fn(async (input) => {
+      useTaskStore.setState((s) => ({
+        tasks: [...s.tasks, task({ ...input, id: 't-1', ticket: input.ticket ?? null })],
+      }))
+      return true
+    }),
+  })
+})
+
+/** The old chat tab chat-1, with `roots` attached in `mode`. */
+function chatWith(roots: ChatRoot[], mode: 'worktree' | 'checkout' = 'worktree'): void {
+  useChatContextStore.getState().open('chat-1')
+  for (const root of roots) useChatContextStore.getState().attach('chat-1', root)
+  useChatContextStore.getState().setMode('chat-1', mode)
+}
+
+const apiRoot: ChatRoot = { kind: 'workspace', workspaceId: 'ws-api' }
+const webRoot: ChatRoot = { kind: 'workspace', workspaceId: 'ws-web' }
+
+describe('startChat', () => {
+  it('starts an agent in a new chat folder under Scratch, shows it and opens its chat', async () => {
+    agents.start.mockResolvedValue({
+      data: { sessionId: 'chat-1', agentId: 'claude', configOptions: [] },
+    })
+    expect(await startChat()).toBe('chat-1')
+    expect(agents.start).toHaveBeenCalledWith({
+      cwd: '/userData/agent-chats/c1',
+      tab: { projectId: SCRATCH_PROJECT_ID, title: 'Chat' },
+    })
+    expect(useChatContextStore.getState().chats.get('chat-1')).toEqual({
+      roots: [],
+      mode: 'worktree',
+    })
+    expect(useWorkspaceStore.getState().scratchActive).toBe(true)
+    expect(useExtensionRegistry.getState().activeGlobalTabId).toBeNull()
+    expect(reveal).toHaveBeenCalledWith('chat-1')
+  })
+
+  it('starts nothing when no chat folder could be made', async () => {
+    agents.chatFolder.mockResolvedValue({ error: 'io', message: 'disk full' })
+    expect(await startChat()).toBeNull()
+    expect(agents.start).not.toHaveBeenCalled()
+  })
+
+  it('opens no chat when the agent did not start', async () => {
+    agents.start.mockResolvedValue({ data: null })
+    expect(await startChat()).toBeNull()
+    expect(useChatContextStore.getState().chats.size).toBe(0)
+    expect(useWorkspaceStore.getState().scratchActive).toBe(false)
+  })
+})
+
+describe('sendFirstMessage — no folders attached', () => {
+  it('sends the message to the same chat and forgets its chat entry', async () => {
+    chatWith([])
+    const images = [{ mimeType: 'image/png', data: 'aGk=' }]
+    expect(await sendFirstMessage('chat-1', 'What is a monad?', images)).toBeNull()
+    expect(agents.prompt).toHaveBeenCalledWith({
+      sessionId: 'chat-1',
+      text: 'What is a monad?',
+      images,
+    })
+    expect(agents.start).not.toHaveBeenCalled()
+    expect(useChatContextStore.getState().chats.has('chat-1')).toBe(false)
+  })
+})
+
+describe('sendFirstMessage — two workspaces on one new branch', () => {
+  it('makes a worktree in each, starts in the first with the second beside it, and prompts', async () => {
+    chatWith([apiRoot, webRoot])
+    expect(await sendFirstMessage('chat-1', 'Add rate limits')).toBeNull()
+    expect(createFromDraft.mock.calls.map(([request]) => request.draft.worktreePath)).toEqual([
+      '/repos/api/.worktrees/feat/rate-limits',
+      '/repos/web/.worktrees/feat/rate-limits',
+    ])
+    expect(agents.start).toHaveBeenCalledWith({
+      cwd: '/repos/api/.worktrees/feat/rate-limits',
+      additionalDirectories: ['/repos/web/.worktrees/feat/rate-limits'],
+      tab: { projectId: 'wt-ws-api', title: 'Chat' },
+    })
+    expect(agents.prompt).toHaveBeenCalledWith({ sessionId: 'agent-2', text: 'Add rate limits' })
+    expect(reveal).toHaveBeenCalledWith('agent-2')
+  })
+})
+
+describe('sendFirstMessage — two workspaces on one new branch, afterwards', () => {
+  it('records one task with a lane per workspace, then closes the old chat tab', async () => {
+    chatWith([apiRoot, webRoot])
+    await sendFirstMessage('chat-1', 'Add rate limits\nto every public route')
+    expect(useTaskStore.getState().tasks.map(({ title, lanes }) => ({ title, lanes }))).toEqual([
+      {
+        title: 'Add rate limits',
+        lanes: [
+          { repoRoot: '/repos/api', branch: 'feat/rate-limits' },
+          { repoRoot: '/repos/web', branch: 'feat/rate-limits' },
+        ],
+      },
+    ])
+    expect(closeSession).toHaveBeenCalledWith('chat-1')
+    expect(useChatContextStore.getState().chats.has('chat-1')).toBe(false)
+  })
+})
+
+describe('sendFirstMessage — a branch that is taken', () => {
+  it('returns the problem and starts nothing', async () => {
+    git.listWorktrees.mockImplementation(async (root) => ({
+      worktrees:
+        root === '/repos/web'
+          ? [
+              {
+                path: '/elsewhere',
+                branch: 'feat/rate-limits',
+                isMain: false,
+                head: 'abc',
+                detached: false,
+                prunable: false,
+              },
+            ]
+          : [],
+    }))
+    chatWith([apiRoot, webRoot])
+    expect(await sendFirstMessage('chat-1', 'Add rate limits')).toBe(
+      'feat/rate-limits is already checked out in /elsewhere. Use another branch name.'
+    )
+    expect(createFromDraft).not.toHaveBeenCalled()
+    expect(agents.start).not.toHaveBeenCalled()
+    expect(useChatContextStore.getState().chats.has('chat-1')).toBe(true)
+  })
+})
+
+describe('sendFirstMessage — the repos’ own checkouts', () => {
+  it('starts in the repos’ own folders, with no worktree and no task', async () => {
+    chatWith([apiRoot, webRoot], 'checkout')
+    expect(await sendFirstMessage('chat-1', 'Explain the auth flow')).toBeNull()
+    expect(agents.start).toHaveBeenCalledWith({
+      cwd: '/repos/api',
+      additionalDirectories: ['/repos/web'],
+      tab: { projectId: 'main-ws-api', title: 'Chat' },
+    })
+    expect(createFromDraft).not.toHaveBeenCalled()
+    expect(useTaskStore.getState().tasks).toEqual([])
+  })
+})
+
+describe('sendFirstMessage — a plain folder first', () => {
+  it('starts in the folder under Scratch, with no additional folders when it is the only one', async () => {
+    chatWith([{ kind: 'folder', path: '/Users/me/notes' }])
+    expect(await sendFirstMessage('chat-1', 'Tidy these notes')).toBeNull()
+    expect(agents.start).toHaveBeenCalledWith({
+      cwd: '/Users/me/notes',
+      tab: { projectId: SCRATCH_PROJECT_ID, title: 'Chat' },
+    })
+    expect(closeSession).toHaveBeenCalledWith('chat-1')
+  })
+})
+
+describe('sendFirstMessage — the agent refuses to start', () => {
+  it('says the agent could not be started and keeps the old chat tab', async () => {
+    agents.start.mockResolvedValue({ data: null })
+    chatWith([apiRoot, { kind: 'folder', path: '/Users/me/notes' }], 'checkout')
+    expect(await sendFirstMessage('chat-1', 'Explain the auth flow')).toBe(
+      'The agent could not be started.'
+    )
+    expect(agents.prompt).not.toHaveBeenCalled()
+    expect(closeSession).not.toHaveBeenCalled()
+    expect(useChatContextStore.getState().chats.has('chat-1')).toBe(true)
+  })
+
+  it("says the agent's own reason when it gave one", async () => {
+    agents.start.mockResolvedValue({
+      error: 'START_FAILED',
+      message: 'OpenCode can work in one folder only.',
+    })
+    chatWith([apiRoot, { kind: 'folder', path: '/Users/me/notes' }], 'checkout')
+    expect(await sendFirstMessage('chat-1', 'Explain the auth flow')).toBe(
+      'OpenCode can work in one folder only.'
+    )
+  })
+})

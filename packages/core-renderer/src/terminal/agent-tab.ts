@@ -7,6 +7,8 @@ export interface AgentTabRequest {
   title: string
   /** Absent: the default agent. */
   agentId?: string
+  /** The folders the agent works in beside `cwd`. */
+  additionalDirectories?: string[]
   /** The agent's session to continue. */
   resume?: string
   /** Sent as the `_meta` of `session/new`. */
@@ -15,13 +17,16 @@ export interface AgentTabRequest {
   mode?: string
   /** A scheduled run's tab, kept out of the lists until someone views it. */
   hidden?: boolean
+  /** Told the agent's own reason when it did not start and gave one. */
+  onStartFailed?: (reason: string) => void
 }
 
 /** Starts an agent as a tab of the project; null when the agent did not start. */
 export async function startAgentTab(request: AgentTabRequest): Promise<AgentStarted | null> {
-  const { projectId, title, hidden, ...rest } = request
+  const { projectId, title, hidden, onStartFailed, ...rest } = request
   const tab = { projectId, title, ...(hidden === true ? { hidden } : {}) }
   const reply = await window.electronAPI.agents.start({ ...rest, tab })
+  if ('error' in reply && reply.message) onStartFailed?.(reply.message)
   const started = 'data' in reply ? reply.data : null
   recordAgentStart(rest.agentId, started === null)
   return started

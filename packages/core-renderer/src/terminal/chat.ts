@@ -1,0 +1,163 @@
+import type { AgentStarted } from '@terminator/extension-sdk'
+import { useChatContextStore, type ChatContext, type ChatRoot } from '../stores/chat-context.store'
+import { useWorkspaceStore } from '../stores/workspace.store'
+import { useSessionStore } from '../stores/session.store'
+import { useTaskStore } from '../stores/task.store'
+import { useExtensionRegistry } from '../extensions/registry'
+import { recordUse } from '../usage/record'
+import { startAgentTab } from './agent-tab'
+import { branchPlace } from './start-session'
+import { revealSession } from './navigate-to-session'
+import { askBranchName, mainProjectId, projectForBranch } from '../components/home/start-work'
+import { checkRepos } from '../components/home/across-repos'
+import { promptBranch } from '../../../core-shared/src/home/branch-name'
+import { SCRATCH_PROJECT_ID, type Workspace } from '../../../core-shared/src/types/index'
+import type { QueuedMessage } from '../../../core-shared/src/schemas/agents.schema'
+
+// New chat: an agent tab that starts with no prompt. Folders attached before its first message
+// are where that message runs, in a new tab; the empty chat tab then closes.
+
+export type ChatImage = NonNullable<QueuedMessage['images']>[number]
+
+/** Where one attached root runs: its folder and the project its tab belongs to. */
+interface Placed {
+  folder: string
+  projectId: string
+}
+
+const TITLE = 'Chat'
+const NOT_STARTED = 'The agent could not be started.'
+const TASK_TITLE_LENGTH = 80
+
+/** Starts an empty chat in a folder of its own under Scratch and shows it; null when none started. */
+export async function startChat(): Promise<string | null> {
+  recordUse('core.chat.new', 'click', {
+    declare: { label: 'New chat', kind: 'control', source: 'core' },
+  })
+  const folder = await window.electronAPI.agents.chatFolder()
+  if (!('data' in folder)) return null
+  const started = await startAgentTab({
+    cwd: folder.data,
+    projectId: SCRATCH_PROJECT_ID,
+    title: TITLE,
+  })
+  if (started === null) return null
+  useChatContextStore.getState().open(started.sessionId)
+  useWorkspaceStore.getState().setScratchActive(true)
+  useExtensionRegistry.getState().setActiveGlobalTab(null)
+  revealSession(started.sessionId)
+  return started.sessionId
+}
+
+function sendPrompt(sessionId: string, text: string, images?: ChatImage[]): void {
+  void window.electronAPI.agents.prompt({ sessionId, text, images })
+}
+
+/** Sends a chat's first message, moving it into its attached folders when it has any. Null when
+ * sent, else why not in plain words. */
+export async function sendFirstMessage(
+  sessionId: string,
+  text: string,
+  images?: ChatImage[]
+): Promise<string | null> {
+  const chat = useChatContextStore.getState().chats.get(sessionId)
+  if (chat !== undefined && chat.roots.length > 0) {
+    return moveChat(sessionId, chat, { text, images })
+  }
+  sendPrompt(sessionId, text, images)
+  useChatContextStore.getState().forget(sessionId)
+  return null
+}
+
+const openWorkspace = (workspaceId: string): Workspace | undefined =>
+  useWorkspaceStore.getState().workspaces.find((w) => w.id === workspaceId)
+
+const attachedWorkspaces = (roots: ChatRoot[]): Workspace[] =>
+  roots.flatMap((root) =>
+    root.kind === 'workspace' ? (openWorkspace(root.workspaceId) ?? []) : []
+  )
+
+/** The one branch every workspace gets in worktree mode; null when no workspace needs one. */
+async function chatBranch(chat: ChatContext, workspaces: Workspace[], text: string) {
+  if (chat.mode !== 'worktree' || workspaces.length === 0) return null
+  return (await askBranchName(text)) ?? promptBranch(text)
+}
+
+/** The first workspace that cannot take the branch, in plain words; null when all can. */
+async function branchProblem(workspaces: Workspace[], branch: string): Promise<string | null> {
+  const problems = await checkRepos(workspaces, branch)
+  return problems.values().next().value ?? null
+}
+
+/** `projectId`'s folder: the branch's worktree, else the repo's folder. */
+function placedIn(projectId: string | Error): Placed | Error {
+  if (projectId instanceof Error) return projectId
+  const place = branchPlace(projectId)
+  return place === null ? new Error(NOT_STARTED) : { folder: place.cwd, projectId }
+}
+
+/** Where `root` runs: on `branch` in a worktree of its own, else in the repo's own checkout. */
+async function placeRoot(root: ChatRoot, branch: string | null): Promise<Placed | Error> {
+  if (root.kind === 'folder') return { folder: root.path, projectId: SCRATCH_PROJECT_ID }
+  const workspace = openWorkspace(root.workspaceId)
+  if (workspace === undefined) return new Error('A workspace in this chat is no longer open.')
+  return placedIn(
+    branch === null ? mainProjectId(workspace) : await projectForBranch(workspace, branch)
+  )
+}
+
+/** Places each root in order, one after another (git takes a lock per repo); stops at a failure. */
+async function placeRoots(roots: ChatRoot[], branch: string | null): Promise<Placed[] | Error> {
+  const placed: Placed[] = []
+  for (const root of roots) {
+    const place = await placeRoot(root, branch)
+    if (place instanceof Error) return place
+    placed.push(place)
+  }
+  return placed
+}
+
+/** An agent tab in the first folder, working in the others beside it. */
+async function startInFolders([first, ...rest]: Placed[]): Promise<AgentStarted | string> {
+  let reason = NOT_STARTED
+  const started = await startAgentTab({
+    cwd: first.folder,
+    ...(rest.length === 0 ? {} : { additionalDirectories: rest.map((p) => p.folder) }),
+    projectId: first.projectId,
+    title: TITLE,
+    onStartFailed: (why) => {
+      reason = why
+    },
+  })
+  return started ?? reason
+}
+
+/** One task holding a lane per workspace, as Start work → Across repos records it. */
+async function recordTask(text: string, workspaces: Workspace[], branch: string): Promise<void> {
+  const title = text.trim().split('\n')[0].slice(0, TASK_TITLE_LENGTH)
+  const lanes = workspaces.map((w) => ({ repoRoot: w.folderPath, branch }))
+  await useTaskStore.getState().create({ title, lanes })
+}
+
+interface FirstMessage {
+  text: string
+  images?: ChatImage[]
+}
+
+/** Starts the chat over in its attached folders with the message, then closes the empty tab. */
+async function moveChat(sessionId: string, chat: ChatContext, message: FirstMessage) {
+  const workspaces = attachedWorkspaces(chat.roots)
+  const branch = await chatBranch(chat, workspaces, message.text)
+  const problem = branch === null ? null : await branchProblem(workspaces, branch)
+  if (problem !== null) return problem
+  const placed = await placeRoots(chat.roots, branch)
+  if (placed instanceof Error) return placed.message
+  const started = await startInFolders(placed)
+  if (typeof started === 'string') return started
+  sendPrompt(started.sessionId, message.text, message.images)
+  revealSession(started.sessionId)
+  if (branch !== null && workspaces.length > 1) await recordTask(message.text, workspaces, branch)
+  await useSessionStore.getState().closeSession(sessionId)
+  useChatContextStore.getState().forget(sessionId)
+  return null
+}

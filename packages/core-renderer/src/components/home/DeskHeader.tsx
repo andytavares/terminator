@@ -1,8 +1,9 @@
 import React, { forwardRef } from 'react'
-import { Plus } from 'lucide-react'
+import { MessageSquare, Plus } from 'lucide-react'
 import { Button, Kbd, SegmentedControl } from '@terminator/extension-ui'
 import { DeskSearch } from './DeskSearch'
 import { useStartWorkStore } from './start-work'
+import { startChat } from '../../terminal/chat'
 import { useHomeView, type HomeViewName } from './home-view'
 import { InsightsBar } from './InsightsBar'
 import { useHomeLayout } from './home-layout'
@@ -25,7 +26,7 @@ function deskDate(now: number): string {
 
 const openStartWork = (): void => useStartWorkStore.getState().openLauncher()
 
-/** Search and Start work on the Desk; the time window and repo filter on Insights; a new run on
+/** Search, New chat and Start work on the Desk; the time window and repo filter on Insights; a new run on
  * Scheduled. */
 const DeskHeaderTools = forwardRef<HTMLInputElement, { view: HomeViewName }>(
   function DeskHeaderTools({ view }, searchRef) {
@@ -43,6 +44,9 @@ const DeskHeaderTools = forwardRef<HTMLInputElement, { view: HomeViewName }>(
     return (
       <>
         <DeskSearch ref={searchRef} />
+        <Button icon={MessageSquare} onClick={() => void startChat()}>
+          New chat <Kbd>⌘⌥N</Kbd>
+        </Button>
         <Button variant="primary" icon={Plus} className="hd__start" onClick={openStartWork}>
           Start work <Kbd>⌘N</Kbd>
         </Button>

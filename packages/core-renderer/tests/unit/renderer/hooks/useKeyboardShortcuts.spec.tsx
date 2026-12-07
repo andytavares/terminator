@@ -7,6 +7,7 @@ import { useExtensionRegistry } from '../../../../src/extensions/registry'
 import { useNavigationStore } from '../../../../src/stores/navigation.store'
 import { useKeyboardShortcuts } from '../../../../src/hooks/useKeyboardShortcuts'
 import { useStartWorkStore } from '../../../../src/components/home/start-work'
+import { startChat } from '../../../../src/terminal/chat'
 import type { useTerminalSession } from '../../../../src/hooks/useTerminalSession'
 import {
   projectFixture,
@@ -32,6 +33,7 @@ const terminals = vi.hoisted(() => ({
   createSession: vi.fn(),
   splitSession: vi.fn(),
 }))
+vi.mock('../../../../src/terminal/chat', () => ({ startChat: vi.fn() }))
 vi.mock('../../../../src/hooks/useTerminalSession', () => ({
   useTerminalSession: (): TerminalSessionApi => terminals,
 }))
@@ -88,7 +90,13 @@ beforeEach(() => {
 
 function pressKey(
   key: string,
-  options: { metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean; altKey?: boolean } = {}
+  options: {
+    metaKey?: boolean
+    ctrlKey?: boolean
+    shiftKey?: boolean
+    altKey?: boolean
+    code?: string
+  } = {}
 ) {
   const event = new KeyboardEvent('keydown', { key, bubbles: true, ...options })
   window.dispatchEvent(event)
@@ -644,5 +652,16 @@ describe('useKeyboardShortcuts — Start work', () => {
     pressKey('n', { metaKey: true })
     expect(useStartWorkStore.getState().open).toBe(true)
     useStartWorkStore.getState().closeLauncher()
+  })
+})
+
+describe('useKeyboardShortcuts — New chat', () => {
+  it('starts a new chat on Cmd+Option+N, and leaves Start work closed', () => {
+    useStartWorkStore.getState().closeLauncher()
+    renderHook(() => useKeyboardShortcuts({}))
+    // Option turns the key into a dead key on macOS, so only the physical key says N.
+    pressKey('Dead', { metaKey: true, altKey: true, code: 'KeyN' })
+    expect(startChat).toHaveBeenCalledOnce()
+    expect(useStartWorkStore.getState().open).toBe(false)
   })
 })

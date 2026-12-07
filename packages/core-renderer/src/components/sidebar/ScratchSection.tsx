@@ -1,9 +1,12 @@
 import type { JSX } from 'react'
+import { MessageSquarePlus } from 'lucide-react'
+import { IconButton } from '@terminator/extension-ui'
 import type { TerminalSession } from '../../../../core-shared/src/types/index'
 import { sessionIssueKeys, type BranchRow as BranchRowData } from '../../sidebar/branch-rows'
 import type { WorkItem } from '../../sidebar/work-item'
 import { useSessionStore } from '../../stores/session.store'
 import { BranchRow } from './BranchRow'
+import { startChat } from '../../terminal/chat'
 
 type WorkItems = Map<string, WorkItem | null>
 
@@ -52,6 +55,12 @@ function ScratchHead({ count, onNewScratch }: { count: number; onNewScratch: () 
       >
         +
       </button>
+      <IconButton
+        icon={MessageSquarePlus}
+        size="sm"
+        label="New chat"
+        onClick={() => void startChat()}
+      />
       {/* Last on the row, in the same column as every other count. */}
       <span className="unified-sidebar__scratch-count">{count}</span>
     </div>

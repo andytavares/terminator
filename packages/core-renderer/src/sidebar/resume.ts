@@ -13,6 +13,8 @@ export interface ResumePlan {
   /** The line to type in a terminal; none for an agent tab. */
   command: string | null
   conversationId: string
+  /** The folders the conversation worked in beside `cwd`. */
+  additionalDirectories?: string[]
 }
 
 /** Whether the conversation can be carried on: an agent tab takes the id as data, a terminal as text. */
@@ -45,5 +47,8 @@ export function planResume(facts: SessionFacts): ResumePlan | null {
     agentId: facts.agent.agentId,
     command: facts.agent.transport === 'tui' ? `claude --resume ${facts.agent.sessionId}` : null,
     conversationId: facts.agent.sessionId,
+    ...(facts.agent.additionalDirectories === undefined
+      ? {}
+      : { additionalDirectories: facts.agent.additionalDirectories }),
   }
 }

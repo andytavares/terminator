@@ -17,6 +17,7 @@ import { attachedOf, useAttachedContextStore } from '../../../../src/stores/atta
 import { useSessionStore } from '../../../../src/stores/session.store'
 import { useSessionRecordsStore } from '../../../../src/stores/session-records.store'
 import { useTabDragStore } from '../../../../src/terminal/tab-drag'
+import { useChatContextStore } from '../../../../src/stores/chat-context.store'
 import { THREAD_DRAG_TYPE, useDraggedThread } from '../../../../src/components/home/thread-drag'
 import type { WorkThread } from '../../../../src/home/work-threads'
 import type { SessionFacts } from '../../../../src/sidebar/session-facts'
@@ -30,6 +31,9 @@ const replyOf = (data: AgentUpdate[]) => ({ data, at: data.map(() => 0) })
 
 const recordUse = vi.hoisted(() => vi.fn())
 vi.mock('../../../../src/usage/record', () => ({ recordUse }))
+
+const sendFirstMessage = vi.hoisted(() => vi.fn())
+vi.mock('../../../../src/terminal/chat', () => ({ sendFirstMessage }))
 
 const agents = {
   history: vi.fn(),
@@ -73,6 +77,7 @@ beforeEach(() => {
   useAttachedContextStore.setState({ byTab: new Map(), sendRequests: new Map() })
   useTabDragStore.setState({ sessionId: null, overSessionId: null, overContextDrop: null })
   useDraggedThread.setState({ thread: null })
+  useChatContextStore.setState({ chats: new Map() })
   seedSessions()
 })
 
@@ -648,5 +653,28 @@ describe('Composer — the skills menu when the agent’s list shrinks', () => {
     expect(highlighted().textContent).toContain(`/${COMMANDS[0].name}`)
     await user.keyboard('{Enter}')
     expect(box().value).toBe(`/${COMMANDS[0].name} `)
+  })
+})
+
+describe('Composer — the first message of a new chat', () => {
+  beforeEach(() => useChatContextStore.getState().open('agent-1'))
+
+  it('goes to the chat, not straight to the agent', async () => {
+    sendFirstMessage.mockResolvedValue(null)
+    await mountComposer()
+    await userEvent.type(box(), 'Plan the rate limits{Enter}')
+    expect(sendFirstMessage).toHaveBeenCalledWith('agent-1', 'Plan the rate limits', undefined)
+    expect(agents.prompt).not.toHaveBeenCalled()
+    expect(box().value).toBe('')
+  })
+
+  it('shows why it could not start and puts the text back in the box', async () => {
+    sendFirstMessage.mockResolvedValue('api-gateway already has feat/limits checked out.')
+    await mountComposer()
+    await userEvent.type(box(), 'Plan the rate limits{Enter}')
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'api-gateway already has feat/limits checked out.'
+    )
+    expect(box().value).toBe('Plan the rate limits')
   })
 })

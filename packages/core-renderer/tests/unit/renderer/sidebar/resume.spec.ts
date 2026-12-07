@@ -87,6 +87,11 @@ describe('planResume — a conversation run in an agent tab', () => {
       conversationId: 'acp-session-1',
     })
   })
+
+  it('keeps the folders the agent worked in beside its own', () => {
+    const plan = planResume(exited({ agent: { ...tab, additionalDirectories: ['/code/web'] } }))
+    expect(plan?.additionalDirectories).toEqual(['/code/web'])
+  })
 })
 
 describe('planResume — takes the branch from the snapshot, which a closed session still has', () => {

@@ -1,0 +1,181 @@
+import React, { useState } from 'react'
+import { Folder, FolderGit2, FolderPlus, MessageSquare, Plus, X } from 'lucide-react'
+import {
+  Button,
+  Checkbox,
+  Chip,
+  IconButton,
+  Popover,
+  SegmentedControl,
+} from '@terminator/extension-ui'
+import {
+  useChatContextStore,
+  type ChatContext,
+  type ChatMode,
+  type ChatRoot,
+} from '../../stores/chat-context.store'
+import { useWorkspaceStore } from '../../stores/workspace.store'
+import type { Workspace } from '../../../../core-shared/src/types/index'
+import './ChatContext.css'
+
+const ADD_LABEL = 'Add workspace or folder'
+
+const MODES = [
+  { value: 'worktree', label: 'New worktree' },
+  { value: 'checkout', label: 'Current checkout' },
+] as const
+
+const useChat = (sessionId: string): ChatContext | undefined =>
+  useChatContextStore((s) => s.chats.get(sessionId))
+
+/** The question a new chat opens on, while it has not sent its first message. */
+export function ChatGreeting({ sessionId }: { sessionId: string }): React.JSX.Element | null {
+  if (useChat(sessionId) === undefined) return null
+  return (
+    <div className="chat-greeting">
+      <h2 className="chat-greeting__title">What do you want to work on today?</h2>
+      <p className="chat-greeting__line">
+        Talk it through first. Attach a workspace when the agent should work in one.
+      </p>
+    </div>
+  )
+}
+
+const lastSegment = (path: string): string => path.split('/').filter(Boolean).pop() ?? path
+
+function rootName(root: ChatRoot, workspaces: Workspace[]): string {
+  if (root.kind === 'folder') return lastSegment(root.path)
+  return workspaces.find((w) => w.id === root.workspaceId)?.name ?? root.workspaceId
+}
+
+function RootChip({ sessionId, root }: { sessionId: string; root: ChatRoot }) {
+  const name = rootName(
+    root,
+    useWorkspaceStore((s) => s.workspaces)
+  )
+  const Icon = root.kind === 'folder' ? Folder : FolderGit2
+  return (
+    <li title={root.kind === 'folder' ? root.path : undefined}>
+      <Chip icon={<Icon aria-hidden />}>
+        {name}
+        <IconButton
+          icon={X}
+          size="sm"
+          label={`Remove ${name}`}
+          onClick={() => useChatContextStore.getState().detach(sessionId, root)}
+        />
+      </Chip>
+    </li>
+  )
+}
+
+function WorkspaceChoice(props: { sessionId: string; workspace: Workspace; chat: ChatContext }) {
+  const { sessionId, workspace, chat } = props
+  const root: ChatRoot = { kind: 'workspace', workspaceId: workspace.id }
+  const ticked = chat.roots.some((r) => r.kind === 'workspace' && r.workspaceId === workspace.id)
+  const { attach, detach } = useChatContextStore.getState()
+  const setTicked = (on: boolean): void => (on ? attach(sessionId, root) : detach(sessionId, root))
+  return (
+    <li className="chat-picker__choice">
+      <Checkbox checked={ticked} label={workspace.name} onChange={setTicked} />
+      {/* The checkbox carries the name and the keyboard; the words are a larger click target. */}
+      <span aria-hidden="true" onClick={() => setTicked(!ticked)}>
+        {workspace.name}
+      </span>
+    </li>
+  )
+}
+
+async function chooseFolder(sessionId: string): Promise<void> {
+  const picked = await window.electronAPI.dialog.openDirectory()
+  if ('cancelled' in picked) return
+  useChatContextStore.getState().attach(sessionId, { kind: 'folder', path: picked.filePath })
+}
+
+/** Whether attached repos run on a new branch in a worktree each, or in their own checkout. */
+function ModeChoice({ sessionId, mode }: { sessionId: string; mode: ChatMode }) {
+  return (
+    <>
+      <SegmentedControl<ChatMode>
+        label="Where attached repos run"
+        options={MODES}
+        value={mode}
+        onChange={(next) => useChatContextStore.getState().setMode(sessionId, next)}
+        size="sm"
+      />
+      {mode === 'worktree' && (
+        <p className="chat-picker__note">
+          Each repo gets .worktrees/&lt;branch&gt; on one branch, named from your first message.
+        </p>
+      )}
+    </>
+  )
+}
+
+function ContextPicker({ sessionId, chat }: { sessionId: string; chat: ChatContext }) {
+  const workspaces = useWorkspaceStore((s) => s.workspaces)
+  return (
+    <div className="chat-picker">
+      <p className="chat-picker__heading">Workspaces</p>
+      <ul className="chat-picker__list">
+        {workspaces.map((workspace) => (
+          <WorkspaceChoice key={workspace.id} {...{ sessionId, workspace, chat }} />
+        ))}
+      </ul>
+      <Button
+        variant="ghost"
+        size="sm"
+        icon={FolderPlus}
+        onClick={() => void chooseFolder(sessionId)}
+      >
+        Choose a folder…
+      </Button>
+      <ModeChoice sessionId={sessionId} mode={chat.mode} />
+    </div>
+  )
+}
+
+function AddContext({ sessionId, chat }: { sessionId: string; chat: ChatContext }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <li className="chat-context__add">
+      <Button variant="ghost" size="sm" icon={Plus} onClick={() => setOpen(!open)}>
+        {ADD_LABEL}
+      </Button>
+      {open && (
+        <Popover label={ADD_LABEL} onDismiss={() => setOpen(false)}>
+          <ContextPicker sessionId={sessionId} chat={chat} />
+        </Popover>
+      )}
+    </li>
+  )
+}
+
+/** Where a new chat will work: its attached workspaces and folders, and the picker that adds them.
+ *  `problem` is why its first message could not start, in plain words. */
+export function ChatContextRow(props: { sessionId: string; problem: string | null }) {
+  const { sessionId, problem } = props
+  const chat = useChat(sessionId)
+  if (chat === undefined) return null
+  return (
+    <div className="chat-context">
+      <ul className="chat-context__roots" aria-label="Where the agent works">
+        {chat.roots.length === 0 ? (
+          <li className="chat-context__alone">
+            <Chip icon={<MessageSquare aria-hidden />}>No folders · works on its own</Chip>
+          </li>
+        ) : (
+          chat.roots.map((root) => (
+            <RootChip key={JSON.stringify(root)} sessionId={sessionId} root={root} />
+          ))
+        )}
+        <AddContext sessionId={sessionId} chat={chat} />
+      </ul>
+      {problem && (
+        <p role="alert" className="chat-context__problem">
+          {problem}
+        </p>
+      )}
+    </div>
+  )
+}

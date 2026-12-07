@@ -85,13 +85,15 @@ describe('agents start and prompt', () => {
   it('starts an agent with the validated input', async () => {
     service.start.mockResolvedValue({ sessionId: 's1', agentId: 'claude', configOptions: [] })
     const answer = await invoke('agents:start', { cwd: '/work', mode: 'default' })
-    expect(service.start).toHaveBeenCalledWith({ cwd: '/work', mode: 'default' })
+    expect(service.start).toHaveBeenCalledWith(
+      expect.objectContaining({ cwd: '/work', mode: 'default' })
+    )
     expect(answer).toEqual({ data: { sessionId: 's1', agentId: 'claude', configOptions: [] } })
   })
 
   it('starts an agent asked for in ~ in the home folder', async () => {
     await invoke('agents:start', { cwd: '~' })
-    expect(service.start).toHaveBeenCalledWith({ cwd: homedir() })
+    expect(service.start).toHaveBeenCalledWith(expect.objectContaining({ cwd: homedir() }))
   })
 
   it('refuses a payload that does not match, without calling the service', async () => {
@@ -101,6 +103,19 @@ describe('agents start and prompt', () => {
     })
     expect(service.start).not.toHaveBeenCalled()
     expect(service.prompt).not.toHaveBeenCalled()
+  })
+})
+
+describe('agents start that fails', () => {
+  it("answers with the agent's own reason when it gave one", async () => {
+    service.start.mockImplementation(async (input) => {
+      input.onStartFailed?.('OpenCode can work in one folder only.')
+      return null
+    })
+    expect(await invoke('agents:start', { cwd: '/work' })).toEqual({
+      error: 'START_FAILED',
+      message: 'OpenCode can work in one folder only.',
+    })
   })
 })
 

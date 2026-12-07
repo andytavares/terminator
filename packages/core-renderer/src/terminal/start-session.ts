@@ -17,7 +17,7 @@ import type { UnattendedLaunch } from '../../../core-shared/src/schemas/schedule
 // branch it belongs to; Home has no selection, so it names the branch instead.
 
 /** Where a branch's work happens, or null when the branch has gone. */
-function branchPlace(projectId: string): { cwd: string; scrollbackLimit: number } | null {
+export function branchPlace(projectId: string): { cwd: string; scrollbackLimit: number } | null {
   const { workspaces, projectsByWorkspaceId } = useWorkspaceStore.getState()
   const project = [...projectsByWorkspaceId.values()].flat().find((p) => p.id === projectId)
   if (project === undefined) return null
@@ -218,6 +218,7 @@ async function reopenConversation(plan: ResumePlan, facts: SessionFacts): Promis
       agentId: plan.agentId,
       cwd: plan.cwd,
       resume: plan.conversationId,
+      additionalDirectories: plan.additionalDirectories,
       projectId: plan.projectId,
       title: facts.snapshot.tabTitle,
     })

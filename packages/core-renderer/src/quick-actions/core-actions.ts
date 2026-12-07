@@ -52,6 +52,7 @@ export interface CoreActionDeps {
   onHome(): void
   onTaskSwitcher(): void
   onStartWork(): void
+  onNewChat(): void
   onOverview(): void
   onUsage(): void
   onToggleSidebar(): void
@@ -314,6 +315,14 @@ const TOP_ACTIONS: CoreActionSpec[] = [
     mnemonic: 'n',
     shortcut: '⌘N',
     run: (d) => d.onStartWork(),
+  },
+  {
+    id: 'core.new-chat',
+    label: 'New chat',
+    group: 'top',
+    mnemonic: 'c',
+    shortcut: '⌘⌥N',
+    run: (d) => d.onNewChat(),
   },
   {
     id: 'core.open-home',

@@ -45,6 +45,7 @@ import {
 } from './find'
 import { useAgentTranscript, useBabysit, type AgentAsk } from './use-agent-transcript'
 import { QuestionsBand } from './QuestionsBand'
+import { ChatGreeting } from './ChatContext'
 import { AgentMarkdown } from './AgentMarkdown'
 import { recordUse } from '../../usage/record'
 import { shortDuration } from './duration'
@@ -488,6 +489,7 @@ export function AgentView({ sessionId }: { sessionId: string }): React.JSX.Eleme
       <TranscriptLog {...{ transcript, running, cwd, log, marks }} />
       <CiteLayer log={log} tabId={sessionId} />
       {exited && <p className="agent-view__exited">The agent exited.</p>}
+      {transcript.entries.length === 0 && <ChatGreeting sessionId={sessionId} />}
       <Composer
         {...composer}
         usage={transcript.usage ?? undefined}
