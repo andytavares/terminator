@@ -14,8 +14,18 @@ export function semanticBranch(text: string): string | null {
   return SEMANTIC.test(cleaned) && cleaned.length <= MAX_LENGTH ? cleaned : null
 }
 
-/** The name used when the agent gave none in time: `prompt/` and the first four words. */
+// A Linear issue URL or a Jira one; the key is in group 1 or group 2.
+const ISSUE_URL =
+  /https:\/\/linear\.app\/[^/\s]+\/issue\/([a-z][a-z0-9]*-\d+)|https:\/\/[^/\s]+\.atlassian\.net\/browse\/([a-z][a-z0-9]*-\d+)/i
+const SLASH_COMMAND = /^\s*\/\S+/
+const URL = /https?:\/\/\S+/g
+
+/** The name used when the agent gave none in time: `prompt/` and the issue key, else the first four words. */
 export function promptBranch(prompt: string): string {
-  const words = prompt.toLowerCase().match(/[a-z0-9]+/g) ?? []
+  const match = ISSUE_URL.exec(prompt)
+  const issueKey = match?.[1] ?? match?.[2]
+  if (issueKey) return `prompt/${issueKey.toLowerCase()}`
+  const text = prompt.replace(SLASH_COMMAND, '').replace(URL, ' ')
+  const words = text.toLowerCase().match(/[a-z0-9]+/g) ?? []
   return `prompt/${words.slice(0, 4).join('-') || 'work'}`
 }

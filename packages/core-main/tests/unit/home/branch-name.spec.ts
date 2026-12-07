@@ -21,6 +21,21 @@ describe('createBranchNamer', () => {
     expect(input.agentMeta.claudeCode.options.tools).toEqual([])
   })
 
+})
+
+describe('createBranchNamer options', () => {
+  it('does not load the user settings, plugins, hooks or MCP servers into the naming call', async () => {
+    const runOnce = vi.fn(async () => ({ text: 'feat/x', stopReason: 'end_turn', sessionId: 's' }))
+    await createBranchNamer({ runOnce, ready: async () => {} })('Retry failed uploads')
+    const input = (runOnce.mock.calls[0] as unknown[])[0] as {
+      agentMeta: { claudeCode: { options: { settingSources: unknown[] } } }
+    }
+    expect(input.agentMeta.claudeCode.options.settingSources).toEqual([])
+  })
+
+})
+
+describe('createBranchNamer failures', () => {
   it('answers the error when the agent timed out', async () => {
     const name = createBranchNamer({
       runOnce: async () => ({ error: 'TIMEOUT', message: 'too slow' }),
