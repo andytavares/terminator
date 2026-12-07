@@ -422,24 +422,29 @@ const openFindOnKey =
 /** Each open ask, as a permission band or a questions card, answered in main. */
 function AskBands({ sessionId, asks }: { sessionId: string; asks: AgentAsk[] }) {
   const { agents } = window.electronAPI
-  return asks.map((ask) =>
-    'fields' in ask ? (
-      <QuestionsBand
-        key={ask.requestId}
-        ask={ask}
-        onAnswer={(content) =>
-          void agents.answerQuestions({ sessionId, requestId: ask.requestId, content })
-        }
-      />
-    ) : (
-      <AskBand
-        key={ask.requestId}
-        ask={ask}
-        onAnswer={(optionId) =>
-          void agents.answer({ sessionId, requestId: ask.requestId, optionId })
-        }
-      />
-    )
+  if (asks.length === 0) return null
+  return (
+    <div className="agent-view__asks">
+      {asks.map((ask) =>
+        'fields' in ask ? (
+          <QuestionsBand
+            key={ask.requestId}
+            ask={ask}
+            onAnswer={(content) =>
+              void agents.answerQuestions({ sessionId, requestId: ask.requestId, content })
+            }
+          />
+        ) : (
+          <AskBand
+            key={ask.requestId}
+            ask={ask}
+            onAnswer={(optionId) =>
+              void agents.answer({ sessionId, requestId: ask.requestId, optionId })
+            }
+          />
+        )
+      )}
+    </div>
   )
 }
 

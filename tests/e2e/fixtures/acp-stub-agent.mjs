@@ -14,6 +14,7 @@ import {
   RequestError,
 } from '@agentclientprotocol/sdk/unstable'
 import { SessionModeManager } from '@agentclientprotocol/claude-agent-acp/dist/session-mode.js'
+import { askUserQuestionsToCreateRequest } from '@agentclientprotocol/claude-agent-acp/dist/elicitation.js'
 
 // The modes the real adapter offers, so a mode it would refuse is refused here too.
 const MODES = new SessionModeManager({ airClient: () => false })
@@ -45,6 +46,14 @@ const COMMANDS = [
   },
   { name: 'compact', description: 'Clear history but keep a summary', input: null },
 ]
+
+// Enough questions to run past the bottom of the agent tab, each a real AskUserQuestion shape.
+const QUESTIONS = Array.from({ length: 10 }, (_, i) => ({
+  question: `Question ${i + 1}: which store?`,
+  header: `Store ${i + 1}`,
+  multiSelect: false,
+  options: ['Postgres', 'SQLite', 'Redis'].map((label) => ({ label, description: '' })),
+}))
 
 const cancels = new Map()
 const sessions = new Map()
@@ -128,8 +137,16 @@ function answerRung(asked, cwd) {
   return Boolean(output || touched || asked.startsWith('Keep the written record in step'))
 }
 
+/** Asks the questions through the client, as Claude's AskUserQuestion tool does, and records the answer. */
+async function askQuestions(connection, sessionId) {
+  const request = askUserQuestionsToCreateRequest(QUESTIONS, sessionId, randomUUID())
+  record({ kind: 'questions', sessionId, answer: await connection.askQuestions(request) })
+  return 'acp-stub: thanks for the answers'
+}
+
 /** The answer a scripted prompt gets, or null for a prompt that is not one. */
 async function scripted(connection, { sessionId, asked }) {
+  if (asked.startsWith('Ask me questions')) return askQuestions(connection, sessionId)
   const session = sessions.get(sessionId)
   if (session?.meta?.claudeCode?.options?.outputFormat?.schema) {
     await answerWithProposal(connection, { sessionId, asked })
@@ -158,7 +175,10 @@ function prompter(connection) {
 
 /** The calls the stub makes on the client. */
 function toClient(client) {
-  return { sessionUpdate: (params) => client.notify(methods.client.session.update, params) }
+  return {
+    sessionUpdate: (params) => client.notify(methods.client.session.update, params),
+    askQuestions: (params) => client.request(methods.client.elicitation.create, params),
+  }
 }
 
 const withParams =

@@ -75,6 +75,14 @@
 }
 
 /* A person's answer blocks the agent, so it sits above everything else. */
+/* Many questions scroll here, so the transcript and the composer stay in view. */
+.agent-view__asks {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 60%;
+  overflow-y: auto;
+}
+
 .agent-ask {
   flex-shrink: 0;
   display: flex;
