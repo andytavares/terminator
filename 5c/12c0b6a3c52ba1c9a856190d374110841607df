@@ -1,0 +1,19 @@
+packages/core-renderer/src/components/agent/AgentView.css
+  s_5f9c9f390acebf::t_f9fc6b5750a1c7 113,115-118,125-134
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5c12c0b6a3c52ba1c9a856190d374110841607df",
+  "prompts": {},
+  "sessions": {
+    "s_5f9c9f390acebf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6d892a45-8cac-4812-9be7-9c4f7beea8cc",
+        "model": "unknown"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
