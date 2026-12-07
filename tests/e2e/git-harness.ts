@@ -81,23 +81,22 @@ export async function gitView(handle: AppHandle, view: string): Promise<Extensio
 }
 
 /** Opens the repository's Code Reviews tab from its sidebar header and returns its view.
- * A click on the header re-opens the tab when the click before left it open and did not
- * touch the tabs: the sidebar then reads it as chrome and dismisses the surfaces. */
+ * The header button toggles: a click while this repository's tab is the one showing closes it.
+ * Its `aria-pressed` is the app's own state and flips with the click, so it says whether the
+ * first click opened the tab or closed it, with no wait for the panel to mount. */
 export async function openCodeReviews(
   handle: AppHandle,
   workspace: string
 ): Promise<ExtensionView> {
   const header = workspaceRow(handle.page, workspace)
   const codeReviews = header.getByRole('button', { name: 'Git' })
-  const panel = handle.page.locator('[data-extension-panel="terminator.git-integration"]')
   await header.hover()
   await codeReviews.click()
-  // A click when the tab is already open and nothing else was touched reads as chrome and
-  // closes it; clicking again re-opens it, so a closed panel is no reason to wait out a frame.
-  if ((await panel.count()) === 0) {
+  if ((await codeReviews.getAttribute('aria-pressed')) !== 'true') {
     await header.hover()
     await codeReviews.click()
   }
+  await expect(codeReviews).toHaveAttribute('aria-pressed', 'true')
   const view = await gitView(handle, 'code-reviews')
   // The queue or an open pull request: the tab reloads fresh on a re-open, so a
   // PR the test before left open shows again only from its queue row.
