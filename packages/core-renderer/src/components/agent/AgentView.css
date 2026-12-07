@@ -641,5 +641,5 @@
 /* The `/` menu opens above the composer, over the end of the transcript. */
 .agent-composer .tmui-command-menu {
   bottom: calc(100% + var(--tm-space-1));
-  left: 0;
+  left: var(--tm-space-4);
 }
