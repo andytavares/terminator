@@ -39,12 +39,13 @@
   margin-inline: auto;
 }
 
-.agent-view__jump {
+.tmui-button.agent-view__jump {
   position: absolute;
   bottom: var(--tm-space-3);
   left: 50%;
   transform: translateX(-50%);
   z-index: var(--tm-layer-panel);
+  background: var(--tm-bg-elevated);
   box-shadow: var(--tm-shadow-overlay);
 }
 

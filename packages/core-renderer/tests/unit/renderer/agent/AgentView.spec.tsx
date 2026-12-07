@@ -462,14 +462,33 @@ describe('AgentView worked row', () => {
   })
 })
 
-describe('AgentView worked row while the agent runs', () => {
-  it('labels the last turn as working and opens it', async () => {
-    useSessionStore.getState().setAgentTurn('agent-1', true)
+describe('AgentView working row during a turn', () => {
+  beforeEach(() => useSessionStore.getState().setAgentTurn('agent-1', true))
+
+  it('labels the last turn as working and keeps it folded', async () => {
     agents.history.mockResolvedValue(workedTurn())
+    await mountView()
+    expect(workRow('Working… · 2 tools').open).toBe(false)
+  })
+
+  it('keeps the working row open once clicked, as more tool calls arrive', async () => {
+    agents.history.mockResolvedValue(workedTurn())
+    await mountView()
+    await userEvent.click(within(workRow('Working… · 2 tools')).getByText('Working… · 2 tools'))
+    act(() =>
+      updates.deliver({ sessionId: 'agent-1', update: readCall('c'), position: 5, at: 5_000 })
+    )
+    expect(workRow('Working… · 3 tools').open).toBe(true)
+  })
+
+  it('opens the working row when a tool failed', async () => {
+    agents.history.mockResolvedValue(workedTurn('failed'))
     await mountView()
     expect(workRow('Working… · 2 tools').open).toBe(true)
   })
+})
 
+describe('AgentView worked row after a turn', () => {
   it('opens a finished turn whose tool failed', async () => {
     agents.history.mockResolvedValue(workedTurn('failed'))
     await mountView()

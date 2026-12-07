@@ -300,14 +300,15 @@ interface WorkRowProps {
   marks: TranscriptMarks
 }
 
-/** The tool calls and interim notes of a turn as one row. It opens while the turn runs, when a
- *  tool failed, and while find has a query; `open` only changes with that, so a toggle sticks. */
+/** The tool calls and interim notes of a turn as one row, folded even while the turn runs. It
+ *  opens when a tool failed and while find has a query; `open` only changes with that, so a
+ *  toggle sticks. */
 function WorkRow(props: WorkRowProps): React.JSX.Element {
   const tools = props.work.filter((entry): entry is ToolEntry => entry.kind === 'tool')
   const failed = tools.some((tool) => toolStatus(tool.status) === 'failed')
   const icons = [...new Set(tools.map((tool) => KIND_ICON[tool.toolKind ?? ''] ?? Wrench))]
   const label = workLabel(tools.length, props.live, props.workedMs)
-  const open = props.live || failed || props.marks.find.query !== ''
+  const open = failed || props.marks.find.query !== ''
   return (
     <details className="agent-work" aria-label={label} open={open}>
       <summary className="agent-work__summary">
