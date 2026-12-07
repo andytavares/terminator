@@ -104,7 +104,7 @@ describe('the idle signal with a queue', () => {
     }
     const idle = vi.fn()
     service.onIdle(sessionId, idle)
-    service.queueSet(sessionId, ['first', 'second'])
+    service.queueSet(sessionId, [{ text: 'first' }, { text: 'second' }])
     await eventually(() => expect(texts).toEqual(['first', 'second']))
     expect(idle).not.toHaveBeenCalled()
     releaseSecond()

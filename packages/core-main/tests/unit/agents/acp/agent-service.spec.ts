@@ -818,7 +818,7 @@ describe('a queued message', () => {
       loggedAtPrompt.push(userMessages(service, sessionId))
       return { stopReason: 'end_turn' }
     }
-    service.queueSet(sessionId, ['next'])
+    service.queueSet(sessionId, [{ text: 'next' }])
     await eventually(() => expect(loggedAtPrompt).toEqual([[sent('next')]]))
   })
 })

@@ -35,6 +35,7 @@ import type {
   RunAgentOnceResult,
   StartAgentInput,
 } from '@terminator/extension-sdk'
+import type { QueuedMessage } from '../../../../core-shared/src/schemas/agents.schema.js'
 import { makeLogger } from '../../logger.js'
 import { clearTurn, setTurn } from '../agent-turns.js'
 import { clearAsk, raiseAsk } from '../ask-watcher.js'
@@ -110,9 +111,11 @@ export interface AgentServiceDeps {
 export interface AgentService extends AgentsAPI {
   /** Replaces the follow-up queue: sent one by one, each after a turn that ended on its own.
    * With no turn running, the first message goes at once. */
-  queueSet(sessionId: string, messages: string[]): void
+  queueSet(sessionId: string, messages: QueuedMessage[]): void
   /** The follow-up queue as it stands, for a tab that opens after it was set. */
-  queueOf(sessionId: string): string[]
+  queueOf(sessionId: string): QueuedMessage[]
+  /** Like the extension API's steer, with images after the text. */
+  steer(sessionId: string, text: string, images?: PromptImage[]): Promise<void>
   /** Asks that wait for an answer now, for a view that opens after they were raised. */
   openAsks(): Array<AgentPermissionAsk | AgentQuestionsAsk>
   /** False when the ask was already answered or the session ended. Null declines it. */
@@ -184,7 +187,7 @@ interface Session {
   cancelling: Promise<unknown>
   capabilities: AgentCapabilities
   /** Messages to send, in order, as the turns before them end. */
-  queue: string[]
+  queue: QueuedMessage[]
   /** The last turn asked; the next one waits for it, so the agent never gets two prompts at once. */
   lastTurn: Promise<unknown>
   /** How many cancels there were; a prompt cancelled by none since it was asked was dropped. */
@@ -357,6 +360,13 @@ function capabilitiesOf(response: InitializeResponse): AgentCapabilities {
 }
 
 const textPrompt = (text: string): PromptRequest['prompt'] => [{ type: 'text', text }]
+
+type PromptImage = { mimeType: string; data: string }
+
+const messagePrompt = (text: string, images: PromptImage[] = []): PromptRequest['prompt'] => [
+  ...textPrompt(text),
+  ...images.map(({ mimeType, data }) => ({ type: 'image' as const, mimeType, data })),
+]
 
 const IMAGES_REFUSED_MESSAGE = '\n\nThis agent cannot read images. Send the message without them.'
 
@@ -637,56 +647,58 @@ class AcpAgentService implements AgentService {
   async prompt(
     sessionId: string,
     text: string,
-    images: Array<{ mimeType: string; data: string }> = []
+    images: PromptImage[] = []
   ): Promise<{ stopReason: string }> {
     const session = this.live(sessionId)
-    if (!session) return { stopReason: 'error' }
-    if (images.length > 0 && !session.capabilities.image) {
-      this.publishUpdate(session, noticeOf(IMAGES_REFUSED_MESSAGE))
-      return { stopReason: 'error' }
-    }
-    const pictures = images.map(({ mimeType, data }) => ({
-      type: 'image' as const,
-      mimeType,
-      data,
-    }))
-    return this.promptSession(session, [...textPrompt(text), ...pictures])
+    if (!session || !this.readsImages(session, images)) return { stopReason: 'error' }
+    return this.promptSession(session, messagePrompt(text, images))
   }
 
-  queueSet(sessionId: string, messages: string[]): void {
+  /** False, with a notice in the transcript, when the agent cannot read the images. */
+  private readsImages(session: Session, images: PromptImage[]): boolean {
+    if (images.length === 0 || session.capabilities.image) return true
+    this.publishUpdate(session, noticeOf(IMAGES_REFUSED_MESSAGE))
+    return false
+  }
+
+  queueSet(sessionId: string, messages: QueuedMessage[]): void {
     const session = this.live(sessionId)
     if (!session) return
     this.setQueue(session, messages)
     if (session.pending.size === 0) this.sendNext(session, 'end_turn')
   }
 
-  queueOf(sessionId: string): string[] {
+  queueOf(sessionId: string): QueuedMessage[] {
     return this.live(sessionId)?.queue ?? []
   }
 
-  private setQueue(session: Session, messages: string[]): void {
+  private setQueue(session: Session, messages: QueuedMessage[]): void {
     session.queue = messages
     this.deps.broadcast('agents:queue', { sessionId: session.id, messages })
   }
 
-  async steer(sessionId: string, text: string): Promise<void> {
+  async steer(sessionId: string, text: string, images: PromptImage[] = []): Promise<void> {
     const session = this.live(sessionId)
-    if (!session) return
-    const outcome = session.capabilities.steering ? await this.steered(session, text) : 'failed'
-    if (outcome === 'joined') return this.publishUpdate(session, sentOf(textPrompt(text)))
+    if (!session || !this.readsImages(session, images)) return
+    const prompt = messagePrompt(text, images)
+    const outcome = session.capabilities.steering ? await this.steered(session, prompt) : 'failed'
+    if (outcome === 'joined') return this.publishUpdate(session, sentOf(prompt))
     // A failed request may leave a turn running; a prompt beside it is not allowed.
     if (outcome === 'failed') this.cancelSession(session)
-    void this.promptSession(session, textPrompt(text))
+    void this.promptSession(session, prompt)
   }
 
   /** `idle` when the agent has no turn to join (`promptRequired`); `failed` when it refused. */
-  private async steered(session: Session, text: string): Promise<'joined' | 'idle' | 'failed'> {
+  private async steered(
+    session: Session,
+    prompt: PromptRequest['prompt']
+  ): Promise<'joined' | 'idle' | 'failed'> {
     try {
       const answer = await session.link.agent.request<{ outcome?: string }, unknown>(
         '_session/steering',
         {
           sessionId: session.id,
-          prompt: textPrompt(text),
+          prompt,
           _meta: { steering: { idleBehavior: 'promptRequired' } },
         }
       )
@@ -738,7 +750,8 @@ class AcpAgentService implements AgentService {
     const [next, ...rest] = session.queue
     if (stopReason !== 'end_turn' || session.ended || next === undefined) return
     this.setQueue(session, rest)
-    void this.promptSession(session, textPrompt(next))
+    if (!this.readsImages(session, next.images ?? [])) return this.sendNext(session, stopReason)
+    void this.promptSession(session, messagePrompt(next.text, next.images))
   }
 
   private async runTurn(

@@ -34,7 +34,7 @@ const agents = {
   queueSet: vi.fn(),
   queueGet: vi.fn(),
 }
-const queues = pushedEvent<[{ sessionId: string; messages: string[] }]>()
+const queues = pushedEvent<[{ sessionId: string; messages: Array<{ text: string }> }]>()
 const onShowSource = vi.fn()
 
 const DROP_HINT = 'Drop to attach this session as context'
@@ -343,7 +343,10 @@ describe('Composer — steering and queueing with attached context', () => {
     const sent = promptWithContext('Then lint', attached())
     await user.type(box(), 'Then lint')
     await user.keyboard('{Enter}')
-    expect(agents.queueSet).toHaveBeenCalledWith({ sessionId: 'agent-1', messages: [sent] })
+    expect(agents.queueSet).toHaveBeenCalledWith({
+      sessionId: 'agent-1',
+      messages: [{ text: sent }],
+    })
     expect(attached()).toBe(noAttachedContext)
   })
 })
@@ -359,7 +362,7 @@ describe('Composer — the queue list', () => {
   })
 
   it('shows a queue set before the tab opened, a message with nothing attached as it is', async () => {
-    agents.queueGet.mockResolvedValue({ data: ['Plain follow-up'] })
+    agents.queueGet.mockResolvedValue({ data: [{ text: 'Plain follow-up' }] })
     await mountComposer(true)
     expect(screen.getByText('1 message sends when this turn ends')).toBeTruthy()
     expect(screen.getByText('Plain follow-up')).toBeTruthy()
@@ -384,7 +387,7 @@ describe('Composer — editing a queued message beside attached chips', () => {
     const user = userEvent.setup()
     const quote: Citation = { entryIndex: 2, quote: 'only on 5xx', comment: 'and 429' }
     const queued = promptWithContext('Then lint', { sessions: [], citations: [quote] })
-    agents.queueGet.mockResolvedValue({ data: [queued] })
+    agents.queueGet.mockResolvedValue({ data: [{ text: queued }] })
     await mountComposer(true)
     await dropSession()
     await user.click(screen.getByRole('button', { name: 'Edit Then lint' }))
