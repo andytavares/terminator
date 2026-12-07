@@ -111,6 +111,17 @@ function branchOf(a: Partial<AgentConversation>): string | null {
   return typeof a.branch === 'string' && a.branch !== '' ? a.branch : null
 }
 
+/** The stored folders beside `cwd` that are strings; none leaves the field out. */
+function additionalDirectoriesOf(
+  a: Partial<AgentConversation>
+): Pick<AgentConversation, 'additionalDirectories'> {
+  const stored: unknown[] = Array.isArray(a.additionalDirectories) ? a.additionalDirectories : []
+  const folders = stored.filter(
+    (folder): folder is string => typeof folder === 'string' && folder !== ''
+  )
+  return folders.length > 0 ? { additionalDirectories: folders } : {}
+}
+
 function agentOf(value: unknown): AgentConversation | null {
   if (typeof value !== 'object' || value === null) return null
   const a = value as Partial<AgentConversation>
@@ -129,6 +140,7 @@ function agentOf(value: unknown): AgentConversation | null {
     cwd: a.cwd as string,
     branch: branchOf(a),
     capturedAt: typeof a.capturedAt === 'string' ? a.capturedAt : new Date().toISOString(),
+    ...additionalDirectoriesOf(a),
   }
 }
 

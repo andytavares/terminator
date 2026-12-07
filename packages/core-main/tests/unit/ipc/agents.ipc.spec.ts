@@ -53,6 +53,7 @@ describe('agents channels', () => {
         'agents:answer-questions',
         'agents:babysit-get',
         'agents:cancel',
+        'agents:chat-folder',
         'agents:close',
         'agents:history',
         'agents:known',

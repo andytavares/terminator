@@ -99,6 +99,7 @@ export interface AgentServiceDeps {
     sessionId: string
     agentId: string
     cwd: string
+    additionalDirectories: string[]
     tab: { projectId: string; title: string }
   }): void
   now(): number
@@ -108,7 +109,11 @@ export interface AgentServiceDeps {
   startTimeoutMs?: number
 }
 
+/** The extension API's start input, with the folders the agent works in beside `cwd`. */
+export type AgentStartInput = StartAgentInput & { additionalDirectories?: string[] }
+
 export interface AgentService extends AgentsAPI {
+  start(input: AgentStartInput): Promise<AgentStarted | null>
   /** Replaces the follow-up queue: sent one by one, each after a turn that ended on its own.
    * With no turn running, the first message goes at once. */
   queueSet(sessionId: string, messages: QueuedMessage[]): void
@@ -154,12 +159,15 @@ interface OpenQuestions {
 interface AgentCapabilities {
   image: boolean
   steering: boolean
+  additionalDirectories: boolean
 }
 
 interface Session {
   id: string
   agentId: string
   cwd: string
+  /** The folders it works in beside `cwd`; sent again on every load. */
+  additionalDirectories: string[]
   link: AgentLink
   /** Nobody can answer: asks are rejected. */
   unattended: boolean
@@ -268,6 +276,8 @@ function logStartFailure(error: unknown): string {
   return errorMessage(error)
 }
 
+const ONE_FOLDER_MESSAGE = 'can work in one folder only. Remove the other folders and try again.'
+
 const UNAVAILABLE_MESSAGE = 'The agent could not start. Check that it is installed and signed in.'
 
 const PROMPT_FAILED_MESSAGE =
@@ -277,7 +287,7 @@ const timeoutMessage = (timeoutMs: number): string =>
   `The agent did not finish within ${Math.round(timeoutMs / 1000)} seconds.`
 
 function newSession(
-  fields: Pick<Session, 'id' | 'agentId' | 'cwd' | 'link' | 'unattended'>
+  fields: Pick<Session, 'id' | 'agentId' | 'cwd' | 'additionalDirectories' | 'link' | 'unattended'>
 ): Session {
   return {
     ...fields,
@@ -298,7 +308,7 @@ function newSession(
     pending: new Set(),
     sent: 0,
     cancelling: Promise.resolve(),
-    capabilities: { image: false, steering: false },
+    capabilities: { image: false, steering: false, additionalDirectories: false },
     queue: [],
     lastTurn: Promise.resolve(),
     cancels: 0,
@@ -357,6 +367,8 @@ function capabilitiesOf(response: InitializeResponse): AgentCapabilities {
   return {
     image: response.agentCapabilities?.promptCapabilities?.image === true,
     steering: steering === true,
+    additionalDirectories:
+      response.agentCapabilities?.sessionCapabilities?.additionalDirectories != null,
   }
 }
 
@@ -539,14 +551,14 @@ class AcpAgentService implements AgentService {
     this.deps.broadcast('agents:end', { sessionId: session.id, exitCode })
   }
 
-  private async begin(session: Session, input: StartAgentInput): Promise<AgentConfigOption[]> {
+  private async begin(session: Session, input: AgentStartInput): Promise<AgentConfigOption[]> {
     const { agent } = session.link
     const initialized = await agent.initialize({
       protocolVersion: PROTOCOL_VERSION,
       clientCapabilities: { elicitation: { form: {} } },
     })
     session.capabilities = capabilitiesOf(initialized)
-    const request = { cwd: input.cwd, mcpServers: [], _meta: input.agentMeta ?? {} }
+    const request = { ...this.folderFields(session), mcpServers: [], _meta: input.agentMeta ?? {} }
     if (input.resume === undefined) {
       const created = await agent.newSession(request)
       session.id = created.sessionId
@@ -565,8 +577,22 @@ class AcpAgentService implements AgentService {
     return toConfigOptions(loaded?.configOptions)
   }
 
+  /** `cwd`, and the other folders when there are any; an agent that takes none cannot start. */
+  private folderFields(session: Session): { cwd: string; additionalDirectories?: string[] } {
+    const { cwd, additionalDirectories } = session
+    if (additionalDirectories.length === 0) return { cwd }
+    if (!session.capabilities.additionalDirectories) {
+      throw new Error(`${this.labelOf(session.agentId)} ${ONE_FOLDER_MESSAGE}`)
+    }
+    return { cwd, additionalDirectories }
+  }
+
+  private labelOf(agentId: string): string {
+    return this.deps.listAgents().find((agent) => agent.id === agentId)?.label ?? agentId
+  }
+
   /** The session, its options and its mode: all of it within the start time. */
-  private async openSession(session: Session, input: StartAgentInput): Promise<void> {
+  private async openSession(session: Session, input: AgentStartInput): Promise<void> {
     session.configOptions = await this.begin(session, input)
     if (input.mode !== undefined && offersMode(session, input.mode)) {
       await this.applyMode(session, input.mode)
@@ -580,13 +606,14 @@ class AcpAgentService implements AgentService {
     )
   }
 
-  private async open(input: StartAgentInput, unattended: boolean): Promise<Session> {
+  private async open(input: AgentStartInput, unattended: boolean): Promise<Session> {
     const agentId = input.agentId ?? this.deps.defaultAgentId()
     const link = await this.deps.connect({ agentId, client: this.client })
     const session = newSession({
       id: input.resume ?? '',
       agentId,
       cwd: input.cwd,
+      additionalDirectories: input.additionalDirectories ?? [],
       link,
       unattended,
     })
@@ -623,7 +650,7 @@ class AcpAgentService implements AgentService {
 
   list = async (): Promise<AgentDescriptor[]> => this.deps.listAgents()
 
-  async start(input: StartAgentInput): Promise<AgentStarted | null> {
+  async start(input: AgentStartInput): Promise<AgentStarted | null> {
     try {
       const session = await this.open(input, false)
       if (input.tab) {
@@ -632,6 +659,7 @@ class AcpAgentService implements AgentService {
           sessionId: session.id,
           agentId: session.agentId,
           cwd: input.cwd,
+          additionalDirectories: session.additionalDirectories,
           tab: input.tab,
         })
       }

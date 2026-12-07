@@ -295,6 +295,8 @@ export interface AgentConversation {
   /** The branch the agent's folder was on when it reported; null when unknown or in another repository. */
   branch: string | null
   capturedAt: string
+  /** The folders the agent works in beside `cwd`; absent when it works in `cwd` only. */
+  additionalDirectories?: string[]
 }
 
 /** One answer a question offers. `value` is what the answer sends back. */

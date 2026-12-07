@@ -10,6 +10,7 @@ export interface AgentTab {
   sessionId: string
   agentId: string
   cwd: string
+  additionalDirectories?: string[]
   tab: { projectId: string; title: string }
 }
 
@@ -39,6 +40,9 @@ export function conversationOfTab(session: AgentTab, capturedAt: string): AgentC
     cwd: session.cwd,
     branch: null,
     capturedAt,
+    ...(session.additionalDirectories?.length
+      ? { additionalDirectories: session.additionalDirectories }
+      : {}),
   }
 }
 

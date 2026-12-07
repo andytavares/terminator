@@ -8,6 +8,7 @@ import type {
 } from '@terminator/extension-sdk'
 import {
   createAgentService,
+  type AgentStartInput,
   type AgentLink,
   type AgentServiceDeps,
 } from '../../../../src/agents/acp/agent-service'
@@ -163,6 +164,7 @@ describe('start — recording a tab', () => {
       sessionId: SESSION_ID,
       agentId: 'claude',
       cwd: '/work',
+      additionalDirectories: [],
       tab,
     })
   })
@@ -176,6 +178,58 @@ describe('start — recording a tab', () => {
   it('returns null when the agent cannot start', async () => {
     const service = serviceWith(() => Promise.reject(new Error('no such file')))
     expect(await service.start({ cwd: '/work' })).toBeNull()
+  })
+})
+
+const folders = ['/work/api', '/work/web']
+
+async function startedIn(input: AgentStartInput, additionalDirectories: boolean) {
+  const fakes = fakeConnector({}, { image: true, steering: true, additionalDirectories })
+  const onStartFailed = vi.fn()
+  const result = await serviceWith(fakes.connect).start({ ...input, onStartFailed })
+  return { result, onStartFailed, agent: fakes.agents[0] }
+}
+
+const paramsOf = (agent: FakeAgent, method: string) =>
+  agent.calls.find((call) => call.method === method)?.params
+
+describe('start in several folders', () => {
+  it('sends the other folders with the new session when the agent takes them', async () => {
+    const { agent } = await startedIn({ cwd: '/work', additionalDirectories: folders }, true)
+    expect(paramsOf(agent, 'newSession')).toMatchObject({ additionalDirectories: folders })
+  })
+
+  it('sends the other folders again when it resumes a session', async () => {
+    const input = { cwd: '/work', resume: 'old-session', additionalDirectories: folders }
+    const { agent } = await startedIn(input, true)
+    expect(paramsOf(agent, 'loadSession')).toMatchObject({ additionalDirectories: folders })
+  })
+
+  it('sends no other folders when there are none', async () => {
+    const { agent } = await startedIn({ cwd: '/work', additionalDirectories: [] }, true)
+    expect(paramsOf(agent, 'newSession')).not.toHaveProperty('additionalDirectories')
+  })
+})
+
+describe('start in several folders, refused or recorded', () => {
+  it('fails with a reason the person can read when the agent works in one folder only', async () => {
+    const { result, onStartFailed, agent } = await startedIn(
+      { cwd: '/work', additionalDirectories: folders },
+      false
+    )
+    expect(result).toBeNull()
+    expect(onStartFailed.mock.calls).toEqual([
+      ['Claude Code can work in one folder only. Remove the other folders and try again.'],
+    ])
+    expect(paramsOf(agent, 'newSession')).toBeUndefined()
+  })
+
+  it('records the other folders with the conversation of its tab', async () => {
+    const tab = { projectId: 'p1', title: 'Fix' }
+    await startedIn({ cwd: '/work', additionalDirectories: folders, tab }, true)
+    expect(recordTab).toHaveBeenCalledWith(
+      expect.objectContaining({ cwd: '/work', additionalDirectories: folders })
+    )
   })
 })
 
