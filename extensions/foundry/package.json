@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile ../../node_modules/.cache/typecheck/extensions-foundry-tsconfig.tsbuildinfo -p tsconfig.json && tsc --noEmit --incremental --tsBuildInfoFile ../../node_modules/.cache/typecheck/extensions-foundry-tsconfig.test.tsbuildinfo -p tsconfig.test.json",
     "lint": "oxlint .",
     "test": "cd ../.. && vitest run extensions/foundry/",
-    "test:coverage": "cd ../.. && vitest run extensions/foundry/ --coverage.enabled --coverage.reportsDirectory=extensions/foundry/coverage"
+    "test:coverage": "cd ../.. && vitest run extensions/foundry/ --coverage.enabled --coverage.reportsDirectory=extensions/foundry/coverage --coverage.include='extensions/foundry/src/**/*.{ts,tsx}' --coverage.include='packages/extension-ui/src/**/*.{ts,tsx}'"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.0",

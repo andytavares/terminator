@@ -20,7 +20,9 @@
     "typecheck": { "dependsOn": ["transit"] },
     "lint": { "dependsOn": ["transit"] },
     "test": { "dependsOn": ["transit"] },
-    // CI's run of the same specs, with the coverage report Codecov reads.
+    // CI's run of the same specs, with the coverage report Codecov reads. Each script measures
+    // only its own and its dependencies' sources: a replayed report naming any other file holds
+    // that file as it was at an older commit, and Codecov counts its stale lines as misses.
     "test:coverage": { "dependsOn": ["transit"], "outputs": ["coverage/**"] },
     "build-storybook": { "outputs": ["storybook-static/**"] },
     "test:stories": { "dependsOn": ["transit"] },

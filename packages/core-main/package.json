@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile ../../node_modules/.cache/typecheck/packages-core-main-tsconfig.tsbuildinfo -p tsconfig.json && tsc --noEmit --incremental --tsBuildInfoFile ../../node_modules/.cache/typecheck/packages-core-main-tsconfig.test.tsbuildinfo -p tsconfig.test.json",
     "lint": "oxlint .",
     "test": "cd ../.. && vitest run packages/core-main/",
-    "test:coverage": "cd ../.. && vitest run packages/core-main/ --coverage.enabled --coverage.reportsDirectory=packages/core-main/coverage"
+    "test:coverage": "cd ../.. && vitest run packages/core-main/ --coverage.enabled --coverage.reportsDirectory=packages/core-main/coverage --coverage.include='packages/core-main/src/**/*.{ts,tsx}' --coverage.include='packages/core-shared/src/**/*.{ts,tsx}'"
   },
   "dependencies": {
     "@terminator/core-shared": "1.0.0",

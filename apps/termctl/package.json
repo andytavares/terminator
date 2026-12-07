@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile ../../node_modules/.cache/typecheck/apps-termctl-tsconfig.tsbuildinfo -p tsconfig.json && tsc --noEmit --incremental --tsBuildInfoFile ../../node_modules/.cache/typecheck/apps-termctl-tsconfig.test.tsbuildinfo -p tsconfig.test.json",
     "lint": "oxlint .",
     "test": "cd ../.. && vitest run apps/termctl/",
-    "test:coverage": "cd ../.. && vitest run apps/termctl/ --coverage.enabled --coverage.reportsDirectory=apps/termctl/coverage"
+    "test:coverage": "cd ../.. && vitest run apps/termctl/ --coverage.enabled --coverage.reportsDirectory=apps/termctl/coverage --coverage.include='apps/termctl/src/**/*.{ts,tsx}' --coverage.include='packages/core-shared/src/**/*.{ts,tsx}' --coverage.include='packages/core-main/src/**/*.{ts,tsx}'"
   },
   "dependencies": {
     "@modelcontextprotocol/client": "2.4.0",
