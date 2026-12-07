@@ -2,18 +2,26 @@ import { appendFileSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync 
 import { join } from 'node:path'
 import type { AgentUpdate } from '@terminator/extension-sdk'
 
+export interface TimedUpdate {
+  at: number
+  update: AgentUpdate
+}
+
 export interface AgentLog {
-  append(sessionId: string, update: AgentUpdate): void
+  append(sessionId: string, update: AgentUpdate, at: number): void
   /** The updates of a session in the order they arrived; empty when it has none. */
   readHistory(sessionId: string): AgentUpdate[]
+  /** The updates of a session with the time each arrived, in the order they arrived. */
+  readTimedHistory(sessionId: string): TimedUpdate[]
   /** Deletes every log nothing was written to within `maxAgeMs`. */
   prune(maxAgeMs: number): void
 }
 
-/** The update a line holds; none for an empty line or one half written when the app stopped. */
-function updateOf(line: string): AgentUpdate[] {
+/** The timed update a line holds; none for an empty line, one half written when the app stopped, or one without a time. */
+function timedUpdateOf(line: string): TimedUpdate[] {
   try {
-    return [(JSON.parse(line) as { update: AgentUpdate }).update]
+    const entry = JSON.parse(line) as TimedUpdate
+    return typeof entry.at === 'number' ? [entry] : []
   } catch {
     return []
   }
@@ -29,12 +37,15 @@ export function createAgentLog({
 }): AgentLog {
   const fileOf = (sessionId: string): string =>
     join(directory, `${encodeURIComponent(sessionId)}.jsonl`)
+  const readTimedHistory = (sessionId: string): TimedUpdate[] =>
+    readLines(fileOf(sessionId)).flatMap(timedUpdateOf)
   return {
-    append(sessionId, update) {
+    append(sessionId, update, at) {
       mkdirSync(directory, { recursive: true })
-      appendFileSync(fileOf(sessionId), `${JSON.stringify({ at: now(), update })}\n`)
+      appendFileSync(fileOf(sessionId), `${JSON.stringify({ at, update })}\n`)
     },
-    readHistory: (sessionId) => readLines(fileOf(sessionId)).flatMap(updateOf),
+    readHistory: (sessionId) => readTimedHistory(sessionId).map(({ update }) => update),
+    readTimedHistory,
     prune(maxAgeMs) {
       const oldest = now() - maxAgeMs
       for (const file of logFilesIn(directory)) {

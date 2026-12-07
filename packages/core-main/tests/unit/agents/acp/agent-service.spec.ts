@@ -230,8 +230,13 @@ describe('updates', () => {
     await chunk(agent, 'hi')
     const update = heard[0]
     expect(update.sessionUpdate).toBe('agent_message_chunk')
-    expect(broadcast).toHaveBeenCalledWith('agents:update', { sessionId, update, position: 0 })
-    expect(service.readHistory(sessionId)).toEqual([update])
+    expect(broadcast).toHaveBeenCalledWith('agents:update', {
+      sessionId,
+      update,
+      position: 0,
+      at: 0,
+    })
+    expect(service.readTimedHistory(sessionId)).toEqual([{ at: 0, update }])
   })
 
   it('stop reaching a listener once it is disposed', async () => {
@@ -782,6 +787,7 @@ describe('the sent message', () => {
       sessionId,
       update: sent('hello'),
       position: 0,
+      at: 0,
     })
   })
 })

@@ -1753,7 +1753,7 @@
   },
   {
     "name": "agent_history",
-    "description": "Returns the updates of an agent session.",
+    "description": "Returns the updates of an agent session, with the time each update arrived.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",

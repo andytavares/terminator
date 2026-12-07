@@ -15,7 +15,7 @@ const service = vi.hoisted(() => ({
   answerQuestions: vi.fn(),
   setConfig: vi.fn(),
   close: vi.fn(),
-  readHistory: vi.fn(),
+  readTimedHistory: vi.fn(),
   openAsks: vi.fn(),
   setBabysit: vi.fn(),
   babysitOf: vi.fn(() => ({ on: true, status: 'Waiting on 3 checks' })),
@@ -114,11 +114,15 @@ describe('agents answers and history', () => {
     expect(service.answer).toHaveBeenCalledWith('s1', 'r1', null)
   })
 
-  it('returns the history and the open asks', async () => {
-    service.readHistory.mockReturnValue([{ sessionUpdate: 'plan' }])
+  it('returns the history with the time each update arrived, and the open asks', async () => {
+    service.readTimedHistory.mockReturnValue([
+      { at: 100, update: { sessionUpdate: 'plan' } },
+      { at: 250, update: { sessionUpdate: 'usage_update' } },
+    ])
     service.openAsks.mockReturnValue([])
     expect(await invoke('agents:history', { sessionId: 's1' })).toEqual({
-      data: [{ sessionUpdate: 'plan' }],
+      data: [{ sessionUpdate: 'plan' }, { sessionUpdate: 'usage_update' }],
+      at: [100, 250],
     })
     expect(await invoke('agents:open-asks')).toEqual({ data: [] })
   })

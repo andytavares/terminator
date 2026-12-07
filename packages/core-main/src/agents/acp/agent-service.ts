@@ -45,7 +45,7 @@ import type {
   AgentQuestionsContent,
 } from '../../../../core-shared/src/types/index.js'
 import type { AgentStartInputSchema } from '../../../../core-shared/src/schemas/agents.schema.js'
-import type { AgentLog } from './agent-log.js'
+import type { AgentLog, TimedUpdate } from './agent-log.js'
 import { questionFieldsOf } from './agent-questions.js'
 
 const logger = makeLogger('agent-service')
@@ -129,6 +129,7 @@ export interface AgentService extends AgentsAPI {
   /** The Babysit mode and status line as they stand, for a tab that opens after they were set. */
   babysitOf(sessionId: string): AgentBabysit
   readHistory(sessionId: string): AgentUpdate[]
+  readTimedHistory(sessionId: string): TimedUpdate[]
   disposeAll(): Promise<void>
 }
 
@@ -422,16 +423,17 @@ class AcpAgentService implements AgentService {
   private publishUpdate(session: Session, update: AgentUpdate): void {
     this.rememberToolCallMeta(session, update)
     if (session.replaying) return
+    const at = this.deps.now()
     try {
       // Nobody opens a one-shot session again, so its updates are not kept.
-      if (!session.unattended) this.deps.log.append(session.id, update)
+      if (!session.unattended) this.deps.log.append(session.id, update, at)
     } catch (error) {
       logger.error('agent log write failed', { error: String(error) })
     }
     notify(session.updateListeners, update)
     // A window reads the history and hears pushes down two pipes; the position joins them.
     const position = session.logged++
-    this.deps.broadcast('agents:update', { sessionId: session.id, update, position })
+    this.deps.broadcast('agents:update', { sessionId: session.id, update, position, at })
   }
 
   private settle(session: Session, requestId: string, outcome: RequestPermissionOutcome): boolean {
@@ -986,6 +988,10 @@ class AcpAgentService implements AgentService {
 
   readHistory(sessionId: string): AgentUpdate[] {
     return this.deps.log.readHistory(sessionId)
+  }
+
+  readTimedHistory(sessionId: string): TimedUpdate[] {
+    return this.deps.log.readTimedHistory(sessionId)
   }
 
   async disposeAll(): Promise<void> {
