@@ -28,7 +28,8 @@ let handle: AppHandle
 const LONG_REPO = 'A Much Longer Repo Name'
 const TERMINAL_BRANCH = 'aligned'
 
-test.beforeAll(async () => {
+// Each test gets its own app: a shared one carries one test's theme and screen into the next.
+test.beforeEach(async () => {
   handle = await launchApp()
   const { page } = handle
   await createWorkspace(page, 'terminator', process.cwd())
@@ -38,7 +39,7 @@ test.beforeAll(async () => {
   await expect(page.locator('.repo-header__count')).toHaveCount(3)
 })
 
-test.afterAll(async () => {
+test.afterEach(async () => {
   await closeApp(handle)
 })
 
@@ -93,17 +94,22 @@ async function showsSurface(button: Locator): Promise<boolean> {
   )
 }
 
+/** Shows the branch tree, whatever screen the test left up. An extension screen hides the
+ * tree, and with it the repo header; Overview shows it again. The tree slides with that state, so
+ * it is read once the tree has stopped. */
+async function treeShown(): Promise<void> {
+  await treeSettled(handle.page)
+  if ((await handle.page.locator('.unified-sidebar--hidden').count()) > 0)
+    await openOverview(handle.page)
+  await expect(handle.page.locator('.unified-sidebar--hidden')).toHaveCount(0)
+}
+
 /** Opens the surface's panel, unless it is up (its band button toggles), and waits for it to draw. */
 async function openSurface({ id, label, part }: Surface): Promise<void> {
   const panel = handle.page.locator(`[data-extension-panel="${id}"]`)
   // The band, or the repo header's action where the surface lives there; any repo will do.
   const button = handle.page.locator(`button[aria-label="${label}"]`).first()
-  // An extension screen hides the tree, and with it the repo header; Overview shows it again.
-  // The tree slides with that state, so it is read once the tree has stopped.
-  await treeSettled(handle.page)
-  if ((await handle.page.locator('.unified-sidebar--hidden').count()) > 0)
-    await openOverview(handle.page)
-  await expect(handle.page.locator('.unified-sidebar--hidden')).toHaveCount(0)
+  await treeShown()
   // The band draws its buttons before any panel it restores; wait for it before reading its state.
   await expect(button).toBeVisible()
   // The button toggles. Its own state (a band entry's aria-current, a repo tab's aria-pressed)
@@ -377,6 +383,7 @@ async function notepadNewItemLinesUp(): Promise<void> {
 
 async function coreScreensLineUp(): Promise<void> {
   const { page } = handle
+  await treeShown()
   // A sidebar click dismisses the extension surface and shows the branch's terminal.
   await projectGroup(page, TERMINAL_BRANCH).click()
   await expect(page.getByRole('textbox', { name: 'Terminal input' }).first()).toBeVisible()
@@ -414,7 +421,7 @@ async function settingsSectionsLineUp(): Promise<void> {
 
 /** The branch tree is on screen and no longer sliding: its boxes are where they stay. */
 async function sidebarAtRest(): Promise<void> {
-  await expect(handle.page.locator('.unified-sidebar--hidden')).toHaveCount(0)
+  await treeShown()
   await treeSettled(handle.page)
 }
 
@@ -477,27 +484,29 @@ async function chevronsDrawnAtRestInOneColumn(): Promise<void> {
   expect(new Set(chevrons.map((c) => c.left)).size, 'chevrons must share one column').toBe(1)
 }
 
-/** A flow's steps in order, each titled for the behaviour it checks. */
-type Steps = Array<[title: string, body: () => Promise<void>]>
+// One test per check, each with its own hang bound: as steps of one test they shared a single
+// bound, so a slow runner ran the last check past it and blamed a check that was not slow.
 
-const SURFACE_STEPS: Steps = [
-  ['an extension view follows the app into the light theme', viewFollowsTheAppIntoLight],
-  ...SURFACES.map((surface): Steps[number] => [
-    `${surface.label}: renders styled${surface.themed ? ', reads at AA in both themes' : ''} and lines up`,
-    () => surfaceReadsWell(surface),
-  ]),
-  ['every Task Vault section lines up, with content in it', taskVaultLinesUpWithContent],
-  ["Notepad's new item dialog lines up", notepadNewItemLinesUp],
-  ['Home, Overview and the terminal line up', coreScreensLineUp],
-  ['every Settings section lines up', settingsSectionsLineUp],
-  ['every count in the sidebar shares one right edge, in one type', countsShareOneEdgeAndType],
-  ['every "new" control in the sidebar shares one column', newControlsShareOneColumn],
-  [
-    'a repo header says whether it is collapsed without being pointed at',
-    chevronsDrawnAtRestInOneColumn,
-  ],
-]
+test('an extension view follows the app into the light theme', viewFollowsTheAppIntoLight)
 
-test('every extension view and core screen renders styled, reads in both themes and lines up', async () => {
-  for (const [title, body] of SURFACE_STEPS) await test.step(title, body)
-})
+for (const surface of SURFACES) {
+  test(`${surface.label}: renders styled${surface.themed ? ', reads at AA in both themes' : ''} and lines up`, () =>
+    surfaceReadsWell(surface))
+}
+
+test('every Task Vault section lines up, with content in it', taskVaultLinesUpWithContent)
+
+test("Notepad's new item dialog lines up", notepadNewItemLinesUp)
+
+test('Home, Overview and the terminal line up', coreScreensLineUp)
+
+test('every Settings section lines up', settingsSectionsLineUp)
+
+test('every count in the sidebar shares one right edge, in one type', countsShareOneEdgeAndType)
+
+test('every "new" control in the sidebar shares one column', newControlsShareOneColumn)
+
+test(
+  'a repo header says whether it is collapsed without being pointed at',
+  chevronsDrawnAtRestInOneColumn
+)

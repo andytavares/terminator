@@ -14,9 +14,10 @@ import {
 } from './git-harness'
 import { popoutPage, type ExtensionView } from './extension-page'
 import { startGithubStub, type GithubStub } from './github-stub'
+import { runSteps } from './run-steps'
 
-/** The Reviews dashboard and the review agent, against the stub GitHub. The dashboard runs
- * first, while no workspace has the repository, so it offers to clone it. The stub ACP agent
+/** The Reviews dashboard and the review agent, against the stub GitHub, as steps of one test.
+ * The dashboard runs first, while no workspace has the repository, so it offers to clone it. The stub ACP agent
  * (fixtures/acp-stub-agent.mjs) keeps a turn open until E2E_AGENT_REPLY holds its reply. */
 
 let handle: AppHandle
@@ -66,13 +67,6 @@ test.afterAll(async () => {
     if (dir) rmSync(dir, { recursive: true, force: true })
   }
 })
-
-/** A flow's steps, run in order, each titled with the behaviour it checks. */
-type Steps = Array<[title: string, run: () => Promise<void>]>
-
-async function runSteps(steps: Steps): Promise<void> {
-  for (const [title, run] of steps) await test.step(title, run)
-}
 
 // The Reviews dashboard.
 
@@ -131,19 +125,6 @@ async function cloneAndReviewOpensThePullRequest(): Promise<void> {
   expect(git(clone, 'log', '-1', '--format=%s', 'origin/main')).toBe('initial')
   await review.close()
 }
-
-test('the Reviews dashboard is narrowed to a repository, and a pull request in it is cloned and reviewed', async () => {
-  await runSteps([
-    [
-      'choosing repositories narrows what the dashboard asks GitHub for',
-      choosingRepositoriesNarrowsTheQuery,
-    ],
-    [
-      'Clone and review clones the repository and opens the pull request',
-      cloneAndReviewOpensThePullRequest,
-    ],
-  ])
-})
 
 // The review agent, on a workspace opened through a symlink, as macOS's temporary folders are
 // (/var -> /private/var): the workspace names the link, git's top level is the real path.
@@ -233,9 +214,17 @@ async function aDismissedFindingStaysDismissed(): Promise<void> {
   await expect(panel(view)).not.toContainText('subtract swaps its operands')
 }
 
-test('the review agent runs on a pull request, keeps a dismissed finding dismissed, and continues in an agent tab', async () => {
-  await openAgentWorkspace()
+test('the Reviews dashboard clones a pull request, and the review agent reviews one', async () => {
   await runSteps([
+    [
+      'choosing repositories narrows what the dashboard asks GitHub for',
+      choosingRepositoriesNarrowsTheQuery,
+    ],
+    [
+      'Clone and review clones the repository and opens the pull request',
+      cloneAndReviewOpensThePullRequest,
+    ],
+    ['the review agent opens on a workspace reached through a symlink', openAgentWorkspace],
     ['a running review can be cancelled', aRunningReviewIsCancelled],
     [
       'a finished review lists its finding, whose follow-up continues in an agent tab',

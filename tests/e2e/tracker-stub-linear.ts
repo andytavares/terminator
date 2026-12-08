@@ -75,7 +75,7 @@ function appendLinearComment(state: LinearState, input: { issueId: string; body:
   findIssue(state, input.issueId)?.comments.push({
     author: state.viewer.email,
     body: input.body,
-    createdAt: new Date().toISOString(),
+    createdAt: '2026-10-02T09:00:00.000Z',
   })
   return { commentCreate: { success: true, lastSyncId: 1, comment: { id: 'new' } } }
 }

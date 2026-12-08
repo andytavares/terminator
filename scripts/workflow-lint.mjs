@@ -93,7 +93,7 @@ async function installed(name) {
 const stepsOf = (workflow, job) => workflow.jobs[job]?.steps ?? []
 const stepNamed = (workflow, job, name) => stepsOf(workflow, job).find((step) => step.name === name)
 /** The jobs that run the app or draw as a Mac does, in ci.yml's order. */
-const MAC_JOBS = ['mac', 'release']
+const MAC_JOBS = ['mac-start', 'package']
 const MAC = 'macos-26'
 /** GitHub runs five macOS jobs at a time on every plan below Enterprise: more queue. */
 const MAC_RUNNER_LIMIT = 5
@@ -133,6 +133,14 @@ function macJobsOnly({ ci }) {
     isDeepStrictEqual(runners, new Set([MAC, 'ubuntu-24.04-arm'])) &&
     onPushOnly
   )
+}
+
+// Nothing ships until every check passes: publish waits for every job but itself and the release jobs after it.
+function publishNeedsEveryCheck({ ci }) {
+  const checks = Object.keys(ci.jobs).filter(
+    (id) => !['publish', 'release-discard', 'release-cleanup'].includes(id)
+  )
+  return isDeepStrictEqual(new Set([ci.jobs.publish?.needs ?? []].flat()), new Set(checks))
 }
 
 // The e2e job needs a virtual display and zsh; every other job uses the runner image as it is.
@@ -190,6 +198,10 @@ const POLICIES = [
   [
     `Only ${MAC_JOBS.join(', ')} run on ${MAC}, on a push to main only; every other job on ubuntu-24.04-arm (ADR 154)`,
     macJobsOnly,
+  ],
+  [
+    'publish needs every check job, so nothing ships until every check passes (ADR 165)',
+    publishNeedsEveryCheck,
   ],
   ['Only the e2e job installs system packages with apt-get', aptGetOnlyInE2e],
   [

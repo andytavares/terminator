@@ -8,8 +8,12 @@ import {
   launchEnvironment,
   mainLogPath,
   startCommand,
+  STARTUP_ENDED,
+  startupEnded,
   startupProblems,
 } from '../../../scripts/smoke-start.mjs'
+import { STARTUP_ENDED as LOGGED_STARTUP_ENDED } from '../../../packages/core-main/src/startup-ended'
+import { EventEmitter } from 'node:events'
 import { makeTempDir } from '../../../packages/test-support/src/temp-dir'
 import { userInfo } from 'node:os'
 
@@ -70,6 +74,57 @@ describe('startupProblems', () => {
       '2026-10-12T14:00:02.000Z ERROR [extension-host] Extension terminator.foundry failed to load: boom'
     const output = [READY, ...IDS.map(activated), failure].join('\n')
     expect(startupProblems(output, IDS)).toEqual([`error: ${failure}`])
+  })
+})
+
+/** An app whose output grows on `write` and that exits on `exit`, in the shape startupEnded reads. */
+function fakeApp() {
+  const changes = new EventEmitter()
+  let exit = (_code: number | string): void => {}
+  const app = {
+    output: READY,
+    read: () => app.output,
+    watch: (check: () => void) => {
+      changes.on('change', check)
+      return () => changes.off('change', check)
+    },
+    exited: new Promise<number | string>((resolve) => (exit = resolve)),
+    write: (line: string) => {
+      app.output += `\n${line}`
+      changes.emit('change')
+    },
+    exit: (code: number | string) => exit(code),
+  }
+  return app
+}
+
+describe('startupEnded', () => {
+  const ENDED = `2026-10-12T14:00:03.000Z INFO  [main] ${LOGGED_STARTUP_ENDED}`
+
+  it('is the line the main process logs when startup ends', () => {
+    expect(STARTUP_ENDED).toBe(LOGGED_STARTUP_ENDED)
+  })
+
+  it('resolves once the main process logs that startup ended', async () => {
+    const app = fakeApp()
+    const ended = startupEnded(app)
+
+    app.write(activated('terminator.notepad'))
+    app.write(ENDED)
+
+    await expect(ended).resolves.toBeUndefined()
+  })
+
+  it('fails, naming the exit, when the app exits before startup ended', async () => {
+    const app = fakeApp()
+    const ended = startupEnded(app)
+
+    app.write(activated('terminator.notepad'))
+    app.exit('SIGSEGV')
+
+    await expect(ended).rejects.toThrow(
+      `the app exited (SIGSEGV) before it logged "${LOGGED_STARTUP_ENDED}"`
+    )
   })
 })
 

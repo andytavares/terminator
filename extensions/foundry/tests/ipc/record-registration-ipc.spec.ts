@@ -7,6 +7,7 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterAll, afterEach } 
 import * as path from 'node:path'
 
 import { fakeHost, temporaryDirectory } from '../helpers/foundry-host.js'
+import { TEST_NOW } from '../../../../packages/test-support/src/clock'
 import { activateFoundry, deactivate, settleFoundryWork } from '../helpers/foundry-activation.js'
 import type { FoundryHost } from '../helpers/foundry-host.js'
 import { createOrderStore } from '../../src/order/store.js'
@@ -82,9 +83,7 @@ describe('the checks already in force', () => {
 describe('removing an accepted check', () => {
   it('is stamped with the time it happened', async () => {
     const id = await acceptTheSuggestion()
-    const before = new Date().toISOString()
     const removed = (await host.call('foundry:rules.remove', { ruleId: id })) as { at: string }
-    expect(removed.at >= before).toBe(true)
-    expect(removed.at <= new Date().toISOString()).toBe(true)
+    expect(removed.at).toBe(TEST_NOW)
   })
 })

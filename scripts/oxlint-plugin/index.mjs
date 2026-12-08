@@ -79,6 +79,32 @@ const SPEC_SIGNALS = [
   },
 ]
 
+// A spec that retries or acts on each look passes on whichever look wins (Constitution XIV).
+// The shared helpers in packages/test-support/src are left out: .oxlintrc.json scopes this group.
+const SPEC_NO_FLAKE = [
+  {
+    selector: "CallExpression[callee.property.name='toPass']",
+    message:
+      'toPass retries a block until it passes, so it hides a race. Wait for the element or the event you assert instead (Constitution XIV).',
+  },
+  {
+    selector: "CallExpression[callee.name='setInterval']",
+    message:
+      'A spec never polls on a timer (Constitution XIV). Wait on the condition: a locator assertion, expect.poll, or eventually() from packages/test-support/src/eventually.ts.',
+  },
+  {
+    selector: "Property[key.name='shouldAdvanceTime']",
+    message:
+      'shouldAdvanceTime lets real time move fake timers, so the test runs at the speed of the machine. Move the clock with vi.advanceTimersByTime (Constitution XIV).',
+  },
+  {
+    selector:
+      "CallExpression[callee.object.name='expect'][callee.property.name='poll'] > :function CallExpression[callee.property.name=/^(click|fill|press|check|type|dispatchEvent|focus)$/]",
+    message:
+      'An expect.poll callback only reads: an action inside it runs again on each look. Act once before the poll (Constitution XIV).',
+  },
+]
+
 const BRANCH_NOT_PROJECT = [
   {
     selector: 'JSXText[value=/[Pp]roject/]',
@@ -172,6 +198,7 @@ const GROUPS = {
   'hex-color-style': HEX_COLOR_STYLE,
   'pure-layer-clock': PURE_LAYER_CLOCK,
   'spec-signals': SPEC_SIGNALS,
+  'spec-no-flake': SPEC_NO_FLAKE,
   'branch-not-project': BRANCH_NOT_PROJECT,
   'work-vocabulary': WORK_VOCABULARY,
   'settle-not-dismiss': SETTLE_NOT_DISMISS,

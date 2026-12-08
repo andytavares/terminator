@@ -376,6 +376,17 @@
         "packages/test-support/src/leak-guard.ts"
       ],
       "rules": {
+        "terminator/restricted-syntax": ["error", "spec-signals", "spec-no-flake"]
+      }
+    },
+    {
+      "files": ["packages/test-support/src/**/*.ts"],
+      "excludeFiles": [
+        "packages/test-support/src/eventually.ts",
+        "packages/test-support/src/hang-bound.ts",
+        "packages/test-support/src/leak-guard.ts"
+      ],
+      "rules": {
         "terminator/restricted-syntax": ["error", "spec-signals"]
       }
     },
@@ -434,8 +445,20 @@
         ],
         "vitest/no-conditional-expect": "error",
         "vitest/no-standalone-expect": "error",
-        "terminator/restricted-syntax": ["error", "spec-signals", "one-path-per-test"],
+        "terminator/restricted-syntax": [
+          "error",
+          "spec-signals",
+          "spec-no-flake",
+          "one-path-per-test"
+        ],
         "vitest/no-disabled-tests": "error"
+      }
+    },
+    {
+      // The leak guard under test must catch a real open interval, so this spec starts one.
+      "files": ["packages/test-support/tests/unit/leak-guard.spec.ts"],
+      "rules": {
+        "terminator/restricted-syntax": ["error", "spec-signals", "one-path-per-test"]
       }
     },
     {
