@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, act, within, fireEvent } from '@testing-library/react'
+import { render, screen, act, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { AgentPermissionAsk, AgentUpdate } from '@terminator/extension-sdk'
 import type { AgentQuestionsAsk } from '../../../../../core-shared/src/types/index'
@@ -169,64 +169,6 @@ describe('AgentView transcript', () => {
 })
 
 // Electron sends a push and an invoke reply down two pipes, so either can arrive first.
-// jsdom lays nothing out, so each test gives the log the heights a browser would measure.
-function measureLog(contentHeight: { value: number }): HTMLElement {
-  const log = screen.getByRole('log')
-  Object.defineProperty(log, 'clientHeight', { configurable: true, value: 100 })
-  Object.defineProperty(log, 'scrollHeight', { configurable: true, get: () => contentHeight.value })
-  return log
-}
-
-const deliverReply = (value: string, position: number): void =>
-  act(() =>
-    updates.deliver({
-      sessionId: 'agent-1',
-      update: text('agent_message_chunk', value),
-      position,
-      at: 0,
-    })
-  )
-
-describe('AgentView follows the latest message', () => {
-  it('keeps the log at the end as updates arrive, with no Jump to latest button', async () => {
-    await mountView()
-    const contentHeight = { value: 500 }
-    const log = measureLog(contentHeight)
-    deliverReply(' More', 1)
-    expect(log.scrollTop).toBe(500)
-    expect(screen.queryByRole('button', { name: 'Jump to latest' })).toBeNull()
-  })
-
-  it('stays where you scrolled to and offers Jump to latest', async () => {
-    await mountView()
-    const contentHeight = { value: 500 }
-    const log = measureLog(contentHeight)
-    log.scrollTop = 120
-    fireEvent.scroll(log)
-    contentHeight.value = 800
-    deliverReply(' More', 1)
-    expect(log.scrollTop).toBe(120)
-    expect(screen.getByRole('button', { name: 'Jump to latest' })).toBeTruthy()
-  })
-})
-
-describe('AgentView Jump to latest', () => {
-  it('scrolls to the end, hides itself and follows again', async () => {
-    const user = userEvent.setup()
-    await mountView()
-    const contentHeight = { value: 500 }
-    const log = measureLog(contentHeight)
-    log.scrollTop = 0
-    fireEvent.scroll(log)
-    await user.click(screen.getByRole('button', { name: 'Jump to latest' }))
-    expect(log.scrollTop).toBe(500)
-    expect(screen.queryByRole('button', { name: 'Jump to latest' })).toBeNull()
-    contentHeight.value = 900
-    deliverReply(' More', 1)
-    expect(log.scrollTop).toBe(900)
-  })
-})
-
 describe('AgentView transcript, whichever of a push and the history arrives first', () => {
   it('draws an update that arrives before the history once', async () => {
     let answer: (reply: { data: AgentUpdate[]; at: number[] }) => void = () => undefined

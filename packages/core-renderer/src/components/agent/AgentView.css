@@ -22,17 +22,24 @@
   flex-direction: column;
 }
 
+/* column-reverse: the browser keeps the log at the latest as content arrives, and keeps the
+   person's place once they scroll up. */
 .agent-view__log {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.agent-view__log-content {
   display: flex;
   flex-direction: column;
   gap: var(--tm-space-2);
   padding: var(--tm-space-4);
 }
 
-.agent-view__log > * {
+.agent-view__log-content > * {
   box-sizing: border-box;
   width: 100%;
   max-width: var(--agent-column);
