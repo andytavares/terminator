@@ -21,7 +21,6 @@ import { layoutHall } from '../../src/factory/layout.js'
 import type { HallMap, RestSeat, Tile } from '../../src/factory/layout.js'
 import { buildRunGraph, withNode } from '../../src/line/run-graph.js'
 import { parseRecipe } from '../../src/recipe/parse.js'
-import type { Recipe } from '../../src/recipe/parse.js'
 import { draftOrder } from '../../src/order/draft.js'
 import type { WorkOrder } from '../../src/order/schema.js'
 import type { NodeState, RunGraph } from '../../src/line/run-graph.js'
@@ -29,6 +28,7 @@ import type { Observation } from '../../src/factory/events.js'
 import { raiseGate } from '../../src/gates/rules.js'
 import { findPath } from '../../src/factory/path.js'
 import { idleWorld } from '../helpers/hall-views.js'
+import { graphFor } from '../helpers/shipped-graphs.js'
 
 // createWorld settles a run onto its floor with no motion at all: nothing
 // walked in, it is simply where the run already is. tick is the only thing
@@ -85,63 +85,6 @@ function obs(g: RunGraph, over: Partial<Observation> = {}): Observation {
     queue: null,
     ...over,
   }
-}
-
-// Duplicated from tests/factory/layout.spec.ts: builds a real run graph from
-// a shipped recipe file and a lane count, the same way that spec does.
-const SHIPPED_RECIPES = path.join(__dirname, '..', '..', 'recipes')
-
-function recipeFrom(file: string, dir = SHIPPED_RECIPES): Recipe {
-  const text = fs.readFileSync(path.join(dir, file), 'utf-8')
-  const parsed = parseRecipe(text, file)
-  if (!parsed.ok) throw new Error(parsed.reason)
-  return parsed.value
-}
-
-function unit(id: string, lane: number): WorkOrder['plan']['units'][number] {
-  return {
-    id,
-    title: id,
-    role: 'builder',
-    lane,
-    dependsOn: [],
-    satisfies: ['AC-1'],
-    touches: [],
-    verify: [],
-  }
-}
-
-function orderFor(recipeId: string, lanes: number[]): WorkOrder {
-  const base = draftOrder({
-    id: 'WO-1',
-    title: 'x',
-    source: { kind: 'typed', tracker: null, key: null, url: null },
-    repoPaths: lanes.map((n) => `/repos/${recipeId}-${n}`),
-    now: '2026-09-06T10:00:00.000Z',
-  })
-  return {
-    ...base,
-    recipe: recipeId,
-    risk: { ...base.risk, triggers: ['migration'] },
-    plan: {
-      ...base.plan,
-      units: lanes.map((lane) => unit(`U-${lane}`, lane)),
-      lanes: lanes.map((ord) => ({
-        ord,
-        repo: `repo-${ord}`,
-        branch: '',
-        role: null,
-        blocks: [],
-        blockedBy: [],
-      })),
-    },
-  }
-}
-
-function graphFor(recipeFile: string, lanes: number[], dir = SHIPPED_RECIPES): RunGraph {
-  const recipe = recipeFrom(recipeFile, dir)
-  const order = orderFor(recipe.id, lanes)
-  return buildRunGraph(order, recipe)
 }
 
 describe('workAnimFor', () => {
