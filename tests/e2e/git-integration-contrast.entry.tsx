@@ -17,6 +17,7 @@ import { useGitStore } from '../../extensions/git-integration/src/stores/git.sto
 import { electronApiOf } from '../../packages/test-support/src/electron-api'
 
 const DAY = 86400000
+// Date.now() is the page clock the spec fixes, so every "3d ago" reads the same on every run.
 const ago = (days: number): string => new Date(Date.now() - days * DAY).toISOString()
 const REPO = '/work/terminator'
 
@@ -242,7 +243,7 @@ const channels: Record<string, unknown> = {
   'github:dashboard-search': {
     prs: dashboardPrs,
     login: 'andytavares',
-    fetchedAt: new Date().toISOString(),
+    fetchedAt: ago(0),
   },
   'github:review-settings': { cloneFolder: '/work/clones', repos: [] },
   'github:accessible-repos': {

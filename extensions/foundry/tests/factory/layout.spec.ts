@@ -4,73 +4,14 @@ import * as path from 'node:path'
 import { layoutHall, stationKind, SIGN_CHARS, TILE_PX } from '../../src/factory/layout.js'
 import type { HallMap, HallProp, Tile } from '../../src/factory/layout.js'
 import { findPath, distancesFrom } from '../../src/factory/path.js'
-import { buildRunGraph } from '../../src/line/run-graph.js'
 import type { RunGraph, RunNode } from '../../src/line/run-graph.js'
-import { parseRecipe } from '../../src/recipe/parse.js'
-import type { Recipe } from '../../src/recipe/parse.js'
-import { draftOrder } from '../../src/order/draft.js'
-import type { WorkOrder } from '../../src/order/schema.js'
+import { graphFor, SHIPPED_RECIPES } from '../helpers/shipped-graphs.js'
 
 // Two real recipes drive most of these tests, the same way
 // tests/line/run-graph.spec.ts exercises buildRunGraph — this is a layout of
 // an actual run graph, not of a hand-built fixture that only happens to look
 // like one. The property tests sweep every recipe the repo ships, at every
 // lane count.
-
-const SHIPPED_RECIPES = path.join(__dirname, '..', '..', 'recipes')
-
-function recipeFrom(file: string, dir = SHIPPED_RECIPES): Recipe {
-  const text = fs.readFileSync(path.join(dir, file), 'utf-8')
-  const parsed = parseRecipe(text, file)
-  if (!parsed.ok) throw new Error(parsed.reason)
-  return parsed.value
-}
-
-function unit(id: string, lane: number): WorkOrder['plan']['units'][number] {
-  return {
-    id,
-    title: id,
-    role: 'builder',
-    lane,
-    dependsOn: [],
-    satisfies: ['AC-1'],
-    touches: [],
-    verify: [],
-  }
-}
-
-function orderFor(recipeId: string, lanes: number[]): WorkOrder {
-  const base = draftOrder({
-    id: 'WO-1',
-    title: 'x',
-    source: { kind: 'typed', tracker: null, key: null, url: null },
-    repoPaths: lanes.map((n) => `/repos/${recipeId}-${n}`),
-    now: '2026-09-06T10:00:00.000Z',
-  })
-  return {
-    ...base,
-    recipe: recipeId,
-    risk: { ...base.risk, triggers: ['migration'] },
-    plan: {
-      ...base.plan,
-      units: lanes.map((lane) => unit(`U-${lane}`, lane)),
-      lanes: lanes.map((ord) => ({
-        ord,
-        repo: `repo-${ord}`,
-        branch: '',
-        role: null,
-        blocks: [],
-        blockedBy: [],
-      })),
-    },
-  }
-}
-
-function graphFor(recipeFile: string, lanes: number[], dir = SHIPPED_RECIPES): RunGraph {
-  const recipe = recipeFrom(recipeFile, dir)
-  const order = orderFor(recipe.id, lanes)
-  return buildRunGraph(order, recipe)
-}
 
 function stationsOf(props: readonly HallProp[]): HallProp[] {
   return props.filter((p) => p.nodeId !== null)

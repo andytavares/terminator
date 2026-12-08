@@ -5,10 +5,12 @@ import { join } from 'node:path'
 import { closeApp, launchApp, projectGroup, type AppHandle } from './helpers'
 import { git, makeRepoWithRemote, openGitTab, openRepo, writeFile } from './git-harness'
 import type { ExtensionView } from './extension-page'
+import { writeFenceUntilReported } from './file-watch-fence'
 
 /** The Git tab follows its repository through the file watch: nothing here is done in the app,
- * and the tab has no timer to notice it with. Each change is made again on every look, because
- * macOS arms a watch a moment after it starts and a change made before that has no event. */
+ * and the tab has no timer to notice it with. Before each change a fence is written, on each look,
+ * until the tab lists it (writeFenceUntilReported): then the watch that sees the change is armed.
+ * Each change is made once after its fence, so only that change's own event can show it. */
 
 /** Untracked before the app starts, so staging one later changes only git's own files. Each
  * checkout's names carry its branch: both tabs list files, and a name that is the same in both
@@ -60,7 +62,7 @@ test.afterAll(async () => {
   for (const directory of directories) rmSync(directory, { recursive: true, force: true })
 })
 
-const stagedHeading = (view: ExtensionView) => view.getByText(/^Staged \(\d+\)/).first()
+const stagedGroup = (view: ExtensionView) => view.getByRole('group', { name: /^Staged \(/ })
 
 async function gitTabOf(checkout: Checkout): Promise<ExtensionView> {
   await projectGroup(handle.page, checkout.branch).click()
@@ -71,36 +73,54 @@ async function gitTabOf(checkout: Checkout): Promise<ExtensionView> {
   return view
 }
 
+/** Writes an untracked file until the tab lists it: only the folder watch sees it. */
+async function folderFenceUntilListed(view: ExtensionView, checkout: Checkout): Promise<void> {
+  const fence = `${checkout.branch}-folder-fence.txt`
+  await writeFenceUntilReported(
+    (look) => writeFile(checkout.path, fence, `fence ${look}\n`),
+    async () => (await view.getByText(fence, { exact: true }).count()) > 0
+  )
+}
+
+/** Stages a path through the index alone, writing no file in the checkout, until Staged lists it:
+ * only the watch on git's index sees it. git rewrites the index on every update-index. A linked
+ * worktree keeps its index in the main checkout's git directory, outside the folder watch. */
+async function indexFenceUntilStaged(
+  view: ExtensionView,
+  checkout: Checkout,
+  step: string
+): Promise<void> {
+  const emptyBlob = git(checkout.path, 'hash-object', '-w', '/dev/null')
+  const fence = `${checkout.branch}-index-fence-${step}.txt`
+  await writeFenceUntilReported(
+    () =>
+      git(checkout.path, 'update-index', '--add', '--cacheinfo', `100644,${emptyBlob},${fence}`),
+    async () => (await stagedGroup(view).getByText(fence, { exact: true }).count()) > 0
+  )
+}
+
 async function aSavedFileAppears(checkout: Checkout): Promise<void> {
   const view = await gitTabOf(checkout)
   const saved = `${checkout.branch}-saved-outside.txt`
-  let saves = 0
-  const saveAndCount = () => {
-    writeFile(checkout.path, saved, `save ${++saves}\n`)
-    return view.getByText(saved).count()
-  }
-  await expect.poll(saveAndCount).toBeGreaterThan(0)
+  await folderFenceUntilListed(view, checkout)
+  writeFile(checkout.path, saved, 'saved\n')
+  await expect(view.getByText(saved, { exact: true }).first()).toBeAttached()
 }
 
 async function gitAddMovesAFileToStaged(checkout: Checkout): Promise<void> {
   const view = await gitTabOf(checkout)
-  await expect(stagedHeading(view)).toHaveText(/^Staged \(0\)/)
-  const files = prepared(checkout.branch)
-  let next = 0
-  const stageAnotherAndRead = () => {
-    git(checkout.path, 'add', files[next++])
-    return stagedHeading(view).textContent()
-  }
-  await expect.poll(stageAnotherAndRead).toMatch(/^Staged \([1-9]/)
+  const added = prepared(checkout.branch)[0]
+  await expect(stagedGroup(view).getByText(added, { exact: true })).not.toBeAttached()
+  await indexFenceUntilStaged(view, checkout, 'add')
+  git(checkout.path, 'add', added)
+  await expect(stagedGroup(view).getByText(added, { exact: true })).toBeAttached()
 }
 
 async function gitCommitEmptiesStaged(checkout: Checkout): Promise<void> {
   const view = await gitTabOf(checkout)
-  const commitAndRead = () => {
-    git(checkout.path, 'commit', '--quiet', '--allow-empty', '-m', 'committed outside')
-    return stagedHeading(view).textContent()
-  }
-  await expect.poll(commitAndRead).toMatch(/^Staged \(0\)/)
+  await indexFenceUntilStaged(view, checkout, 'commit')
+  git(checkout.path, 'commit', '--quiet', '-m', 'committed outside')
+  await expect(stagedGroup(view)).toHaveAccessibleName('Staged (0)')
 }
 
 test('the Git tab follows a file saved, staged and committed outside the app', async () => {

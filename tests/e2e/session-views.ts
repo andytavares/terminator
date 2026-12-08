@@ -62,7 +62,7 @@ export function reportConversation(
       transcriptPath,
       cwd,
       source: 'startup',
-      at: new Date().toISOString(),
+      at: '2026-10-01T09:00:00.000Z',
     })
   )
   renameSync(`${target}.tmp`, target)

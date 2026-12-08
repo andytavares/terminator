@@ -4,16 +4,26 @@
 // What it checks and why: docs/CONTRIBUTING.md, "Check that the app starts".
 
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs'
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  watch,
+} from 'node:fs'
 import { tmpdir, userInfo } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const STARTUP_DEADLINE_MS = 300_000
-// Errors that come just after the last extension activates still count.
-const SETTLE_MS = 5_000
 const EXIT_DEADLINE_MS = 15_000
+// The main process logs this once every extension has activated and the first window has
+// loaded. A copy of STARTUP_ENDED in packages/core-main/src/startup-ended.ts: plain node
+// cannot import TypeScript, and tests/unit/scripts/smoke-start.spec.ts checks the two match.
+export const STARTUP_ENDED = 'Startup ended'
 
 /** The id in each extensions/<name>/manifest.json. */
 export function bundledExtensionIds(extensionsDirectory) {
@@ -96,27 +106,67 @@ function launch([command, args], home) {
     env: launchEnvironment(process.env, home),
     stdio: ['ignore', 'pipe', 'pipe'],
   })
-  const run = { child, output: '', exitCode: undefined }
+  const run = { child, output: '', exitCode: undefined, exited: undefined }
   for (const stream of [child.stdout, child.stderr]) {
     stream.on('data', (chunk) => {
       run.output += chunk
       process.stdout.write(chunk)
     })
   }
-  child.on('exit', (code, signal) => (run.exitCode = code ?? signal))
+  run.exited = new Promise((resolve) =>
+    child.on('exit', (code, signal) => resolve((run.exitCode = code ?? signal)))
+  )
   return run
 }
 
-const waitMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+/** Resolves once `read()` holds the main process's STARTUP_ENDED line; rejects, naming the exit,
+ * when `exited` settles first. `watch(check)` calls `check` whenever the output may have grown
+ * and returns the function that stops it. */
+export function startupEnded({ read, watch, exited }) {
+  const ended = () => read().includes(`[main] ${STARTUP_ENDED}`)
+  let stop = () => {}
+  return new Promise((resolve, reject) => {
+    stop = watch(() => ended() && resolve())
+    exited.then((code) =>
+      ended()
+        ? resolve()
+        : reject(new Error(`the app exited (${code}) before it logged "${STARTUP_ENDED}"`))
+    )
+    if (ended()) resolve()
+  }).finally(() => stop())
+}
 
-/** Waits until every extension is active, the app exits, or the deadline passes. */
-async function awaitStartup(run, observed, extensionIds) {
-  const deadline = Date.now() + STARTUP_DEADLINE_MS
-  while (Date.now() < deadline && run.exitCode === undefined) {
-    const { ready, inactive } = startupProgress(observed(), extensionIds)
-    if (ready && inactive.length === 0) return waitMs(SETTLE_MS)
-    await waitMs(500)
+/** Calls `check` each time the main log or the app's output changes; returns the function that
+ * stops it. On macOS a watch on the log's folder misses appends to the file, so the file itself
+ * is watched, made empty first when the app has never logged. */
+function watchOutput(run, logPath, check) {
+  mkdirSync(dirname(logPath), { recursive: true })
+  appendFileSync(logPath, '')
+  const logWatcher = watch(logPath, check)
+  const streams = [run.child.stdout, run.child.stderr]
+  for (const stream of streams) stream.on('data', check)
+  return () => {
+    logWatcher.close()
+    for (const stream of streams) stream.off('data', check)
   }
+}
+
+/** Why waiting for startup to end failed, one line each; empty once it ended. */
+async function awaitStartupEnded(run, logPath, outputSoFar) {
+  let hangTimer
+  const hang = new Promise((_resolve, reject) => {
+    const seconds = STARTUP_DEADLINE_MS / 1000
+    const message = `the main process did not log "${STARTUP_ENDED}" within ${seconds} s`
+    hangTimer = setTimeout(() => reject(new Error(message)), STARTUP_DEADLINE_MS)
+  })
+  const watchApp = (check) => watchOutput(run, logPath, check)
+  const ended = startupEnded({ read: outputSoFar, watch: watchApp, exited: run.exited })
+  return Promise.race([ended, hang])
+    .then(
+      () => [],
+      (error) => [error.message]
+    )
+    .finally(() => clearTimeout(hangTimer))
 }
 
 /** The Electron main process under `rootPid` in a `ps -o pid=,ppid=,args=` table: the one
@@ -152,8 +202,10 @@ async function quit(run, executable) {
   const table = execFileSync('ps', ['-A', '-o', 'pid=,ppid=,args='], { encoding: 'utf8' })
   const pid = electronMainPid(table, run.child.pid, electronBinary(executable))
   if (pid) process.kill(pid, 'SIGTERM')
-  const deadline = Date.now() + EXIT_DEADLINE_MS
-  while (run.exitCode === undefined && Date.now() < deadline) await waitMs(200)
+  let hangTimer
+  const hang = new Promise((resolve) => (hangTimer = setTimeout(resolve, EXIT_DEADLINE_MS)))
+  await Promise.race([run.exited, hang])
+  clearTimeout(hangTimer)
   if (run.exitCode !== undefined) return run.exitCode
   process.kill(-run.child.pid, 'SIGKILL')
   return pid ? `still running 15s after SIGTERM to ${pid}` : 'no Electron main process found'
@@ -176,11 +228,13 @@ async function main([mode, executable]) {
   const run = launch(startCommand({ mode, userDataDirectory, executable }), home)
   const outputSoFar = () => `${readFrom(logPath, logOffset)}\n${run.output}`
 
-  await awaitStartup(run, outputSoFar, extensionIds)
+  const waitProblems = await awaitStartupEnded(run, logPath, outputSoFar)
   const exitedEarly = run.exitCode !== undefined
   const exitOnQuit = exitedEarly ? run.exitCode : await quit(run, executable)
+  const exitedAfterEnd = exitedEarly && waitProblems.length === 0
   const problems = [
-    ...(exitedEarly ? [`the app exited by itself (${run.exitCode}) before startup finished`] : []),
+    ...waitProblems,
+    ...(exitedAfterEnd ? [`the app exited by itself (${run.exitCode}) after startup ended`] : []),
     ...(exitedEarly || exitOnQuit === 0 ? [] : [`the app did not quit cleanly: ${exitOnQuit}`]),
     ...startupProblems(outputSoFar(), extensionIds),
   ]

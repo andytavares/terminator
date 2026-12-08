@@ -10,7 +10,7 @@ import {
   e2eTempDir,
   inExtensionView,
 } from './helpers'
-import { extensionPage, treeSettled } from './extension-page'
+import { extensionPage, treeSettled, type ExtensionView } from './extension-page'
 import type { AppHandle } from './helpers'
 
 // Shared helpers for every `tests/e2e/foundry-*.spec.ts` file. Each spec keeps
@@ -65,49 +65,28 @@ export function inFoundry<T>(handle: AppHandle, script: string): Promise<T> {
   return inExtensionView<T>(handle, 'foundry', script)
 }
 
-/**
- * Click a control inside the view by its accessible name, by role and name
- * rather than by class: a class is an implementation detail, a refactor that
- * renames a button should break this and one that changes nothing a user
- * sees should not.
- */
-export function clickByName(handle: AppHandle, role: string, name: string): Promise<boolean> {
-  return inFoundry<boolean>(
-    handle,
-    `(function () {
-    var selector = ${JSON.stringify(role === 'button' ? 'button' : `[role="${role}"]`)}
-    var want = ${JSON.stringify(name)}
-    var all = document.querySelectorAll(selector)
-    for (var i = 0; i < all.length; i++) {
-      var label = (all[i].getAttribute('aria-label') || all[i].textContent || '').trim()
-      if (label === want || label.indexOf(want + ', ') === 0) { all[i].click(); return true }
-    }
-    return false
-  })()`
-  )
+type Role = Parameters<ExtensionView['getByRole']>[0]
+
+// The name may go on after a comma, as a tab's count of waiting work does.
+export async function clickByName(handle: AppHandle, role: Role, name: string): Promise<void> {
+  const view = await extensionPage(handle, 'foundry')
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const control = view.getByRole(role, { name: new RegExp(`^${escaped}(, |$)`) })
+  await expect(control).toBeEnabled()
+  await control.click()
 }
 
-/** Like `clickByName`, but by substring — a hall card's name is its title plus
- *  its standing label with no separator between them, so an exact match on
- *  the title alone never lands. */
-export function clickContaining(
+/** Like `clickByName`, but by substring: a hall card's name is its title plus
+ *  its standing label, so an exact match on the title alone never lands. */
+export async function clickContaining(
   handle: AppHandle,
-  role: string,
+  role: Role,
   substring: string
-): Promise<boolean> {
-  return inFoundry<boolean>(
-    handle,
-    `(function () {
-    var selector = ${JSON.stringify(role === 'button' ? 'button' : `[role="${role}"]`)}
-    var want = ${JSON.stringify(substring)}
-    var all = document.querySelectorAll(selector)
-    for (var i = 0; i < all.length; i++) {
-      var label = (all[i].getAttribute('aria-label') || all[i].textContent || '').trim()
-      if (label.indexOf(want) !== -1) { all[i].click(); return true }
-    }
-    return false
-  })()`
-  )
+): Promise<void> {
+  const view = await extensionPage(handle, 'foundry')
+  const control = view.getByRole(role, { name: substring })
+  await expect(control).toBeEnabled()
+  await control.click()
 }
 
 export function pressedByLabel(handle: AppHandle, label: string): Promise<string | null> {
@@ -120,19 +99,12 @@ export function pressedByLabel(handle: AppHandle, label: string): Promise<string
   )
 }
 
-/** Types into a React-controlled input inside the view, found by its accessible name. */
-export function fillByName(handle: AppHandle, name: string, value: string): Promise<boolean> {
-  return inFoundry<boolean>(
-    handle,
-    `(function () {
-    var input = document.querySelector(${JSON.stringify(`input[aria-label="${name}"]`)})
-    if (!input) return false
-    var setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
-    setter.call(input, ${JSON.stringify(value)})
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-    return true
-  })()`
-  )
+/** Types into an input inside the view, found by its accessible name. */
+export async function fillByName(handle: AppHandle, name: string, value: string): Promise<void> {
+  const view = await extensionPage(handle, 'foundry')
+  const input = view.getByLabel(name, { exact: true })
+  await expect(input).toBeEditable()
+  await input.fill(value)
 }
 
 export function bodyText(handle: AppHandle): Promise<string> {
@@ -215,53 +187,32 @@ export async function openFoundry(handle: AppHandle): Promise<void> {
 
 /** Opens the Forge tab and waits for its own content to have rendered. */
 export async function openForge(handle: AppHandle): Promise<void> {
-  await expect.poll(() => clickByName(handle, 'button', 'Forge')).toBe(true)
+  await clickByName(handle, 'tab', 'Forge')
   await expect.poll(() => bodyText(handle)).toMatch(/New order|Steps|All orders|Status wall/)
 }
 
-/** Run in Foundry's view: whether some button's text contains `id`. */
-function orderRowListed(id: string): string {
-  return `(function () {
-        var all = document.querySelectorAll('button')
-        for (var i = 0; i < all.length; i++) {
-          if ((all[i].textContent || '').indexOf(${JSON.stringify(id)}) !== -1) return true
-        }
-        return false
-      })()`
-}
-
-/** Run in Foundry's view: clicks the first button whose text contains `id`, and says whether one did. */
-function clickOrderRow(id: string): string {
-  return `(function () {
-    var all = document.querySelectorAll('button')
-    for (var i = 0; i < all.length; i++) {
-      if ((all[i].textContent || '').indexOf(${JSON.stringify(id)}) !== -1) {
-        all[i].click()
-        return true
-      }
-    }
-    return false
-  })()`
-}
-
-/** Shows every order in the Forge, and waits until the row for `id` is among them. */
+/** Shows the Forge's list of orders, with no order open in it, and waits until the row for `id`
+ *  is among them. Coming from another surface counts: the Forge opens on its list. */
 export async function listOrdersInForge(handle: AppHandle, id: string): Promise<void> {
-  await expect.poll(() => clickByName(handle, 'button', 'Forge')).toBe(true)
-  await expect.poll(() => bodyText(handle)).toMatch(/New order|Steps|All orders/)
-  // An earlier order may already be open; get back to the list on every look, since the button is
-  // not there until the view has drawn.
-  await expect
-    .poll(async () => {
-      await clickByName(handle, 'button', 'All orders')
-      return inFoundry<boolean>(handle, orderRowListed(id))
-    })
-    .toBe(true)
+  await clickByName(handle, 'tab', 'Forge')
+  const view = await extensionPage(handle, 'foundry')
+  await expect(view.locator('button', { hasText: id })).toBeVisible()
+}
+
+/** From the order open in the Forge, goes back to the list, and waits until the row for `id` is
+ *  among the orders. */
+export async function backToOrdersInForge(handle: AppHandle, id: string): Promise<void> {
+  await clickByName(handle, 'button', 'All orders')
+  const view = await extensionPage(handle, 'foundry')
+  await expect(view.locator('button', { hasText: id })).toBeVisible()
 }
 
 /** Clicks the listed Forge row whose visible text contains `id`, opening it. */
 export async function openListedOrder(handle: AppHandle, id: string): Promise<void> {
-  const opened = await inFoundry<boolean>(handle, clickOrderRow(id))
-  expect(opened, `no row for ${id} in the Forge`).toBe(true)
+  const view = await extensionPage(handle, 'foundry')
+  const row = view.locator('button', { hasText: id })
+  await expect(row, `no row for ${id} in the Forge`).toBeEnabled()
+  await row.click()
 }
 
 /** What a supervised agent was started with, as the stand-in agent recorded it over ACP. */

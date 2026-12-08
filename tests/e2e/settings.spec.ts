@@ -13,6 +13,7 @@ import {
 } from './helpers'
 import { openExtensionSettings } from './extension-settings-page'
 import { expectCentredInWindow } from './modal-centre'
+import { runSteps } from './run-steps'
 
 // An operator tunes the app from Settings and sees each change take: the theme at once, a
 // workspace's own theme and shell, an extension's list setting, and a prompt that survives a
@@ -20,7 +21,7 @@ import { expectCentredInWindow } from './modal-centre'
 
 let handle: AppHandle
 
-test.beforeAll(async () => {
+test.beforeEach(async () => {
   handle = await launchApp()
   // A workspace must be *active* (a branch selected) for the Workspace Settings
   // tab to appear — clicking the card header only toggles collapse.
@@ -28,7 +29,7 @@ test.beforeAll(async () => {
   await addAndSelectProject(handle.page, 'Settings Test Workspace', 'Proj')
 })
 
-test.afterAll(async () => {
+test.afterEach(async () => {
   await closeApp(handle)
 })
 
@@ -265,7 +266,20 @@ test(
   }
 )
 
-test('a Settings dropdown is the themed field in the UI font, with room for its chevron', async () => {
+test('the Settings fields and Integrations cards are drawn inside their padding', async () => {
+  await runSteps([
+    [
+      'a Settings dropdown is the themed field in the UI font, with room for its chevron',
+      aDropdownIsTheThemedField,
+    ],
+    [
+      "every Integrations card keeps its buttons inside the card's padding",
+      integrationsCardsKeepTheirButtonsInside,
+    ],
+  ])
+})
+
+async function aDropdownIsTheThemedField(): Promise<void> {
   const { page } = handle
   await openSettingsSection(page, 'Interface')
   const select = content(page).locator('#home-layout')
@@ -288,9 +302,9 @@ test('a Settings dropdown is the themed field in the UI font, with room for its 
     paddingBottom: '0px',
     roomForChevron: true,
   })
-})
+}
 
-test("every Integrations card keeps its buttons inside the card's padding", async () => {
+async function integrationsCardsKeepTheirButtonsInside(): Promise<void> {
   const { page } = handle
   await openSettingsSection(page, 'Integrations')
   const cards = content(page).locator('.integrations__tracker')
@@ -306,4 +320,4 @@ test("every Integrations card keeps its buttons inside the card's padding", asyn
   )
   expect(insets.length).toBeGreaterThan(0)
   for (const inset of insets) expect(inset).toBeGreaterThanOrEqual(12)
-})
+}

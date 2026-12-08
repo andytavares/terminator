@@ -215,8 +215,8 @@ function inFoundry<T>(script: string): Promise<T> {
   return inFoundryFrame<T>(handle, script)
 }
 
-function clickByName(name: string): Promise<boolean> {
-  return clickInFoundry(handle, 'button', name)
+function clickByName(role: 'button' | 'tab', name: string): Promise<void> {
+  return clickInFoundry(handle, role, name)
 }
 
 /**
@@ -362,36 +362,11 @@ async function inboxRendersTheMove(): Promise<void> {
 
 /** Waits for the order's row in the Forge list, then opens it. */
 async function openOrderRowInView(id: string, missing: string): Promise<void> {
-  await expect
-    .poll(() =>
-      inFoundry<string>(
-        `Array.from(document.querySelectorAll('.fdry-orders button')).map(b => b.textContent || '').join('|')`
-      )
-    )
-    .toContain(id)
-  await expect
-    .poll(
-      () =>
-        inFoundry<boolean>(`(function () {
-      var rows = document.querySelectorAll('.fdry-orders button')
-      for (var i = 0; i < rows.length; i++) {
-        if ((rows[i].textContent || '').indexOf(${JSON.stringify(id)}) >= 0) {
-          rows[i].click(); return true
-        }
-      }
-      return false
-    })()`),
-      { message: missing }
-    )
-    .toBe(true)
+  const view = await extensionPage(handle, 'foundry')
+  const row = view.locator('.fdry-orders button', { hasText: id })
+  await expect(row, missing).toBeEnabled()
+  await row.click()
 }
-
-/** Run in Foundry's view: opens the collapsed gate's reason, and says whether there was one. */
-const SHOW_THE_REASON = `(function () {
-      var b = document.querySelector('button[aria-label="Show the reason"]')
-      if (!b) return false
-      b.click(); return true
-    })()`
 
 /** Run in Foundry's view: whether a "Try again" button is on screen. */
 const HAS_TRY_AGAIN = `(function () {
@@ -413,16 +388,20 @@ async function floorCarriesTheMove(): Promise<void> {
   await openFoundry()
 
   // The Forge tab, then the running order — which opens on the Floor.
-  await expect.poll(() => clickByName('Forge')).toBe(true)
+  await clickByName('tab', 'Forge')
   await openOrderRowInView(ORDER_ID, 'no row for the running order')
 
   // `Halted — your move`, not `Nothing is running this`: an orphan always raises
   // `run.interrupted` (adopt.ts), and ADR-045 puts an unanswered gate first.
   await expect.poll(() => bodyText()).toContain('Halted — your move')
   // A gate is one line until it is opened; its reason is behind the chevron.
-  await expect
-    .poll(() => inFoundry<boolean>(SHOW_THE_REASON), { message: 'no collapsed gate to open' })
-    .toBe(true)
+  const view = await extensionPage(handle, 'foundry')
+  // The queue above the Forge shows the same gate; this is the Floor's.
+  const showTheReason = view
+    .getByRole('region', { name: 'Halted — your move' })
+    .getByRole('button', { name: 'Show the reason', exact: true })
+  await expect(showTheReason, 'no collapsed gate to open').toBeEnabled()
+  await showTheReason.click()
   // The interrupted gate's own words, so this proves the resume band rendered
   // rather than any halt at any gate.
   await expect.poll(() => bodyText()).toContain('Nothing is moving this run')
@@ -440,8 +419,8 @@ async function unshippedRunSaysSo(): Promise<void> {
 
   // The interrupted order is still open from the step before: "All orders" is
   // the way back to the list, and the list refetches on its own 4s timer.
-  await expect.poll(() => clickByName('Forge')).toBe(true)
-  await clickByName('All orders')
+  await clickByName('tab', 'Forge')
+  await clickByName('button', 'All orders')
   await openOrderRowInView(UNSHIPPED_ID, 'no row for the unshipped order')
 
   await expect.poll(() => bodyText()).toContain('Finished, but not shipped')

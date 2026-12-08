@@ -468,10 +468,12 @@ function accessibleRepositories(context: StubContext) {
   }))
 }
 
+/** Each comment a minute after the one before, from the seeded opening time, so order follows ids. */
 function stamp(context: StubContext, body: string): StubComment {
-  const at = new Date().toISOString()
+  const id = context.nextId()
+  const at = new Date(OPENED_AT + id * 60_000).toISOString()
   return {
-    id: context.nextId(),
+    id,
     user: { login: context.viewer },
     body,
     created_at: at,

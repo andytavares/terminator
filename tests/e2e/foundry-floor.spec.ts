@@ -63,7 +63,7 @@ async function expectListPressed(): Promise<void> {
 async function switchToFactory(): Promise<void> {
   await openForge(handle)
   await expectListPressed()
-  await expect.poll(() => clickByName(handle, 'button', 'Factory view')).toBe(true)
+  await clickByName(handle, 'button', 'Factory view')
   await expectFactoryPressed()
   await expect.poll(() => hallCardDrawn()).toBe(true)
   await captureFoundry(handle, 'foundry-factory-view.png')
@@ -107,9 +107,9 @@ async function seedAndRestart(): Promise<string> {
 }
 
 async function backToList(): Promise<void> {
-  await expect.poll(() => clickByName(handle, 'button', 'All halls')).toBe(true)
+  await clickByName(handle, 'button', 'All halls')
   await openForge(handle)
-  await expect.poll(() => clickByName(handle, 'button', 'List view')).toBe(true)
+  await clickByName(handle, 'button', 'List view')
   await expectListPressed()
   await expect.poll(() => bodyText(handle)).toContain('New order')
 }
@@ -346,12 +346,12 @@ function artifactLinks(): Promise<{ count: number; insideButton: boolean }> {
 async function researchArtifactInTheFactory(): Promise<void> {
   await expect.poll(artifactLinks).toEqual({ count: 1, insideButton: false })
   await captureFoundry(handle, 'foundry-factory-research-card.png')
-  await expect.poll(() => clickContaining(handle, 'button', RESEARCH_TITLE)).toBe(true)
+  await clickContaining(handle, 'button', RESEARCH_TITLE)
   // The hall loads after the click: wait for its HUD, not for the card's link still on screen.
   await expect.poll(() => bodyText(handle)).toContain('Open artifact')
   await expect.poll(async () => (await artifactLinks()).count).toBe(1)
   await captureFoundry(handle, 'foundry-factory-research-hall.png')
-  await expect.poll(() => clickByName(handle, 'button', 'All halls')).toBe(true)
+  await clickByName(handle, 'button', 'All halls')
 }
 
 /** The order list's row links the artifact too. */
@@ -361,8 +361,8 @@ async function researchArtifactOnTheList(): Promise<void> {
 }
 
 async function ledgerFactoryNumbers(): Promise<void> {
-  await expect.poll(() => clickByName(handle, 'button', 'Ledger')).toBe(true)
-  await expect.poll(() => clickByName(handle, 'button', 'Factory')).toBe(true)
+  await clickByName(handle, 'tab', 'Ledger')
+  await clickByName(handle, 'tab', 'Factory')
 
   await expect
     .poll(metricTiles)
@@ -634,16 +634,14 @@ const ORPHAN_MONITOR = `(function () {
 /** From the Factory view's site, the hall's card and then the hall itself. */
 async function openHall(): Promise<void> {
   await openForge(handle)
-  await expect.poll(() => clickByName(handle, 'button', 'Factory view')).toBe(true)
+  await clickByName(handle, 'button', 'Factory view')
   await expect.poll(() => pressedByLabel(handle, 'Factory view')).toBe('true')
 
   // The hall's card carries a still picture of its floor, drawn from the run graph.
   await expect.poll(() => hallCardDrawn()).toBe(true)
   await captureFoundry(handle, 'foundry-factory-site-cards.png')
 
-  await expect
-    .poll(() => clickContaining(handle, 'button', 'Add retry backoff to the sync job'))
-    .toBe(true)
+  await clickContaining(handle, 'button', 'Add retry backoff to the sync job')
 }
 
 /** One station button per run-graph node — the honesty rule: every node gets a
@@ -659,7 +657,7 @@ async function expectEveryStation(): Promise<void> {
 /** A station opens as a monitor: its heading and its transcript are there by
  * role. `build:lane1` is orphaned, so its tube says the line is dead. */
 async function expectOrphanMonitor(): Promise<void> {
-  await expect.poll(() => clickByName(handle, 'button', 'builder, builder, no agent')).toBe(true)
+  await clickByName(handle, 'button', 'builder, builder, no agent')
   await expect.poll(() => inFoundry<boolean>(handle, ORPHAN_MONITOR)).toBe(true)
   // The power-on takes 0.42s: wait for the tube to finish opening before the picture.
   await expect
@@ -671,7 +669,7 @@ async function expectOrphanMonitor(): Promise<void> {
     )
     .toBe(true)
   await captureFoundry(handle, 'foundry-station-monitor.png')
-  await expect.poll(() => clickByName(handle, 'button', 'Close monitor')).toBe(true)
+  await clickByName(handle, 'button', 'Close monitor')
   await expect
     .poll(() => inFoundry<boolean>(handle, `!document.querySelector('[role="log"]')`))
     .toBe(true)
@@ -679,10 +677,10 @@ async function expectOrphanMonitor(): Promise<void> {
 
 /** The recording plays back in the same hall. */
 async function expectReplay(): Promise<void> {
-  await expect.poll(() => clickByName(handle, 'button', 'Replay')).toBe(true)
+  await clickByName(handle, 'button', 'Replay')
   await expect.poll(() => bodyText(handle)).toContain('Back to live')
   await captureFoundry(handle, 'foundry-factory-replay.png')
-  await expect.poll(() => clickByName(handle, 'button', 'Back to live')).toBe(true)
+  await clickByName(handle, 'button', 'Back to live')
   await expect.poll(() => bodyText(handle)).not.toContain('Back to live')
 }
 

@@ -42,6 +42,8 @@ interface Opened {
   received: FrameReply[]
   gone: Promise<void>
   post(message: unknown): void
+  /** Resolves with the result or error the bridge sends for invoke `id`. */
+  reply(id: string): Promise<FrameReply>
   /** Resolves once the bridge has handled what was posted so far and the frame has received what
    * the bridge sent first: a port delivers in order, so the barrier's reply arrives last. */
   settled(): Promise<void>
@@ -54,11 +56,13 @@ function openFrame(bridge: FrameBridge, extensionId: string, viewParam: string):
   const { port1, port2 } = new MessageChannel()
   const received: FrameReply[] = []
   const barriers = new Map<string, () => void>()
+  const replies = new Map<string, (reply: FrameReply) => void>()
   port1.on('message', (data) => {
     const message = data as FrameReply
     const release = message.type === 'result' ? barriers.get(message.id) : undefined
-    if (release) release()
-    else received.push(message)
+    if (release) return release()
+    received.push(message)
+    if (message.type === 'result' || message.type === 'error') replies.get(message.id)?.(message)
   })
   const port = nodePortAsFramePort(port2)
   bridge.open({ extensionId, viewParam, frameToken: 't' }, port)
@@ -68,6 +72,7 @@ function openFrame(bridge: FrameBridge, extensionId: string, viewParam: string):
     received,
     gone: new Promise((resolve) => caller.onGone(resolve)),
     post: (message) => port1.postMessage(message),
+    reply: (id) => new Promise((resolve) => replies.set(id, resolve)),
     settled: () =>
       new Promise((resolve) => {
         const id = `barrier-${barriers.size}`
@@ -81,18 +86,9 @@ function openFrame(bridge: FrameBridge, extensionId: string, viewParam: string):
 /** The reply to one invoke over `frame`'s port. */
 function invokeFrame(frame: Opened, channel: string, payload?: unknown): Promise<FrameReply> {
   const id = `inv-${Math.random()}`
+  const reply = frame.reply(id)
   frame.post({ type: 'invoke', id, channel, payload })
-  return new Promise((resolve) => {
-    const poll = setInterval(() => {
-      const reply = frame.received.find(
-        (m) => (m.type === 'result' || m.type === 'error') && m.id === id
-      )
-      if (reply) {
-        clearInterval(poll)
-        resolve(reply)
-      }
-    }, 1)
-  })
+  return reply
 }
 
 function makeCallbacks() {

@@ -63,13 +63,18 @@ const BROKEN_POLICIES = [
   },
   {
     broken: 'a job on macOS that runs on Ubuntu',
-    rule: /^Only mac, release run on macos-26/,
+    rule: /^Only mac-start, package run on macos-26/,
     breaks: (copy: Workflows) => (copy.ci.jobs.check['runs-on'] = 'macos-26'),
   },
   {
-    broken: 'the macOS job on a pull request',
-    rule: /^Only mac, release run on macos-26/,
-    breaks: (copy: Workflows) => (copy.ci.jobs.mac.if = 'always()'),
+    broken: 'the macOS Start job on a pull request',
+    rule: /^Only mac-start, package run on macos-26/,
+    breaks: (copy: Workflows) => (copy.ci.jobs['mac-start'].if = 'always()'),
+  },
+  {
+    broken: 'a release published before the macOS checks pass',
+    rule: /^publish needs every check job/,
+    breaks: (copy: Workflows) => (copy.ci.jobs.publish.needs = ['check', 'package']),
   },
   {
     broken: 'apt-get outside the e2e job',

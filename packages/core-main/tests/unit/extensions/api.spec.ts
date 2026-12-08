@@ -90,6 +90,8 @@ import {
   setMenuRebuildCallback,
   listExtensionSettingsSections,
   listExtensionCommands,
+  executeExtensionCommand,
+  isExtensionCommandRegistered,
   listNativeViewMenuItems,
   getPanelMenuItemId,
 } from '../../../src/extensions/api'
@@ -107,6 +109,8 @@ beforeEach(() => {
   // Reset shared registry state between tests
   globalRegistry.nativeMenuItems.clear()
   globalRegistry.settingsSections.clear()
+  globalRegistry.commandContributions.clear()
+  globalRegistry.commandHandlers.clear()
 })
 
 // The Git extension's review lists leave out pull requests whose source
@@ -703,5 +707,144 @@ describe('what the extension host cannot reach itself — refusals and paths', (
       app: '/app',
       globalStorage: '/data/extensions/com.paths',
     })
+  })
+})
+
+describe('api.commands.register — the quick-actions list', () => {
+  it('lists the mnemonic, requirement and destructive mark a command declares', () => {
+    const api = createExtensionAPI('test.ext')
+    api.commands.register(
+      { id: 'discard', label: 'Discard', mnemonic: 'd', requires: 'repo', destructive: true },
+      vi.fn()
+    )
+    expect(listExtensionCommands().find((c) => c.id === 'discard')).toMatchObject({
+      extensionId: 'test.ext',
+      id: 'discard',
+      label: 'Discard',
+      mnemonic: 'd',
+      requires: 'repo',
+      destructive: true,
+    })
+  })
+
+  it('keeps a command that takes args out of the quick-actions list', () => {
+    registerReview()
+    expect(listExtensionCommands().find((c) => c.id === 'review')).toBeUndefined()
+  })
+})
+
+const noCtx = { projectId: null, sessionId: null, repoRoot: null }
+const reviewArgs = z.object({ repoRoot: z.string(), number: z.number() })
+
+function registerReview(handler = vi.fn()) {
+  const api = createExtensionAPI('test.ext')
+  api.commands.register({ id: 'review', label: 'Review', args: reviewArgs }, handler)
+  return { handler, key: 'test.ext.command.review' }
+}
+
+describe('executeExtensionCommand', () => {
+  it('passes the CommandContext through to the handler', async () => {
+    const api = createExtensionAPI('test.ext')
+    const handler = vi.fn()
+    api.commands.register({ id: 'push', label: 'Push' }, handler)
+    const ctx = { projectId: 'p1', sessionId: 's1', repoRoot: '/repo' }
+
+    await executeExtensionCommand('test.ext.command.push', ctx)
+
+    expect(handler).toHaveBeenCalledWith(ctx)
+  })
+
+  it.each([
+    ['rejects', () => Promise.reject(new Error('kaboom'))],
+    [
+      'throws synchronously',
+      () => {
+        throw new Error('kaboom')
+      },
+    ],
+  ])('answers a failure, and does not throw, when the handler %s', async (_, handler) => {
+    const api = createExtensionAPI('test.ext')
+    api.commands.register({ id: 'boom', label: 'Boom' }, handler)
+
+    await expect(executeExtensionCommand('test.ext.command.boom', noCtx)).resolves.toMatchObject({
+      ok: false,
+      reason: expect.stringContaining('kaboom'),
+    })
+  })
+})
+
+describe('executeExtensionCommand — commands that are not there', () => {
+  it('reports not-registered for an unknown command and after dispose', async () => {
+    await expect(executeExtensionCommand('nobody.command.x', noCtx, { args: {} })).resolves.toEqual(
+      { ok: false, reason: 'not-registered' }
+    )
+
+    const api = createExtensionAPI('test.ext')
+    api.commands.register({ id: 'gone', label: 'Gone' }, vi.fn()).dispose()
+    expect(isExtensionCommandRegistered('test.ext.command.gone')).toBe(false)
+  })
+})
+
+describe('executeExtensionCommand with args', () => {
+  it('hands the validated args to the handler', async () => {
+    const { handler, key } = registerReview()
+
+    const result = await executeExtensionCommand(key, noCtx, {
+      args: { repoRoot: '/r', number: 7 },
+    })
+
+    expect(result).toEqual({ ok: true })
+    expect(handler).toHaveBeenCalledWith(noCtx, { repoRoot: '/r', number: 7 })
+  })
+
+  it.each([
+    ['invalid', { args: { repoRoot: '/r', number: 'seven' } }],
+    ['missing', {}],
+  ])('rejects %s args with a reason and never runs the handler', async (_, options) => {
+    const { handler, key } = registerReview()
+
+    const result = await executeExtensionCommand(key, noCtx, options)
+
+    expect(result).toMatchObject({ ok: false, reason: expect.stringMatching(/^invalid-args: /) })
+    expect(handler).not.toHaveBeenCalled()
+  })
+
+  it('gives a command without a schema no args', async () => {
+    const api = createExtensionAPI('test.ext')
+    const handler = vi.fn()
+    api.commands.register({ id: 'plain', label: 'Plain' }, handler)
+
+    await executeExtensionCommand('test.ext.command.plain', noCtx, { args: { sneaky: true } })
+
+    expect(handler).toHaveBeenCalledWith(noCtx)
+  })
+})
+
+describe('api.window.showSelf', () => {
+  it.each([
+    [undefined, 'main'],
+    ['sidebar', 'sidebar'],
+  ])('broadcasts extension:show-surface for view %s as %s', (view, shown) => {
+    createExtensionAPI('test.ext').window.showSelf(view)
+
+    expect(mockSend).toHaveBeenCalledWith('extension:show-surface', {
+      extensionId: 'test.ext',
+      view: shown,
+    })
+  })
+})
+
+// Settings → Extensions reads the pages once when it opens. A backend that
+// registers its page after that (it activates late, or is reloaded) must be
+// announced, or its settings button never appears until the panel is reopened.
+describe('api.settings.register', () => {
+  it('announces the change when a page is registered and when it is removed', () => {
+    const broadcastToWindows = vi.fn()
+    const api = createExtensionAPI('test.ext', { broadcastToWindows })
+    const page = api.settings.register({ label: 'Test', properties: {} })
+    expect(broadcastToWindows).toHaveBeenCalledWith('extension:list-changed', null)
+    broadcastToWindows.mockClear()
+    page.dispose()
+    expect(broadcastToWindows).toHaveBeenCalledWith('extension:list-changed', null)
   })
 })

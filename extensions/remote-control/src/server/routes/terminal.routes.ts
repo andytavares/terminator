@@ -73,6 +73,9 @@ export async function registerTerminalRoutes(
   return { cleanup: () => streams.cleanup() }
 }
 
+/** @internal How long a session waits for a client to come back before it is torn down. */
+export const GRACE_PERIOD_MS = 30_000
+
 /** The broadcast listeners and pending teardowns of the sessions this surface streams. */
 class SessionStreams {
   // One output-broadcast listener per session this surface is streaming.
@@ -121,7 +124,7 @@ class SessionStreams {
       const session = await this.ptyManager.getSession(sessionId)
       // App-owned sessions keep running in Electron — never kill them here.
       if (session?.origin === 'remote') this.ptyManager.kill(sessionId)
-    }, 30_000)
+    }, GRACE_PERIOD_MS)
     this.gracePeriodTimers.set(sessionId, timer)
   }
 

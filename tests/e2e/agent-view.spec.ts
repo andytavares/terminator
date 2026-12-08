@@ -11,6 +11,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 
 let browser: Browser
 let page: Page
+let html: string
+let js: string
 
 test.beforeAll(async () => {
   const out = await build({
@@ -25,21 +27,29 @@ test.beforeAll(async () => {
     loader: { '.wasm': 'empty', '.svg': 'empty' },
     logLevel: 'silent',
   })
-  const js = out.outputFiles.find((f) => f.path.endsWith('.js'))?.text ?? ''
+  js = out.outputFiles.find((f) => f.path.endsWith('.js'))?.text ?? ''
   const css = out.outputFiles.find((f) => f.path.endsWith('.css'))?.text ?? ''
-  const html =
+  html =
     '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>agent view</title>' +
     `<style>${extensionBaseCss(ROOT)}</style><style>${css}</style>` +
     '<style>body { margin: 0 } #app { display: flex; height: 100vh }</style>' +
     '</head><body><div id="app"></div></body></html>'
   browser = await chromium.launch()
+})
+
+test.afterAll(async () => {
+  await browser?.close()
+})
+
+// A page of its own for each test: the first scrolls the view and leaves sent answers behind.
+test.beforeEach(async () => {
   page = await browser.newPage({ viewport: { width: 1280, height: 860 } })
   await page.setContent(html)
   await page.addScriptTag({ content: js })
 })
 
-test.afterAll(async () => {
-  await browser?.close()
+test.afterEach(async () => {
+  await page?.close()
 })
 
 /** A fresh agent tab, in its own session, after the agent sent what `scenario` names. */

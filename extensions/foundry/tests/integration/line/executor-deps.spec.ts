@@ -41,6 +41,7 @@ import type { LadderStep } from '../../../src/verify/ladder.js'
 import type { ExecutorDeps } from '../../../src/line/executor.js'
 import { ledgerActions, orderLedger } from '../../helpers/order-ledger.js'
 import { eventually } from '../../../../../packages/test-support/src/eventually'
+import { TEST_NOW } from '../../../../../packages/test-support/src/clock'
 
 let root: string
 let repo: string
@@ -550,22 +551,35 @@ describe('a checkout that could not be prepared', () => {
 describe('committing a node', () => {
   it('commits what the agent left, and calls an untouched tree clean', async () => {
     const { deps } = await buildExecutorDeps(host.api, { root, order, recipe, graph })
-    const node = { ...builderNode(), startedAt: new Date(Date.now() + 60_000).toISOString() }
+    const checkout = checkoutPath(root, order, 'app')
+    // git stamps the head with the real clock, which the test's Date does not read.
+    const headAt = Number((await gitAt(checkout, 'log', '-1', '--format=%ct')).stdout) * 1000
+    const node = { ...builderNode(), startedAt: new Date(headAt + 60_000).toISOString() }
     expect(await deps.commitNode({ node, message: 'nothing' })).toEqual({ kind: 'clean' })
-    fs.writeFileSync(path.join(checkoutPath(root, order, 'app'), 'red.css'), 'a { color: red }')
+    fs.writeFileSync(path.join(checkout, 'red.css'), 'a { color: red }')
     expect((await deps.commitNode({ node, message: 'red' })).kind).toBe('committed')
   })
 
   it('counts a commit the agent made itself as a change', async () => {
     const { deps } = await buildExecutorDeps(host.api, { root, order, recipe, graph })
     const checkout = checkoutPath(root, order, 'app')
-    const node = { ...builderNode(), startedAt: new Date(Date.now() - 60_000).toISOString() }
+    const now = Date.parse(TEST_NOW)
+    // git reads its dates from the environment, so each commit is stamped on purpose.
+    stubGitDate(new Date(now - 60 * 60_000).toISOString())
+    await gitAt(checkout, 'commit', '-q', '--amend', '--no-edit', '--reset-author')
+    const node = { ...builderNode(), startedAt: new Date(now - 30 * 60_000).toISOString() }
     fs.writeFileSync(path.join(checkout, 'red.css'), 'a { color: red }')
     await gitAt(checkout, 'add', '-A')
+    stubGitDate(TEST_NOW)
     await gitAt(checkout, 'commit', '-q', '-m', 'agent did it')
     expect(await deps.commitNode({ node, message: 'red' })).toEqual({ kind: 'committed' })
   })
 })
+
+function stubGitDate(iso: string): void {
+  vi.stubEnv('GIT_AUTHOR_DATE', iso)
+  vi.stubEnv('GIT_COMMITTER_DATE', iso)
+}
 
 const outputPath = (): string => path.join(orderDir(root, 'WO-1'), 'scout.json')
 
