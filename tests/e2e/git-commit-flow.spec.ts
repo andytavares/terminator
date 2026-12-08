@@ -24,10 +24,10 @@ import {
 } from './git-harness'
 import { startGithubStub, type GithubStub } from './github-stub'
 import { expectCentredInWindow } from './modal-centre'
+import { runSteps, type Steps } from './run-steps'
 
 /** The Git tab from edit to pull request against the stub GitHub, then Git Integration's
- * settings, global and per workspace. Serial: both flows share one app, and the settings flow
- * runs last because the settings it changes are global. */
+ * settings, global and per workspace. Each flow is one test with an app of its own. */
 
 let handle: AppHandle
 let stub: GithubStub
@@ -273,7 +273,7 @@ async function openPrShowsTheExistingPullRequest(): Promise<void> {
 
 async function runGitQuickAction(mnemonic: string): Promise<void> {
   const { page } = handle
-  await page.keyboard.press('Meta+p')
+  await page.keyboard.press('ControlOrMeta+p')
   const panel = page.getByRole('dialog', { name: 'Quick actions' })
   await expect(panel.locator(':focus')).toHaveCount(1)
   await page.keyboard.press('g')
@@ -347,13 +347,6 @@ async function openPrWithStagedChangesShowsTheDraft(): Promise<void> {
   await expect(dialog).toBeHidden()
 }
 
-/** A flow's steps, run in order, each titled with the behaviour it checks. */
-type Steps = Array<[title: string, run: () => Promise<void>]>
-
-async function runSteps(steps: Steps): Promise<void> {
-  for (const [title, run] of steps) await test.step(title, run)
-}
-
 const CHANGE_TO_PULL_REQUEST: Steps = [
   ['there is no Git Changes side panel to toggle', noGitChangesSidePanel],
   ['the Git project tab renders the full git view', gitTabRendersTheGitView],
@@ -394,13 +387,9 @@ const CHANGE_TO_PULL_REQUEST: Steps = [
 test.describe('a change from edit to pull request', () => {
   commitFlowApp()
 
-  test(
-    'a change is diffed, staged, committed through its hooks, pushed and opened as a pull request',
-    { tag: '@mac' },
-    async () => {
-      await runSteps(CHANGE_TO_PULL_REQUEST)
-    }
-  )
+  test('a change is diffed, staged, committed through its hooks, pushed and opened as a pull request', async () => {
+    await runSteps(CHANGE_TO_PULL_REQUEST)
+  })
 })
 
 // The settings flow: two more checkouts, told apart in the sidebar by their branch names.
