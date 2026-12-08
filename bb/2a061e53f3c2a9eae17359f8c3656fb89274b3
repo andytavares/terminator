@@ -1,0 +1,52 @@
+packages/core-main/tests/integration/fs/watch-and-git.spec.ts
+  s_9956ae137dbc83::t_5fcac283997c32 68-71
+  s_9956ae137dbc83::t_33afa760dc8b28 10
+  s_9956ae137dbc83::t_c045353aeed7dd 64-66,72
+packages/core-main/tests/unit/main/extensions/frame-bridge.spec.ts
+  s_9956ae137dbc83::t_5eb601e066f4e2 45-46,59,63-65,75,89,91
+packages/test-support/tests/unit/temp-dir.spec.ts
+  s_9956ae137dbc83::t_9e97be54ff2b69 50
+  s_9956ae137dbc83::t_83906fae3ace00 2,41-49,51-54
+  s_9956ae137dbc83::t_0ce70c6e38b024 21,23
+  s_9956ae137dbc83::t_51596e1d25b5f1 55
+packages/core-main/tests/integration/ipc/fs.ipc.spec.ts
+  s_9956ae137dbc83::t_6843a1a58d5835 7,40,42-43,45,53-57,59
+  s_9956ae137dbc83::t_a83b935e49c795 49-51
+  s_9956ae137dbc83::t_5fcac283997c32 46-48,52
+  s_9956ae137dbc83::t_33afa760dc8b28 8
+extensions/remote-control/src/server/routes/terminal.routes.ts
+  s_9956ae137dbc83::t_3ade637e27c528 76-78,127
+packages/test-support/src/temp-dir.ts
+  s_9956ae137dbc83::t_9e97be54ff2b69 17-18,20
+packages/test-support/src/watch-fence.ts
+  s_9956ae137dbc83::t_b319fd12970327 1,3,7,16,27
+  s_9956ae137dbc83::t_3ef08233c898af 8-10
+  s_9956ae137dbc83::t_33afa760dc8b28 4-6,11-15
+  s_9956ae137dbc83::t_1ef76df0e154cf 2,17-26
+packages/core-main/tests/integration/fs/tree-watch.spec.ts
+  s_9956ae137dbc83::t_ec61717b81fcb8 12,38-42,49-51,57-58,60-62,70-76,81-83
+extensions/remote-control/tests/integration/terminal.routes.spec.ts
+  s_9956ae137dbc83::t_3ade637e27c528 6,211-212,233,235-236,238,253-254,262,266-267,269-270,318,326
+  s_9956ae137dbc83::t_5eb6830be95b59 210,216-219,230,232,237,252,258-259,261,265,299-300,304-305,315,317,322
+  s_9956ae137dbc83::t_2bf24f5533eaf3 13,208,214,250,256,263,296,320
+extensions/remote-control/tests/integration/bridge.route.spec.ts
+  s_9956ae137dbc83::t_53408316a01207 11,166,170-171,174
+extensions/remote-control/tests/unit/helpers/devices-become.ts
+  s_9956ae137dbc83::t_034b70f0f48d51 1-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bb2a061e53f3c2a9eae17359f8c3656fb89274b3",
+  "prompts": {},
+  "sessions": {
+    "s_9956ae137dbc83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1439a669-564a-4535-9a10-b835f26889a5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
