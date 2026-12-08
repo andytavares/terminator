@@ -2,7 +2,7 @@
  * Client entry for agent-view.spec.ts: mounts the real AgentView behind a stub `electronAPI`, so
  * plain Chromium can lay it out and take keys without Electron. `window.__MOUNT__` shows a fresh
  * view, in its own session, of what the agent has sent: ten open questions, its skills and commands,
- * or a long transcript. `window.__PUSH__` delivers one more update, as main pushes it.
+ * one reply, or a long transcript. `window.__PUSH__` delivers one more update, as main pushes it.
  */
 import React from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -21,7 +21,7 @@ declare global {
   }
 }
 
-type Scenario = 'questions' | 'commands' | 'long'
+type Scenario = 'questions' | 'commands' | 'reply' | 'long'
 
 /** Ten single-choice questions with a free-text field each, as Claude's adapter sends them. */
 const questions: AgentQuestionsAsk = {
@@ -63,6 +63,17 @@ const commands: AgentUpdate = {
   ],
 }
 
+/** A question and the agent's answer, as text a person can select. */
+const reply: AgentUpdate[] = [
+  { sessionUpdate: 'user_message_chunk', content: { type: 'text', text: 'Which store?' } },
+  {
+    sessionUpdate: 'agent_message_chunk',
+    content: { type: 'text', text: 'Use Postgres for the queue table.' },
+  },
+  { sessionUpdate: 'user_message_chunk', content: { type: 'text', text: 'And the cache?' } },
+  { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Looking.' } },
+]
+
 const say = (sessionUpdate: string, text: string): AgentUpdate => ({
   sessionUpdate,
   content: { type: 'text', text },
@@ -83,7 +94,7 @@ const sent = <Input, Reply>(input: Input, reply: Reply) => {
 let scenario: Scenario = 'questions'
 const asking = (): boolean => scenario === 'questions'
 const historyOf = (): AgentUpdate[] =>
-  ({ questions: [], commands: [commands], long: longTranscript })[scenario]
+  ({ questions: [], commands: [commands], reply, long: longTranscript })[scenario]
 let pushUpdate: (payload: {
   sessionId: string
   update: AgentUpdate

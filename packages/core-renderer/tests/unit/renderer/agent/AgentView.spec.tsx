@@ -350,7 +350,7 @@ const readCall = (id: string, status = 'completed'): AgentUpdate => ({
   rawInput: { file_path: `/r/${id}.ts` },
 })
 
-/** A turn of two reads with a note between them and a reply after, over 3 seconds. */
+/** A turn of two reads with a note between them and a reply after: 2s of work, then 1s. */
 const workedTurn = (secondStatus = 'completed', firstStatus = 'completed') => ({
   data: [
     text('user_message_chunk', 'Fix it'),
@@ -359,8 +359,14 @@ const workedTurn = (secondStatus = 'completed', firstStatus = 'completed') => ({
     readCall('b', secondStatus),
     text('agent_message_chunk', 'Fixed it'),
   ],
-  at: [1_000, 2_000, 2_500, 3_000, 4_000],
+  at: [1_000, 2_000, 3_000, 3_500, 4_000],
 })
+
+/** The same turn while its second read still runs, before the reply. */
+const runningTurn = (secondStatus = 'in_progress') => {
+  const turn = workedTurn(secondStatus)
+  return { data: turn.data.slice(0, 4), at: turn.at.slice(0, 4) }
+}
 
 const workRow = (label: string): HTMLDetailsElement => screen.getByRole('group', { name: label })
 
@@ -379,19 +385,21 @@ describe('AgentView turn prompt', () => {
   })
 })
 
-describe('AgentView worked row', () => {
-  it('folds a finished turn into one closed row with its working time and tool count', async () => {
+describe('AgentView worked rows', () => {
+  it('folds each run of tool calls into its own closed row, with its working time and count', async () => {
     agents.history.mockResolvedValue(workedTurn())
     await mountView()
-    expect(workRow('Worked for 3s · 2 tools').open).toBe(false)
+    expect(workRow('Worked for 2s · 1 tool').open).toBe(false)
+    expect(workRow('Worked for 1s · 1 tool').open).toBe(false)
   })
 
-  it('keeps the interim note in the row and the final reply below it', async () => {
+  it("keeps every one of the agent's messages in place, outside the rows", async () => {
     agents.history.mockResolvedValue(workedTurn())
     await mountView()
-    const row = workRow('Worked for 3s · 2 tools')
-    expect(within(row).getByText('Looking closer')).toBeTruthy()
-    expect(within(row).queryByText('Fixed it')).toBeNull()
+    for (const label of ['Worked for 2s · 1 tool', 'Worked for 1s · 1 tool']) {
+      expect(within(workRow(label)).queryByText(/Looking closer|Fixed it/)).toBeNull()
+    }
+    expect(within(screen.getByRole('log')).getByText('Looking closer')).toBeTruthy()
     expect(within(screen.getByRole('log')).getByText('Fixed it')).toBeTruthy()
   })
 
@@ -404,36 +412,52 @@ describe('AgentView worked row', () => {
   })
 })
 
-describe('AgentView working row during a turn', () => {
+describe('AgentView working rows during a turn', () => {
   beforeEach(() => useSessionStore.getState().setAgentTurn('agent-1', true))
 
-  it('labels the last turn as working and keeps it folded', async () => {
-    agents.history.mockResolvedValue(workedTurn())
+  it('labels the running row as working and keeps it folded', async () => {
+    agents.history.mockResolvedValue(runningTurn())
     await mountView()
-    expect(workRow('Working… · 2 tools').open).toBe(false)
+    expect(workRow('Worked for 2s · 1 tool').open).toBe(false)
+    expect(workRow('Working… · 1 tool').open).toBe(false)
   })
-
-  it('keeps the working row open once clicked, as more tool calls arrive', async () => {
-    agents.history.mockResolvedValue(workedTurn())
-    await mountView()
-    await userEvent.click(within(workRow('Working… · 2 tools')).getByText('Working… · 2 tools'))
-    act(() =>
-      updates.deliver({ sessionId: 'agent-1', update: readCall('c'), position: 5, at: 5_000 })
-    )
-    expect(workRow('Working… · 3 tools').open).toBe(true)
-  })
-
   it('counts opening the working row while the turn runs', async () => {
-    agents.history.mockResolvedValue(workedTurn())
+    agents.history.mockResolvedValue(runningTurn())
     await mountView()
-    await userEvent.click(within(workRow('Working… · 2 tools')).getByText('Working… · 2 tools'))
+    await userEvent.click(within(workRow('Working… · 1 tool')).getByText('Working… · 1 tool'))
     expect(recordUse).toHaveBeenCalledWith('core.agent.work-row.open', 'click', expect.anything())
   })
 
   it('keeps the working row folded after a failed tool call, while the agent can go on', async () => {
-    agents.history.mockResolvedValue(workedTurn('failed'))
+    agents.history.mockResolvedValue(runningTurn('failed'))
     await mountView()
-    expect(workRow('Working… · 2 tools').open).toBe(false)
+    expect(workRow('Working… · 1 tool').open).toBe(false)
+  })
+})
+
+describe('AgentView working rows as tool calls arrive', () => {
+  beforeEach(() => useSessionStore.getState().setAgentTurn('agent-1', true))
+
+  // A selection lives in the text it covers: drawn again elsewhere, the text loses it.
+  it('leaves the message being read where it is when the next tool call starts', async () => {
+    agents.history.mockResolvedValue(replyOf(workedTurn().data.slice(0, 3)))
+    await mountView()
+    const note = within(screen.getByRole('log')).getByText('Looking closer')
+    act(() =>
+      updates.deliver({ sessionId: 'agent-1', update: readCall('b'), position: 3, at: 3_500 })
+    )
+    expect(note.isConnected).toBe(true)
+    expect(within(screen.getByRole('log')).getByText('Looking closer')).toBe(note)
+  })
+
+  it('keeps the working row open once clicked, as more tool calls arrive', async () => {
+    agents.history.mockResolvedValue(runningTurn())
+    await mountView()
+    await userEvent.click(within(workRow('Working… · 1 tool')).getByText('Working… · 1 tool'))
+    act(() =>
+      updates.deliver({ sessionId: 'agent-1', update: readCall('c'), position: 4, at: 5_000 })
+    )
+    expect(workRow('Working… · 2 tools').open).toBe(true)
   })
 })
 
@@ -490,27 +514,28 @@ describe('AgentView working sign, start and end of a turn', () => {
   })
 })
 
-describe('AgentView worked row after a turn', () => {
-  it('opens a finished turn whose last tool call failed', async () => {
+describe('AgentView worked rows after a turn', () => {
+  it('opens the last row of a finished turn whose last tool call failed', async () => {
     agents.history.mockResolvedValue(workedTurn('failed'))
     await mountView()
-    expect(workRow('Worked for 3s · 2 tools').open).toBe(true)
+    expect(workRow('Worked for 1s · 1 tool').open).toBe(true)
+    expect(workRow('Worked for 2s · 1 tool').open).toBe(false)
   })
 
   it('keeps a finished turn folded when the agent went on after a failed tool call', async () => {
     agents.history.mockResolvedValue(workedTurn('completed', 'failed'))
     await mountView()
-    expect(workRow('Worked for 3s · 2 tools').open).toBe(false)
+    expect(workRow('Worked for 2s · 1 tool').open).toBe(false)
   })
 
-  it('opens the row while find has a query, so a match inside it can show', async () => {
+  it('opens the rows while find has a query, so a match inside them can show', async () => {
     const user = userEvent.setup()
     agents.history.mockResolvedValue(workedTurn())
     await mountView()
     await user.click(box())
     await user.keyboard('{Meta>}f{/Meta}')
     await user.type(find(), 'closer')
-    expect(workRow('Worked for 3s · 2 tools').open).toBe(true)
+    expect(workRow('Worked for 2s · 1 tool').open).toBe(true)
   })
 })
 

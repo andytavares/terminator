@@ -271,19 +271,40 @@ function Message({ entry, marks }: { entry: MessageEntry; marks: TranscriptMarks
 const isPrompt = (entry: TranscriptEntry | undefined): entry is MessageEntry =>
   entry?.kind === 'message' && entry.role === 'user'
 
-const isMessage = (entry: TranscriptEntry): entry is MessageEntry => entry.kind === 'message'
+type TurnPart =
+  | { kind: 'message'; key: number; entry: MessageEntry }
+  | { kind: 'work'; key: number; tools: ToolEntry[]; startedAt: number | null }
 
-/** A turn cut into its prompt, the work up to the last tool call, and the final reply after it. */
+/** A turn cut into its prompt and its parts in order: each message, and each run of tool calls.
+ *  A part keeps its key as the turn grows, so a message being read is never drawn again. */
 function partsOf(turn: Turn) {
   const [first, ...rest] = turn.entries
   const prompt = isPrompt(first) ? first : null
   const body = prompt ? rest : turn.entries
-  const lastTool = body.map((entry) => entry.kind).lastIndexOf('tool')
-  return {
-    prompt,
-    work: body.slice(0, lastTool + 1),
-    reply: body.slice(lastTool + 1).filter(isMessage),
-  }
+  const parts: TurnPart[] = []
+  body.forEach((entry, key) => {
+    const last = parts[parts.length - 1]
+    if (entry.kind !== 'tool') parts.push({ kind: 'message', key, entry })
+    else if (last?.kind === 'work') last.tools.push(entry)
+    else
+      parts.push({
+        kind: 'work',
+        key,
+        tools: [entry],
+        startedAt: (body[key - 1] ?? prompt)?.at ?? null,
+      })
+  })
+  return { prompt, parts }
+}
+
+/** From what came before a run of tool calls to what came after it, or to its last call. */
+function workedMsOf(part: Extract<TurnPart, { kind: 'work' }>, next: TurnPart | undefined) {
+  if (part.startedAt === null) return null
+  const endedAt =
+    next?.kind === 'message'
+      ? next.entry.at
+      : (part.tools[part.tools.length - 1]?.at ?? part.startedAt)
+  return endedAt - part.startedAt
 }
 
 /** "Worked for 2m 14s · 3 tools", or "Working… · 3 tools" while the turn runs. */
@@ -294,10 +315,12 @@ function workLabel(tools: number, live: boolean, workedMs: number | null): strin
 }
 
 interface WorkRowProps {
-  work: TranscriptEntry[]
+  tools: ToolEntry[]
   workedMs: number | null
-  /** The last turn while the agent runs. */
+  /** The last part of the last turn while the agent runs. */
   live: boolean
+  /** The turn's last run of tool calls, once the turn has ended. */
+  endsTurn: boolean
   updatedAt: number | null
   cwd: string
   marks: TranscriptMarks
@@ -317,9 +340,9 @@ const countOpenWhileLive =
  *  opens when the turn ended on a failed tool call, and while find has a query; `open` only
  *  changes with that, so a toggle sticks. */
 function WorkRow(props: WorkRowProps): React.JSX.Element {
-  const tools = props.work.filter((entry): entry is ToolEntry => entry.kind === 'tool')
+  const { tools } = props
   const stoppedOnFailure =
-    !props.live && toolStatus(tools[tools.length - 1]?.status ?? null) === 'failed'
+    props.endsTurn && toolStatus(tools[tools.length - 1]?.status ?? null) === 'failed'
   const icons = [...new Set(tools.map((tool) => KIND_ICON[tool.toolKind ?? ''] ?? Wrench))]
   const label = workLabel(tools.length, props.live, props.workedMs)
   const open = stoppedOnFailure || props.marks.find.query !== ''
@@ -337,22 +360,12 @@ function WorkRow(props: WorkRowProps): React.JSX.Element {
         ))}
         {props.live && <WorkingSign updatedAt={props.updatedAt} />}
       </summary>
-      <WorkSteps work={props.work} cwd={props.cwd} marks={props.marks} />
+      <div className="agent-work__steps">
+        {tools.map((tool) => (
+          <ToolStep key={tool.toolCallId} tool={tool} cwd={props.cwd} />
+        ))}
+      </div>
     </details>
-  )
-}
-
-function WorkSteps(props: Pick<WorkRowProps, 'work' | 'cwd' | 'marks'>): React.JSX.Element {
-  return (
-    <div className="agent-work__steps">
-      {props.work.map((entry, i) =>
-        entry.kind === 'tool' ? (
-          <ToolStep key={entry.toolCallId} tool={entry} cwd={props.cwd} />
-        ) : (
-          <Message key={i} entry={entry} marks={props.marks} />
-        )
-      )}
-    </div>
   )
 }
 
@@ -364,10 +377,11 @@ interface TurnViewProps {
   marks: TranscriptMarks
 }
 
-/** A turn as a chat: the prompt bubble, its work row, the final reply, then what it changed. */
+/** A turn as a chat: the prompt bubble, its messages and folded runs of tool calls in order,
+ *  then what it changed. */
 function TurnView(props: TurnViewProps) {
   const { turn, cwd, marks, live, updatedAt } = props
-  const { prompt, work, reply } = partsOf(turn)
+  const { prompt, parts } = partsOf(turn)
   return (
     <div className="agent-turn">
       {prompt && (
@@ -375,20 +389,34 @@ function TurnView(props: TurnViewProps) {
           <Message entry={prompt} marks={marks} />
         </div>
       )}
-      {work.length > 0 && (
-        <WorkRow {...{ work, live, updatedAt, cwd, marks }} workedMs={turn.workedMs} />
-      )}
-      {work.length === 0 && live && (
+      <TurnParts parts={parts} {...props} />
+      {live && parts[parts.length - 1]?.kind !== 'work' && (
         <div className="agent-work__summary">
           <span>Working…</span>
           <WorkingSign updatedAt={updatedAt} />
         </div>
       )}
-      {reply.map((entry, i) => (
-        <Message key={i} entry={entry} marks={marks} />
-      ))}
       {turn.changes.length > 0 && <ChangesCard turn={turn} cwd={cwd} />}
     </div>
+  )
+}
+
+function TurnParts(props: TurnViewProps & { parts: TurnPart[] }) {
+  const { parts, live, updatedAt, cwd, marks } = props
+  const lastWork = parts.map((part) => part.kind).lastIndexOf('work')
+  return parts.map((part, i) =>
+    part.kind === 'message' ? (
+      <Message key={part.key} entry={part.entry} marks={marks} />
+    ) : (
+      <WorkRow
+        key={part.key}
+        tools={part.tools}
+        workedMs={workedMsOf(part, parts[i + 1])}
+        live={live && i === parts.length - 1}
+        endsTurn={!live && i === lastWork}
+        {...{ updatedAt, cwd, marks }}
+      />
+    )
   )
 }
 
