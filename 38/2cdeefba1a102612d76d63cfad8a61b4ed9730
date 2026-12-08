@@ -1,0 +1,66 @@
+tests/e2e/git-harness.ts
+  s_9956ae137dbc83::t_ed7bcd951fba6e 60
+tests/e2e/github-stub-gh.ts
+  s_9956ae137dbc83::t_ed7bcd951fba6e 471,473-474,476
+tests/e2e/file-watch-fence.ts
+  s_9956ae137dbc83::t_2b35cf1c598b33 1-21
+tests/e2e/session-views.ts
+  s_9956ae137dbc83::t_ed7bcd951fba6e 65
+tests/e2e/tracker-stub-linear.ts
+  s_9956ae137dbc83::t_ed7bcd951fba6e 78
+tests/e2e/terminal.spec.ts
+  s_9956ae137dbc83::t_cd78f99a694f56 18,21,33-49,201-204,279-288
+tests/e2e/review-agent.spec.ts
+  s_9956ae137dbc83::t_7881087b1f50d3 17,19-20,217,219-227
+tests/e2e/core-ipc.spec.ts
+  s_9956ae137dbc83::t_2b35cf1c598b33 17,123,126-131
+tests/e2e/extension-smoke.spec.ts
+  s_9956ae137dbc83::t_23a31f602a206e 98-106,112,386,424,487-488,490-512
+  s_9956ae137dbc83::t_30554a78c9b3c0 31-32,42,97
+tests/e2e/settings.spec.ts
+  s_9956ae137dbc83::t_a591d0e9bbcf4a 16,24,32,269-282,305,307,323
+tests/e2e/run-steps.ts
+  s_9956ae137dbc83::t_a16c3f87415a71 1-10
+tests/e2e/agent-view.spec.ts
+  s_9956ae137dbc83::t_f8989729cf315f 14-15,30,32,38-45,51-52
+tests/e2e/git-status-watch.spec.ts
+  s_9956ae137dbc83::t_103258e0d3c1cf 89-92
+  s_9956ae137dbc83::t_5373fb11775cbe 11-13,65,77,79,81-84,88,93,98,105,112-116,121,123
+  s_9956ae137dbc83::t_2b35cf1c598b33 8,95,99-101,106-107,122
+  s_9956ae137dbc83::t_6843a1a58d5835 76,78,80,85-87,94,96-97
+tests/e2e/pr-review-diff.spec.ts
+  s_9956ae137dbc83::t_103258e0d3c1cf 89-92
+  s_9956ae137dbc83::t_a1405fd3f40ef6 8,71-88,93-96,103,105,114,116,141,143,157,159,178
+tests/e2e/home-small-window.spec.ts
+  s_9956ae137dbc83::t_f8989729cf315f 23-24,26,33
+tests/e2e/terminal-breakout.spec.ts
+  s_9956ae137dbc83::t_e0d25516e51287 14,17-18,30-50,122-154,156,174,193-196,198-202,204-220
+tests/e2e/notepad-library.spec.ts
+  s_9956ae137dbc83::t_b1103f25d9cb65 22,25-26,41-50
+  s_9956ae137dbc83::t_103258e0d3c1cf 40
+  s_9956ae137dbc83::t_11de8ca3a95f81 51-52,69,79,221,236
+tests/e2e/notepad-notes.spec.ts
+  s_9956ae137dbc83::t_edf2cf9f15f5f5 51,65,236,244,372,384,470,478
+  s_9956ae137dbc83::t_11cee72cf9340e 18,21-22,36-48
+  s_9956ae137dbc83::t_7d29606e678162 49-50
+tests/e2e/git-integration-contrast.spec.ts
+  s_9956ae137dbc83::t_93723d8a2700c8 20-21,196
+tests/e2e/git-integration-contrast.entry.tsx
+  s_9956ae137dbc83::t_93723d8a2700c8 20,246
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "382cdeefba1a102612d76d63cfad8a61b4ed9730",
+  "prompts": {},
+  "sessions": {
+    "s_9956ae137dbc83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1439a669-564a-4535-9a10-b835f26889a5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
