@@ -1,0 +1,23 @@
+extensions/foundry/tests/helpers/shipped-graphs.ts
+  s_87075eb5ab20c7::t_d044cc6846d3b9 1-67
+extensions/foundry/tests/factory/sim.spec.ts
+  s_87075eb5ab20c7::t_8ecbe5e51f7917 31
+extensions/foundry/tests/factory/layout.spec.ts
+  s_87075eb5ab20c7::t_8ecbe5e51f7917 8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f2d0539ecef3b510aa8f90cb7307afed2b8878bc",
+  "prompts": {},
+  "sessions": {
+    "s_87075eb5ab20c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "63d72d91-1327-41fc-939d-e38d2574b0c4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
