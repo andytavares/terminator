@@ -1,0 +1,21 @@
+tests/e2e/file-watch-fence.ts
+  s_9956ae137dbc83::t_a3337690d155ea 3-4
+tests/e2e/foundry-harness.ts
+  s_9956ae137dbc83::t_385c6d51160097 70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bfef9ce36673c298b0708f17088f169c558dde99",
+  "prompts": {},
+  "sessions": {
+    "s_9956ae137dbc83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1439a669-564a-4535-9a10-b835f26889a5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
