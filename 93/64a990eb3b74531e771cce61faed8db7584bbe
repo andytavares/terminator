@@ -1,0 +1,30 @@
+tests/e2e/tools/capture-session-home-screenshots.spec.ts
+  s_9956ae137dbc83::t_62cfc22bab4fa9 71-74
+tests/e2e/foundry-resume.spec.ts
+  s_9956ae137dbc83::t_f6cc9f9c9f6d25 218-219,365-368,391,398-404,422-423
+tests/e2e/foundry-forge.spec.ts
+  s_9956ae137dbc83::t_f6cc9f9c9f6d25 16,360-361,386,448-454,460-462,464-467,505,508-509,558-560
+tests/e2e/foundry-harness.ts
+  s_9956ae137dbc83::t_3a3dcd6b399040 202,211-212
+  s_9956ae137dbc83::t_f6cc9f9c9f6d25 199-200,203-204,207-210,217-220
+  s_9956ae137dbc83::t_b4cd14221c8ee8 13,68-69,71-74,76-81,84-86,88,90-94,107-112,195
+  s_9956ae137dbc83::t_638576b1e070ca 201
+tests/e2e/foundry-floor.spec.ts
+  s_9956ae137dbc83::t_ebf393c1f47bdf 66,110,112,349,354,364-365,637,644,660,672,680,683
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9364a990eb3b74531e771cce61faed8db7584bbe",
+  "prompts": {},
+  "sessions": {
+    "s_9956ae137dbc83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1439a669-564a-4535-9a10-b835f26889a5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
