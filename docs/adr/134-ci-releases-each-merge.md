@@ -1,6 +1,6 @@
 # ADR 134: CI releases each merge
 
-**Status**: Accepted, amended by ADR 151 (every run tests everything)
+**Status**: Accepted, amended by ADR 151 (every run tests everything) and ADR 165 (package, then publish)
 
 **Date**: 2026-10-29
 

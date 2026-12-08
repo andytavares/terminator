@@ -12,8 +12,8 @@ env:
   # (https://typicode.github.io/husky/how-to.html, "CI server and Docker").
   HUSKY: 0
 
-# Every job reads the repository and nothing else, except the release, which asks for what it
-# writes (contents: write) itself.
+# Every job reads the repository and nothing else. package and publish ask for what they
+# write (contents: write) themselves.
 permissions:
   contents: read
 
@@ -23,9 +23,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # A pull request runs, on Ubuntu, the tasks of the packages its change reaches and replays a passed
-# task whose inputs are unchanged; a push to main runs everything with --force, then the macOS job
-# (Start and the @mac specs), then the release (Constitution XIV, ADR 154). Nothing retries. The
-# pre-commit hook runs the same Turborepo tasks (package.json, scripts check:repo and check:packages).
+# task whose inputs are unchanged. A push to main runs everything with --force. Beside the Ubuntu
+# jobs it runs two macOS jobs: mac-start (Start and the @mac specs) and package (the signed app,
+# as a draft release). Then publish ships the draft, once every job has passed (Constitution XIV,
+# ADR 154, ADR 165). Nothing retries. The pre-commit hook runs the same Turborepo tasks
+# (package.json, scripts check:repo and check:packages).
 jobs:
   check:
     name: Check
@@ -112,9 +114,28 @@ jobs:
         if: steps.reach.outputs.run == 'true'
         run: npm ci
 
-      - name: Install Chromium
+      - name: Playwright version
         if: steps.reach.outputs.run == 'true'
+        id: playwright
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")" >> "$GITHUB_OUTPUT"
+
+      # The browser, kept per Playwright version. A hit still needs the system libraries, which
+      # are not in the cache.
+      - name: Restore Chromium
+        if: steps.reach.outputs.run == 'true'
+        id: browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Chromium
+        if: steps.reach.outputs.run == 'true' && steps.browsers.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
+
+      - name: Install Chromium's system libraries
+        if: steps.reach.outputs.run == 'true' && steps.browsers.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
 
       - name: Test stories
         if: steps.reach.outputs.run == 'true'
@@ -152,9 +173,28 @@ jobs:
         if: steps.reach.outputs.run == 'true'
         run: npm ci
 
-      - name: Install Chromium
+      - name: Playwright version
         if: steps.reach.outputs.run == 'true'
+        id: playwright
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")" >> "$GITHUB_OUTPUT"
+
+      # The browser, kept per Playwright version. A hit still needs the system libraries, which
+      # are not in the cache.
+      - name: Restore Chromium
+        if: steps.reach.outputs.run == 'true'
+        id: browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Chromium
+        if: steps.reach.outputs.run == 'true' && steps.browsers.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
+
+      - name: Install Chromium's system libraries
+        if: steps.reach.outputs.run == 'true' && steps.browsers.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
 
       - name: Build Storybook
         if: steps.reach.outputs.run == 'true'
@@ -165,8 +205,8 @@ jobs:
         run: npm run test:visual -w @terminator/extension-ui -- --update-snapshots=none
 
   # The Playwright suite in three shards under a virtual display: on a pull request the specs the
-  # change reaches (scripts/e2e-select.mjs), on main all of them. The specs tagged @mac run in the
-  # macOS job on main. No retries (playwright.config.ts): a test that fails once fails the build.
+  # change reaches (scripts/e2e-select.mjs), on main all of them. The specs tagged @mac run in
+  # mac-start on main. No retries (playwright.config.ts): a test that fails once fails the build.
   e2e:
     name: E2E (${{ matrix.shard }}/3)
     runs-on: ubuntu-24.04-arm
@@ -207,9 +247,28 @@ jobs:
         run: npm run build && npm run pretest:e2e
 
       # Some specs drive a plain Chromium: the browser remote renderer and the extension views.
-      - name: Install Chromium
+      - name: Playwright version
         if: steps.select.outputs.specs != ''
+        id: playwright
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")" >> "$GITHUB_OUTPUT"
+
+      # The browser, kept per Playwright version. A hit still needs the system libraries, which
+      # are not in the cache.
+      - name: Restore Chromium
+        if: steps.select.outputs.specs != ''
+        id: browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Chromium
+        if: steps.select.outputs.specs != '' && steps.browsers.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
+
+      - name: Install Chromium's system libraries
+        if: steps.select.outputs.specs != '' && steps.browsers.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
 
       # The display is larger than the 1280×800 window every spec lays out (tests/e2e/helpers.ts).
       # Chromium's sandbox needs a setuid helper or user namespaces the runner does not grant.
@@ -231,12 +290,11 @@ jobs:
           path: test-results/
           retention-days: 14
 
-  # On a push to main, once the Ubuntu jobs pass: the app started the way a developer starts it
-  # (`npm run dev`, `npm run preview` after `npm run build`), the packaged app, and the specs tagged
-  # @mac. scripts/smoke-start.mjs checks for App ready, every extension activated, and no error.
-  mac:
-    name: macOS
-    needs: [check, stories, story-screenshots, e2e]
+  # On a push to main, beside the Ubuntu jobs: the app started the way a developer starts it
+  # (`npm run dev`, `npm run preview` after `npm run build`) and the specs tagged @mac.
+  # scripts/smoke-start.mjs checks for App ready, every extension activated, and no error.
+  mac-start:
+    name: macOS Start
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: macos-26
 
@@ -267,13 +325,6 @@ jobs:
       - name: npm run preview
         run: node scripts/smoke-start.mjs preview
 
-      # The packaged app from the same electron-builder.cjs the release uses, unsigned and not
-      # notarized. It once started with no extensions at all: they were not in app.asar.
-      - name: Packaged app
-        run: |
-          npx electron-builder --mac dir --publish never -c.mac.identity=null -c.mac.notarize=false
-          node scripts/smoke-start.mjs exec "$PWD/dist/mac-arm64/Terminator.app/Contents/MacOS/Terminator"
-
       # The Electron binary on macOS arm64 can have an invalid code signature (dyld errno=85).
       # Force-extract the binary (install.js is idempotent) and ad-hoc re-sign it first.
       - name: Re-sign Electron (macOS arm64 code-signature workaround)
@@ -295,12 +346,13 @@ jobs:
           path: test-results/
           retention-days: 14
 
-  # A push to main that passes every check is released (ADR 134). The bump commit's [skip ci]
-  # keeps it from releasing itself. One release at a time; a pushed merge waiting behind another
-  # is released with the next one.
-  release:
-    name: Package & Release
-    needs: [check, stories, story-screenshots, e2e, mac]
+  # On a push to main, beside the checks: bump the version, then package and sign the app. It goes
+  # into a draft release, and publish ships it once every check passes (ADR 134, ADR 165). A failed
+  # run leaves an unused version and a draft; release-cleanup deletes the draft. The bump commit's
+  # [skip ci] keeps it from releasing itself. One package at a time. A pushed merge that waits
+  # behind another is released with the next one.
+  package:
+    name: Package
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: macos-26
     concurrency:
@@ -309,6 +361,8 @@ jobs:
     permissions:
       contents: write
       pull-requests: read
+    outputs:
+      version: ${{ steps.version.outputs.value }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -344,9 +398,6 @@ jobs:
           git commit -m "chore: bump version [skip ci]"
           git push
 
-      - name: Build
-        run: npm run build
-
       - name: Package
         env:
           CSC_LINK: ${{ secrets.APPLE_CERTIFICATE }}
@@ -355,6 +406,11 @@ jobs:
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: npm run package
+
+      # The signed app the release ships. It once started with no extensions at all, because they
+      # were not in app.asar.
+      - name: Packaged app
+        run: node scripts/smoke-start.mjs exec "$PWD/dist/mac-arm64/Terminator.app/Contents/MacOS/Terminator"
 
       - name: Check the signature
         run: |
@@ -398,12 +454,18 @@ jobs:
           fi
           cat release_notes.md
 
-      - name: Create release
+      - name: Get the bump commit
+        id: bump
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      # A draft until publish, so installed apps see no release until every check passes.
+      - name: Create draft release
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           tag_name: v${{ steps.version.outputs.value }}
           name: v${{ steps.version.outputs.value }}
-          draft: false
+          target_commitish: ${{ steps.bump.outputs.sha }}
+          draft: true
           prerelease: false
           body_path: release_notes.md
           files: |
@@ -413,9 +475,50 @@ jobs:
             dist/latest-mac.yml
           token: ${{ secrets.GITHUB_TOKEN }}
 
+  # The release ships here, once every check on Ubuntu and macOS has passed (ADR 165).
+  publish:
+    name: Publish
+    needs: [check, stories, story-screenshots, e2e, mac-start, package]
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: write
+
+    steps:
+      - name: Publish the draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: v${{ needs.package.outputs.version }}
+          REPO: ${{ github.repository }}
+        # Runs can publish out of order, because one run's mac-start can wait longer for a runner.
+        # GitHub marks a newly published release Latest, so an older version must say it is not.
+        run: |
+          latest="$(gh release view --repo "$REPO" --json tagName --jq .tagName 2> /dev/null || true)"
+          newest="$(printf '%s\n%s\n' "$TAG" "$latest" | sed '/^$/d' | sort -V | tail -1)"
+          if [ "$newest" = "$TAG" ]; then
+            gh release edit "$TAG" --repo "$REPO" --draft=false --latest
+          else
+            gh release edit "$TAG" --repo "$REPO" --draft=false --latest=false
+          fi
+
+  release-discard:
+    name: Delete this run's draft release
+    needs: [package, publish]
+    # Each run deletes only its own draft, so it never touches a draft whose run is still going.
+    if: ${{ always() && needs.package.result == 'success' && needs.publish.result != 'success' }}
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: write
+
+    steps:
+      - name: Delete the draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: v${{ needs.package.outputs.version }}
+        run: gh release delete "$TAG" --repo "${{ github.repository }}" --yes --cleanup-tag
+
   release-cleanup:
     name: Delete old releases
-    needs: release
+    needs: [package, publish]
     runs-on: ubuntu-24.04-arm
     permissions:
       contents: write
@@ -425,7 +528,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release list --repo "${{ github.repository }}" --limit 100 --json tagName \
+          gh release list --repo "${{ github.repository }}" --limit 100 --exclude-drafts --json tagName \
             --jq '.[5:][].tagName' | \
           while read -r tag; do
             echo "Deleting release and tag: $tag"
