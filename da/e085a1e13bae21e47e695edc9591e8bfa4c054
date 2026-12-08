@@ -1,0 +1,36 @@
+docs/adr/165-macos-jobs-start-with-the-checks.md
+  s_9956ae137dbc83::t_e48701cce80d1b 1-19,22-30
+  s_9956ae137dbc83::t_4f7799c7773034 20-21
+docs/adr/134-ci-releases-each-merge.md
+  s_9956ae137dbc83::t_a52b5eef73f5e1 3
+scripts/workflow-lint.mjs
+  s_9956ae137dbc83::t_7429a1f73ba926 96,139,143-145,202-204
+  s_9956ae137dbc83::t_666b47299dde5e 138,140-142
+  s_9956ae137dbc83::t_b4598273b28e20 205
+.github/workflows/ci.yml
+  s_9956ae137dbc83::t_889f8d2dbea24c 505,516
+  s_9956ae137dbc83::t_8c4c2cfcde2e27 15-16,26-30,117-124,126-133,136-139,176-183,185-192,195-198,208-209,250-257,259-266,269-272,293-297,349-355,364-365,410-414,457-462,467-468,478-490,514-515,531
+  s_9956ae137dbc83::t_4103275df0c8e7 491-504,506-513,517-518,521
+docs/CONTRIBUTING.md
+  s_9956ae137dbc83::t_5e654955462026 117
+docs/adr/154-pull-requests-check-what-they-reach-on-linux.md
+  s_9956ae137dbc83::t_a52b5eef73f5e1 3
+tests/unit/scripts/workflow-lint.spec.ts
+  s_9956ae137dbc83::t_740c8369f386d6 66,70-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "dae085a1e13bae21e47e695edc9591e8bfa4c054",
+  "prompts": {},
+  "sessions": {
+    "s_9956ae137dbc83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1439a669-564a-4535-9a10-b835f26889a5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
