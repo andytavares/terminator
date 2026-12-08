@@ -12,6 +12,7 @@ import {
 } from './app-updater.js'
 import { announceWindowReadiness, exposeReadinessToTests } from './e2e-readiness.js'
 import { join } from 'path'
+import { once } from 'node:events'
 import { openExternally } from './open-externally.js'
 import { buildHelpMenu, buildViewMenu, tickPanelItem } from './app-menu.js'
 import {
@@ -94,6 +95,7 @@ import { recordUsage } from './extensions/extension-usage.js'
 import { FrameBridge, registerFramePortChannel } from './extensions/frame-bridge.js'
 import { routeExtensionExitRequest, type ExtensionSurface } from './extensions/extension-exit.js'
 import { flushLogs, logger } from './logger.js'
+import { logStartupEnded } from './startup-ended.js'
 import { sendToWindow } from './safe-send.js'
 import { buildWindowMenu } from './window-menu.js'
 import { breakoutWindowOpen, sessionOfWindow, watchBreakoutWindows } from './breakout-windows.js'
@@ -202,7 +204,7 @@ function handleWindowClose(win: BrowserWindow): void {
   }
 }
 
-function createWindow(): void {
+function createWindow(): BrowserWindow {
   const win = newWindow({
     width: 1280,
     height: 800,
@@ -220,6 +222,7 @@ function createWindow(): void {
   openLinksInBrowser(win)
   watchBreakoutWindows(win, openLinksInBrowser)
   handleWindowClose(win)
+  return win
 }
 
 function openAbout(): void {
@@ -556,14 +559,26 @@ function extensionDeps(terminalRelay: OutputRelay, userData: string): ExtensionA
 
 /** The renderer lists the extensions (complete as soon as start is called) and each extension
  * view waits for its own backend, so none of this holds the window back. */
-function startExtensions(loginShellPath: Promise<void>): void {
-  extensionHost
+function startExtensions(loginShellPath: Promise<void>): Promise<void> {
+  return extensionHost
     .startAll({
       bundledDirectory: join(__dirname, '../../extensions'),
       beforeActivation: loginShellPath,
     })
     .then(setupMenu)
     .catch((error) => logger.error('extension startup failed', { error: String(error) }))
+}
+
+/** Logs the line scripts/smoke-start.mjs waits for, once extensions and the first window are up. */
+function startExtensionsAndLogTheEnd(
+  firstWindow: BrowserWindow,
+  loginShellPath: Promise<void>
+): void {
+  const windowLoaded = firstWindow.webContents.isLoading()
+    ? once(firstWindow.webContents, 'did-finish-load')
+    : Promise.resolve()
+  const extensionsActivated = startExtensions(loginShellPath)
+  void logStartupEnded({ extensionsActivated, windowLoaded }, (line) => logger.info(line))
 }
 
 enterBackgroundMode()
@@ -607,7 +622,7 @@ app.whenReady().then(async () => {
   onWorkspacesChanged(() => extensionHostProcess.pushWorkspaces(workspacesOf(coreView.workspace)))
   setupMenu()
   // A renderer tool called while startup ran may have made the window already.
-  if (!mainWindow) createWindow()
+  const firstWindow = mainWindow ?? createWindow()
   startAppUpdates(() => mainWindow && revealWindow(mainWindow))
 
   app.on('activate', () => {
@@ -617,7 +632,7 @@ app.whenReady().then(async () => {
       createWindow()
     }
   })
-  startExtensions(loginShellPath)
+  startExtensionsAndLogTheEnd(firstWindow, loginShellPath)
 })
 
 // A rejection in the startup chain above (e.g. database or extension init

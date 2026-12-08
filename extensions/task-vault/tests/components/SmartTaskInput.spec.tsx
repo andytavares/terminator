@@ -4,6 +4,7 @@ import { render, screen, cleanup, act, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { installVaultBridge, eventually, indexedProject } from './helpers/bridge'
 import { SmartTaskInput, invalidateSmartInputCache } from '../../src/components/SmartTaskInput'
+import { TEST_NOW } from '../../../../packages/test-support/src/clock'
 
 let bridge: ReturnType<typeof installVaultBridge>
 const getSettingsValues = vi.fn()
@@ -251,9 +252,7 @@ function dateTests() {
     const { user, input } = await renderSmartInput()
     await user.type(input, 'Pay due:')
     await user.click(screen.getByText('Today'))
-    const d = new Date()
-    const twoDigitsOf = (n: number) => String(n).padStart(2, '0')
-    const today = `${d.getFullYear()}-${twoDigitsOf(d.getMonth() + 1)}-${twoDigitsOf(d.getDate())}`
+    const today = TEST_NOW.slice(0, 10)
     await eventually(() => expect(input.value).toBe(`Pay due:${today} `))
     expect(screen.queryByRole('group', { name: 'Suggestions' })).toBeNull()
   })

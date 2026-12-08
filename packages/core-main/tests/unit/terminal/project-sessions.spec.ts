@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { closeSessionsOfDeletedProjects } from '../../../src/terminal/project-sessions'
 import { emitProjectDelete } from '../../../src/extensions/workspace-events'
+import { TEST_NOW } from '../../../../test-support/src/clock'
 
 // A deleted project takes its terminals with it. Left running, a session has
 // no project to show it in and keeps its process — and, for an agent, keeps
@@ -56,10 +57,9 @@ describe('closeSessionsOfDeletedProjects — clock and disposal', () => {
       pty: { listSessions: () => sessions() as never, kill: vi.fn() },
       markClosed,
     })
-    const before = Date.now()
     emitProjectDelete('p-gone')
     const at = markClosed.mock.calls[0][1] as Date
-    expect(at.getTime()).toBeGreaterThanOrEqual(before)
+    expect(at.toISOString()).toBe(TEST_NOW)
   })
 
   it('stops listening once disposed', () => {

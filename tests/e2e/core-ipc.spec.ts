@@ -14,6 +14,7 @@ import {
 } from './helpers'
 import { git, makeFixtureRepo } from './foundry-harness'
 import { findExtensionFrame, focusedExtensionFrame, treeSettled } from './extension-page'
+import { writeFenceUntilReported } from './file-watch-fence'
 
 declare global {
   interface Window {
@@ -119,17 +120,15 @@ async function readFileReadsOrReportsMissing(): Promise<void> {
   expect(await fromView(readFile, file + '.gone')).toEqual({ error: 'FILE_NOT_FOUND' })
 }
 
-/** Writes in each directory again on every look, until the view is told about `expected`: macOS
- * arms a watch a moment after it starts, and a change made before that has no event. */
+/** Writes a fence in each directory until the view is told about `expected`, then what it was told. */
 async function writeUntilViewIsTold(directories: string[], expected: string): Promise<string[]> {
   const roots = () => fromView(() => window.__fsEvents.map((e) => e.projectRoot))
-  await expect
-    .poll(async () => {
-      for (const directory of directories)
-        writeFileSync(join(directory, 'file.txt'), `${Date.now()}`)
-      return roots()
-    })
-    .toContain(expected)
+  await writeFenceUntilReported(
+    (look) => {
+      for (const directory of directories) writeFileSync(join(directory, 'file.txt'), `${look}`)
+    },
+    async () => (await roots()).includes(expected)
+  )
   return roots()
 }
 

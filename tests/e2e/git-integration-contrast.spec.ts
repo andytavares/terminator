@@ -17,6 +17,8 @@ import { animationsSettled } from './helpers'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const COMPONENTS = join(ROOT, 'extensions/git-integration/src/components')
 const SHOTS = join(ROOT, 'test-results/git-integration-contrast')
+/** The page's clock, fixed: the bundle dates its fixtures from it, and the views word dates by it. */
+const PAGE_NOW = new Date('2026-10-01T09:00:00Z')
 
 // Computed in the page: composite every translucent layer from `el` up onto the
 // first opaque one. Chromium reports color-mix() as color(srgb r g b / a).
@@ -191,6 +193,7 @@ async function expectSelectedRowContrast(
 async function meetsContrast(surface: Surface, theme: 'dark' | 'light'): Promise<void> {
   const context = await browser.newContext({ viewport: { width: 1200, height: 700 } })
   const page = await context.newPage()
+  await page.clock.setFixedTime(PAGE_NOW)
   try {
     await renderSurface(page, surface, theme)
     await page.screenshot({ path: join(SHOTS, `${surface.name}-${theme}.png`) })

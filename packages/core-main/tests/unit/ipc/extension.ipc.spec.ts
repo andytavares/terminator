@@ -35,6 +35,18 @@ vi.mock('electron-store', async () =>
   (await import('../../../../test-support/src/stores')).inMemoryElectronStore()
 )
 
+// The uses the Usage screen counts, kept in memory instead of the app's database.
+const recordedUses = vi.hoisted(() => [] as unknown[])
+vi.mock('../../../src/usage/usage-store', () => ({
+  getUsageStore: () => ({
+    declare: () => Promise.resolve(),
+    recordUse: (use: unknown) => Promise.resolve(void recordedUses.push(use)),
+  }),
+}))
+
+import type { IpcMainEvent } from 'electron'
+import { z } from 'zod'
+import type { CommandContribution } from '@terminator/extension-sdk'
 import type { ExtensionHost } from '../../../src/extensions/extension-host'
 import { partialFake } from '../../../../test-support/src/fakes'
 
@@ -66,6 +78,7 @@ function useExtensionHandlers(): void {
   beforeEach(async () => {
     vi.clearAllMocks()
     vi.resetModules()
+    recordedUses.length = 0
     ;({ ipcMain } = await import('electron'))
     ;({ globalRegistry } = await import('../../../src/extensions/api'))
     ;({ registerExtensionHandlers } = await import('../../../src/ipc/extension.ipc'))
@@ -175,13 +188,51 @@ describe('extension IPC handlers — extension settings values', () => {
 describe('extension IPC handlers — extension:run-command', () => {
   useExtensionHandlers()
 
-  it('runs a command called with no arguments', async () => {
+  it('runs a command called with no arguments, with an empty context', async () => {
     const handler = vi.fn()
     globalRegistry.commandHandlers.set('com.test.refresh', handler)
     const run = captureHandle('extension:run-command')
 
     expect(await run({}, { key: 'com.test.refresh' })).toEqual({ ok: true })
-    expect(handler).toHaveBeenCalledOnce()
+    expect(handler).toHaveBeenCalledExactlyOnceWith({
+      projectId: null,
+      sessionId: null,
+      repoRoot: null,
+    })
+  })
+
+  it('counts the run under the via the caller names', async () => {
+    globalRegistry.commandHandlers.set('com.test.refresh', vi.fn())
+    const run = captureHandle('extension:run-command')
+
+    await run({}, { key: 'com.test.refresh', via: 'app' })
+
+    expect(recordedUses).toEqual([{ feature: 'com.test.refresh', via: 'app', failed: false }])
+  })
+})
+
+describe('extension IPC handlers — extension:execute-command', () => {
+  useExtensionHandlers()
+
+  it('runs the command with the context and arguments the caller sent', async () => {
+    const handler = vi.fn()
+    globalRegistry.commandHandlers.set('com.test.command.new-order', handler)
+    globalRegistry.commandContributions.set(
+      'com.test.command.new-order',
+      partialFake<CommandContribution>({ args: z.object({ key: z.string() }) })
+    )
+    const listener = vi
+      .mocked(ipcMain.on)
+      .mock.calls.find(([channel]) => channel === 'extension:execute-command')![1]
+    const ctx = { projectId: null, sessionId: null, repoRoot: '/repo' }
+
+    listener(partialFake<IpcMainEvent>({}), {
+      key: 'com.test.command.new-order',
+      ctx,
+      args: { key: 'TAV-33' },
+    })
+
+    await expect.poll(() => handler.mock.calls).toEqual([[ctx, { key: 'TAV-33' }]])
   })
 })
 

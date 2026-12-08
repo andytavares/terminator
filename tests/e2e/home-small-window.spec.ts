@@ -20,22 +20,17 @@ let handle: AppHandle
 let repo: string
 let bare: string
 
-test.beforeAll(() => {
-  ;({ repo, bare } = makeRepoWithRemote('terminator-e2e-small-window'))
-})
-
-test.afterAll(() => {
-  for (const dir of [repo, bare]) rmSync(dir, { recursive: true, force: true })
-})
-
-// An app of its own for each test: the first shrinks its window, which the second must not inherit.
+// An app and a repository of their own for each test: the first shrinks its window and starts
+// work in the repository, which the second must not inherit.
 test.beforeEach(async () => {
+  ;({ repo, bare } = makeRepoWithRemote('terminator-e2e-small-window'))
   handle = await launchApp(e2eTempDir('small-window-'))
   await createWorkspace(handle.page, 'agents', repo)
 })
 
 test.afterEach(async () => {
   await closeApp(handle)
+  for (const dir of [repo, bare]) rmSync(dir, { recursive: true, force: true })
 })
 
 /** The Repeat form is the tallest Start work gets: its button stays in the window and the divider

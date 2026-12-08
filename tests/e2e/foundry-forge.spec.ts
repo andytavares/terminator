@@ -13,6 +13,7 @@ import {
   foundryChannel,
   supervisedLaunch,
   inFoundry,
+  backToOrdersInForge,
   listOrdersInForge,
   makeFixtureRepo,
   openFoundry,
@@ -356,7 +357,8 @@ const oversizedTextOn = (surface: string) => async (): Promise<string[]> =>
 /** The order list fits the window, its row controls share one height, and no text on it renders
  *  at the 16px browser default. Only a browser computes these, so they are read here. */
 async function forgeListDrawnToScale(id: string): Promise<void> {
-  await listOrdersInForge(handle, id)
+  // The order the step before opened is still open.
+  await backToOrdersInForge(handle, id)
   // The rail was 260px whatever the window, so stacked panels ran past the bottom.
   const overflow = async () => {
     const size = await inFoundry<{ scroll: number; view: number }>(handle, PAGE_HEIGHT)
@@ -381,7 +383,7 @@ async function forgeListDrawnToScale(id: string): Promise<void> {
 async function surfacesDrawnToScale(id: string): Promise<void> {
   await forgeListDrawnToScale(id)
   // The shared stylesheet sets no body size, so a rule that forgets one lands on 16px.
-  await expect.poll(() => clickByName(handle, 'button', 'Ledger')).toBe(true)
+  await clickByName(handle, 'tab', 'Ledger')
   await expect.poll(() => bodyText(handle)).toContain('What do I keep rejecting?')
   await expect
     .poll(oversizedTextOn('Ledger'), { message: 'these render at the untouched 16px default' })
@@ -441,63 +443,28 @@ async function markdownIsRendered(id: string): Promise<void> {
   await captureFoundry(handle, 'forge-markdown.png')
 }
 
-/** Run in Foundry's view: clicks the Plan step, and says whether there was one. */
-const CLICK_PLAN_STEP = `(function () {
-    var all = document.querySelectorAll('nav[aria-label="Steps"] button')
-    for (var i = 0; i < all.length; i++) {
-      if ((all[i].textContent || '').indexOf('Plan') !== -1) { all[i].click(); return true }
-    }
-    return false
-  })()`
-
 /** Opens the order's Plan step, and waits for its budget fields. */
 async function openPlanStep(): Promise<void> {
-  await expect
-    .poll(() =>
-      inFoundry<boolean>(
-        handle,
-        `document.querySelector('nav[aria-label="Steps"] button') !== null`
-      )
-    )
-    .toBe(true)
-
-  await expect
-    .poll(() => inFoundry<boolean>(handle, CLICK_PLAN_STEP), { message: 'no Plan step' })
-    .toBe(true)
-  await expect
-    .poll(() =>
-      inFoundry<boolean>(
-        handle,
-        `document.querySelector('input[aria-label="Agents at once"]') !== null`
-      )
-    )
-    .toBe(true)
+  const view = await extensionPage(handle, 'foundry')
+  const planStep = view
+    .getByRole('navigation', { name: 'Steps' })
+    .getByRole('button', { name: /^Plan/ })
+  await expect(planStep, 'no Plan step').toBeEnabled()
+  await planStep.click()
+  await expect(view.getByLabel('Agents at once', { exact: true })).toBeVisible()
 }
 
 /** Sets four agents at once and no limit on minutes, and saves. */
 async function setBudgets(id: string): Promise<void> {
   // ADR 056: agents and minutes are the budgets; a count of files is not one.
-  expect(
-    await fillByName(handle, 'Files touched', '60'),
+  const view = await extensionPage(handle, 'foundry')
+  await expect(
+    view.getByLabel('Files touched', { exact: true }),
     'a files-touched field is still offered'
-  ).toBe(false)
-  await expect
-    .poll(() => fillByName(handle, 'Agents at once', '4'), { message: 'no agents field' })
-    .toBe(true)
-  await expect
-    .poll(() =>
-      inFoundry<boolean>(
-        handle,
-        `(function () {
-      var box = document.querySelector('input[aria-label="No limit on minutes"]')
-      if (!box) return false
-      box.click()
-      return true
-    })()`
-      )
-    )
-    .toBe(true)
-  await expect.poll(() => clickByName(handle, 'button', 'Save budgets')).toBe(true)
+  ).toHaveCount(0)
+  await fillByName(handle, 'Agents at once', '4')
+  await view.getByLabel('No limit on minutes', { exact: true }).check()
+  await clickByName(handle, 'button', 'Save budgets')
   await expect
     .poll(() => budgetsOf(id))
     .toMatchObject({
@@ -535,11 +502,11 @@ function agentsBudgetGate(id: string) {
 async function raiseAtGate(id: string, summary: string): Promise<void> {
   // The gate is in the band above the Forge.
   await expect.poll(() => bodyText(handle)).toContain(summary)
-  await expect.poll(() => clickByName(handle, 'button', 'Raise the budget')).toBe(true)
+  await clickByName(handle, 'button', 'Raise the budget')
   await expect.poll(() => bodyText(handle)).toContain('At least 6.')
 
-  await expect.poll(() => fillByName(handle, 'Agents at once', '8')).toBe(true)
-  await expect.poll(() => clickByName(handle, 'button', 'Raise and resume')).toBe(true)
+  await fillByName(handle, 'Agents at once', '8')
+  await clickByName(handle, 'button', 'Raise and resume')
   await expect.poll(async () => (await budgetsOf(id)).agents).toBe(8)
   await expect.poll(() => optionDecidedAt(id)).toBe('raise')
 }
@@ -588,7 +555,9 @@ async function writeRecordsAndRestart(
 }
 
 async function budgetRaisedAtGate(id: string, summary: string): Promise<void> {
-  await openOrderRow(id)
+  // The order the step before opened is still open.
+  await backToOrdersInForge(handle, id)
+  await openListedOrder(handle, id)
   await raiseAtGate(id, summary)
 }
 

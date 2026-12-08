@@ -68,10 +68,10 @@ async function startTaskAcrossRepos(page: Page): Promise<void> {
 /** Shows the lane of `repo` and waits until its terminal is the one on screen. */
 async function showLane(page: Page, repo: string): Promise<void> {
   const lanes = page.getByRole('group', { name: `Lanes of ${TITLE}` })
-  await expect(async () => {
-    await lanes.getByRole('button', { name: repo }).click()
-    await expect(lanes.getByRole('button', { name: repo, pressed: true })).toBeVisible()
-  }).toPass()
+  const lane = lanes.getByRole('button', { name: repo })
+  await expect(lane).toBeEnabled()
+  await lane.click()
+  await expect(lanes.getByRole('button', { name: repo, pressed: true })).toBeVisible()
 }
 
 /** api-gateway asks a numbered question and terminator runs a test loop. */

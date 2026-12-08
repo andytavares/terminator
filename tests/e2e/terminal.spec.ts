@@ -15,9 +15,10 @@ import {
 } from './helpers'
 import { expectCentredInWindow } from './modal-centre'
 import { openOverview, runInVisibleTerminal } from './session-views'
+import { runSteps } from './run-steps'
 
 // Terminals from an operator's side: opened, navigated, split, followed and closed. The two
-// flows share one app; each makes its own workspace, so none depends on another having run.
+// flows share one app, so they are steps of one test; each makes its own workspace.
 
 let handle: AppHandle
 
@@ -28,6 +29,23 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await closeApp(handle)
 })
+
+test(
+  'terminals are opened, followed, split and closed across branches',
+  { tag: '@mac' },
+  async () => {
+    await runSteps([
+      [
+        'terminals are opened, followed, navigated and closed across branches',
+        terminalsAcrossBranches,
+      ],
+      [
+        'a split terminal is listed a step in under its branch, and drawn on the wall without gaps',
+        aSplitTerminalIsListedAndDrawn,
+      ],
+    ])
+  }
+)
 
 const sessionTabs = () => handle.page.locator('.tab-bar__tab--session')
 const visibleScreens = () =>
@@ -180,14 +198,10 @@ async function terminalsAreManaged(): Promise<void> {
   )
 }
 
-test(
-  'terminals are opened, followed, navigated and closed across branches',
-  { tag: '@mac' },
-  async () => {
-    await terminalsOpenAndFollow()
-    await terminalsAreManaged()
-  }
-)
+async function terminalsAcrossBranches(): Promise<void> {
+  await terminalsOpenAndFollow()
+  await terminalsAreManaged()
+}
 
 // ── Flow 2: a split terminal, in the sidebar and on the Overview wall ───────
 
@@ -262,20 +276,13 @@ async function wallDrawsNoGapsBetweenLetters(): Promise<void> {
     .toBe(true)
 }
 
-test(
-  'a split terminal is listed a step in under its branch, and drawn on the wall without gaps',
-  { tag: '@mac' },
-  async () => {
-    await workspaceWithBranch('Split', 'probe')
-    await runInVisibleTerminal(handle.page, `echo ${PROBE}`)
-    await addAndSelectProject(handle.page, 'Split', 'panes')
-    await test.step(
-      'the sidebar draws each level of the tree a step in',
-      paneStepsInUnderItsTerminal
-    )
-    await test.step(
-      'the wall draws a terminal from another branch with no gaps between letters',
-      wallDrawsNoGapsBetweenLetters
-    )
-  }
-)
+async function aSplitTerminalIsListedAndDrawn(): Promise<void> {
+  await workspaceWithBranch('Split', 'probe')
+  await runInVisibleTerminal(handle.page, `echo ${PROBE}`)
+  await addAndSelectProject(handle.page, 'Split', 'panes')
+  await test.step('the sidebar draws each level of the tree a step in', paneStepsInUnderItsTerminal)
+  await test.step(
+    'the wall draws a terminal from another branch with no gaps between letters',
+    wallDrawsNoGapsBetweenLetters
+  )
+}

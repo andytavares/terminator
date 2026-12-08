@@ -9,6 +9,7 @@ import {
   type TreeWatch,
 } from '../../../src/fs/tree-watch'
 import { eventually } from '../../../../test-support/src/eventually'
+import { passWatchFence } from '../../../../test-support/src/watch-fence'
 
 // Node's own recursive watch on Linux is the one this module replaces, so it is not run there.
 const implementations: Array<[string, TreeWatch]> = [
@@ -34,32 +35,31 @@ function watched(watchTree: TreeWatch): { root: string; reported: Array<string |
   return { root, reported }
 }
 
-/** Makes the change again on each look: macOS arms a watch a moment after `fs.watch` returns, and
- * a change made before that has no event. */
-async function expectReportedAfter(change: () => void, reported: unknown[], expected: string) {
-  await eventually(() => {
-    change()
-    expect(reported).toContain(expected)
-  })
+/** Resolves once the watch reports a fence written in `directory`, so it is armed there. */
+function passFence(directory: string, reported: Array<string | null>): Promise<void> {
+  const fence = path.join(directory, 'fence.txt')
+  const from = reported.length
+  return passWatchFence(fence, () => reported.slice(from).includes(fence))
 }
 
 describe.each(implementations)('watching a tree with %s', (_name, watchTree) => {
   it('reports a file written in a nested directory', async () => {
     const { root, reported } = watched(watchTree)
     const file = path.join(root, 'src', 'deep', 'a.ts')
-    await expectReportedAfter(() => fs.writeFileSync(file, String(Math.random())), reported, file)
+    await passFence(root, reported)
+    fs.writeFileSync(file, 'changed')
+    await eventually(() => expect(reported).toContain(file))
   })
 
   it('reports a file replaced by a rename, every time it is replaced', async () => {
     const { root, reported } = watched(watchTree)
     const index = path.join(root, 'src', 'index')
-    const replace = () => {
-      fs.writeFileSync(`${index}.lock`, String(Math.random()))
-      fs.renameSync(`${index}.lock`, index)
-    }
-    for (let round = 0; round < 3; round++) {
+    await passFence(root, reported)
+    for (const round of ['1', '2', '3']) {
       reported.length = 0
-      await expectReportedAfter(replace, reported, index)
+      fs.writeFileSync(`${index}.lock`, round)
+      fs.renameSync(`${index}.lock`, index)
+      await eventually(() => expect(reported).toContain(index))
     }
   })
 })
@@ -67,27 +67,20 @@ describe.each(implementations)('watching a tree with %s', (_name, watchTree) => 
 describe.each(implementations)('watching a tree that grows with %s', (_name, watchTree) => {
   it('reports a file written in a directory made after the watch started', async () => {
     const { root, reported } = watched(watchTree)
-    const files: string[] = []
-    // A new directory on each look, for the same reason; each earlier one is written in again.
-    const makeAnotherAndWriteInAll = () => {
-      files.push(path.join(root, `later-${files.length}`, 'nested', 'b.ts'))
-      fs.mkdirSync(path.dirname(files.at(-1)!), { recursive: true })
-      for (const file of files) fs.writeFileSync(file, String(Math.random()))
-    }
-    await eventually(() => {
-      makeAnotherAndWriteInAll()
-      expect(reported.filter((changed) => changed?.endsWith('b.ts'))).not.toEqual([])
-    })
+    const nested = path.join(root, 'later', 'nested')
+    await passFence(root, reported)
+    fs.mkdirSync(nested, { recursive: true })
+    // The new directory gets a watch of its own, which macOS also arms a moment later.
+    await passFence(nested, reported)
+    fs.writeFileSync(path.join(nested, 'b.ts'), 'changed')
+    await eventually(() => expect(reported).toContain(path.join(nested, 'b.ts')))
   })
 
   it('reports nothing under node_modules', async () => {
     const { root, reported } = watched(watchTree)
-    const fence = path.join(root, 'fence.txt')
-    const write = () => {
-      fs.writeFileSync(path.join(root, 'node_modules', 'package', 'index.js'), '1')
-      fs.writeFileSync(fence, String(Math.random()))
-    }
-    await expectReportedAfter(write, reported, fence)
+    await passFence(root, reported)
+    fs.writeFileSync(path.join(root, 'node_modules', 'package', 'index.js'), 'changed')
+    await passFence(root, reported)
     expect(reported.filter((changed) => changed?.includes('node_modules'))).toEqual([])
   })
 
