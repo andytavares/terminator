@@ -578,7 +578,7 @@ Some agents can work in only one folder. The chat then says so when you send, so
 
 #### How a conversation reads
 
-An agent tab reads like a chat. Your message sits on the right in a bubble, and the agent's reply is plain text below it. The work in between folds into one row, such as **Worked for 2m 14s · 4 tools**. Click the row to see each tool call, and click a tool call to see its output. The row stays folded while the agent works, so its words stay in view. Click it to watch each tool call, and it stays open for that turn. It opens on its own after a tool call fails, so a failure never hides.
+An agent tab reads like a chat. Your message sits on the right in a bubble, and the agent's reply is plain text below it. The work in between folds into one row, such as **Worked for 2m 14s · 4 tools**. Click the row to see each tool call, and click a tool call to see its output. The row stays folded while the agent works, so its words stay in view. Click it to watch each tool call, and it stays open for that turn. If the turn ends on a failed tool call, the row opens on its own. A failure the agent gets past leaves it folded.
 
 While the agent works, a small spinner turns beside **Working…**. It turns as long as the agent keeps sending something. After a minute with nothing new, it stops and says how long, such as **quiet for 2m 0s**. A stuck agent reads this way, but so does one long silent command, like a test run. It starts turning again as soon as the agent sends something.
 

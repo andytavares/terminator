@@ -409,10 +409,10 @@ const readCall = (id: string, status = 'completed'): AgentUpdate => ({
 })
 
 /** A turn of two reads with a note between them and a reply after, over 3 seconds. */
-const workedTurn = (secondStatus = 'completed') => ({
+const workedTurn = (secondStatus = 'completed', firstStatus = 'completed') => ({
   data: [
     text('user_message_chunk', 'Fix it'),
-    readCall('a'),
+    readCall('a', firstStatus),
     text('agent_message_chunk', 'Looking closer'),
     readCall('b', secondStatus),
     text('agent_message_chunk', 'Fixed it'),
@@ -488,10 +488,10 @@ describe('AgentView working row during a turn', () => {
     expect(recordUse).toHaveBeenCalledWith('core.agent.work-row.open', 'click', expect.anything())
   })
 
-  it('opens the working row when a tool failed', async () => {
+  it('keeps the working row folded after a failed tool call, while the agent can go on', async () => {
     agents.history.mockResolvedValue(workedTurn('failed'))
     await mountView()
-    expect(workRow('Working… · 2 tools').open).toBe(true)
+    expect(workRow('Working… · 2 tools').open).toBe(false)
   })
 })
 
@@ -549,10 +549,16 @@ describe('AgentView working sign, start and end of a turn', () => {
 })
 
 describe('AgentView worked row after a turn', () => {
-  it('opens a finished turn whose tool failed', async () => {
+  it('opens a finished turn whose last tool call failed', async () => {
     agents.history.mockResolvedValue(workedTurn('failed'))
     await mountView()
     expect(workRow('Worked for 3s · 2 tools').open).toBe(true)
+  })
+
+  it('keeps a finished turn folded when the agent went on after a failed tool call', async () => {
+    agents.history.mockResolvedValue(workedTurn('completed', 'failed'))
+    await mountView()
+    expect(workRow('Worked for 3s · 2 tools').open).toBe(false)
   })
 
   it('opens the row while find has a query, so a match inside it can show', async () => {
