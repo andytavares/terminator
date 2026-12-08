@@ -43,7 +43,7 @@ test.afterAll(async () => {
 })
 
 /** A fresh agent tab, in its own session, after the agent sent what `scenario` names. */
-async function openView(scenario: 'questions' | 'commands'): Promise<void> {
+async function openView(scenario: 'questions' | 'commands' | 'reply'): Promise<void> {
   await page.evaluate((name) => window.__MOUNT__(name), scenario)
 }
 
@@ -93,4 +93,35 @@ test('typing / lists the skills, and a picked skill is sent with its input', asy
   await expect
     .poll(sentToMain)
     .toEqual([{ sessionId: 'agent-commands', text: '/at:research docs/brief.md' }])
+})
+
+test('copy takes the selected reply text after the next tool call starts', async () => {
+  await openView('reply')
+  const answer = page.getByText('Looking.')
+  await answer.selectText()
+  await expect(page.getByRole('button', { name: 'Cite' })).toBeVisible()
+  // The agent is still working: an update arrives while the text is selected.
+  await page.evaluate(() =>
+    window.__PUSH__({
+      sessionUpdate: 'tool_call',
+      toolCallId: 'read-1',
+      title: 'Read',
+      kind: 'read',
+      status: 'in_progress',
+      rawInput: { file_path: '/r/queue.ts' },
+    })
+  )
+  await expect(page.getByRole('group', { name: /1 tool$/ })).toBeAttached()
+  // The app's Edit menu Copy runs the browser's copy command, as this does.
+  const copied = await page.evaluate(() => {
+    let text: string | null = null
+    const read = (e: ClipboardEvent): void => {
+      text = document.getSelection()?.toString() ?? null
+      e.preventDefault()
+    }
+    document.addEventListener('copy', read, { once: true })
+    const ran = document.execCommand('copy')
+    return { ran, text }
+  })
+  expect(copied).toEqual({ ran: true, text: 'Looking.' })
 })
