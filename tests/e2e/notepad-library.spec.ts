@@ -19,10 +19,11 @@ import {
   storedNotes,
 } from './notepad-harness'
 import { expectCentredInWindow } from './modal-centre'
+import { runSteps } from './run-steps'
 
 // Notepad's library: a diagram drawn and kept, and notes brought in from a folder, found
-// again, and written back out. The flows share one app and run in order: the diagram flow
-// deletes what it drew, which leaves the empty notepad the import starts from.
+// again, and written back out. The flows share one app, so they are steps of one test: the
+// diagram flow deletes what it drew, which leaves the empty notepad the import starts from.
 
 let handle: AppHandle
 let notepad: ExtensionView
@@ -34,6 +35,19 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   await closeApp(handle)
+})
+
+test('a diagram is drawn and kept, then notes are imported, found and exported', async () => {
+  await runSteps([
+    [
+      'a diagram is drawn, discussed, opened in its own window and retired',
+      aDiagramIsDrawnAndRetired,
+    ],
+    [
+      'notes are imported, found by text and tag, exported, and survive a database re-initialise',
+      notesAreImportedFoundAndExported,
+    ],
+  ])
 })
 
 // ── A diagram is drawn and kept ─────────────────────────────────────────────
@@ -52,7 +66,7 @@ interface DiagramComment {
 
 let diagramId: string
 
-test('a diagram is drawn, discussed, opened in its own window and retired', async () => {
+async function aDiagramIsDrawnAndRetired(): Promise<void> {
   await test.step('a diagram created from New opens on its canvas', diagramOpensOnCanvas)
   await test.step('a rectangle drawn on the canvas is saved with the diagram', rectangleIsSaved)
   await test.step('renaming the diagram from its title saves the new name', diagramIsRenamed)
@@ -62,7 +76,7 @@ test('a diagram is drawn, discussed, opened in its own window and retired', asyn
   await test.step('double-clicking the diagram opens it in its own window', diagramPopsOut)
   await test.step('a diagram is archived, restored, archived again and deleted for good', () =>
     diagramRetired())
-})
+}
 
 async function diagrams(): Promise<StoredDiagram[]> {
   const result = await invokeChannel<{ data: StoredDiagram[] }>(
@@ -204,7 +218,7 @@ async function diagramRetired(): Promise<void> {
 
 // ── Notes are found and moved in and out ────────────────────────────────────
 
-test('notes are imported, found by text and tag, exported, and survive a database re-initialise', async () => {
+async function notesAreImportedFoundAndExported(): Promise<void> {
   await test.step('a folder of exported markdown imports from the empty notepad', importsFolder)
   await test.step('search finds non-ASCII text whatever its case', searchFindsAnyScript)
   await test.step('the ⌘⇧F overlay searches across notes and filters by tag', () =>
@@ -219,7 +233,7 @@ test('notes are imported, found by text and tag, exported, and survive a databas
   await test.step('the dialog starts on the folder and comment format chosen in Settings', () =>
     exportStartsOnSettings())
   await test.step('Re-initialise database in Settings keeps the notes', reinitialiseKeepsNotes)
-})
+}
 
 /** Markdown files as an export from another machine left them: front matter, then the body. */
 function exportedFolder(): string {
