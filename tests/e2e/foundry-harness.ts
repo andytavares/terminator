@@ -67,12 +67,7 @@ export function inFoundry<T>(handle: AppHandle, script: string): Promise<T> {
 
 type Role = Parameters<ExtensionView['getByRole']>[0]
 
-/**
- * Clicks a control inside the view by its role and accessible name, rather
- * than by class: a class is an implementation detail, a refactor that renames a
- * button should break this and one that changes nothing a user sees should
- * not. The name may go on after a comma, as a tab's count of waiting work does.
- */
+// The name may go on after a comma, as a tab's count of waiting work does.
 export async function clickByName(handle: AppHandle, role: Role, name: string): Promise<void> {
   const view = await extensionPage(handle, 'foundry')
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
