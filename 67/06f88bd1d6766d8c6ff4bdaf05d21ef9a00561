@@ -1,0 +1,25 @@
+scripts/oxlint-plugin/index.mjs
+  s_9956ae137dbc83::t_267d1b13b28548 82-107,201
+.oxlintrc.json
+  s_9956ae137dbc83::t_ff6f82a0de6407 378,458-461
+  s_9956ae137dbc83::t_267d1b13b28548 379-388,448-453,457,462-463
+tests/integration/lint/test-rules.spec.ts
+  s_9956ae137dbc83::t_3ed0043123928f 81-90,120-163,169-170,174-175,183-191,198-202,219-222
+  s_9956ae137dbc83::t_f131b18b3c2397 223-224
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6706f88bd1d6766d8c6ff4bdaf05d21ef9a00561",
+  "prompts": {},
+  "sessions": {
+    "s_9956ae137dbc83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1439a669-564a-4535-9a10-b835f26889a5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
