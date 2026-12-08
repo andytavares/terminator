@@ -4,6 +4,7 @@ import './src/seal-worker-environment'
 import { afterAll, afterEach, beforeEach, inject, vi } from 'vitest'
 import { configure } from '@testing-library/dom'
 import { WAIT_BOUND_MS } from './src/bounds'
+import { TEST_NOW } from './src/clock'
 import { installNativeDialog } from './src/native-dialog'
 import { removeTempDirs } from './src/temp-dir'
 import { forgetGitHookEnvironment } from './src/git-hook-env'
@@ -31,9 +32,13 @@ if (typeof window === 'undefined') {
   afterEach(leakGuard.check)
 }
 
-// A fake clock a test left running does not reach the next test.
+// Date reads one fixed instant everywhere: in a spec's module scope, its hooks and its tests.
+// Timers stay real, a spec's own vi.useFakeTimers() starts from this instant, and a clock a test
+// moved or left running does not reach the next test.
+vi.setSystemTime(TEST_NOW)
 afterEach(() => {
   vi.useRealTimers()
+  vi.setSystemTime(TEST_NOW)
 })
 
 // Testing Library finds a fake clock only through a `jest` global, so under vi.useFakeTimers() its

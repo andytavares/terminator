@@ -1,6 +1,6 @@
 # ADR 154: A pull request checks what it reaches, on Linux; main checks everything
 
-**Status**: Accepted
+**Status**: Accepted, amended by ADR 165 (the macOS jobs start with the Ubuntu jobs)
 
 **Date**: 2026-11-08
 

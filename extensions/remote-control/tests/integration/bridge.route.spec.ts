@@ -8,6 +8,7 @@ import { WsTicketStore } from '../../src/server/ws-ticket-store'
 import { HEARTBEAT_INTERVAL_MS } from '../../src/server/heartbeat'
 import { ConnectedDeviceRegistry } from '../../src/server/connected-devices'
 import { eventually } from '../../../../packages/test-support/src/eventually'
+import { devicesBecome } from '../unit/helpers/devices-become'
 
 type BridgeIpc = ExtensionAPI['ipc']
 
@@ -162,13 +163,15 @@ function bridgeHeartbeatTests() {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
     try {
       const ticket = ticketStore.createTicket('__bridge__', 'bridge')
+      const admitted = devicesBecome(deviceRegistry, 1)
       const ws = new WebSocket(`${baseUrl}/api/bridge?ticket=${ticket}`)
       ws.pong = () => {} // never answers the server's pings
       await waitForOpen(ws)
-      await eventually(() => expect(deviceRegistry.count()).toBe(1))
+      await admitted
+      const left = devicesBecome(deviceRegistry, 0)
       await vi.advanceTimersByTimeAsync(2 * HEARTBEAT_INTERVAL_MS)
       await expectClosed(ws)
-      await eventually(() => expect(deviceRegistry.count()).toBe(0))
+      await left
     } finally {
       vi.useRealTimers()
     }

@@ -4,6 +4,8 @@ import * as path from 'node:path'
 import { makeTempDir } from '../../../../test-support/src/temp-dir'
 import { openWatches } from '../../../../test-support/src/watches'
 import { fakeWebContentsView } from '../../../../test-support/src/fake-web-contents'
+import { eventually } from '../../../../test-support/src/eventually'
+import { BATCHED_WATCH_LOOK_MS, passWatchFence } from '../../../../test-support/src/watch-fence'
 
 type Handler = (event: unknown, payload?: unknown) => unknown
 const handlers = vi.hoisted(() => new Map<string, Handler>())
@@ -35,22 +37,26 @@ function invoke<T>(channel: string, view: View, payload?: unknown): Promise<T> {
 const startWatch = (view: View, projectRoot: string) =>
   invoke('fs:watch-start', view, { projectRoot })
 
-/** Looks less often than a burst takes to settle, or each look's write would keep it open. */
-const LOOK_INTERVAL_MS = 250
+const FENCE = 'fence.txt'
 
-/** Writes the file again on each look: macOS arms a watch a moment after `fs.watch` returns, and a
- * change made before that has no event. Resolves once `view` has been told about `root`. */
+/** Changes a file in `root` once `view`'s watch there is armed, and resolves once `view` is told
+ * which file changed. */
 async function expectToBeToldOfChange(root: string, view: View): Promise<void> {
-  await expect
-    .poll(
-      () => {
-        const told = view.received.some((event) => event.projectRoot === root)
-        if (!told) fs.writeFileSync(path.join(root, 'a.ts'), String(Math.random()))
-        return told
-      },
-      { interval: LOOK_INTERVAL_MS }
+  const from = view.received.length
+  await passWatchFence(
+    path.join(root, FENCE),
+    () =>
+      view.received
+        .slice(from)
+        .some((event) => event.projectRoot === root && event.filename === FENCE),
+    BATCHED_WATCH_LOOK_MS
+  )
+  fs.writeFileSync(path.join(root, 'a.ts'), 'changed')
+  await eventually(() =>
+    expect(view.received).toContainEqual(
+      expect.objectContaining({ projectRoot: root, filename: 'a.ts' })
     )
-    .toBe(true)
+  )
 }
 
 const views: View[] = []
@@ -76,10 +82,6 @@ describe('fs:watch-start', () => {
     const view = openView()
     expect(await startWatch(view, projectRoot)).toEqual({ ok: true })
     await expectToBeToldOfChange(projectRoot, view)
-    // A new watch can also report the making of its own directory, so the file is changed alone.
-    view.received.length = 0
-    await expectToBeToldOfChange(projectRoot, view)
-    expect(view.received.map((event) => event.filename)).toContain('a.ts')
   })
 
   it('tells a view about its own root only', async () => {

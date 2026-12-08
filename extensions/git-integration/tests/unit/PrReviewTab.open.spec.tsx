@@ -180,7 +180,11 @@ describe('a pull request that fails while another one opened', () => {
     await user.click(await screen.findByRole('button', { name: 'Close review' }))
     reply8.settle({ error: 'gh: HTTP 502 Bad Gateway' })
     await screen.findByRole('group', { name: '#8 PR 8' })
-    await expect.poll(() => vi.mocked(console.error).mock.calls.length).toBeGreaterThan(0)
+    // Row 8 looks the same before and after its failure lands; the failure's log line is the
+    // only sign that it has, so the test waits for that line and not for any console.error.
+    await expect
+      .poll(() => vi.mocked(console.error).mock.calls)
+      .toContainEqual(['Could not open pull request', expect.objectContaining({ prNumber: 8 })])
     expect(screen.queryByRole('alert')).toBeNull()
   })
 })

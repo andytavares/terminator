@@ -194,7 +194,7 @@ describe('ContributionsSection — rejects a custom range whose from is after it
   it('shows an alert and does not call the channel', async () => {
     const user = userEvent.setup()
     await renderSection(makeReply())
-    await openCustomRange(user, { from: '2026-10-10', to: '2026-10-01' })
+    await openCustomRange(user, { from: '2026-05-10', to: '2026-05-01' })
     const callsBefore = mockInvoke.mock.calls.length
     await user.click(screen.getByRole('button', { name: 'Apply' }))
     expect(await screen.findByRole('alert')).toBeDefined()
@@ -206,12 +206,12 @@ describe('ContributionsSection — applies a valid custom range', () => {
   it('sends the custom from and to', async () => {
     const user = userEvent.setup()
     await renderSection(makeReply())
-    await openCustomRange(user, { from: '2026-10-01', to: '2026-10-10' })
+    await openCustomRange(user, { from: '2026-05-01', to: '2026-05-10' })
     await user.click(screen.getByRole('button', { name: 'Apply' }))
     await waitFor(() =>
       expect(mockInvoke).toHaveBeenCalledWith('github:contributions', {
-        from: '2026-10-01',
-        to: '2026-10-10',
+        from: '2026-05-01',
+        to: '2026-05-10',
       })
     )
   })

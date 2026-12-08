@@ -7,14 +7,13 @@ import { FsWatcherService, type FsChangeBatch } from '../../../src/fs/fs-watcher
 import { execShell } from '../../../src/shell/shell-executor'
 import { getChangeStats } from '../../../src/git/git-service'
 import { eventually } from '../../../../test-support/src/eventually'
+import { BATCHED_WATCH_LOOK_MS, passWatchFence } from '../../../../test-support/src/watch-fence'
 
 // The Git tab reads status when the watch reports a change. `git status` and `git diff` rewrite
 // `.git/index` unless told not to (https://git-scm.com/docs/git-status#_background_refresh), which
 // is a change in the watched tree: the read would ask for itself again.
 
 const FENCE = 'fence.txt'
-/** Looks less often than a burst takes to settle, or each look's write would keep it open. */
-const LOOK_INTERVAL_MS = 250
 
 function repositoryWithOneTrackedFile(): string {
   const repo = makeTempDir('status-read-')
@@ -62,21 +61,15 @@ async function readsAfterOneSave(repo: string, read: () => Promise<unknown>): Pr
   return reads
 }
 
-/** Writes the fence file until a batch names it. What the watch saw before the fence was written
- * is reported no later than the fence is, so everything earlier has arrived. Written again on
- * each look because macOS arms a watch a moment after `fs.watch` returns. */
-async function passFence(repo: string, batches: FsChangeBatch[]): Promise<void> {
+/** Resolves once a batch names the fence: what the watch saw before the fence was written is
+ * reported no later than the fence is, so everything earlier has arrived. */
+function passFence(repo: string, batches: FsChangeBatch[]): Promise<void> {
   const from = batches.length
-  await expect
-    .poll(
-      () => {
-        const passed = batches.slice(from).some((batch) => batch.filenames.includes(FENCE))
-        if (!passed) fs.writeFileSync(path.join(repo, FENCE), String(Math.random()))
-        return passed
-      },
-      { interval: LOOK_INTERVAL_MS }
-    )
-    .toBe(true)
+  return passWatchFence(
+    path.join(repo, FENCE),
+    () => batches.slice(from).some((batch) => batch.filenames.includes(FENCE)),
+    BATCHED_WATCH_LOOK_MS
+  )
 }
 
 describe('git commands run outside the app', () => {

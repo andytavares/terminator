@@ -5,6 +5,7 @@ import type { ExtensionView } from './extension-page'
 import { misalignedOn } from './control-alignment'
 import { makeRepoWithRemote, openCodeReviews, openRepo, pushBranchToOrigin } from './git-harness'
 import { startGithubStub, type GithubStub } from './github-stub'
+import { runSteps } from './run-steps'
 
 /** A pull request's diff, fetched from the stub GitHub through the main process, drawn on the
  * review screen with its controls lined up. The review's steps have unit tests under
@@ -67,16 +68,41 @@ test.afterAll(async () => {
   for (const dir of [repo, bare]) if (dir) rmSync(dir, { recursive: true, force: true })
 })
 
-test("a pull request's diff is drawn on the review screen with its controls lined up", async () => {
+test("a pull request's diff is drawn on the review screen and takes a draft comment", async () => {
+  await runSteps([
+    [
+      "a pull request's diff is drawn on the review screen with its controls lined up",
+      aSmallDiffIsDrawnLinedUp,
+    ],
+    [
+      'a pull request over 800 lines shows one chapter at a time and folds repeated changes',
+      aLargeDiffShowsOneChapterAtATime,
+    ],
+    [
+      "a chapter's long path name ends in an ellipsis inside the fixed-width rail",
+      aLongChapterNameEndsInAnEllipsis,
+    ],
+    [
+      "a click on a line's + opens your draft there, with both agent actions beside Save draft",
+      aClickOnPlusOpensADraft,
+    ],
+    [
+      'a drag down the + gutter opens your draft on the dragged lines',
+      aDragDownTheGutterOpensADraft,
+    ],
+  ])
+})
+
+async function aSmallDiffIsDrawnLinedUp(): Promise<void> {
   const view = await openCodeReviews(handle, 'Review Diff')
   await startReview(view, 'Add subtract')
   // A three-line pull request is the page band: every file is on the page, with no chapter rail.
   await expect(view.locator('[data-review-path="src/math.ts"]')).toContainText('return a - b')
   await expect(view.getByRole('navigation', { name: 'PR chapters' })).toHaveCount(0)
   await expect.poll(() => misalignedOn(view, 'Review screen')).toEqual([])
-})
+}
 
-test('a pull request over 800 lines shows one chapter at a time and folds repeated changes', async () => {
+async function aLargeDiffShowsOneChapterAtATime(): Promise<void> {
   const view = await openCodeReviews(handle, 'Review Diff')
   await startReview(view, 'Add settings')
   const rail = view.getByRole('navigation', { name: 'PR chapters' })
@@ -85,9 +111,9 @@ test('a pull request over 800 lines shows one chapter at a time and folds repeat
     'Same change as'
   )
   await expect(view.getByRole('button', { name: 'Done, next chapter' })).toBeVisible()
-})
+}
 
-test("a chapter's long path name ends in an ellipsis inside the fixed-width rail", async () => {
+async function aLongChapterNameEndsInAnEllipsis(): Promise<void> {
   // Under 1100px the review view folds the chapter rail to a strip with no names.
   await handle.app.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()[0].setSize(1600, 800)
@@ -112,9 +138,9 @@ test("a chapter's long path name ends in an ellipsis inside the fixed-width rail
   await handle.app.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()[0].setSize(1280, 800)
   )
-})
+}
 
-test("a click on a line's + opens your draft there, with both agent actions beside Save draft", async () => {
+async function aClickOnPlusOpensADraft(): Promise<void> {
   const view = await openCodeReviews(handle, 'Review Diff')
   await startReview(view, 'Add subtract')
   const file = view.locator('[data-review-path="src/math.ts"]')
@@ -128,9 +154,9 @@ test("a click on a line's + opens your draft there, with both agent actions besi
   await expect(draft.getByRole('button', { name: /^Save draft/ })).toBeVisible()
   await draft.getByRole('button', { name: 'Cancel' }).click()
   await expect(draft).toHaveCount(0)
-})
+}
 
-test('a drag down the + gutter opens your draft on the dragged lines', async () => {
+async function aDragDownTheGutterOpensADraft(): Promise<void> {
   const view = await openCodeReviews(handle, 'Review Diff')
   await startReview(view, 'Add subtract')
   const file = view.locator('[data-review-path="src/math.ts"]')
@@ -149,4 +175,4 @@ test('a drag down the + gutter opens your draft on the dragged lines', async () 
   await expect(plus(2)).toHaveCSS('opacity', '0')
   await expect(plus(3)).toHaveCSS('opacity', '0')
   await draft.getByRole('button', { name: 'Cancel' }).click()
-})
+}

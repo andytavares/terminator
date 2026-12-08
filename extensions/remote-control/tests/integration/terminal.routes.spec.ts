@@ -3,13 +3,14 @@ import Fastify from 'fastify'
 import type { FastifyInstance } from 'fastify'
 import websocketPlugin from '@fastify/websocket'
 import { WebSocket } from 'ws'
-import { registerTerminalRoutes } from '../../src/server/routes/terminal.routes'
+import { GRACE_PERIOD_MS, registerTerminalRoutes } from '../../src/server/routes/terminal.routes'
 import { WsTicketStore } from '../../src/server/ws-ticket-store'
 import { WsSubscriberManager } from '../../src/server/ws-subscriber-manager'
 import { ConnectedDeviceRegistry } from '../../src/server/connected-devices'
 import { HEARTBEAT_INTERVAL_MS } from '../../src/server/heartbeat'
 import { createFakePtyManager, type FakePtyManager } from '../unit/helpers/fake-pty-manager'
 import { eventually } from '../../../../packages/test-support/src/eventually'
+import { devicesBecome } from '../unit/helpers/devices-become'
 
 let ptyManager: FakePtyManager
 let ticketStore: WsTicketStore
@@ -204,14 +205,18 @@ function terminalSocketListenerTests() {
 function terminalSocketRemoteTeardownTests() {
   it('kills a remote-origin session after the grace period when the last subscriber leaves', async () => {
     const sessionId = await createSession()
+    const admitted = devicesBecome(deviceRegistry, 1)
     const ws = await connect(sessionId, await ticketFor(sessionId))
-    // Freeze the clock (while letting real async continue) so the 30s teardown
-    // timer lands on fake timers and can be advanced deterministically.
-    vi.useFakeTimers({ shouldAdvanceTime: true })
+    await admitted
+    // Only the teardown's timer is faked, so socket I/O keeps running on the real clock.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     try {
+      const left = devicesBecome(deviceRegistry, 0)
       await closed(ws)
-      await eventually(() => expect(subscriberManager.getCount(sessionId)).toBe(0))
-      await vi.advanceTimersByTimeAsync(30_000)
+      await left
+      await vi.advanceTimersByTimeAsync(GRACE_PERIOD_MS - 1)
+      expect(ptyManager.kill).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1)
       expect(ptyManager.kill).toHaveBeenCalledWith(sessionId)
     } finally {
       vi.useRealTimers()
@@ -222,13 +227,15 @@ function terminalSocketRemoteTeardownTests() {
 function terminalSocketAppTeardownTests() {
   it('never kills an app-origin session when the grace period expires', async () => {
     ptyManager.addSession({ sessionId: 'app-grace', origin: 'app' })
+    const admitted = devicesBecome(deviceRegistry, 1)
     const ws = await connect('app-grace', await ticketFor('app-grace'))
-    vi.useFakeTimers()
+    await admitted
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     try {
-      const closePromise = closed(ws)
-      await eventually(() => expect(subscriberManager.getCount('app-grace')).toBe(0))
-      await closePromise
-      await vi.advanceTimersByTimeAsync(30_000)
+      const left = devicesBecome(deviceRegistry, 0)
+      await closed(ws)
+      await left
+      await vi.advanceTimersByTimeAsync(GRACE_PERIOD_MS)
       expect(ptyManager.kill).not.toHaveBeenCalled()
       expect(await ptyManager.getSession('app-grace')).toBeDefined()
     } finally {
@@ -240,19 +247,27 @@ function terminalSocketAppTeardownTests() {
 function terminalSocketReconnectTests() {
   it('cancels the grace-period teardown when a client reconnects in time', async () => {
     const sessionId = await createSession()
+    const firstAdmitted = devicesBecome(deviceRegistry, 1)
     const first = await connect(sessionId, await ticketFor(sessionId))
-    // Faked before the close, so the 30s teardown timer lands on the fake clock.
-    vi.useFakeTimers({ shouldAdvanceTime: true })
+    await firstAdmitted
+    // Faked before the close, so the teardown timer lands on the fake clock; socket I/O stays real.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     try {
+      const firstLeft = devicesBecome(deviceRegistry, 0)
       await closed(first)
-      await eventually(() => expect(subscriberManager.getCount(sessionId)).toBe(0))
+      await firstLeft
+      const secondAdmitted = devicesBecome(deviceRegistry, 1)
       const second = await connect(sessionId, await ticketFor(sessionId))
-      await vi.advanceTimersByTimeAsync(20_000)
-      // The second leave starts a new 30s window; the first one's timer would fire 10s from now.
+      await secondAdmitted
+      await vi.advanceTimersByTimeAsync(GRACE_PERIOD_MS - 1)
+      const secondLeft = devicesBecome(deviceRegistry, 0)
       await closed(second)
-      await eventually(() => expect(subscriberManager.getCount(sessionId)).toBe(0))
-      await vi.advanceTimersByTimeAsync(15_000)
+      await secondLeft
+      // The first leave's window ends here; only the second leave's window may kill.
+      await vi.advanceTimersByTimeAsync(1)
       expect(ptyManager.kill).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(GRACE_PERIOD_MS - 1)
+      expect(ptyManager.kill).toHaveBeenCalledWith(sessionId)
     } finally {
       vi.useRealTimers()
     }
@@ -278,14 +293,16 @@ function terminalSocketHeartbeatTests() {
     // Faked before connecting, so the heartbeat's interval lands on the fake clock.
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
     try {
+      const admitted = devicesBecome(deviceRegistry, 1)
       const ws = await connectWithoutPong(sessionId, await ticketFor(sessionId))
       const wsClosed = new Promise<void>((resolve) => ws.on('close', () => resolve()))
-      await eventually(() => expect(subscriberManager.getCount(sessionId)).toBe(1))
+      await admitted
+      const left = devicesBecome(deviceRegistry, 0)
       // Interval 1 pings, interval 2 finds no pong and terminates.
       await vi.advanceTimersByTimeAsync(2 * HEARTBEAT_INTERVAL_MS)
       await wsClosed
-      await eventually(() => expect(subscriberManager.getCount(sessionId)).toBe(0))
-      await eventually(() => expect(deviceRegistry.count()).toBe(0))
+      await left
+      expect(subscriberManager.getCount(sessionId)).toBe(0)
     } finally {
       vi.useRealTimers()
     }
@@ -295,15 +312,18 @@ function terminalSocketHeartbeatTests() {
 function terminalSocketCleanupTests() {
   it('drops a pending grace-period teardown when the routes are cleaned up', async () => {
     const sessionId = await createSession()
+    const admitted = devicesBecome(deviceRegistry, 1)
     const ws = await connect(sessionId, await ticketFor(sessionId))
-    vi.useFakeTimers({ shouldAdvanceTime: true })
+    await admitted
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     try {
+      const left = devicesBecome(deviceRegistry, 0)
       await closed(ws)
-      await eventually(() => expect(subscriberManager.getCount(sessionId)).toBe(0))
+      await left
       await routes.cleanup()
       // A session under the same id that the dropped timer would kill if it still fired.
       ptyManager.addSession({ sessionId, origin: 'remote' })
-      await vi.advanceTimersByTimeAsync(30_000)
+      await vi.advanceTimersByTimeAsync(GRACE_PERIOD_MS)
       expect(await ptyManager.getSession(sessionId)).toMatchObject({ sessionId })
     } finally {
       vi.useRealTimers()

@@ -15,10 +15,11 @@ import {
   waitForSave,
 } from './notepad-harness'
 import { expectCentredInWindow } from './modal-centre'
+import { runSteps } from './run-steps'
 
 // A note's life in Notepad: written and organised, discussed, read through its outline, and
-// shaped by its settings. The flows share one app and its note list, so they run in order;
-// settings runs last because the debounce it sets would slow every save after it.
+// shaped by its settings. The flows share one app and its note list, so they are steps of one
+// test; settings runs last because the debounce it sets would slow every save after it.
 
 let handle: AppHandle
 let notepad: ExtensionView
@@ -32,7 +33,22 @@ test.afterAll(async () => {
   await closeApp(handle)
 })
 
-test('a note is written, organised and retired', async () => {
+test("a note is written, discussed, read through its outline and shaped by Notepad's settings", async () => {
+  await runSteps([
+    ['a note is written, organised and retired', aNoteIsWrittenOrganisedAndRetired],
+    ['a note is discussed in comments anchored to its text', aNoteIsDiscussedInComments],
+    [
+      "a long note is read through its outline, in the panel and in the note's own window",
+      aLongNoteIsReadThroughItsOutline,
+    ],
+    [
+      "Notepad's settings change the editor's text size and how long it waits to save",
+      notepadSettingsChangeTheEditor,
+    ],
+  ])
+})
+
+async function aNoteIsWrittenOrganisedAndRetired(): Promise<void> {
   await test.step('a note created from New is listed and stored', createdNoteIsStored)
   await test.step('typing in a note saves it', typingSaves)
   await test.step('a markdown table renders as a grid, and editing a cell saves the markdown', () =>
@@ -46,7 +62,7 @@ test('a note is written, organised and retired', async () => {
   await test.step('dragging a note above another reorders the list', dragReorders)
   await test.step('a folder holds notes moved into it, is renamed, and on delete gives them back', () =>
     folderHoldsAndGivesBack())
-})
+}
 
 async function createdNoteIsStored(): Promise<void> {
   await createItem(notepad, 'Note', 'Groceries')
@@ -217,7 +233,7 @@ interface StoredComment {
 const REVIEW_BODY = '# Review\nThe quick brown fox jumps over the lazy dog.'
 let reviewId: string
 
-test('a note is discussed in comments anchored to its text', async () => {
+async function aNoteIsDiscussedInComments(): Promise<void> {
   await test.step('a note to discuss is written', writeReviewNote)
   await test.step('a comment is anchored to the text selected', commentIsAnchored)
   await test.step('a comment is edited, replied to and resolved', commentEditedRepliedResolved)
@@ -225,7 +241,7 @@ test('a note is discussed in comments anchored to its text', async () => {
     anchorFollowsEdits())
   await test.step('deleting the anchored text orphans the comment, which can then be deleted', () =>
     orphanedCommentIsDeleted())
-})
+}
 
 async function writeReviewNote(): Promise<void> {
   await createItem(notepad, 'Note', 'Review')
@@ -353,7 +369,7 @@ const OUTLINE_BODY = [
   FILLER,
 ].join('\n')
 
-test("a long note is read through its outline, in the panel and in the note's own window", async () => {
+async function aLongNoteIsReadThroughItsOutline(): Promise<void> {
   await test.step('a long note with headings is opened', openOutlineNote)
   await test.step('the rail lists the open note headings, nested by level', outlineIsNested)
   await test.step('clicking a heading scrolls the editor to it', headingClickScrolls)
@@ -365,7 +381,7 @@ test("a long note is read through its outline, in the panel and in the note's ow
   await test.step('closing both rail panels gives the width back to the editor', () =>
     editorTakesRailWidth())
   await test.step('a popped-out note window gets the same outline', popOutHasOutline)
-})
+}
 
 const outlineItems = () => notepad.locator('.notepad-outline__item')
 const toolbarToggle = (name: 'Outline' | 'Comments') =>
@@ -451,7 +467,7 @@ async function popOutHasOutline(): Promise<void> {
 
 // ── Notepad's settings change the editor ────────────────────────────────────
 
-test("Notepad's settings change the editor's text size and how long it waits to save", async () => {
+async function notepadSettingsChangeTheEditor(): Promise<void> {
   await test.step('a note to write in is opened', async () => {
     await createItem(notepad, 'Note', 'Settings')
     await noteRow(notepad, 'Settings').click()
@@ -459,7 +475,7 @@ test("Notepad's settings change the editor's text size and how long it waits to 
   await test.step('"Editor font size" sets the size of the text in the editor', fontSizeApplies)
   await test.step('"Autosave debounce" is how long typing must pause before the note is saved', () =>
     debounceDelaysSave())
-})
+}
 
 /** Notepad's settings as the host has stored them. */
 function storedSettings(): Promise<Record<string, unknown>> {

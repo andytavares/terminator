@@ -14,11 +14,8 @@ export function makeTempDir(prefix: string): string {
   return dir
 }
 
-/** Removes every directory makeTempDir made. The retries cover a child process
- * (git maintenance, a supervised agent) still writing as the file ends:
- * rmSync retries on ENOTEMPTY and EBUSY (https://nodejs.org/api/fs.html#fsrmsyncpath-options). */
+/** Removes every directory makeTempDir made. No retries: a directory still being written to has a
+ * child process its spec did not await, and rmSync's error names the path. */
 export function removeTempDirs(): void {
-  for (const dir of made.splice(0)) {
-    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
-  }
+  for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true })
 }

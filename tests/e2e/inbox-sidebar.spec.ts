@@ -64,7 +64,7 @@ test.afterEach(async () => {
   await closeApp(handle)
 })
 
-test('a terminal opened on a dismissed branch shows in the Inbox', { tag: '@mac' }, async () => {
+test('a terminal opened on a dismissed branch shows in the Inbox', async () => {
   const { page } = handle
   await createWorkspace(page, 'quicknote', gitFolder())
   await projectGroup(page, 'main').click()
@@ -207,10 +207,13 @@ async function startTaskAcrossRepos(page: Page): Promise<void> {
 
 async function askInLane(page: Page, repo: string): Promise<void> {
   const lanes = page.getByRole('group', { name: `Lanes of ${TASK}` })
-  await expect(async () => {
-    await lanes.getByRole('button', { name: repo }).click()
-    await expect(lanes.getByRole('button', { name: repo, pressed: true })).toBeVisible()
-  }).toPass()
+  // The lanes start one after another, each revealing its own terminal; a click before the last
+  // one is on screen is undone by its reveal.
+  await expect(lanes.getByRole('button', { name: LANE_REPOS.at(-1), pressed: true })).toBeVisible()
+  const lane = lanes.getByRole('button', { name: repo })
+  await expect(lane).toBeEnabled()
+  await lane.click()
+  await expect(lanes.getByRole('button', { name: repo, pressed: true })).toBeVisible()
   await runInVisibleTerminal(page, QUESTION)
 }
 
@@ -248,7 +251,7 @@ test('an ask card names the lane that asks, and its number key answers in that t
     .toMatch(/\$ 1\s*$/m)
 })
 
-test('the Inbox adds, renames and removes a workspace', { tag: '@mac' }, async () => {
+test('the Inbox adds, renames and removes a workspace', async () => {
   const { page } = handle
   await showInbox(page)
   const emptyLine = page.getByText('No workspaces yet. Add a folder to start work in it.')
