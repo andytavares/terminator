@@ -43,7 +43,7 @@ test.afterAll(async () => {
 })
 
 /** A fresh agent tab, in its own session, after the agent sent what `scenario` names. */
-async function openView(scenario: 'questions' | 'commands'): Promise<void> {
+async function openView(scenario: 'questions' | 'commands' | 'long'): Promise<void> {
   await page.evaluate((name) => window.__MOUNT__(name), scenario)
 }
 
@@ -93,4 +93,39 @@ test('typing / lists the skills, and a picked skill is sent with its input', asy
   await expect
     .poll(sentToMain)
     .toEqual([{ sessionId: 'agent-commands', text: '/at:research docs/brief.md' }])
+})
+
+const answer = (text: string) => ({
+  sessionUpdate: 'agent_message_chunk',
+  content: { type: 'text', text },
+})
+const push = (text: string) => page.evaluate((update) => window.__PUSH__(update), answer(text))
+/** Where a line of the transcript is drawn: it moves only when the log scrolls. */
+const drawnAt = async (text: string): Promise<number> =>
+  (await page.getByText(text, { exact: false }).first().boundingBox())?.y ?? Number.NaN
+
+test('the log keeps to the latest, stays where the wheel leaves it, and Jump to latest returns', async () => {
+  await openView('long')
+  const log = page.getByRole('log', { name: 'Agent transcript' })
+  const jump = page.getByRole('button', { name: 'Jump to latest' })
+  await expect(log.getByText('Answer 29.')).toBeInViewport()
+  await push(' More of the last answer.')
+  await expect(log.getByText('More of the last answer.')).toBeInViewport()
+  await expect(jump).toBeHidden()
+
+  await log.hover()
+  const before = await drawnAt('Answer 29.')
+  await page.mouse.wheel(0, -100)
+  await expect(jump).toBeVisible()
+  await expect.poll(() => drawnAt('Answer 29.')).toBe(before + 100)
+  await push(' Still more.')
+  await expect(log.getByText('Still more.')).toBeAttached()
+  expect(await drawnAt('Answer 29.')).toBe(before + 100)
+
+  await page.mouse.wheel(0, 100)
+  await expect(jump).toBeHidden()
+  await page.mouse.wheel(0, -2000)
+  await jump.click()
+  await expect(log.getByText('Still more.')).toBeInViewport()
+  await expect(jump).toBeHidden()
 })

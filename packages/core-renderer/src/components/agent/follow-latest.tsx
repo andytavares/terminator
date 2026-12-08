@@ -1,27 +1,21 @@
-import React, { useLayoutEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { ArrowDown } from 'lucide-react'
 import { Button } from '@terminator/extension-ui'
 
-// A few pixels of slack: a fractional scrollTop never lands exactly on the end.
+// A few pixels of slack: a fractional scroll position never lands exactly on the end.
 const END_SLACK_PX = 24
 
-const isAtEnd = (log: HTMLElement): boolean =>
-  log.scrollHeight - log.scrollTop - log.clientHeight <= END_SLACK_PX
+// The log lays out in column-reverse, so the browser keeps it at the latest as content arrives,
+// and its scroll position is 0 at the latest and negative above it.
+const isAtLatest = (log: HTMLElement): boolean => -log.scrollTop <= END_SLACK_PX
 
-function scrollToEnd(log: HTMLElement): void {
-  log.scrollTop = log.scrollHeight
-}
-
-/** Keeps the log at its end as `content` grows, until the person scrolls away from the end. */
-export function useFollowLatest(log: React.RefObject<HTMLDivElement | null>, content: unknown) {
-  const [following, setFollowing] = useState(true)
-  useLayoutEffect(() => {
-    if (following && log.current) scrollToEnd(log.current)
-  }, [log, content, following])
+/** Whether the log shows its latest content, and a way back to it. */
+export function useAtLatest(log: React.RefObject<HTMLDivElement | null>) {
+  const [atLatest, setAtLatest] = useState(true)
   const onScroll = (): void => {
-    if (log.current) setFollowing(isAtEnd(log.current))
+    if (log.current) setAtLatest(isAtLatest(log.current))
   }
-  return { following, onScroll, jumpToLatest: (): void => setFollowing(true) }
+  return { atLatest, onScroll, jumpToLatest: (): void => log.current?.scrollTo({ top: 0 }) }
 }
 
 export function JumpToLatest({ onJump }: { onJump: () => void }): React.JSX.Element {

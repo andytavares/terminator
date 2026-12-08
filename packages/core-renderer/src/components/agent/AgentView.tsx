@@ -31,7 +31,7 @@ import {
 } from './fold-updates'
 import { CitationChip, Composer, SessionChip } from './Composer'
 import { CiteLayer } from './cite'
-import { JumpToLatest, useFollowLatest } from './follow-latest'
+import { JumpToLatest, useAtLatest } from './follow-latest'
 import { splitAttachedContext } from './attached-context'
 import {
   FindBar,
@@ -409,32 +409,40 @@ interface TranscriptLogProps {
 }
 
 function TranscriptLog(props: TranscriptLogProps): React.JSX.Element {
-  const { transcript, cwd, log } = props
+  const { transcript, log } = props
   useScrollToCurrentMatch(log, props.marks.find)
-  const follow = useFollowLatest(log, transcript)
+  const latest = useAtLatest(log)
   const marks = {
     ...props.marks,
     firstMatch: firstMatches(transcript.entries, props.marks.find.query),
     entryIndex: new Map(transcript.entries.map((entry, i) => [entry, i])),
   }
-  const turns = splitTurns(transcript.entries)
-  const last = turns.length - 1
   return (
     <div className="agent-view__log-frame">
-      <div ref={log} {...logRole} className="agent-view__log" onScroll={follow.onScroll}>
-        {turns.map((turn, i) => (
-          <TurnView
-            key={i}
-            turn={turn}
-            live={props.running && i === last}
-            updatedAt={transcript.updatedAt}
-            cwd={cwd}
-            marks={marks}
-          />
-        ))}
-        {transcript.plan && <PlanList plan={transcript.plan} />}
+      <div ref={log} {...logRole} className="agent-view__log" onScroll={latest.onScroll}>
+        <TranscriptTurns {...props} marks={marks} />
       </div>
-      {!follow.following && <JumpToLatest onJump={follow.jumpToLatest} />}
+      {!latest.atLatest && <JumpToLatest onJump={latest.jumpToLatest} />}
+    </div>
+  )
+}
+
+function TranscriptTurns(props: Omit<TranscriptLogProps, 'log'> & { marks: TranscriptMarks }) {
+  const { transcript } = props
+  const turns = splitTurns(transcript.entries)
+  return (
+    <div className="agent-view__log-content">
+      {turns.map((turn, i) => (
+        <TurnView
+          key={i}
+          turn={turn}
+          live={props.running && i === turns.length - 1}
+          updatedAt={transcript.updatedAt}
+          cwd={props.cwd}
+          marks={props.marks}
+        />
+      ))}
+      {transcript.plan && <PlanList plan={transcript.plan} />}
     </div>
   )
 }

@@ -1,7 +1,8 @@
 /**
  * Client entry for agent-view.spec.ts: mounts the real AgentView behind a stub `electronAPI`, so
  * plain Chromium can lay it out and take keys without Electron. `window.__MOUNT__` shows a fresh
- * view, in its own session, of what the agent has sent: ten open questions, or its skills and commands.
+ * view, in its own session, of what the agent has sent: ten open questions, its skills and commands,
+ * or a long transcript. `window.__PUSH__` delivers one more update, as main pushes it.
  */
 import React from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -16,10 +17,11 @@ declare global {
   interface Window {
     __MOUNT__: (scenario: Scenario) => void
     __SENT__: unknown[]
+    __PUSH__: (update: AgentUpdate) => void
   }
 }
 
-type Scenario = 'questions' | 'commands'
+type Scenario = 'questions' | 'commands' | 'long'
 
 /** Ten single-choice questions with a free-text field each, as Claude's adapter sends them. */
 const questions: AgentQuestionsAsk = {
@@ -61,6 +63,17 @@ const commands: AgentUpdate = {
   ],
 }
 
+const say = (sessionUpdate: string, text: string): AgentUpdate => ({
+  sessionUpdate,
+  content: { type: 'text', text },
+})
+
+/** Thirty asked-and-answered turns: far taller than the window. */
+const longTranscript: AgentUpdate[] = Array.from({ length: 30 }, (_, i) => [
+  say('user_message_chunk', `Question ${i}`),
+  say('agent_message_chunk', `Answer ${i}. ` + 'A sentence of the answer. '.repeat(30)),
+]).flat()
+
 const never = () => () => {}
 const ok = <T,>(data: T) => Promise.resolve({ data })
 const sent = <Input, Reply>(input: Input, reply: Reply) => {
@@ -69,17 +82,28 @@ const sent = <Input, Reply>(input: Input, reply: Reply) => {
 }
 let scenario: Scenario = 'questions'
 const asking = (): boolean => scenario === 'questions'
+const historyOf = (): AgentUpdate[] =>
+  ({ questions: [], commands: [commands], long: longTranscript })[scenario]
+let pushUpdate: (payload: {
+  sessionId: string
+  update: AgentUpdate
+  position: number
+  at: number
+}) => void = () => {}
 
 window.electronAPI = electronApiOf({
   usage: { recordUse: () => ok(true) },
   agents: {
-    history: () => Promise.resolve(asking() ? { data: [], at: [] } : { data: [commands], at: [0] }),
+    history: () => Promise.resolve({ data: historyOf(), at: historyOf().map(() => 0) }),
     openAsks: () => ok(asking() ? [questions] : []),
     answerQuestions: (input) => sent(input, true),
     prompt: (input) => sent(input, { stopReason: 'end_turn' }),
     queueGet: () => ok([]),
     babysitGet: () => ok({ on: false, status: null }),
-    onUpdate: never,
+    onUpdate: (listener) => {
+      pushUpdate = listener
+      return () => {}
+    },
     onPermission: never,
     onPermissionSettled: never,
     onEnd: never,
@@ -105,4 +129,6 @@ window.__MOUNT__ = (next) => {
   })
   root = createRoot(document.getElementById('app')!)
   root.render(<AgentView sessionId={sessionId} />)
+  let position = historyOf().length
+  window.__PUSH__ = (update) => pushUpdate({ sessionId, update, position: position++, at: 0 })
 }
