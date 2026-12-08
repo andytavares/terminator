@@ -1,0 +1,35 @@
+tests/e2e/inbox-sidebar.spec.ts
+  s_9956ae137dbc83::t_c1f11d546de5f1 67,210-216,254
+tests/e2e/git-commit-flow.spec.ts
+  s_9956ae137dbc83::t_3eaecf062a65f3 390-392
+  s_9956ae137dbc83::t_b2a22ef766c7b3 27,30
+  s_9956ae137dbc83::t_d3d1a21608c8ef 276
+tests/e2e/resume-session.spec.ts
+  s_9956ae137dbc83::t_c1f11d546de5f1 200
+tests/e2e/sidebar-marks-the-shown-session.spec.ts
+  s_9956ae137dbc83::t_3eaecf062a65f3 137-146
+tests/e2e/terminal-right-edge.spec.ts
+  s_9956ae137dbc83::t_c1f11d546de5f1 202
+tests/e2e/core-quick-actions.spec.ts
+  s_9956ae137dbc83::t_3eaecf062a65f3 316-325
+tests/e2e/foundry-end-to-end.spec.ts
+  s_9956ae137dbc83::t_3eaecf062a65f3 45-52,54-58,60,62-68
+tests/e2e/session-home.spec.ts
+  s_9956ae137dbc83::t_3eaecf062a65f3 133-147
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c6e68f607245c5e4e54be5b3fd3a153fc26597e6",
+  "prompts": {},
+  "sessions": {
+    "s_9956ae137dbc83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1439a669-564a-4535-9a10-b835f26889a5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
