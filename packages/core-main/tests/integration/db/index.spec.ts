@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { DatabaseSync } from 'node:sqlite'
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ExtensionDB } from '@terminator/extension-sdk'
 import {
@@ -236,11 +236,23 @@ describe('removeOldDatabase', () => {
     }
     writeFileSync(join(userData, 'app.sqlite'), '')
     writeFileSync(join(userData, 'app.pglite-notes.txt'), '')
-    removeOldDatabase(userData)
+    expect(removeOldDatabase(userData)).toEqual([])
     expect(readdirSync(userData).sort()).toEqual(['app.pglite-notes.txt', 'app.sqlite'])
   })
 
+  it('names what it could not delete instead of stopping the start', () => {
+    const userData = makeTempDir('appdb-old-')
+    mkdirSync(join(userData, 'app.pglite'))
+    writeFileSync(join(userData, 'app.pglite', 'PG_VERSION'), '17')
+    chmodSync(join(userData, 'app.pglite'), 0o500)
+    try {
+      expect(removeOldDatabase(userData)).toEqual(['app.pglite'])
+    } finally {
+      chmodSync(join(userData, 'app.pglite'), 0o700)
+    }
+  })
+
   it('starts a new install, which has no old database', () => {
-    expect(() => removeOldDatabase(makeTempDir('appdb-old-'))).not.toThrow()
+    expect(removeOldDatabase(makeTempDir('appdb-old-'))).toEqual([])
   })
 })

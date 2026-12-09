@@ -604,7 +604,8 @@ app.whenReady().then(async () => {
 
   const userData = app.getPath('userData')
   initAppDb(userData)
-  removeOldDatabase(userData)
+  const kept = removeOldDatabase(userData)
+  if (kept.length > 0) logger.warn('could not delete the old database', { kept })
   await startUsageCounting(userData)
   registerExtProtocol()
 
