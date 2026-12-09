@@ -14,7 +14,7 @@ ACP gives a session one `cwd`. Its `additionalDirectories` proposal adds more ro
 
 ## Decision
 
-- **New chat** starts an agent tab at once. It runs in a new empty folder made for that chat (`userData/agent-chats/<id>`, from `agents:chat-folder`), and the tab sits under Scratch. So the skills list and the agent picker work before anything is attached.
+- **New chat** starts an agent tab at once. It runs in a new empty folder made for that chat (`<system temp>/terminator-chats/<id>`, from `agents:chat-folder`), and the tab sits under Scratch. So the skills list and the agent picker work before anything is attached.
 - Workspaces and folders are attached before the first message (`chat-context.store.ts`). On that message the chat places each root. Then it starts a new session there and closes the empty one.
 - A workspace in **New worktree** mode gets a worktree at `.worktrees/<branch>`. The branch is one name for every repo, which the agent picks from the message. A workspace in **Current checkout** mode uses its own folder. A plain folder is used as it is.
 - The first root is the session's `cwd`, and the rest go in `additionalDirectories`. Core sends the list only when the agent advertises the capability. Otherwise the start fails with a reason the operator can read (ADR 135). The chat shows that reason, so `agents:start` now answers `{ error: 'START_FAILED', message }` when the agent gave one. ADR 135 left renderer callers with no reason.
@@ -32,4 +32,4 @@ ACP gives a session one `cwd`. Its `additionalDirectories` proposal adds more ro
 
 - The empty first session is thrown away when folders are attached. Nothing is lost, because it has no messages yet.
 - Attaching a folder after the first message isn't supported yet. The RFD allows it on `session/load`, so a later change can add it.
-- The chat never deletes its folder or its worktrees. The existing worktree tools remove worktrees.
+- The chat never deletes its folder or its worktrees. The system empties its temp folder on its own schedule, and Resume makes a missing chat folder again. The existing worktree tools remove worktrees.
