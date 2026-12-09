@@ -595,6 +595,12 @@ async function startUsageCounting(userData: string): Promise<void> {
   }
 }
 
+/** A locked old database is left for the next start, which tries again. */
+function deleteOldDatabase(userData: string): void {
+  const kept = removeOldDatabase(userData)
+  if (kept.length > 0) logger.warn('could not delete the old database', { kept })
+}
+
 app.whenReady().then(async () => {
   logger.info('App ready', { version: app.getVersion() })
   // Slow (a login shell starts) and only extensions need its result, so it runs
@@ -604,8 +610,7 @@ app.whenReady().then(async () => {
 
   const userData = app.getPath('userData')
   initAppDb(userData)
-  const kept = removeOldDatabase(userData)
-  if (kept.length > 0) logger.warn('could not delete the old database', { kept })
+  deleteOldDatabase(userData)
   await startUsageCounting(userData)
   registerExtProtocol()
 

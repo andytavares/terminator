@@ -22,6 +22,7 @@ const service = vi.hoisted(() => ({
 }))
 
 vi.mock('electron', () => ({
+  app: { getPath: () => '/no-temp' },
   ipcMain: { handle: (channel: string, handler: Handler) => handlers.set(channel, handler) },
 }))
 vi.mock('../../../src/logger', () => ({ logger: { error: vi.fn() } }))
