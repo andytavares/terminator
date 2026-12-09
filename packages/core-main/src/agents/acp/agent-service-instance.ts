@@ -6,7 +6,7 @@ import { createAgentLog } from './agent-log.js'
 import { createConnector } from './agent-connection.js'
 import { listAgents } from './agent-registry.js'
 import { recordAgentTab } from './record-agent-tab.js'
-import { listRecords } from '../../sessions/session-record-store.js'
+import { listRecords, onRecordChange } from '../../sessions/session-record-store.js'
 import { createAgentService, type AgentService } from './agent-service.js'
 
 let service: AgentService | undefined
@@ -19,12 +19,16 @@ export function startAgentService(
   const log = createAgentLog({ directory: join(userData, 'agent-log'), now: Date.now })
   // As long as a session record outlives its session.
   log.prune(RETENTION_MS)
+  // A chat's history goes when its record does, so the operator's "Delete closed sessions after" setting decides.
+  onRecordChange((sessionId, record) => {
+    if (record === null) log.remove(sessionId)
+  })
   service = createAgentService({
     connect: createConnector(() => getGlobalSettings().agents),
     listAgents: () => listAgents(getGlobalSettings().agents),
     defaultAgentId: () => getGlobalSettings().agents.default,
     log,
-    scratchDirectory: join(userData, 'agent-scratch'),
+    scratchDirectory: app.getPath('temp'),
     scrollbackLimit: () => getGlobalSettings().terminal.scrollbackLimit,
     broadcast,
     recordTab: (session) => recordAgentTab(session, () => new Date().toISOString()),

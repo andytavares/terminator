@@ -15,6 +15,8 @@ export interface AgentLog {
   readTimedHistory(sessionId: string): TimedUpdate[]
   /** Deletes every log nothing was written to within `maxAgeMs`. */
   prune(maxAgeMs: number): void
+  /** Deletes the log of one session; nothing when it has none. */
+  remove(sessionId: string): void
 }
 
 /** The timed update a line holds; none for an empty line, one half written when the app stopped, or one without a time. */
@@ -51,6 +53,9 @@ export function createAgentLog({
       for (const file of logFilesIn(directory)) {
         if (lastWritten(file) < oldest) rmSync(file, { force: true })
       }
+    },
+    remove(sessionId) {
+      rmSync(fileOf(sessionId), { force: true })
     },
   }
 }

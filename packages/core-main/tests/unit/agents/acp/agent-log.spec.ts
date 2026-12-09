@@ -85,3 +85,19 @@ describe('agent log pruning', () => {
     expect(existsSync(join(directory, 'old.jsonl'))).toBe(false)
   })
 })
+
+describe('agent log removal', () => {
+  it('removes the log of one session and keeps the others', () => {
+    const log = createAgentLog({ directory: makeTempDir('agent-log-'), now: () => 0 })
+    log.append('gone', { sessionUpdate: 'plan' }, 1)
+    log.append('kept', { sessionUpdate: 'plan' }, 1)
+    log.remove('gone')
+    expect(log.readHistory('gone')).toEqual([])
+    expect(log.readHistory('kept')).toEqual([{ sessionUpdate: 'plan' }])
+  })
+
+  it('removes nothing for a session that was never logged', () => {
+    const log = createAgentLog({ directory: join(makeTempDir('agent-log-'), 'none'), now: () => 0 })
+    expect(() => log.remove('never')).not.toThrow()
+  })
+})
