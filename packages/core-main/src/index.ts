@@ -101,7 +101,7 @@ import { buildWindowMenu } from './window-menu.js'
 import { breakoutWindowOpen, sessionOfWindow, watchBreakoutWindows } from './breakout-windows.js'
 import { bridgeEventBus } from './remote/bridge-event-bus.js'
 import { ipcInvokeRegistry, ipcSendRegistry } from './remote/ipc-registry.js'
-import { initAppDb, getAppDb, closeAppDb } from './db/index.js'
+import { initAppDb, getAppDb, closeAppDb, removeOldDatabase } from './db/index.js'
 import {
   createExtensionAPI,
   listNativeViewMenuItems,
@@ -604,6 +604,7 @@ app.whenReady().then(async () => {
 
   const userData = app.getPath('userData')
   initAppDb(userData)
+  removeOldDatabase(userData)
   await startUsageCounting(userData)
   registerExtProtocol()
 

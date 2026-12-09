@@ -1,4 +1,5 @@
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
+import { readdirSync, rmSync } from 'node:fs'
 import * as path from 'node:path'
 import type { ExtensionDB } from '@terminator/extension-sdk'
 
@@ -103,6 +104,16 @@ export function initAppDb(userData: string): void {
   })
   _database.exec('PRAGMA journal_mode = WAL')
   _db = wrapDb(_database)
+}
+
+/** Deletes PGlite's `app.pglite` and its corrupt backups. The move to `app.sqlite` (ADR-099)
+ * copied their notes and tasks, and nothing reads them now. */
+export function removeOldDatabase(userData: string): void {
+  for (const name of readdirSync(userData)) {
+    if (name === 'app.pglite' || name.startsWith('app.pglite.corrupt-backup-')) {
+      rmSync(path.join(userData, name), { recursive: true, force: true })
+    }
+  }
 }
 
 export function getAppDb(): ExtensionDB {
