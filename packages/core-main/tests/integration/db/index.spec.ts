@@ -1,8 +1,16 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { DatabaseSync } from 'node:sqlite'
-import { rmSync } from 'node:fs'
+import { chmodSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import type { ExtensionDB } from '@terminator/extension-sdk'
-import { wrapDb, initAppDb, getAppDb, closeAppDb, healthCheck } from '../../../src/db/index'
+import {
+  wrapDb,
+  initAppDb,
+  getAppDb,
+  closeAppDb,
+  healthCheck,
+  removeOldDatabase,
+} from '../../../src/db/index'
 import { makeTempDir } from '../../../../test-support/src/temp-dir'
 
 let db: ExtensionDB
@@ -216,5 +224,35 @@ describe('app database', () => {
     })
     initAppDb(userData)
     expect(await healthCheck()).toEqual({ ok: true })
+  })
+})
+
+describe('removeOldDatabase', () => {
+  it('deletes the PGlite database and its backups, and keeps everything else', () => {
+    const userData = makeTempDir('appdb-old-')
+    for (const folder of ['app.pglite', 'app.pglite.corrupt-backup-1782496573']) {
+      mkdirSync(join(userData, folder))
+      writeFileSync(join(userData, folder, 'PG_VERSION'), '17')
+    }
+    writeFileSync(join(userData, 'app.sqlite'), '')
+    writeFileSync(join(userData, 'app.pglite-notes.txt'), '')
+    expect(removeOldDatabase(userData)).toEqual([])
+    expect(readdirSync(userData).sort()).toEqual(['app.pglite-notes.txt', 'app.sqlite'])
+  })
+
+  it('names what it could not delete instead of stopping the start', () => {
+    const userData = makeTempDir('appdb-old-')
+    mkdirSync(join(userData, 'app.pglite'))
+    writeFileSync(join(userData, 'app.pglite', 'PG_VERSION'), '17')
+    chmodSync(join(userData, 'app.pglite'), 0o500)
+    try {
+      expect(removeOldDatabase(userData)).toEqual(['app.pglite'])
+    } finally {
+      chmodSync(join(userData, 'app.pglite'), 0o700)
+    }
+  })
+
+  it('starts a new install, which has no old database', () => {
+    expect(removeOldDatabase(makeTempDir('appdb-old-'))).toEqual([])
   })
 })

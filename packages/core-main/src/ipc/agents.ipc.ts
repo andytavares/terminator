@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { app } from 'electron'
 import { defineChannel, validationError, type ChannelSpec } from '@terminator/extension-sdk'
 import { registerInvokeTable, noPayload } from './invoke-table.js'
@@ -23,6 +23,10 @@ import {
 // Core-only. The renderer's side of the agents over ACP; the pushes (`agents:update`,
 // `agents:permission`, `agents:permission-settled`, `agents:end`, `agents:babysit`) are broadcast
 // by the service.
+
+/** Where each chat gets a folder of its own. The system may empty it; a chat keeps its history
+ * in the agent log, and the agent keeps its transcript elsewhere. */
+const chatsFolder = (): string => join(app.getPath('temp'), 'terminator-chats')
 
 /** `at[i]` is when `data[i]` arrived; `data` alone stays the shape `agent_history` always had. */
 function historyReply(history: TimedUpdate[]) {
@@ -49,6 +53,8 @@ const agentChannels: ChannelSpec[] = [
     run: async (input) => {
       let reason: string | null = null
       const cwd = input.cwd === '~' ? homedir() : input.cwd
+      // An agent cannot load a conversation whose folder is gone, so Resume makes it again.
+      if (dirname(cwd) === chatsFolder()) mkdirSync(cwd, { recursive: true })
       const onStartFailed = (why: string): void => {
         reason = why
       }
@@ -63,7 +69,7 @@ const agentChannels: ChannelSpec[] = [
     schema: noPayload,
     invalid: validationError,
     run: () => {
-      const folder = join(app.getPath('userData'), 'agent-chats', randomUUID())
+      const folder = join(chatsFolder(), randomUUID())
       mkdirSync(folder, { recursive: true })
       return { data: folder }
     },

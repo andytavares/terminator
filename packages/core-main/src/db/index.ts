@@ -1,4 +1,5 @@
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
+import { readdirSync, rmSync } from 'node:fs'
 import * as path from 'node:path'
 import type { ExtensionDB } from '@terminator/extension-sdk'
 
@@ -103,6 +104,23 @@ export function initAppDb(userData: string): void {
   })
   _database.exec('PRAGMA journal_mode = WAL')
   _db = wrapDb(_database)
+}
+
+/** Deletes PGlite's `app.pglite` and its corrupt backups. The move to `app.sqlite` (ADR-099)
+ * copied their notes and tasks, and nothing reads them now. Returns the names it could not
+ * delete, so a locked folder never stops the start. */
+export function removeOldDatabase(userData: string): string[] {
+  const oldNames = readdirSync(userData).filter(
+    (name) => name === 'app.pglite' || name.startsWith('app.pglite.corrupt-backup-')
+  )
+  return oldNames.filter((name) => {
+    try {
+      rmSync(path.join(userData, name), { recursive: true, force: true })
+      return false
+    } catch {
+      return true
+    }
+  })
 }
 
 export function getAppDb(): ExtensionDB {

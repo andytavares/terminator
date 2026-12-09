@@ -101,7 +101,7 @@ import { buildWindowMenu } from './window-menu.js'
 import { breakoutWindowOpen, sessionOfWindow, watchBreakoutWindows } from './breakout-windows.js'
 import { bridgeEventBus } from './remote/bridge-event-bus.js'
 import { ipcInvokeRegistry, ipcSendRegistry } from './remote/ipc-registry.js'
-import { initAppDb, getAppDb, closeAppDb } from './db/index.js'
+import { initAppDb, getAppDb, closeAppDb, removeOldDatabase } from './db/index.js'
 import {
   createExtensionAPI,
   listNativeViewMenuItems,
@@ -595,6 +595,12 @@ async function startUsageCounting(userData: string): Promise<void> {
   }
 }
 
+/** A locked old database is left for the next start, which tries again. */
+function deleteOldDatabase(userData: string): void {
+  const kept = removeOldDatabase(userData)
+  if (kept.length > 0) logger.warn('could not delete the old database', { kept })
+}
+
 app.whenReady().then(async () => {
   logger.info('App ready', { version: app.getVersion() })
   // Slow (a login shell starts) and only extensions need its result, so it runs
@@ -604,6 +610,7 @@ app.whenReady().then(async () => {
 
   const userData = app.getPath('userData')
   initAppDb(userData)
+  deleteOldDatabase(userData)
   await startUsageCounting(userData)
   registerExtProtocol()
 

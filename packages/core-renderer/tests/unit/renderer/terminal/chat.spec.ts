@@ -47,7 +47,7 @@ const closeSession = vi.fn()
 
 beforeEach(() => {
   vi.clearAllMocks()
-  agents.chatFolder.mockResolvedValue({ data: '/userData/agent-chats/c1' })
+  agents.chatFolder.mockResolvedValue({ data: '/tmp/terminator-chats/c1' })
   agents.start.mockResolvedValue({
     data: { sessionId: 'agent-2', agentId: 'claude', configOptions: [] },
   })
@@ -119,7 +119,7 @@ describe('startChat', () => {
     })
     expect(await startChat()).toBe('chat-1')
     expect(agents.start).toHaveBeenCalledWith({
-      cwd: '/userData/agent-chats/c1',
+      cwd: '/tmp/terminator-chats/c1',
       tab: { projectId: SCRATCH_PROJECT_ID, title: 'Chat' },
     })
     expect(useChatContextStore.getState().chats.get('chat-1')).toEqual({
