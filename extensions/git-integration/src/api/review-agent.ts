@@ -6,6 +6,9 @@ import type {
   SummaryKind,
   SummaryResult,
   DraftResult,
+  GuideResult,
+  GuideSection,
+  ReviewAgentSettings,
 } from '../schemas/review-agent.schema'
 import { invoke } from '@terminator/extension-sdk/renderer'
 
@@ -31,6 +34,13 @@ export interface SummarizeInput {
   text: string
 }
 
+export interface GuideInput {
+  repoRoot: string
+  prNumber: number
+  headSHA: string
+  sections: GuideSection[]
+}
+
 export const reviewAgentAPI = {
   start: (input: StartReviewAgentInput) => bridge().invoke('review-agent:start', input),
 
@@ -49,9 +59,11 @@ export const reviewAgentAPI = {
 
   openTerminal: (runId: string) => bridge().invoke('review-agent:open-terminal', { runId }),
 
-  settings: () => bridge().invoke('review-agent:settings', {}),
+  settings: () => invoke<ReviewAgentSettings>('review-agent:settings', {}),
 
   summarize: (input: SummarizeInput) => invoke<SummaryResult>('review-agent:summarize', input),
+
+  guide: (input: GuideInput) => invoke<GuideResult>('review-agent:guide', input),
 
   draftChange: (repoRoot: string) => invoke<DraftResult>('review-agent:draft-change', { repoRoot }),
 

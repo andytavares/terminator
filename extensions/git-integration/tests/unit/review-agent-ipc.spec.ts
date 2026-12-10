@@ -30,6 +30,7 @@ import { partialFake } from '../../../../packages/test-support/src/fakes'
 
 type RunReview = NonNullable<ReviewAgentDeps['runReview']>
 type RunSummary = NonNullable<ReviewAgentDeps['runSummary']>
+type RunGuide = NonNullable<ReviewAgentDeps['runGuide']>
 
 type Handler = (payload: unknown) => Promise<unknown>
 
@@ -50,6 +51,7 @@ function captureAgentHandlers(deps: Partial<ReviewAgentDeps>) {
     agents,
     projectIdFor: (repoRoot) => (repoRoot === '/repo' ? 'project-1' : undefined),
     storagePath: '/storage/git-integration',
+    patchesFor: () => null,
     ...deps,
   }
   bindWorkspaceRoots(() => ['/repo'])
@@ -252,9 +254,12 @@ describe('review-agent IPC — stops a run after the configured timeout', () => 
 describe('review-agent IPC — review-agent:settings returns the configured default model', () => {
   it('review-agent:settings returns the configured default model', async () => {
     const { handlers, settings } = captureAgentHandlers({})
-    expect(await handlers['review-agent:settings']({})).toEqual({ model: 'sonnet' })
+    expect(await handlers['review-agent:settings']({})).toEqual({
+      model: 'sonnet',
+      guideText: true,
+    })
     settings['terminator.git-integration.review.agentModel'] = 'opus'
-    expect(await handlers['review-agent:settings']({})).toEqual({ model: 'opus' })
+    expect(await handlers['review-agent:settings']({})).toEqual({ model: 'opus', guideText: true })
   })
 })
 
@@ -508,5 +513,178 @@ describe('review-agent IPC — review-agent:summarize ends with the extension', 
     registration.dispose()
 
     expect(cancel).not.toHaveBeenCalled()
+  })
+})
+
+const GUIDE_SETTING = 'terminator.git-integration.review.guideText'
+
+/** A guide request for PR 1 at sha1 with a core and a supporting section. */
+function guidePayload(overrides: Record<string, unknown> = {}) {
+  return {
+    repoRoot: '/repo',
+    prNumber: 1,
+    headSHA: 'sha1',
+    sections: [
+      { id: 'sync', role: 'core', paths: ['sync.ts'] },
+      { id: 'docs', role: 'supporting', paths: ['README.md'] },
+    ],
+    ...overrides,
+  }
+}
+
+const SYNC_AND_DOCS = new Map<string, string | undefined>([
+  ['sync.ts', '+new sync'],
+  ['README.md', '+new docs'],
+])
+
+/** A guide agent that gives every section it is asked about the why "why <id>". */
+function guideAgent() {
+  return vi.fn<RunGuide>((input) => ({
+    done: Promise.resolve({
+      sections: input.sections.map((s) => ({ id: s.id, why: `why ${s.id}` })),
+    }),
+    cancel: vi.fn(),
+  }))
+}
+
+describe('review-agent IPC — review-agent:guide is off or has nothing to read', () => {
+  it('answers off without running the agent when the setting is false', async () => {
+    const runGuide = guideAgent()
+    const { handlers, settings } = captureAgentHandlers({
+      runGuide,
+      patchesFor: () => SYNC_AND_DOCS,
+    })
+    settings[GUIDE_SETTING] = false
+
+    expect(await handlers['review-agent:guide'](guidePayload())).toEqual({ off: true })
+    expect(runGuide).not.toHaveBeenCalled()
+  })
+
+  it('answers NO_PATCHES when the pull request detail was not fetched at that head', async () => {
+    const runGuide = guideAgent()
+    const { handlers } = captureAgentHandlers({ runGuide, patchesFor: () => null })
+
+    expect(await handlers['review-agent:guide'](guidePayload())).toEqual({ error: 'NO_PATCHES' })
+    expect(runGuide).not.toHaveBeenCalled()
+  })
+
+  it('rejects a request with no sections', async () => {
+    const { handlers } = captureAgentHandlers({ patchesFor: () => SYNC_AND_DOCS })
+
+    expect(await handlers['review-agent:guide'](guidePayload({ sections: [] }))).toEqual({
+      error: 'VALIDATION_ERROR',
+    })
+  })
+})
+
+describe('review-agent IPC — review-agent:guide asks the agent', () => {
+  it('runs the agent in the storage folder with the patches and answers each why', async () => {
+    const runGuide = guideAgent()
+    const { handlers, settings } = captureAgentHandlers({
+      runGuide,
+      patchesFor: () => SYNC_AND_DOCS,
+    })
+    settings['terminator.git-integration.review.agentModel'] = 'opus'
+
+    const result = await handlers['review-agent:guide'](guidePayload())
+
+    expect(result).toEqual({
+      guide: {
+        headSHA: 'sha1',
+        sections: [
+          { id: 'sync', why: 'why sync' },
+          { id: 'docs', why: 'why docs' },
+        ],
+      },
+    })
+    expect(runGuide).toHaveBeenCalledTimes(1)
+    expect(runGuide.mock.calls[0][0]).toMatchObject({
+      cwd: '/storage/git-integration',
+      model: 'opus',
+      sections: [
+        { id: 'sync', role: 'core', patches: [{ path: 'sync.ts', patch: '+new sync' }] },
+        { id: 'docs', role: 'supporting', patches: [{ path: 'README.md', patch: '+new docs' }] },
+      ],
+    })
+  })
+})
+
+describe('review-agent IPC — review-agent:guide remembers', () => {
+  it('answers a second call for the same head and patches from the store, with no run', async () => {
+    const runGuide = guideAgent()
+    const { handlers } = captureAgentHandlers({ runGuide, patchesFor: () => SYNC_AND_DOCS })
+    const first = await handlers['review-agent:guide'](guidePayload())
+
+    expect(await handlers['review-agent:guide'](guidePayload())).toEqual(first)
+    expect(runGuide).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks only about the section whose patch changed on a new head', async () => {
+    const runGuide = guideAgent()
+    const patches = { current: SYNC_AND_DOCS }
+    const { handlers } = captureAgentHandlers({ runGuide, patchesFor: () => patches.current })
+    await handlers['review-agent:guide'](guidePayload())
+    patches.current = new Map(SYNC_AND_DOCS).set('sync.ts', '+newer sync')
+    runGuide.mockImplementationOnce((input) => ({
+      done: Promise.resolve({ sections: [{ id: input.sections[0].id, why: 'sync again' }] }),
+      cancel: vi.fn(),
+    }))
+
+    const result = await handlers['review-agent:guide'](guidePayload({ headSHA: 'sha2' }))
+
+    expect(runGuide.mock.calls[1][0].sections.map((s) => s.id)).toEqual(['sync'])
+    expect(result).toMatchObject({
+      guide: { sections: [{ why: 'sync again' }, { why: 'why docs' }] },
+    })
+  })
+})
+
+describe('review-agent IPC — review-agent:guide failures', () => {
+  it('answers the error of a failed run and asks again on the next call', async () => {
+    const runGuide = vi.fn<RunGuide>(() => ({
+      done: Promise.resolve({ error: 'The review agent answered without a usable guide.' }),
+      cancel: vi.fn(),
+    }))
+    const { handlers } = captureAgentHandlers({ runGuide, patchesFor: () => SYNC_AND_DOCS })
+
+    const first = await handlers['review-agent:guide'](guidePayload())
+    await handlers['review-agent:guide'](guidePayload())
+
+    expect(first).toEqual({ error: 'The review agent answered without a usable guide.' })
+    expect(runGuide).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('review-agent IPC — review-agent:guide runs', () => {
+  it('gives two calls made together for one head the same single run', async () => {
+    const runGuide = guideAgent()
+    const { handlers } = captureAgentHandlers({ runGuide, patchesFor: () => SYNC_AND_DOCS })
+
+    const [first, second] = await Promise.all([
+      handlers['review-agent:guide'](guidePayload()),
+      handlers['review-agent:guide'](guidePayload()),
+    ])
+
+    expect(second).toEqual(first)
+    expect(runGuide).toHaveBeenCalledTimes(1)
+  })
+
+  it('disposing the handlers kills a guide still running', async () => {
+    const cancel = vi.fn()
+    let end: (result: { error: string }) => void = () => undefined
+    const done = new Promise<{ error: string }>((resolve) => (end = resolve))
+    const runGuide = vi.fn<RunGuide>(() => ({ done, cancel }))
+    const { handlers, registration } = captureAgentHandlers({
+      runGuide,
+      patchesFor: () => SYNC_AND_DOCS,
+    })
+    const guiding = handlers['review-agent:guide'](guidePayload())
+    await eventually(() => expect(runGuide).toHaveBeenCalled())
+
+    registration.dispose()
+
+    expect(cancel).toHaveBeenCalledTimes(1)
+    end({ error: 'cancelled' })
+    await guiding
   })
 })

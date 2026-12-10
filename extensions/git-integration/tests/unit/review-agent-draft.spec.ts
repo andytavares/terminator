@@ -24,6 +24,7 @@ function draftChange(runOnce: AgentsAPI['runOnce'], payload: unknown = { repoRoo
     agents: partialFake<ReviewAgentDeps['agents']>({ runOnce }),
     projectIdFor: () => undefined,
     storagePath: '/storage',
+    patchesFor: () => null,
   }
   bindWorkspaceRoots(() => ['/repo'])
   registerReviewAgentHandlers((spec) => {
