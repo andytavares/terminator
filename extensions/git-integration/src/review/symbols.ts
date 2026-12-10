@@ -5,6 +5,7 @@ import cppTags from './tags/cpp.scm?raw'
 import goTags from './tags/go.scm?raw'
 import javaTags from './tags/java.scm?raw'
 import javascriptTags from './tags/javascript.scm?raw'
+import jsxTags from './tags/jsx.scm?raw'
 import phpTags from './tags/php.scm?raw'
 import pythonTags from './tags/python.scm?raw'
 import rubyTags from './tags/ruby.scm?raw'
@@ -71,11 +72,12 @@ export function loadLanguageFor(path: string): Promise<Language | null> {
 // ─── Tags queries ───────────────────────────────────────────────────────────────
 
 /** Each grammar's upstream tags query (`tags` in its tree-sitter.json); typescript and tsx
- *  compose the javascript one after their own. Grammars with no upstream tags query are absent. */
+ *  compose the javascript one after their own. tsx and javascript add the JSX query; the
+ *  typescript grammar has no JSX nodes. Grammars with no upstream tags query are absent. */
 const TAGS_BY_GRAMMAR: Record<string, string> = {
   typescript: typescriptTags + javascriptTags,
-  tsx: typescriptTags + javascriptTags,
-  javascript: javascriptTags,
+  tsx: typescriptTags + javascriptTags + jsxTags,
+  javascript: javascriptTags + jsxTags,
   python: pythonTags,
   go: goTags,
   rust: rustTags,
