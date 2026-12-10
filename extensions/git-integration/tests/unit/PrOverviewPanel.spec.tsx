@@ -82,6 +82,7 @@ const makeFile = (path: string, size: { additions: number; deletions: number }) 
   churn90d: 5,
   blastRadius: null,
   hunkCount: 1,
+  role: 'core' as const,
 })
 
 const basePr: PrReviewDetail = {
@@ -111,6 +112,7 @@ const basePr: PrReviewDetail = {
       id: 'ch1',
       name: 'Core',
       status: 'not-started',
+      role: 'core',
       files: [
         makeFile('src/high.ts', { additions: 50, deletions: 20 }),
         makeFile('src/medium.ts', { additions: 30, deletions: 10 }),

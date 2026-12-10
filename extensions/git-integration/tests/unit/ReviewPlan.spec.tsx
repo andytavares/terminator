@@ -13,7 +13,7 @@ function file(path: string): PrChangedFile {
 type ChapterFields = Pick<Chapter, 'id' | 'name' | 'files' | 'summary'>
 
 function chapter(fields: ChapterFields): Chapter {
-  return { ...fields, status: 'not-started' }
+  return { ...fields, status: 'not-started', role: 'core' }
 }
 
 const chapters: Chapter[] = [

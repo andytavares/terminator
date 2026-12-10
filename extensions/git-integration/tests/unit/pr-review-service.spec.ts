@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import {
-  buildChapters,
   parseReviewQueuePR,
   classifyHunk,
   extractIssueRefs,
   detectDryViolations,
   parsePrFileDiff,
+  changedFilesOf,
 } from '../../src/github/pr-review-service'
 import { ReviewSessionSchema } from '../../src/schemas/pr-review.schema'
 import type { z } from 'zod'
@@ -154,26 +154,28 @@ describe('parseReviewQueuePR() — maps ciSignal=warn to ciStatus=pending', () =
   })
 })
 
-// ─── buildChapters — additional branch coverage ────────────────────────────
+// ─── changedFilesOf ──────────────────────────────────────────────────────────
 
-describe('buildChapters() — additional branches — handles file with explicit added/removed changeType', () => {
-  it('handles file with explicit added/removed changeType', () => {
-    const rawFiles = [
+describe('changedFilesOf()', () => {
+  it('maps a removed file to deleted and reads the path from filename', () => {
+    const files = changedFilesOf([
       { path: 'src/new-file.ts', additions: 50, deletions: 0, changeType: 'added' },
-      { path: 'src/old-file.ts', additions: 0, deletions: 30, changeType: 'removed' },
-    ]
-    const chapters = buildChapters(rawFiles)
-    const allFiles = chapters.flatMap((c) => c.files)
-    const newFile = allFiles.find((f) => f.path === 'src/new-file.ts')
-    const oldFile = allFiles.find((f) => f.path === 'src/old-file.ts')
-    expect(newFile?.changeType).toBe('added')
-    expect(oldFile?.changeType).toBe('deleted')
+      { filename: 'src/old-file.ts', additions: 0, deletions: 30, status: 'removed' },
+    ])
+    expect(files.map((f) => [f.path, f.changeType])).toEqual([
+      ['src/new-file.ts', 'added'],
+      ['src/old-file.ts', 'deleted'],
+    ])
   })
 
-  it('handles filename field instead of path', () => {
-    const rawFiles = [{ filename: 'src/component.ts', additions: 10, deletions: 0 }]
-    const chapters = buildChapters(rawFiles)
-    expect(chapters[0].files[0].path).toBe('src/component.ts')
+  it('counts the hunks of each patch that change more than formatting', () => {
+    const patch = ['@@ -1,1 +1,1 @@', '-a', '+b', '@@ -9,1 +9,1 @@', '-  c', '+c'].join('\n')
+    const [file] = changedFilesOf([{ path: 'main.go', additions: 10, deletions: 2, patch }])
+    expect(file.hunkCount).toBe(1)
+  })
+
+  it('skips an entry with no path', () => {
+    expect(changedFilesOf([{ additions: 1, deletions: 0 }])).toEqual([])
   })
 })
 

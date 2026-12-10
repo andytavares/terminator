@@ -149,6 +149,7 @@ const mockFile: PrChangedFile = {
   churn90d: null,
   blastRadius: null,
   hunkCount: 1,
+  role: 'core',
 }
 
 // Parsed as the review channel's answer is, so the schema's defaults are filled in.
@@ -169,6 +170,7 @@ const mockPr = PrReviewDetailSchema.parse({
       id: 'ch-1',
       name: 'Ch',
       status: 'not-started' as const,
+      role: 'core' as const,
       files: [mockFile],
     },
   ],

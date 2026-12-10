@@ -23,6 +23,7 @@ const file: PrChangedFile = {
   churn90d: null,
   blastRadius: null,
   hunkCount: 1,
+  role: 'core',
 }
 
 const pr = PrReviewDetailSchema.parse({
@@ -38,7 +39,14 @@ const pr = PrReviewDetailSchema.parse({
   ciStatus: 'passing',
   lintStatus: 'pass',
   chapters: [
-    { id: 'ch-1', name: 'Math', estimatedMinutes: 1, status: 'not-started', files: [file] },
+    {
+      id: 'ch-1',
+      name: 'Math',
+      estimatedMinutes: 1,
+      status: 'not-started',
+      role: 'core',
+      files: [file],
+    },
   ],
   readingOrder: [],
   movedBlocks: [],

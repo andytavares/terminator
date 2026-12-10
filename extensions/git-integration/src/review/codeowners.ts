@@ -22,7 +22,7 @@ function regexSourceOf(token: string): string {
 
 /** A gitignore-style pattern as GitHub reads it: anchored when it holds a slash before its last
  *  character, otherwise matching at any depth, and always covering what lies beneath a match. */
-function patternRegExp(pattern: string): RegExp {
+export function patternRegExp(pattern: string): RegExp {
   const trimmed = pattern.replace(/\/$/, '')
   const anchored = trimmed.includes('/')
   const body = trimmed.replace(/^\//, '').replace(GLOB_TOKEN, regexSourceOf)

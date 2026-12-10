@@ -353,6 +353,7 @@ function chapterOfPaths(id: string, paths: string[]): Chapter {
     name: `Chapter ${id}`,
     files: paths.map((path) => ({ path }) as never),
     status: 'not-started',
+    role: 'core',
   }
 }
 

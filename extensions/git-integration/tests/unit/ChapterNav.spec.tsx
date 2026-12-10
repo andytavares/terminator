@@ -11,6 +11,7 @@ function makeChapter(id: string, name: string, files: string[] = ['a.ts']): Chap
     id,
     name,
     status: 'not-started',
+    role: 'core',
     files: files.map((f) => changedFile(f)),
   }
 }

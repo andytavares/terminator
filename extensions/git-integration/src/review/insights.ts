@@ -248,7 +248,7 @@ function longestDependencyChain(readingOrder: ReadingStep[]): number {
   return longest
 }
 
-function countCrossChapterRefs(readingOrder: ReadingStep[], chapters: Chapter[]): number {
+export function countCrossChapterRefs(readingOrder: ReadingStep[], chapters: Chapter[]): number {
   const chapterOf = new Map<string, string>()
   for (const chapter of chapters) {
     for (const f of chapter.files) chapterOf.set(f.path, chapter.id)
