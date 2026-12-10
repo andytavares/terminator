@@ -49,3 +49,9 @@
 .read-tick[data-read='read'] {
   background: var(--tm-lane-you);
 }
+
+.pr-review-display-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tm-space-1);
+}
