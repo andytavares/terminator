@@ -3,6 +3,7 @@ import type { ChangeStats } from '../../../core-shared/src/schemas/git.schema'
 import type { ChoiceOption } from '../../../core-shared/src/types/index'
 import type { IssueTitles } from '../sidebar/session-filter'
 import type { SessionFacts } from '../sidebar/session-facts'
+import { REVEAL_SESSION_COMMAND } from '@terminator/extension-sdk/plain'
 
 /** An ask the Desk draws: from an extension's feed, or from a session core watches. */
 export interface DeskAsk extends Sourced<HomeAsk> {
@@ -22,8 +23,8 @@ export const ASK_SIGNAL_REASONS: Record<NonNullable<DeskAsk['askSignal']>, strin
   bell: 'the terminal rang its bell',
 }
 
-/** The command the Desk runs to bring a session forward; core handles it, no extension does. */
-export const REVEAL_SESSION_COMMAND = 'core:reveal-session'
+/** The command the Desk runs to bring a session forward; extensions name it from the SDK. */
+export { REVEAL_SESSION_COMMAND }
 
 /** The command an alert with a link opens; core handles it, no extension does. */
 export const OPEN_URL_COMMAND = 'core:open-url'

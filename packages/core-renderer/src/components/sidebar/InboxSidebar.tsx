@@ -40,6 +40,8 @@ import {
 import { InboxWorkspaces } from './InboxWorkspaces'
 import type { SidebarDialog } from './SidebarDialogs'
 import { AskActions, AskBody, answeredOnHome, visibleChoices } from './InboxAskCard'
+import { useShownInMain } from './useShownInMain'
+import { threadStandsForShown } from '../../sidebar/shown-in-main'
 import { useAsksOnHome } from '../home/asks-on-home'
 import { InboxControls, type Repo, type SelectWorkspaceTab } from './InboxControls'
 import type { WorkThread } from '../../home/work-threads'
@@ -338,9 +340,28 @@ interface CardProps {
   settled?: boolean
 }
 
-function cardClass(pinned: boolean, held: boolean, ask: boolean): string {
+interface CardLook {
+  pinned: boolean
+  held: boolean
+  ask: boolean
+  /** The card's terminal is the one on screen. */
+  current: boolean
+}
+
+function cardClass({ pinned, held, ask, current }: CardLook): string {
   const classes = ['inbox-card', pinned && 'inbox-card--pinned', held && 'inbox-card--dragging']
-  return [...classes, ask && 'inbox-ask'].filter(Boolean).join(' ')
+  return [...classes, current && 'inbox-card--current', ask && 'inbox-ask']
+    .filter(Boolean)
+    .join(' ')
+}
+
+/** Whether the main area shows a terminal of this work item. */
+function useShownHere(thread: WorkThread): boolean {
+  const shown = useShownInMain()
+  return threadStandsForShown(
+    shown,
+    thread.sessions.map((session) => session.sessionId)
+  )
 }
 
 /** The repo, then ` · branch` unless the branch is already the title; the asking lane's. */
@@ -431,8 +452,13 @@ function InboxCard({ thread, now, marks, settled = false }: CardProps): React.JS
   const openInApp = useOpenInApp(thread)
   const line = terminalLineOf(thread)
   const pinned = thread.key in marks.pinned
+  const current = useShownHere(thread)
   return (
-    <li className={cardClass(pinned, held, false)} aria-label={thread.title}>
+    <li
+      className={cardClass({ pinned, held, ask: false, current })}
+      aria-label={thread.title}
+      aria-current={current || undefined}
+    >
       <OpenButton thread={thread} title={openTitleOf(thread, line, openInApp)}>
         <CardBody thread={thread} line={line} />
       </OpenButton>
@@ -455,8 +481,13 @@ interface AskCardProps {
 function AskCard({ thread, ask, now }: AskCardProps): React.JSX.Element {
   const held = useDraggedThread((s) => s.thread?.key === thread.key)
   const pinned = useWorkMarks((s) => thread.key in s.pinned)
+  const current = useShownHere(thread)
   return (
-    <li className={cardClass(pinned, held, true)} aria-label={thread.title}>
+    <li
+      className={cardClass({ pinned, held, ask: true, current })}
+      aria-label={thread.title}
+      aria-current={current || undefined}
+    >
       <OpenButton thread={thread} ask={ask} title={`${thread.title}. Opens the asking terminal.`}>
         <AskBody thread={thread} ask={ask} now={now} />
       </OpenButton>

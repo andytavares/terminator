@@ -51,6 +51,8 @@ import { recordUse } from '../../usage/record'
 import { shortDuration } from './duration'
 import { WorkingSign } from './working-sign'
 import './AgentView.css'
+import { useWorkThreads } from '../home/useWorkThreads'
+import { LinkButtons } from '../home/ThreadLinks'
 
 function AskBand({
   ask,
@@ -548,6 +550,18 @@ function BabysitToggle({ sessionId }: { sessionId: string }): React.JSX.Element 
   )
 }
 
+/** The links of the work this session belongs to: its pull request, results and ticket. */
+function WorkLinks({ sessionId }: { sessionId: string }): React.JSX.Element | null {
+  const { allThreads } = useWorkThreads()
+  const thread = allThreads.find((t) => t.sessions.some((s) => s.sessionId === sessionId))
+  if (!thread) return null
+  return (
+    <nav className="agent-view__links" aria-label="Links of this work">
+      <LinkButtons thread={thread} />
+    </nav>
+  )
+}
+
 export function AgentView({ sessionId }: { sessionId: string }): React.JSX.Element {
   const { transcript, asks, exited } = useAgentTranscript(sessionId)
   const running = useSessionStore((s) => s.sessions.get(sessionId)?.agentTurn === true)
@@ -561,6 +575,7 @@ export function AgentView({ sessionId }: { sessionId: string }): React.JSX.Eleme
   return (
     <section className="agent-view" aria-label="Agent session" onKeyDown={openFindOnKey(controls)}>
       {controls.find && <FindBar find={controls.find} controls={controls} />}
+      <WorkLinks sessionId={sessionId} />
       <ChatFolders sessionId={sessionId} />
       <AskBands sessionId={sessionId} asks={asks} />
       <TranscriptLog {...{ transcript, running, cwd, log, marks }} />

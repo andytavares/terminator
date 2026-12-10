@@ -44,13 +44,23 @@ function fakeGitShell() {
   return exec
 }
 
-/** One workspace whose project sits in the feat/login worktree. */
-const repoWorkspace = partialFake<ExtensionAPI['workspace']>({
-  list: () => [{ id: 'w1', name: 'w1', folderPath: '/work/widgets' }],
-  listProjects: () => [
-    { id: 'p1', workspaceId: 'w1', name: 'login', worktreePath: '/work/widgets-login' },
-  ],
-})
+const LOGIN_PROJECT = {
+  id: 'p1',
+  workspaceId: 'w1',
+  name: 'login',
+  worktreePath: '/work/widgets-login',
+}
+const MAIN_PROJECT = { id: 'p0', workspaceId: 'w1', name: 'main', worktreePath: '/work/widgets' }
+
+/** One workspace whose projects sit in the given checkouts. */
+const workspaceOf = (projects: Array<typeof LOGIN_PROJECT>) =>
+  partialFake<ExtensionAPI['workspace']>({
+    list: () => [{ id: 'w1', name: 'w1', folderPath: '/work/widgets' }],
+    listProjects: () => projects,
+  })
+
+/** The main checkout and the feat/login worktree, each a project. */
+const repoWorkspace = workspaceOf([MAIN_PROJECT, LOGIN_PROJECT])
 
 const PULL_REQUESTS = [
   dashboardPrFixture({ section: 'requested', number: 40, headRefName: 'fix/cache' }),
@@ -72,8 +82,8 @@ const PULL_REQUESTS = [
 const MESSAGE =
   'Checks are failing on https://github.com/acme/widgets/pull/275. Find the failing checks, fix them and push.'
 
-function setupActions() {
-  const exec = fakeGitShell()
+/** An agent that starts as new-agent and answers every prompt; `endAgent` ends what started. */
+function fakeAgents() {
   const ends: Array<() => void> = []
   const agents = {
     start: vi.fn(async () => ({ sessionId: 'new-agent', agentId: 'claude', configOptions: [] })),
@@ -83,12 +93,21 @@ function setupActions() {
       return () => undefined
     }),
   }
+  return { agents, endAgent: () => ends.forEach((end) => end()) }
+}
+
+function setupActions(workspace = repoWorkspace) {
+  const exec = fakeGitShell()
+  const { agents, endAgent } = fakeAgents()
   const openAuxiliary = vi.fn()
   const warn = vi.fn()
+  const showToast = vi.fn()
+  const onFixAgents = vi.fn()
   const api = partialFake<ExtensionAPI>({
     shell: partialFake<ExtensionAPI['shell']>({ exec: exec as never }),
     agents: partialFake<ExtensionAPI['agents']>(agents),
-    workspace: repoWorkspace,
+    workspace,
+    notifications: partialFake<ExtensionAPI['notifications']>({ showToast }),
     window: partialFake<ExtensionAPI['window']>({ openAuxiliary }),
     log: { debug: vi.fn(), info: vi.fn(), warn, error: vi.fn() },
   })
@@ -96,8 +115,9 @@ function setupActions() {
     api,
     storage: '/storage',
     pullRequests: () => PULL_REQUESTS,
+    onFixAgents,
   })
-  return { handle, exec, agents, endAgent: () => ends.forEach((end) => end()), openAuxiliary, warn }
+  return { handle, exec, agents, endAgent, openAuxiliary, warn, showToast, onFixAgents }
 }
 
 describe('start-review', () => {
@@ -169,19 +189,58 @@ describe('send-to-agent — failures', () => {
     expect(agents.start).toHaveBeenCalledTimes(2)
   })
 
-  it('does nothing, and says so, when the agent does not start', async () => {
-    const { handle, agents, warn } = setupActions()
+  it('tells the user, not only the log, when the agent does not start', async () => {
+    const { handle, agents, showToast } = setupActions()
     agents.start.mockResolvedValueOnce(null as never)
     await handle('fix:acme/widgets#275', 'send-to-agent')
     expect(agents.prompt).not.toHaveBeenCalled()
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('did not start'))
+    expect(showToast).toHaveBeenCalledWith(
+      'error',
+      expect.stringContaining('did not start'),
+      'sendToAgentFailed'
+    )
   })
 
-  it('does nothing, and says so, when the branch is checked out nowhere', async () => {
-    const { handle, agents, warn } = setupActions()
+  it('tells the user when no project holds the branch or the main checkout', async () => {
+    const { handle, agents, showToast } = setupActions(workspaceOf([LOGIN_PROJECT]))
     await handle('fix:acme/widgets#40', 'send-to-agent')
     expect(agents.start).not.toHaveBeenCalled()
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('fix/cache'))
+    expect(showToast).toHaveBeenCalledWith(
+      'error',
+      expect.stringContaining('/work/widgets'),
+      'sendToAgentFailed'
+    )
+  })
+})
+
+describe('send-to-agent — the agent Open goes to', () => {
+  const URL_275 = 'https://github.com/acme/widgets/pull/275'
+
+  it('reports the agent it started for the pull request, so Home can open it', async () => {
+    const { handle, onFixAgents } = setupActions()
+    await handle('fix:acme/widgets#275', 'send-to-agent')
+    expect(onFixAgents).toHaveBeenLastCalledWith(new Map([[URL_275, 'new-agent']]))
+  })
+
+  it('reports the agent gone once it ends', async () => {
+    const { handle, onFixAgents, endAgent } = setupActions()
+    await handle('fix:acme/widgets#275', 'send-to-agent')
+    endAgent()
+    expect(onFixAgents).toHaveBeenLastCalledWith(new Map())
+  })
+})
+
+describe('send-to-agent — a branch checked out nowhere', () => {
+  it('starts the agent in the main checkout and asks it to work in a new worktree', async () => {
+    const { handle, agents } = setupActions()
+    await handle('fix:acme/widgets#40', 'send-to-agent')
+    expect(agents.start).toHaveBeenCalledWith({
+      cwd: '/work/widgets',
+      tab: { projectId: 'p0', title: 'Fix checks #40' },
+    })
+    const [, prompt] = agents.prompt.mock.calls[0] as unknown as [string, string]
+    expect(prompt).toContain('fix/cache')
+    expect(prompt).toContain('git worktree add')
   })
 })
 

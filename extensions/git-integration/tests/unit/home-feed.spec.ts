@@ -97,6 +97,21 @@ describe('buildAsks: fix', () => {
   })
 })
 
+describe('buildAsks: fix — Open goes where the work is', () => {
+  const failing = dashboardPrFixture({ section: 'mine', ciStatus: 'failing' })
+
+  it('opens the agent fixing the checks, once one was sent', () => {
+    const agents = new Map([['https://github.com/acme/widgets/pull/275', 'agent-7']])
+    const [ask] = buildAsks([failing], NO_ISSUES, agents)
+    expect(ask.open).toEqual({ command: 'core:reveal-session', args: { sessionId: 'agent-7' } })
+  })
+
+  it('opens the pull request review while no agent works on it', () => {
+    const [ask] = buildAsks([failing], NO_ISSUES)
+    expect(ask.open.command).not.toBe('core:reveal-session')
+  })
+})
+
 const firstFacetOf = (overrides: Parameters<typeof dashboardPrFixture>[0]) =>
   buildFacets([dashboardPrFixture(overrides)], NO_ISSUES)[0]
 

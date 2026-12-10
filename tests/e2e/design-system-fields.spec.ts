@@ -100,6 +100,23 @@ async function controlsOfOneSizeAreOneHeight(): Promise<void> {
   for (const row of heights) expect(new Set(row).size, `heights were ${row.join(', ')}`).toBe(1)
 }
 
+/** An agent's answer can run three lines in the narrow Inbox; the button must hold all of them. */
+async function aWrappedLabelGrowsItsButton(): Promise<void> {
+  await page.setContent(
+    `<!doctype html><html><head><style>${extensionBaseCss(ROOT)}</style>
+     <style>${readFileSync(join(ROOT, 'packages/extension-ui/src/extension-ui.css'), 'utf8')}</style></head>
+     <body><div style="width:160px"><button id="long" class="tmui-button tmui-button--sm">
+       Answer them first: I look into all three before I start any PR</button></div></body></html>`
+  )
+  const box = await page.evaluate(() => {
+    const button = document.getElementById('long')!
+    return { client: button.clientHeight, scroll: button.scrollHeight }
+  })
+  expect(box.scroll, `content ${box.scroll}px in a ${box.client}px button`).toBeLessThanOrEqual(
+    box.client
+  )
+}
+
 async function auditReportsOnlyMisalignedControls(): Promise<void> {
   await page.setContent(
     `<!doctype html><html><head><style>* { box-sizing: border-box }</style></head><body>
@@ -147,6 +164,10 @@ test('the shared sheets theme form controls at one height, audit their alignment
   await test.step(
     'a field, a button and an icon button of one size are one height',
     controlsOfOneSizeAreOneHeight
+  )
+  await test.step(
+    'a label that wraps grows its button instead of spilling out',
+    aWrappedLabelGrowsItsButton
   )
   await test.step(
     'the alignment audit reports controls that do not line up, and only those',

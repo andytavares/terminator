@@ -1,16 +1,17 @@
 import type { ExtensionAPI } from '@terminator/extension-sdk'
 import type { DashboardPR } from '../schemas/pr-review.schema.js'
-import { canonical } from '../ipc/repo-root.js'
 import { openPrReviewWindow } from '../review-command.js'
 import { projectForCheckout } from '../review/terminal-project.js'
 import { runGit } from '../shell/run-git.js'
-import { pullRequestId, reviewTarget } from './feed.js'
+import { pullRequestId, reviewTarget, type FixAgents } from './feed.js'
 
 /** What the action handler reaches: the api, the folder gh may run in, and the pull requests Home shows. */
 interface ActionDeps {
   api: ExtensionAPI
   storage: string
   pullRequests: () => DashboardPR[]
+  /** The agents sent to fix checks changed: Home's Open on a failing check goes to its agent. */
+  onFixAgents?: (agents: FixAgents) => void
 }
 
 /** What an action handler runs with: the deps, and the agent tabs it has started. */
@@ -46,7 +47,7 @@ async function openLog({ api, storage }: ActionDeps, pr: DashboardPR): Promise<v
   await api.shell.exec({ command: 'gh', args: logOpeningArgs(pr), cwd: storage })
 }
 
-/** The agent tabs this extension started, by folder; an ended tab is dropped. */
+/** The agent tabs this extension started, by pull request URL; an ended tab is dropped. */
 type AgentTabs = Map<string, string>
 
 /** The folder to open an agent tab in, and its title. */
@@ -55,11 +56,18 @@ interface AgentLaunch {
   tabTitle: string
 }
 
+/** Logs why nothing was sent, and tells the user: a click must never end in silence. */
+function sendFailed(api: ExtensionAPI, reason: string): undefined {
+  api.log.warn(`home: ${reason}; nothing sent to an agent`)
+  api.notifications.showToast('error', `Not sent to an agent: ${reason}.`, 'sendToAgentFailed')
+  return undefined
+}
+
 async function startAgentIn(api: ExtensionAPI, { folder, tabTitle }: AgentLaunch) {
   const projectId = projectForCheckout(api.workspace, folder)
-  if (!projectId) return api.log.warn(`home: no project holds ${folder}; nothing sent to an agent`)
+  if (!projectId) return sendFailed(api, `no workspace project holds ${folder}`)
   const started = await api.agents.start({ cwd: folder, tab: { projectId, title: tabTitle } })
-  if (!started) return api.log.warn(`home: the agent did not start in ${folder}`)
+  if (!started) return sendFailed(api, `the agent did not start in ${folder}`)
   return started.sessionId
 }
 
@@ -73,19 +81,41 @@ export async function worktreeFolderOf(pr: DashboardPR): Promise<string | undefi
   )
 }
 
-async function sendToAgent({ api, agentTabs }: RunDeps, pr: DashboardPR): Promise<void> {
-  const branch = pr.headRefName ?? ''
-  const folder = await worktreeFolderOf(pr)
-  if (!folder) return api.log.warn(`home: ${branch || pr.url} is checked out nowhere; nothing sent`)
+/** The folder the agent works in, and what it is told. */
+interface FixBrief {
+  folder: string
+  message: string
+}
+
+/** The branch's worktree; else the main checkout, told to add a worktree rather than switch. */
+async function fixBriefOf(pr: DashboardPR): Promise<FixBrief | undefined> {
   const message = `Checks are failing on ${pr.url}. Find the failing checks, fix them and push.`
-  const key = canonical(folder)
+  const folder = await worktreeFolderOf(pr)
+  if (folder) return { folder, message }
+  if (!pr.localRepoRoot || !pr.headRefName) return undefined
+  const setup =
+    `The branch ${pr.headRefName} is not checked out on this machine. Run \`git worktree add\` ` +
+    `for it beside this checkout and work there; do not switch this checkout's branch.`
+  return { folder: pr.localRepoRoot, message: `${setup} ${message}` }
+}
+
+async function sendToAgent(deps: RunDeps, pr: DashboardPR): Promise<void> {
+  const { api, agentTabs } = deps
+  const brief = await fixBriefOf(pr)
+  if (!brief) return sendFailed(api, `${pr.repo} has no local checkout`)
+  const { folder, message } = brief
+  const key = pr.url
   const sessionId =
     agentTabs.get(key) ??
     (await startAgentIn(api, { folder, tabTitle: `Fix checks #${pr.number}` }))
   if (!sessionId) return
   if (!agentTabs.has(key)) {
     agentTabs.set(key, sessionId)
-    api.agents.onEnd(sessionId, () => agentTabs.delete(key))
+    deps.onFixAgents?.(new Map(agentTabs))
+    api.agents.onEnd(sessionId, () => {
+      agentTabs.delete(key)
+      deps.onFixAgents?.(new Map(agentTabs))
+    })
   }
   void api.agents.prompt(sessionId, message)
 }

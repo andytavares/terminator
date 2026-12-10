@@ -4,6 +4,7 @@ import {
   listedSessionIds,
   repoStandsForShown,
   shownInMain,
+  threadStandsForShown,
   type MainAreaFacts,
 } from '../../../../src/sidebar/shown-in-main'
 import { SCRATCH_PROJECT_ID } from '../../../../../core-shared/src/types/index'
@@ -108,5 +109,22 @@ describe('listedSessionIds', () => {
   it('lists each terminal, then the panes split off it', () => {
     const terminals = [terminal('quicknote-1', ['quicknote-2']), terminal('quicknote-3')]
     expect(listedSessionIds(terminals)).toEqual(['quicknote-1', 'quicknote-2', 'quicknote-3'])
+  })
+})
+
+describe('threadStandsForShown', () => {
+  const shown = { projectId: 'terminator-main', sessionId: 'terminal-1' }
+
+  it('marks the work item that owns the shown terminal', () => {
+    expect(threadStandsForShown(shown, ['agent-2', 'terminal-1'])).toBe(true)
+  })
+
+  it('leaves every other work item unmarked', () => {
+    expect(threadStandsForShown(shown, ['agent-2'])).toBe(false)
+  })
+
+  it('marks nothing while no terminal is on screen', () => {
+    expect(threadStandsForShown(null, ['terminal-1'])).toBe(false)
+    expect(threadStandsForShown({ projectId: 'terminator-main', sessionId: null }, [])).toBe(false)
   })
 })

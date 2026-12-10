@@ -191,7 +191,15 @@ export function createHomePublisher(
     /** Starts babysit mode (ADR 163) over the GitHub handlers' reads. */
     startBabysit: babysit.start,
     actions: api.home.onAction(
-      createHomeActionHandler({ api, storage, pullRequests: () => latest.prs })
+      createHomeActionHandler({
+        api,
+        storage,
+        pullRequests: () => latest.prs,
+        onFixAgents: (agents) => {
+          latest.fixAgents = agents
+          feedOf.publishGitHomeFeed()
+        },
+      })
     ),
     /** Head branches of my merged pull requests in `repoRoot`; the Worktrees cleanup reads them. */
     mergedHeads: (repoRoot: string) =>

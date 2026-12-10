@@ -63,6 +63,7 @@ const NOTIFICATION_KEYS: { key: string; label: string }[] = [
   { key: 'pullSucceeded', label: 'Pull succeeded' },
   { key: 'pullFailed', label: 'Pull failed' },
   { key: 'prCreated', label: 'Pull request opened' },
+  { key: 'sendToAgentFailed', label: 'Could not send to an agent' },
 ]
 
 function buildNotificationSettingProperties(): Record<string, SettingDefinition> {

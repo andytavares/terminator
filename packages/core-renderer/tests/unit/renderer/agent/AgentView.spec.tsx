@@ -15,6 +15,7 @@ import { installElectronApi, pushedEvent } from '../../../../../test-support/src
 /** A history reply as main sends it, every update stamped at 0. */
 const replyOf = (data: AgentUpdate[]) => ({ data, at: data.map(() => 0) })
 import { terminalSessionOf } from '../../../../../test-support/src/renderer-stores'
+import { FACTS, seedDesk } from '../home/desk-world'
 
 const ask: AgentPermissionAsk = {
   sessionId: 'agent-1',
@@ -136,6 +137,30 @@ vi.mock('../../../../src/usage/record', () => ({ recordUse }))
 
 const mermaid = vi.hoisted(() => ({ initialize: vi.fn(), render: vi.fn() }))
 vi.mock('mermaid', () => ({ default: mermaid }))
+
+const facts = vi.hoisted(() => ({ list: [] as unknown[] }))
+vi.mock('../../../../src/components/session/useSessionFacts', () => ({
+  useSessionFacts: () => facts.list,
+}))
+
+describe('AgentView links of its work', () => {
+  afterEach(() => {
+    facts.list = []
+  })
+
+  it("shows the work's pull request, so the session links to it", async () => {
+    seedDesk()
+    facts.list = FACTS.map((f) => (f.sessionId === 'building' ? { ...f, sessionId: 'agent-1' } : f))
+    render(<AgentView sessionId="agent-1" />)
+    const links = await screen.findByRole('navigation', { name: 'Links of this work' })
+    expect(within(links).getByRole('button', { name: 'Open pull request #275' })).toBeTruthy()
+  })
+
+  it('shows no links row for a session that belongs to no work', () => {
+    render(<AgentView sessionId="agent-1" />)
+    expect(screen.queryByRole('navigation', { name: 'Links of this work' })).toBeNull()
+  })
+})
 
 describe('AgentView transcript', () => {
   it('shows the history, then a live update, in a polite log', async () => {

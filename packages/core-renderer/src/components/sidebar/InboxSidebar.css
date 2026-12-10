@@ -122,6 +122,12 @@
   border-color: var(--tm-border-strong);
 }
 
+/* The work on screen: an accent edge, so the open session is plain to see among the cards. */
+.inbox-card--current {
+  border-color: var(--tm-accent);
+  box-shadow: inset 3px 0 0 var(--tm-accent);
+}
+
 /* Held on its way to an agent tab. */
 .inbox-card--dragging {
   opacity: 0.45;
@@ -226,6 +232,19 @@
   align-items: center;
   gap: 4px;
   padding: 0 8px 8px 30px;
+}
+
+/* The sidebar is narrow, so each choice gets the card's width and reads left to right. */
+.inbox-ask__choice {
+  flex-basis: 100%;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding-block: 3px;
+  text-align: left;
+}
+
+.inbox-ask__choice .tmui-kbd {
+  flex-shrink: 0;
 }
 
 .inbox-ask__elsewhere {
