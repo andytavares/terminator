@@ -138,10 +138,7 @@ describe('buildReadingOrder() — acceptance', () => {
     expect(byPath.get(useHookFile.path)?.reason).toBe('Calls computeRiskScore (step 2)')
     expect(byPath.get(healthChipsFile.path)?.reason).toBe('Uses RiskScore (step 1)')
     expect(byPath.get(riskBreakdownFile.path)?.reason).toBe('Uses RiskScore (step 1)')
-    // Upstream tags queries tag no JSX elements, so a component that only renders another has no edge.
-    expect(byPath.get(reviewDiffPaneFile.path)?.reason).toBe(
-      'Defines ReviewDiffPane · depends on nothing in this PR'
-    )
+    expect(byPath.get(reviewDiffPaneFile.path)?.reason).toBe('Renders HealthChips (step 4)')
 
     // Steps are 1-based and match the array position.
     expect(steps.map((s) => s.step)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
@@ -224,6 +221,29 @@ describe('buildReadingOrder() — reference wording', () => {
     ]
     const order = await readingOrderOf(files)
     expect(order.find((s) => s.path.endsWith('utils.ts'))?.reason).toBe('Uses Priority (step 1)')
+  })
+})
+
+describe('buildReadingOrder() — JSX renders', () => {
+  it('orders a component after the one it renders and says "Renders"', async () => {
+    const riskChip = {
+      path: 'src/RiskChip.tsx',
+      additions: 3,
+      deletions: 0,
+      patch:
+        '@@ -0,0 +1,3 @@\n+export function RiskChip({ lines }: { lines: number }) {\n+  return <span>{lines}</span>\n+}',
+    }
+    const fileHeader = {
+      path: 'src/FileHeader.tsx',
+      additions: 3,
+      deletions: 0,
+      patch:
+        '@@ -0,0 +1,3 @@\n+export function FileHeader() {\n+  return <RiskChip lines={1} churn={2} />\n+}',
+    }
+    const order = await readingOrderOf([fileHeader, riskChip])
+    const header = order.find((s) => s.path === 'src/FileHeader.tsx')
+    expect(header?.reason).toBe('Renders RiskChip (step 1)')
+    expect(header?.step).toBe(2)
   })
 })
 

@@ -352,6 +352,11 @@
   box-shadow: inset 3px 0 0 var(--tm-accent);
   color: var(--tm-text-primary);
 }
+/* Test, docs and generated sections are read last: quieter, still readable. */
+/* Quiet sections read softer by colour, not opacity, so their text keeps AA contrast. */
+.chapter-nav-header[data-quiet='true']:not([aria-current='true']) .chapter-nav-name {
+  color: var(--tm-text-secondary);
+}
 .chapter-nav-main {
   display: contents;
 }

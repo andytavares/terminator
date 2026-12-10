@@ -19,10 +19,10 @@ import { VerdictBar } from './VerdictBar'
 import { useLoadInlineComments } from '../../hooks/usePrReview'
 import { useAgentRuns } from '../../hooks/useAgentRuns'
 import { useReviewKeys } from '../../hooks/useReviewKeys'
-import type { PrReviewDetail, Chapter } from '../../schemas/pr-review.schema'
+import type { PrReviewDetail, Chapter, PrChangedFile } from '../../schemas/pr-review.schema'
 import type { AgentScope } from '../../schemas/review-agent.schema'
 import { orderedFiles as orderedFilesOf, startAtChapter } from './file-rows'
-import { visiblePr } from '../../review/visible-pr'
+import { visiblePr, type PrFilters } from '../../review/visible-pr'
 import { openFindingsOfLatestRun } from '../../review/review-state'
 import { overviewTotals } from './overview-signals'
 import {
@@ -90,6 +90,12 @@ function useUiState() {
       openAgentPanel: ui.openAgentPanel,
       takeLaterHunk: ui.takeLaterHunk,
       fileHunks: ui.fileHunks,
+      minimizeTests: ui.minimizeTests,
+      setMinimizeTests: ui.setMinimizeTests,
+      hideGenerated: ui.hideGenerated,
+      setHideGenerated: ui.setHideGenerated,
+      hideRead: ui.hideRead,
+      setHideRead: ui.setHideRead,
     }))
   )
 }
@@ -178,9 +184,16 @@ function useSyncPosition(store: ReviewStore, position: Position) {
   }, [chapterId, path, currentChapterId, currentFilePath, setCurrentChapter, setCurrentFile])
 }
 
+type DisplayFilters = Pick<PrFilters, 'ownedOnly' | 'hideGenerated' | 'hideRead'>
+
 /** The PR as displayed, its layout band and the reader's position in it. */
-function usePosition(pr: PrReviewDetail, store: ReviewStore, ownedOnly: boolean) {
-  const displayPr = useMemo(() => visiblePr(pr, { ownedOnly }), [pr, ownedOnly])
+function usePosition(pr: PrReviewDetail, store: ReviewStore, filters: DisplayFilters) {
+  const { ownedOnly, hideGenerated, hideRead } = filters
+  const viewedPaths = store.viewedFiles
+  const displayPr = useMemo(
+    () => visiblePr(pr, { ownedOnly, hideGenerated, hideRead, viewedPaths }),
+    [pr, ownedOnly, hideGenerated, hideRead, viewedPaths]
+  )
   const band = useMemo(() => reviewBand(pr.chapters.flatMap((c) => c.files)), [pr.chapters])
   const position = resolvePosition(band, displayPr, store)
   useSyncPosition(store, position)
@@ -198,7 +211,11 @@ function useReviewState(props: Props) {
   useAgentRuns(repoRoot, pr)
   const view = useViewState(store)
   const ask = useAskOpen(ui)
-  const { displayPr, band, position, displayedPaths } = usePosition(pr, store, view.ownedOnly)
+  const { displayPr, band, position, displayedPaths } = usePosition(pr, store, {
+    ownedOnly: view.ownedOnly,
+    hideGenerated: ui.hideGenerated,
+    hideRead: ui.hideRead,
+  })
   const loadInlineComments = useLoadInlineComments(repoRoot)
   useEffect(() => {
     loadInlineComments()
@@ -399,6 +416,53 @@ function OwnedOnlyToggle({ r }: { r: ReviewState }) {
   )
 }
 
+/** A display option of the review: a pressed ghost button. */
+function DisplayToggle(props: {
+  label: string
+  pressed: boolean
+  onToggle: (on: boolean) => void
+}) {
+  return (
+    <Button
+      size="sm"
+      variant="ghost"
+      aria-pressed={props.pressed}
+      onClick={() => props.onToggle(!props.pressed)}
+    >
+      {props.label}
+    </Button>
+  )
+}
+
+function hasRole(pr: PrReviewDetail, role: PrChangedFile['role']): boolean {
+  return pr.chapters.some((c) => c.files.some((f) => f.role === role))
+}
+
+/** The display options that apply to this PR, remembered per user, above the diff in every band. */
+function DisplayOptions({ r }: { r: ReviewState }) {
+  const { ui, props } = r
+  return (
+    <div className="pr-review-display-options">
+      <OwnedOnlyToggle r={r} />
+      {hasRole(props.pr, 'test') && (
+        <DisplayToggle
+          label="Minimize tests"
+          pressed={ui.minimizeTests}
+          onToggle={ui.setMinimizeTests}
+        />
+      )}
+      {hasRole(props.pr, 'generated') && (
+        <DisplayToggle
+          label="Hide generated"
+          pressed={ui.hideGenerated}
+          onToggle={ui.setHideGenerated}
+        />
+      )}
+      <DisplayToggle label="Hide read" pressed={ui.hideRead} onToggle={ui.setHideRead} />
+    </div>
+  )
+}
+
 function chapterProgressById(r: ReviewState) {
   const sets = hunkSetsOf(r)
   return Object.fromEntries(r.displayPr.chapters.map((c) => [c.id, chapterHunkProgress(c, sets)]))
@@ -410,7 +474,6 @@ function ChapterRail({ r, h }: { r: ReviewState; h: Handlers }) {
     <aside aria-label="Chapters" className="pr-review-panel pr-review-panel--left">
       <div className="pr-review-panel-header">
         <span className="pr-review-chapter-name">Chapters</span>
-        <OwnedOnlyToggle r={r} />
       </div>
       <ChapterNav
         chapters={r.displayPr.chapters}
@@ -489,11 +552,9 @@ function Resume({ r }: { r: ReviewState }) {
 function CentrePane({ r, h }: { r: ReviewState; h: Handlers }) {
   return (
     <main className="pr-review-panel pr-review-panel--centre">
-      {r.band === 'page' && r.props.pr.ownedPaths.length > 0 && (
-        <div className="rs-page-toolbar">
-          <OwnedOnlyToggle r={r} />
-        </div>
-      )}
+      <div className="rs-page-toolbar">
+        <DisplayOptions r={r} />
+      </div>
       <Stream r={r} h={h} />
       {r.view.showResume && <Resume r={r} />}
       <ReviewFooter

@@ -83,12 +83,13 @@ function file(path: string): PrChangedFile {
     churn90d: null,
     blastRadius: null,
     hunkCount: 1,
+    role: 'core',
   }
 }
 
 /** A chapter holding `files`. */
 function chapterWithFiles(id: string, files: ChangedFile[]) {
-  return { id, name: id, status: 'not-started' as const, files }
+  return { id, name: id, status: 'not-started' as const, role: 'core' as const, files }
 }
 
 /** The active PR with one chapter of `files`. */

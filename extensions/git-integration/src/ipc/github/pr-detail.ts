@@ -1,7 +1,13 @@
 import { defineChannel, type ChannelSpec } from '@terminator/extension-sdk'
-import type { PrReviewDetail } from '../../schemas/pr-review.schema.js'
+import type {
+  Chapter,
+  DryViolation,
+  PrInsights,
+  PrReviewDetail,
+  ReadingStep,
+} from '../../schemas/pr-review.schema.js'
 import {
-  buildChapters,
+  changedFilesOf,
   extractIssueRefs,
   enrichIssueRefs,
   detectDryViolations,
@@ -13,7 +19,9 @@ import {
   mapApprovals,
 } from '../../github/pr-review-service.js'
 import { analysePr } from '../../review/analyse.js'
-import { applyReadingOrder } from '../../review/apply-reading-order.js'
+import { roleChaptersOf } from '../../review/role-chapters.js'
+import { countCrossChapterRefs } from '../../review/insights.js'
+import { gitattributesOf } from './gitattributes.js'
 import { ownedFilesOf } from './owned-files.js'
 import { VALIDATION_ERROR } from '../register.js'
 import { catchError, PullRequestPayload, type GithubContext } from './context.js'
@@ -150,12 +158,20 @@ function checkFields(rollup: unknown) {
   }
 }
 
-/** Definitions-first order, moved code and insights (R3, S4, R4). Never throws. */
-function analysisOf(
-  files: RawRecord[],
-  found: Pick<Parameters<typeof analysePr>[1], 'chapters' | 'dryViolations'>
-) {
-  return analysePr(files, { ...found, readingOrder: [] })
+/** Definitions-first order, moved code and insights (R3, S4, R4). Never throws. The insights are
+ *  computed before the chapters exist, so they count no cross-chapter references yet. */
+function analysisOf(files: RawRecord[], found: { dryViolations: DryViolation[] }) {
+  return analysePr(files, { ...found, chapters: [], readingOrder: [] })
+}
+
+/** The insights with the references that cross one of the role chapters. */
+function insightsWithChapters(
+  insights: PrInsights | null,
+  found: { readingOrder: ReadingStep[]; chapters: Chapter[] }
+): PrInsights | null {
+  if (!insights) return null
+  const crossChapterRefs = countCrossChapterRefs(found.readingOrder, found.chapters)
+  return { ...insights, understandability: { ...insights.understandability, crossChapterRefs } }
 }
 
 /** Issue keys in the PR body; a bare key tells a reviewer nothing, so the tracker adds title and state. */
@@ -190,28 +206,55 @@ function ownerLookupOf(at: PrAt, repoPath: string, sources: PrSources) {
   }
 }
 
+/** The PR as role chapters; the root .gitattributes at the PR head can name a file's role. */
+async function chaptersOf(
+  ctx: GithubContext,
+  found: RepoAt & { meta: RawRecord; files: RawRecord[]; steps: ReadingStep[] }
+): Promise<Chapter[]> {
+  const gitattributes = await gitattributesOf(ctx, {
+    repoRoot: found.repoRoot,
+    repoPath: found.repoPath,
+    headRefOid: asText(found.meta.headRefOid),
+  })
+  return roleChaptersOf(changedFilesOf(found.files), { steps: found.steps, gitattributes })
+}
+
+/** The role chapters with the reading order, moved blocks, same-shape groups and insights. */
+async function analysedFieldsOf(
+  ctx: GithubContext,
+  found: RepoAt & { meta: RawRecord; files: RawRecord[]; dryViolations: DryViolation[] }
+) {
+  const analysis = await analysisOf(found.files, found)
+  const chapters = await chaptersOf(ctx, { ...found, steps: analysis.readingOrder })
+  return {
+    chapters,
+    readingOrder: analysis.readingOrder,
+    movedBlocks: analysis.movedBlocks,
+    sameShape: analysis.sameShape,
+    insights: insightsWithChapters(analysis.insights, {
+      readingOrder: analysis.readingOrder,
+      chapters,
+    }),
+  }
+}
+
 async function prDetail(ctx: GithubContext, at: PrAt): Promise<{ pr: PrReviewDetail }> {
   const { owner, repo } = await ctx.ownerAndName(at.repoRoot)
   const repoPath = `repos/${owner}/${repo}`
   const sources = await fetchPrSources(ctx, at, `${repoPath}/pulls/${at.prNumber}`)
   const { meta, files } = sources
   rememberPatches(ctx, at, sources)
-  const chapters = buildChapters(files)
   const issueRefs = await issueRefsOf(ctx, meta)
   const dryViolations = dryViolationsIn(files)
   const rollup = await checkRollup(ctx, meta, { repoRoot: at.repoRoot, repoPath })
-  const analysis = await analysisOf(files, { chapters, dryViolations })
+  const analysed = await analysedFieldsOf(ctx, { ...at, repoPath, meta, files, dryViolations })
   const pr: PrReviewDetail = {
     ...prIdentity(meta),
     ...checkFields(rollup),
     ...reviewersOf(sources),
-    chapters: applyReadingOrder(chapters, analysis.readingOrder),
+    ...analysed,
     issueRefs,
     dryViolations,
-    readingOrder: analysis.readingOrder,
-    movedBlocks: analysis.movedBlocks,
-    sameShape: analysis.sameShape,
-    insights: analysis.insights,
     ownedPaths: await ownedFilesOf(ctx, ownerLookupOf(at, repoPath, sources)),
   }
   return { pr }

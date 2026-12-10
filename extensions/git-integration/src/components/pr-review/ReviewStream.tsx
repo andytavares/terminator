@@ -1,4 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { LaneNote } from '@terminator/extension-ui'
+import { useReviewGuide } from '../../hooks/useReviewGuide'
+import { RichContent } from './RichContent'
 import type { Chapter, PrChangedFile, PrReviewDetail } from '../../schemas/pr-review.schema'
 import { sectionToActivate, type HunkProgress, type ReviewBand } from '../../review/review-layout'
 import { ReviewDiffPane } from './ReviewDiffPane'
@@ -176,12 +179,26 @@ interface GroupProps {
   scrollRef: ScrollRef
   group: StreamChapter
   showHeader: boolean
+  /** Why the section exists, by the review guide; null when it has none. */
+  why: string | null
 }
 
-function ChapterGroup({ context, scrollRef, group, showHeader }: GroupProps) {
+/** The guide's why for a section, above its first file. Private to the reviewer. */
+function GuideNote({ why }: { why: string }) {
+  return (
+    <div className="rs-guide-note">
+      <LaneNote lane="agent" header="Why this section · agent · private">
+        <RichContent>{why}</RichContent>
+      </LaneNote>
+    </div>
+  )
+}
+
+function ChapterGroup({ context, scrollRef, group, showHeader, why }: GroupProps) {
   return (
     <div className="rs-chapter">
       {showHeader && <ChapterHeader {...group} />}
+      {why && <GuideNote why={why} />}
       {group.files.map((file) => (
         <FileSection
           key={file.path}
@@ -200,6 +217,7 @@ export function ReviewStream(props: Props) {
   const { scrollRef, chapters, showChapterHeaders, end } = props
   const { repoRoot, pr, band, activePath, onPrevFile, onNextFile } = props
   const context = { repoRoot, pr, band, activePath, onPrevFile, onNextFile }
+  const guide = useReviewGuide(repoRoot, pr)
   const pinnedRef = useRef<string | null>(null)
   useActiveSection(scrollRef, props.onActivate, pinnedRef)
   useScrollToTarget(scrollRef, props.scrollTarget, pinnedRef)
@@ -213,6 +231,7 @@ export function ReviewStream(props: Props) {
             scrollRef={scrollRef}
             group={group}
             showHeader={showChapterHeaders}
+            why={guide.whys[group.chapter.id] ?? null}
           />
         ))}
         {end && <div className="rs-end">{end}</div>}

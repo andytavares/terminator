@@ -10,6 +10,7 @@ const STORE_NAMES = [
   'pr-active-reviews',
   'pr-agent-reviews',
   'pr-watch',
+  'pr-review-guides',
 ] as const
 
 type StoreName = (typeof STORE_NAMES)[number]

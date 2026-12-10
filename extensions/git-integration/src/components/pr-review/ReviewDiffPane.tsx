@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Button } from '@terminator/extension-ui'
 import { VirtualDiffList, type VirtualDiffListHandle } from './VirtualDiffList'
 import { laterKey } from '../../stores/review-ui.store'
 import { extensionOf } from '../../utils/syntax'
@@ -395,14 +396,28 @@ function PaneHeader({ pane, props }: { pane: PaneState; props: Props }) {
   )
 }
 
+/** Whether a test file shows only its header, until the reviewer asks for its diff. */
+function useMinimizedTest(file: PrChangedFile, ui: UiStore) {
+  const [diffAsked, setDiffAsked] = useState(false)
+  const minimized = ui.minimizeTests && file.role === 'test' && !diffAsked
+  return { minimized, showDiff: () => setDiffAsked(true) }
+}
+
 /** One file of the review stream: its header and its diff, scrolled by the stream. */
 export function ReviewDiffPane(props: Props) {
   const listRef = useRef<VirtualDiffListHandle>(null)
   const pane = useReviewDiffPane(props, listRef)
+  const test = useMinimizedTest(props.file, pane.w.ui)
   return (
     <div className="review-diff-pane" onClick={pane.ctx.drag.clearSelectionOnBackgroundClick}>
       <PaneHeader pane={pane} props={props} />
-      <PaneDiffBody pane={pane} scrollRef={props.scrollRef} listRef={listRef} />
+      {test.minimized ? (
+        <Button size="sm" variant="ghost" onClick={test.showDiff}>
+          Show diff
+        </Button>
+      ) : (
+        <PaneDiffBody pane={pane} scrollRef={props.scrollRef} listRef={listRef} />
+      )}
     </div>
   )
 }

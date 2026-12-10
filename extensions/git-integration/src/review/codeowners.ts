@@ -21,12 +21,13 @@ function regexSourceOf(token: string): string {
 }
 
 /** A gitignore-style pattern as GitHub reads it: anchored when it holds a slash before its last
- *  character, otherwise matching at any depth, and always covering what lies beneath a match. */
-function patternRegExp(pattern: string): RegExp {
+ *  character, otherwise matching at any depth. It covers what lies beneath a match, as CODEOWNERS
+ *  does, unless `beneath` is false, as .gitattributes reads it. */
+export function patternRegExp(pattern: string, beneath = true): RegExp {
   const trimmed = pattern.replace(/\/$/, '')
   const anchored = trimmed.includes('/')
   const body = trimmed.replace(/^\//, '').replace(GLOB_TOKEN, regexSourceOf)
-  return new RegExp(`^${anchored ? '' : '(?:.*/)?'}${body}(?:/.*)?$`)
+  return new RegExp(`^${anchored ? '' : '(?:.*/)?'}${body}${beneath ? '(?:/.*)?' : ''}$`)
 }
 
 function ruleOf(line: string): Rule | null {

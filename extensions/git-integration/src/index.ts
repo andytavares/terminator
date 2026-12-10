@@ -186,6 +186,13 @@ const SETTINGS: Record<string, SettingDefinition> = {
     options: ['opus', 'sonnet'],
     default: 'sonnet',
   },
+  'terminator.git-integration.review.guideText': {
+    type: 'boolean',
+    label: 'Write review guide text',
+    description:
+      'The review agent writes why each section of a large pull request exists. It stays on this computer.',
+    default: true,
+  },
   'terminator.git-integration.review.agentEffort': {
     type: 'enum',
     label: 'Review agent effort',
@@ -269,6 +276,7 @@ function registerGithub(api: ExtensionAPI, registerFn: RegisterFn, roots: Github
     home.refreshMergedEvery(github.refreshMerged),
     home.startBabysit(github.babysitReads)
   )
+  return github.patchesFor
 }
 
 /** Every channel this extension answers, each with its remote-access rule. */
@@ -286,7 +294,7 @@ function registerChannels(api: ExtensionAPI, roots: ChannelRoots): void {
     mergedHeads: home.mergedHeads,
   })
   registerFn(pendingRequestChannel())
-  registerGithub(api, registerFn, { ...roots, home })
+  const patchesFor = registerGithub(api, registerFn, { ...roots, home })
   // Read-only review agent: over ACP (`api.agents`) in a detached PR-head worktree.
   const reviewAgent = registerReviewAgentHandlers(registerFn, {
     getSetting: (key) => api.settings.get(key),
@@ -294,6 +302,7 @@ function registerChannels(api: ExtensionAPI, roots: ChannelRoots): void {
     agents: api.agents,
     projectIdFor: (repoRoot) => projectForCheckout(api.workspace, repoRoot),
     storagePath: roots.storage,
+    patchesFor,
   })
   disposables.push(reviewAgent)
 }

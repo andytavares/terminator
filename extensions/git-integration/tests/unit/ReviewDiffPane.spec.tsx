@@ -149,6 +149,7 @@ const mockFile: PrChangedFile = {
   churn90d: null,
   blastRadius: null,
   hunkCount: 1,
+  role: 'core',
 }
 
 // Parsed as the review channel's answer is, so the schema's defaults are filled in.
@@ -169,6 +170,7 @@ const mockPr = PrReviewDetailSchema.parse({
       id: 'ch-1',
       name: 'Ch',
       status: 'not-started' as const,
+      role: 'core' as const,
       files: [mockFile],
     },
   ],
@@ -568,6 +570,49 @@ describe('ReviewDiffPane — the file read tick', () => {
     await renderDiffPane(oneLineDiff())
     window.dispatchEvent(new CustomEvent('review:mark-file-read'))
     await waitFor(() => expect(prStore.getState().viewedFiles.has('src/foo.ts')).toBe(true))
+  })
+})
+
+const testFile: PrChangedFile = { ...mockFile, path: 'src/foo.test.ts', role: 'test' }
+
+function minimizeTests(on: boolean) {
+  uiStoreMock.mockReturnValue({ ...baseReviewUiStoreState(), minimizeTests: on })
+}
+
+const testDiff = () => oneHunk('@@ -1,1 +1,1 @@', [ctxLine(1, 'it works')], 'src/foo.test.ts')
+
+describe('ReviewDiffPane — minimize tests', () => {
+  it('shows a test file as its header and a Show diff button, without the diff', async () => {
+    minimizeTests(true)
+    mockPrFileDiff.mockResolvedValue({ diff: testDiff() })
+    await renderPane({ file: testFile })
+    expect(await screen.findByRole('button', { name: 'Show diff' })).toBeTruthy()
+    expect(screen.getByText('foo.test.ts')).toBeTruthy()
+    expect(screen.queryAllByTestId('diff-entry')).toHaveLength(0)
+  })
+
+  it('shows that file’s diff once Show diff is clicked', async () => {
+    const user = userEvent.setup()
+    minimizeTests(true)
+    mockPrFileDiff.mockResolvedValue({ diff: testDiff() })
+    await renderPane({ file: testFile })
+    await user.click(await screen.findByRole('button', { name: 'Show diff' }))
+    expect((await findFirstHunk()).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: 'Show diff' })).toBeNull()
+  })
+})
+
+describe('ReviewDiffPane — minimize tests left off', () => {
+  it('shows the diff of a test file when the option is off', async () => {
+    minimizeTests(false)
+    await renderDiffPane(testDiff(), { file: testFile })
+    expect(screen.queryByRole('button', { name: 'Show diff' })).toBeNull()
+  })
+
+  it('shows the diff of a file that is not a test even when the option is on', async () => {
+    minimizeTests(true)
+    await renderDiffPane(oneLineDiff())
+    expect(screen.queryByRole('button', { name: 'Show diff' })).toBeNull()
   })
 })
 

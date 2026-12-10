@@ -11,6 +11,7 @@ export const makeFile = (path: string) => ({
   churn90d: 5,
   blastRadius: null,
   hunkCount: 1,
+  role: 'core' as const,
 })
 
 export const baseInsights: PrInsights = {
@@ -72,6 +73,7 @@ export const shardingChapter = () => ({
   id: 'ch1',
   name: 'Sharding',
   status: 'not-started' as const,
+  role: 'core' as const,
   files: [makeFile('playwright.config.ts'), makeFile('scripts/e2e-shard.ts')],
 })
 
@@ -92,5 +94,6 @@ export const secondChapter = () => ({
   id: 'ch2',
   name: 'Docs',
   status: 'not-started' as const,
+  role: 'core' as const,
   files: [makeFile('docs/sharding.md'), makeFile('src/util/timing.ts')],
 })

@@ -67,7 +67,7 @@ The Git, Code Reviews, Reviews and review-agent flows have e2e specs (`tests/e2e
 
 ### Stores
 
-The electron-store files (`config.json` for merge flow, `pr-review-sessions.json`, `pr-active-reviews.json`, `pr-agent-reviews.json`) live in `api.paths.globalStorage`. `openStorageDirectory` (`src/storage-directory.ts`) creates the folder at activation. Unless the new folder exists, it first moves the files that earlier builds kept in the shared userData folder (ADR 103). Open a store with `namedStore`. Its name must be one of `STORE_NAMES`, the list that activation moves.
+The electron-store files (`config.json` for merge flow, `pr-review-sessions.json`, `pr-active-reviews.json`, `pr-agent-reviews.json`, `pr-review-guides.json`) live in `api.paths.globalStorage`. `openStorageDirectory` (`src/storage-directory.ts`) creates the folder at activation. Unless the new folder exists, it first moves the files that earlier builds kept in the shared userData folder (ADR 103). Open a store with `namedStore`. Its name must be one of `STORE_NAMES`, the list that activation moves.
 
 ### Remote access
 

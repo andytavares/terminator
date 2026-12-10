@@ -52,12 +52,19 @@ interface Prefs {
   diffRange: DiffRange
   queueSort: SortMode
   dashboardSort: SortMode
+  /** Show a test file as its header until its diff is asked for. */
+  minimizeTests: boolean
+  hideGenerated: boolean
+  hideRead: boolean
 }
 
 const DEFAULT_PREFS: Prefs = {
   diffRange: 'since',
   queueSort: 'newest',
   dashboardSort: 'newest',
+  minimizeTests: false,
+  hideGenerated: false,
+  hideRead: false,
 }
 
 interface ReviewUiStore extends Prefs {
@@ -82,6 +89,9 @@ interface ReviewUiStore extends Prefs {
   setDiffRange(r: DiffRange): void
   setQueueSort(mode: SortMode): void
   setDashboardSort(mode: SortMode): void
+  setMinimizeTests(on: boolean): void
+  setHideGenerated(on: boolean): void
+  setHideRead(on: boolean): void
   setSelection(s: LineSelection | null): void
   requestComposer(r: ComposerRequest | null): void
   setAgentRuns(runs: AgentRun[]): void
@@ -129,6 +139,9 @@ function prefsOf(state: ReviewUiStore): Prefs {
     diffRange: state.diffRange,
     queueSort: state.queueSort,
     dashboardSort: state.dashboardSort,
+    minimizeTests: state.minimizeTests,
+    hideGenerated: state.hideGenerated,
+    hideRead: state.hideRead,
   }
 }
 
@@ -142,6 +155,9 @@ function prefActions(set: SetState, get: GetState) {
     setDiffRange: (r: DiffRange) => persist({ diffRange: r }),
     setQueueSort: (mode: SortMode) => persist({ queueSort: mode }),
     setDashboardSort: (mode: SortMode) => persist({ dashboardSort: mode }),
+    setMinimizeTests: (on: boolean) => persist({ minimizeTests: on }),
+    setHideGenerated: (on: boolean) => persist({ hideGenerated: on }),
+    setHideRead: (on: boolean) => persist({ hideRead: on }),
   }
 }
 

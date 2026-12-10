@@ -6,6 +6,9 @@ const SignalValueSchema = z.enum(['pass', 'warn', 'fail', 'unknown'])
 
 // ─── Changed file ─────────────────────────────────────────────────────────────
 
+/** What a changed file is for, which decides the chapter it is read in. */
+const FileRoleSchema = z.enum(['core', 'supporting', 'test', 'docs', 'generated'])
+
 /** @internal */
 const PrChangedFileSchema = z.object({
   path: z.string(),
@@ -22,6 +25,8 @@ const PrChangedFileSchema = z.object({
   blastRadius: z.object({ usedIn: z.number(), alsoDefinedIn: z.number() }).nullable().default(null),
   /** Hunks of the patch that change more than formatting. */
   hunkCount: z.number().default(0),
+  /** Older payloads carry no role; they read as core. */
+  role: FileRoleSchema.default('core'),
 })
 
 // ─── Chapter ──────────────────────────────────────────────────────────────────
@@ -34,6 +39,8 @@ const ChapterSchema = z.object({
   status: z.enum(['not-started', 'in-progress', 'complete']),
   /** One line on what the chapter changes, e.g. "Changes markViewed and viewAll". */
   summary: z.string().optional(),
+  /** The role of every file in the chapter; older payloads read as core. */
+  role: FileRoleSchema.default('core'),
 })
 
 // ─── Individual status check ──────────────────────────────────────────────────
@@ -355,6 +362,7 @@ export interface PrHead {
   headSHA: string
 }
 
+export type FileRole = z.infer<typeof FileRoleSchema>
 export type PrChangedFile = z.infer<typeof PrChangedFileSchema>
 export type Chapter = z.infer<typeof ChapterSchema>
 export type PrReviewDetail = z.infer<typeof PrReviewDetailSchema>

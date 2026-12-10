@@ -72,6 +72,37 @@ describe('review UI store — defaults both list sorts to newest and remembers a
   })
 })
 
+describe('review UI store — display options', () => {
+  it('defaults the three display options off and remembers each change', () => {
+    expect(useReviewUiStore.getState()).toMatchObject({
+      minimizeTests: false,
+      hideGenerated: false,
+      hideRead: false,
+    })
+    const store = useReviewUiStore.getState()
+    store.setMinimizeTests(true)
+    store.setHideGenerated(true)
+    store.setHideRead(true)
+    expect(JSON.parse(localStorage.getItem(PREFS_KEY)!)).toMatchObject({
+      minimizeTests: true,
+      hideGenerated: true,
+      hideRead: true,
+    })
+  })
+
+  it('loads saved display options, and fills the defaults for prefs saved before they existed', async () => {
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ diffRange: 'whole', hideRead: true }))
+    vi.resetModules()
+    const fresh = await import('../../src/stores/review-ui.store')
+    expect(fresh.useReviewUiStore.getState()).toMatchObject({
+      diffRange: 'whole',
+      hideRead: true,
+      minimizeTests: false,
+      hideGenerated: false,
+    })
+  })
+})
+
 describe('review UI store — upserts agent runs newest first without duplicates', () => {
   it('upserts agent runs newest first without duplicates', () => {
     const s = useReviewUiStore.getState()

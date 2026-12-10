@@ -17,6 +17,8 @@ import {
   runDraft,
   type RunAgentReviewDeps,
 } from '../review/review-agent.js'
+import { runGuide, type GuideAnswer, type RunGuideInput } from '../review/guide-agent.js'
+import { guideChannel, type PatchesFor } from './review-guide.ipc.js'
 import {
   defineChannel,
   noPayload,
@@ -39,11 +41,14 @@ export interface ReviewAgentDeps {
   /** The extension's own globalStorage folder, where a summary's agent runs: `repoRoot` can be a
    *  `gh:owner/name` with no folder, and a summary reads no checkout. */
   storagePath: string
+  /** The patches of the pull request's last detail fetch; a guide reads them, not a checkout. */
+  patchesFor: PatchesFor
   /** Injectable for tests; defaults to the real worktree/agent implementations. */
   ensureWorktree?: typeof ensureReviewWorktree
   runReview?: typeof runAgentReview
   runSummary?: typeof runSummary
   runDraft?: typeof runDraft
+  runGuide?: typeof runGuide
 }
 
 /** The agent settings one run uses: model, optional effort, and how long it may take. */
@@ -151,6 +156,11 @@ function headOf(input: PrHead): PrHead {
 
 function configuredModel(deps: ReviewAgentDeps): string {
   return deps.getSetting<string>(`${SETTING}.agentModel`) || 'sonnet'
+}
+
+/** Whether the agent writes the guide text; on unless the setting is false. */
+function guideTextOn(deps: ReviewAgentDeps): boolean {
+  return deps.getSetting<boolean>(`${SETTING}.guideText`) !== false
 }
 
 /** The run's model (its own, else the setting), effort and timeout. */
@@ -288,6 +298,26 @@ async function summarize(
   }
 }
 
+/** Asks the guide agent about the sections with the agent's settings; the answer is stored by the channel. */
+async function askGuide(
+  ctx: AgentContext,
+  asked: Pick<RunGuideInput, 'prNumber' | 'sections'>
+): Promise<GuideAnswer> {
+  const { model, effort, timeoutMs } = runSettings(ctx.deps)
+  const cwd = ctx.deps.storagePath
+  const { done, cancel } = (ctx.deps.runGuide ?? runGuide)(
+    { ...asked, cwd, model, effort, timeoutMs },
+    agentDepsOf(ctx)
+  )
+  const id = randomUUID()
+  ctx.liveRuns.set(id, cancel)
+  try {
+    return await done
+  } finally {
+    ctx.liveRuns.delete(id)
+  }
+}
+
 const DRAFT_FAILED = 'Could not read the staged changes. Write the message yourself.'
 const NOTHING_STAGED = 'Nothing is staged, so there is nothing to describe.'
 
@@ -373,7 +403,10 @@ function storedRunChannels(deps: ReviewAgentDeps): ChannelSpec[] {
       channel: 'review-agent:settings',
       schema: noPayload,
       invalid: VALIDATION_ERROR,
-      run: () => ({ model: configuredModel(deps) }),
+      run: () => ({
+        model: configuredModel(deps),
+        guideText: guideTextOn(deps),
+      }),
     }),
     defineChannel({
       channel: 'review-agent:list',
@@ -390,6 +423,15 @@ function storedRunChannels(deps: ReviewAgentDeps): ChannelSpec[] {
   ]
 }
 
+function guideSpec(ctx: AgentContext): ChannelSpec {
+  return guideChannel({
+    guideTextOn: () => guideTextOn(ctx.deps),
+    patchesFor: ctx.deps.patchesFor,
+    ask: (asked) => askGuide(ctx, asked),
+    inFlight: new Map(),
+  })
+}
+
 /** Disposing the result cancels every run and summary still going, so none answers after the extension is gone. */
 export function registerReviewAgentHandlers(
   register: RegisterFn,
@@ -404,7 +446,12 @@ export function registerReviewAgentHandlers(
     runningByScope: new Map(),
     liveRuns: new Map(),
   }
-  for (const spec of [...runChannels(ctx), draftChannel(ctx), ...storedRunChannels(deps)])
+  for (const spec of [
+    ...runChannels(ctx),
+    draftChannel(ctx),
+    guideSpec(ctx),
+    ...storedRunChannels(deps),
+  ])
     register(spec)
   return { dispose: () => ctx.liveRuns.forEach((cancel) => cancel()) }
 }

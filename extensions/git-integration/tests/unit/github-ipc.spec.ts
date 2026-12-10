@@ -185,6 +185,46 @@ const CALLER_AND_DEFINITION_FILES = [
   },
 ]
 
+/** A PR of one definition, its caller, a test, a doc and a lock file. */
+const ROLE_FILES = [
+  {
+    filename: 'src/risk.ts',
+    status: 'modified',
+    additions: 3,
+    deletions: 0,
+    patch:
+      '@@ -1,3 +1,6 @@\n+export function computeRisk(score: number): number {\n+  if (score > 1) return 1\n+  return score\n+}',
+  },
+  {
+    filename: 'src/RiskChip.tsx',
+    status: 'modified',
+    additions: 2,
+    deletions: 0,
+    patch: '@@ -1,3 +1,5 @@\n+  const risk = computeRisk(props.score)\n+  return risk',
+  },
+  {
+    filename: 'tests/risk.spec.ts',
+    status: 'modified',
+    additions: 2,
+    deletions: 0,
+    patch: '@@ -1,1 +1,3 @@\n+  expect(computeRisk(2)).toBe(1)\n+  expect(computeRisk(0)).toBe(0)',
+  },
+  {
+    filename: 'docs/risk.md',
+    status: 'modified',
+    additions: 1,
+    deletions: 0,
+    patch: '@@ -1 +1,2 @@\n+Risk is capped at 1.',
+  },
+  {
+    filename: 'package-lock.json',
+    status: 'modified',
+    additions: 1,
+    deletions: 1,
+    patch: '@@ -1 +1 @@\n-a\n+b',
+  },
+]
+
 /** What pr-review-detail answers that the reading-order test reads. */
 interface AnalysedPr {
   readingOrder: Array<{ path: string; reason: string }>
@@ -346,6 +386,27 @@ describe('github:pr-review-detail', () => {
     expect(flat.map((f) => f.path)).toEqual(order)
     expect(flat[1].whyHere).toBe('Calls computeRiskScore (step 1)')
     expect(result.pr.insights?.complexity.branchDelta).toBeGreaterThan(0)
+  })
+})
+
+describe('github:pr-review-detail — role chapters', () => {
+  const handlers = freshHandlers()
+
+  it('reads the chapters as one section per role, in role order', async () => {
+    mockPrDetail(PR_META, ROLE_FILES)
+    mockGitFailure('not found') // check-suites fallback
+
+    const result = (await handlers['github:pr-review-detail']({
+      repoRoot: '/repo',
+      prNumber: 6,
+    })) as { pr: { chapters: Array<{ id: string; role: string; files: Array<{ path: string }> }> } }
+    expect(result.pr.chapters.map((c) => [c.role, c.files.map((f) => f.path)])).toEqual([
+      ['core', ['src/risk.ts']],
+      ['supporting', ['src/RiskChip.tsx']],
+      ['test', ['tests/risk.spec.ts']],
+      ['docs', ['docs/risk.md']],
+      ['generated', ['package-lock.json']],
+    ])
   })
 })
 

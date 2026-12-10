@@ -59,3 +59,8 @@
   padding: var(--tm-space-1) 14px;
   border-bottom: 1px solid var(--tm-border);
 }
+
+/* The guide's why sits above a section's first file, inside the stream's width. */
+.rs-guide-note {
+  padding: var(--tm-space-3) var(--tm-space-3) 0;
+}

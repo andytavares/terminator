@@ -11,6 +11,7 @@ function makeChapter(id: string, name: string, files: string[] = ['a.ts']): Chap
     id,
     name,
     status: 'not-started',
+    role: 'core',
     files: files.map((f) => changedFile(f)),
   }
 }
@@ -85,5 +86,14 @@ describe('ChapterNav — long names', () => {
     const name = 'python/klaviyo/settings/very/long/package/path'
     renderRail({ chapters: [makeChapter('c1', name)] })
     expect(screen.getByText(name).getAttribute('title')).toBe(name)
+  })
+})
+
+describe('ChapterNav — quiet sections', () => {
+  it('dims a test, docs or generated section and leaves a core one', () => {
+    const chapters = [{ ...three[0], role: 'test' as const }, three[1]]
+    renderRail({ chapters })
+    expect(screen.getByRole('button', { name: /^Core/ }).getAttribute('data-quiet')).toBe('true')
+    expect(screen.getByRole('button', { name: /^Tests/ }).hasAttribute('data-quiet')).toBe(false)
   })
 })

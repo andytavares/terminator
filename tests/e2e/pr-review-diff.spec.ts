@@ -16,25 +16,26 @@ let stub: GithubStub
 let repo: string
 let bare: string
 
-/** 15 new files of 61 lines in 5 folders: 915 changed lines, the chapters band. Every file is the
- *  same settings object with other numbers, so all but the first fold as the same change. The
- *  first folder is deep, so its chapter name is a path longer than the chapter rail. */
-function folderOf(pkg: number): string {
-  return pkg === 1 ? 'python/klaviyo/step_service/settings_store/pkg1' : `pkg${pkg}`
-}
-
+/** One role section each (core, supporting, tests, docs, generated) and over 800 changed lines:
+ *  the chapters band. base.ts defines baseSettings; 13 settings files call it, so they are
+ *  supporting, and all but the first fold as the same change. */
 function largePrFiles(): Record<string, string> {
-  const files: Record<string, string> = {}
-  for (let pkg = 1; pkg <= 5; pkg++) {
-    for (let n = 1; n <= 3; n++) {
-      const keys = Array.from({ length: 59 }, (_, i) => `  key${i}: ${pkg * 100 + n * 10 + i},`)
-      files[`${folderOf(pkg)}/settings${n}.ts`] = [
-        'export const settings = {',
-        ...keys,
-        '}',
-        '',
-      ].join('\n')
-    }
+  const files: Record<string, string> = {
+    'src/settings/base.ts': 'export function baseSettings() {\n  return { version: 1 }\n}\n',
+    'tests/settings.spec.ts': "import { baseSettings } from '../src/settings/base'\n",
+    'docs/settings.md': '# Settings\n\nEach package reads the base settings.\n',
+    'package-lock.json': '{\n  "lockfileVersion": 3\n}\n',
+  }
+  for (let n = 1; n <= 13; n++) {
+    const keys = Array.from({ length: 59 }, (_, i) => `  key${i}: ${n * 100 + i},`)
+    files[`src/settings/pkg${n}.ts`] = [
+      "import { baseSettings } from './base'",
+      'export const settings = {',
+      '  ...baseSettings(),',
+      ...keys,
+      '}',
+      '',
+    ].join('\n')
   }
   return files
 }
@@ -75,12 +76,8 @@ test("a pull request's diff is drawn on the review screen and takes a draft comm
       aSmallDiffIsDrawnLinedUp,
     ],
     [
-      'a pull request over 800 lines shows one chapter at a time and folds repeated changes',
+      'a pull request over 800 lines shows one role section at a time and folds repeated changes',
       aLargeDiffShowsOneChapterAtATime,
-    ],
-    [
-      "a chapter's long path name ends in an ellipsis inside the fixed-width rail",
-      aLongChapterNameEndsInAnEllipsis,
     ],
     [
       "a click on a line's + opens your draft there, with both agent actions beside Save draft",
@@ -106,38 +103,19 @@ async function aLargeDiffShowsOneChapterAtATime(): Promise<void> {
   const view = await openCodeReviews(handle, 'Review Diff')
   await startReview(view, 'Add settings')
   const rail = view.getByRole('navigation', { name: 'PR chapters' })
-  await expect(rail.getByRole('button')).toHaveCount(5)
+  await expect(rail.locator('.chapter-nav-name')).toHaveText([
+    'Core change',
+    'Supporting',
+    'Tests',
+    'Docs',
+    'Generated',
+  ])
+  await expect(view.locator('[data-review-path="src/settings/base.ts"]')).toBeVisible()
+  await rail.getByRole('button', { name: /^Supporting/ }).click()
   await expect(view.getByRole('group', { name: 'Folded hunk' }).first()).toContainText(
     'Same change as'
   )
   await expect(view.getByRole('button', { name: 'Done, next chapter' })).toBeVisible()
-}
-
-async function aLongChapterNameEndsInAnEllipsis(): Promise<void> {
-  // Under 1100px the review view folds the chapter rail to a strip with no names.
-  await handle.app.evaluate(({ BrowserWindow }) =>
-    BrowserWindow.getAllWindows()[0].setSize(1600, 800)
-  )
-  const view = await openCodeReviews(handle, 'Review Diff')
-  await startReview(view, 'Add settings')
-  const rail = view.getByRole('navigation', { name: 'PR chapters' })
-  const name = rail.getByRole('button', { name: /^python\/klaviyo/ }).locator('.chapter-nav-name')
-  await expect(name).toBeVisible()
-  await expect
-    .poll(() =>
-      name.evaluate((el) => {
-        const nameBox = el.getBoundingClientRect()
-        const railBox = el.closest('nav')!.getBoundingClientRect()
-        return {
-          overflow: getComputedStyle(el).textOverflow,
-          inside: nameBox.right <= railBox.right,
-        }
-      })
-    )
-    .toEqual({ overflow: 'ellipsis', inside: true })
-  await handle.app.evaluate(({ BrowserWindow }) =>
-    BrowserWindow.getAllWindows()[0].setSize(1280, 800)
-  )
 }
 
 async function aClickOnPlusOpensADraft(): Promise<void> {

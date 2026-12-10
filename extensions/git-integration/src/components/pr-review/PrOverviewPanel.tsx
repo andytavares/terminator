@@ -29,6 +29,7 @@ import {
 } from './MergeStack'
 import { ReadinessStrip, type ReadinessBranch } from './ReadinessStrip'
 import { ReviewPlan } from './ReviewPlan'
+import { useReviewGuide } from '../../hooks/useReviewGuide'
 import { PropertiesRail } from './PropertiesRail'
 import { overviewTotals } from './overview-signals'
 import './pr-overview.css'
@@ -391,11 +392,13 @@ interface OverviewBodyProps {
 function ChangeContent(props: OverviewBodyProps & { summary: Summary }) {
   const { pr, summary } = props
   const { viewedFiles } = usePrReviewStore()
+  const guide = useReviewGuide(props.repoRoot, pr)
   return (
     <div className="pr-overview-column pr-overview-column--change">
       <OverviewSummary subject={{ kind: 'description', body: pr.body }} summary={summary} />
       <ReviewPlan
         chapters={pr.chapters}
+        guide={guide}
         viewedFiles={viewedFiles}
         onStartAt={props.onStartReview}
       />

@@ -334,10 +334,89 @@ describe('PrReviewView — only my files', () => {
     expect(sectionPaths()).toEqual(['src/mine.ts'])
   })
 
-  it('puts the toggle at the top of the chapter rail in a medium pull request', async () => {
+  it('puts the toggle above the diff in a medium pull request', async () => {
     await renderView({ chapters: mediumChapters, ownedPaths: ['store.ts'] })
+    const diff = screen.getByRole('main')
+    expect(within(diff).getByRole('button', { name: 'Only my files' })).toBeTruthy()
+  })
+})
+
+const withRoles = [
+  {
+    ...mockChapter,
+    files: [
+      f('src/app.ts'),
+      { ...f('src/app.test.ts'), role: 'test' },
+      { ...f('pnpm-lock.yaml'), role: 'generated' },
+    ],
+  },
+]
+const noRoles = [{ ...mockChapter, files: [f('src/a.ts'), f('src/b.ts')] }]
+
+beforeEach(() => {
+  useReviewUiStore.setState({ minimizeTests: false, hideGenerated: false, hideRead: false })
+})
+
+describe('PrReviewView — display options', () => {
+  it('offers all three options above the diff of a medium pull request', async () => {
+    await renderView({
+      chapters: mediumChapters.map((c) => ({
+        ...c,
+        files: [
+          ...c.files,
+          { ...f(`${c.id}.test.ts`), role: 'test' },
+          { ...f(`${c.id}.lock`), role: 'generated' },
+        ],
+      })),
+    })
     const rail = screen.getByRole('complementary', { name: 'Chapters' })
-    expect(within(rail).getByRole('button', { name: 'Only my files' })).toBeTruthy()
+    for (const name of ['Minimize tests', 'Hide generated', 'Hide read']) {
+      expect(within(screen.getByRole('main')).getByRole('button', { name })).toBeTruthy()
+      expect(within(rail).queryByRole('button', { name })).toBeNull()
+    }
+  })
+
+  it('offers them above the diff list of a page-band pull request, which has no rail', async () => {
+    await renderView({ chapters: withRoles })
+    expect(screen.queryByRole('complementary', { name: 'Chapters' })).toBeNull()
+    for (const name of ['Minimize tests', 'Hide generated', 'Hide read']) {
+      expect(screen.getAllByRole('button', { name })).toHaveLength(1)
+    }
+  })
+})
+
+describe('PrReviewView — display options that do not apply', () => {
+  it('offers neither Minimize tests nor Hide generated when the pull request has no such file', async () => {
+    await renderView({ chapters: noRoles })
+    expect(screen.queryByRole('button', { name: 'Minimize tests' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Hide generated' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Hide read' })).toBeTruthy()
+  })
+})
+
+describe('PrReviewView — display options filter the files', () => {
+  it('hides the generated files while Hide generated is pressed, and remembers it', async () => {
+    const { user } = await renderView({ chapters: withRoles })
+    await user.click(screen.getByRole('button', { name: 'Hide generated' }))
+    expect(
+      screen.getByRole('button', { name: 'Hide generated' }).getAttribute('aria-pressed')
+    ).toBe('true')
+    expect(sectionPaths()).toEqual(['src/app.ts', 'src/app.test.ts'])
+    expect(useReviewUiStore.getState().hideGenerated).toBe(true)
+  })
+
+  it('hides the files already read while Hide read is pressed', async () => {
+    const { user } = await renderView({ chapters: noRoles }, { viewedFiles: new Set(['src/a.ts']) })
+    await user.click(screen.getByRole('button', { name: 'Hide read' }))
+    expect(sectionPaths()).toEqual(['src/b.ts'])
+  })
+
+  it('shows Minimize tests pressed when the saved preference is on', async () => {
+    useReviewUiStore.setState({ minimizeTests: true })
+    await renderView({ chapters: withRoles })
+    expect(
+      screen.getByRole('button', { name: 'Minimize tests' }).getAttribute('aria-pressed')
+    ).toBe('true')
   })
 })
 

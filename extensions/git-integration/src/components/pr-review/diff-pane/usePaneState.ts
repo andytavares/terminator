@@ -64,6 +64,7 @@ export function usePaneUiStore() {
       setFileHunks: s.setFileHunks,
       revisitHunk: s.revisitHunk,
       clearRevisitHunk: s.clearRevisitHunk,
+      minimizeTests: s.minimizeTests,
     }))
   )
 }

@@ -112,6 +112,26 @@ export function caller() { return helper() + external() }
   })
 })
 
+describe('analyseSnippet() — JSX references', () => {
+  const code = `
+export function FileHeader() {
+  return <div><RiskChip lines={1} /><Chips.Badge>x</Chips.Badge></div>
+}
+`
+  it('references a component rendered as a JSX element, not a lower-case tag', async () => {
+    const result = await analyseSnippet('src/FileHeader.tsx', code)
+    expect(result!.references).toContain('RiskChip')
+    expect(result!.references).toContain('Badge')
+    expect(result!.references).not.toContain('div')
+  })
+
+  it('references a component rendered in a .jsx file', async () => {
+    const result = await analyseSnippet('src/FileHeader.jsx', code)
+    expect(result!.references).toContain('RiskChip')
+    expect(result!.references).not.toContain('div')
+  })
+})
+
 describe('analyseSnippet() — branches', () => {
   it('counts if/else-if, loops, switch case, catch, ternary and short-circuit branches', async () => {
     const result = await analyseSnippet('src/branchy.ts', BRANCHY_SOURCE)

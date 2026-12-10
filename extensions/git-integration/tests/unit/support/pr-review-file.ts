@@ -12,6 +12,7 @@ export function changedFile(path: string, overrides: Partial<PrChangedFile> = {}
     churn90d: null,
     blastRadius: null,
     hunkCount: 1,
+    role: 'core',
     ...overrides,
   }
 }

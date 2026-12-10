@@ -102,3 +102,34 @@ export type ChangeDraft = z.infer<typeof DraftOutputSchema>
 
 /** review-agent:draft-change's answer: the draft, or why there is none, in plain words. */
 export type DraftResult = { draft: ChangeDraft } | { error: string }
+
+/** One section of a large pull request the guide explains: its id, whether it is core or supporting,
+ *  and its files. */
+export const GuideSectionSchema = z.object({
+  id: z.string().min(1),
+  role: z.enum(['core', 'supporting']),
+  paths: z.array(z.string()),
+})
+
+export type GuideSection = z.infer<typeof GuideSectionSchema>
+
+/** What the agent returns for a guide: a short why per section. */
+export const GuideOutputSchema = z.object({
+  sections: z.array(z.object({ id: z.string(), why: z.string() })),
+})
+
+/** A section's why; null when the agent gave none for it. */
+export interface GuideSectionWhy {
+  id: string
+  why: string | null
+}
+
+/** review-agent:guide's answer: the guide, `off` when the setting is false, or why there is none. */
+export type GuideResult =
+  { guide: { headSHA: string; sections: GuideSectionWhy[] } } | { off: true } | { error: string }
+
+/** review-agent:settings' answer: the default model, and whether the agent writes the guide text. */
+export interface ReviewAgentSettings {
+  model: string
+  guideText: boolean
+}

@@ -1,5 +1,4 @@
 import type {
-  Chapter,
   PrChangedFile,
   ReviewQueuePR,
   IssueRef,
@@ -60,48 +59,7 @@ type ReviewRequestNode = {
 }
 type Nodes<T> = { nodes?: T[] } | undefined
 
-// ─── Chapter building ─────────────────────────────────────────────────────────
-
-/** A directory with fewer changed files than this joins its parent directory's chapter. */
-const MIN_CHAPTER_FILES = 3
-const ROOT_DIR = ''
-
-function parentDirOf(path: string): string {
-  const slash = path.lastIndexOf('/')
-  return slash === -1 ? ROOT_DIR : path.slice(0, slash)
-}
-
-function depthOf(dir: string): number {
-  return dir.split('/').length
-}
-
-function byPath(a: { path: string }, b: { path: string }): number {
-  if (a.path === b.path) return 0
-  return a.path < b.path ? -1 : 1
-}
-
-function pushTo<K, V>(map: Map<K, V[]>, key: K, value: V): void {
-  map.set(key, [...(map.get(key) ?? []), value])
-}
-
-/** The deepest directory, other than the root, with too few files for a chapter of its own. */
-function deepestSmallDir(groups: Map<string, RawFile[]>): string | undefined {
-  return [...groups]
-    .filter(([dir, files]) => dir !== ROOT_DIR && files.length < MIN_CHAPTER_FILES)
-    .map(([dir]) => dir)
-    .sort((a, b) => depthOf(b) - depthOf(a))[0]
-}
-
-function groupFilesByDirectory(files: RawFile[]): Map<string, RawFile[]> {
-  const groups = new Map<string, RawFile[]>()
-  for (const f of files) pushTo(groups, parentDirOf(f.path), f)
-  for (let dir = deepestSmallDir(groups); dir !== undefined; dir = deepestSmallDir(groups)) {
-    const moved = groups.get(dir) ?? []
-    groups.delete(dir)
-    for (const f of moved) pushTo(groups, parentDirOf(dir), f)
-  }
-  return groups
-}
+// ─── Changed files ────────────────────────────────────────────────────────────
 
 /** The first of `keys` set on `obj`. */
 function firstOf(obj: object, keys: string[]): unknown {
@@ -135,41 +93,16 @@ function changedFileFrom(f: RawFile): PrChangedFile {
     churn90d: null,
     blastRadius: null,
     hunkCount: f.hunkCount,
+    role: 'core',
   }
 }
 
-function chapterFor(
-  dir: string,
-  groupFiles: RawFile[],
-  overrides?: Record<string, string[]>
-): Chapter {
-  const name = dir === ROOT_DIR ? 'Root' : dir
-  const id = `chapter:${dir}`
-  const sorted = [...groupFiles].sort(byPath).map(changedFileFrom)
-  return { id, name, files: applyOverrides(sorted, overrides?.[id]), status: 'not-started' }
-}
-
-/** Chapters by directory, in path order; applyReadingOrder reorders them afterwards. */
-export function buildChapters(
-  rawFiles: unknown[],
-  overrides?: Record<string, string[]>
-): Chapter[] {
-  const files = rawFiles.map(rawFileFrom).filter((f) => f.path.length > 0)
-  const groups = groupFilesByDirectory(files)
-  return [...groups.keys()].sort().map((dir) => chapterFor(dir, groups.get(dir) ?? [], overrides))
-}
-
-function applyOverrides(files: PrChangedFile[], order?: string[]): PrChangedFile[] {
-  if (!order || order.length === 0) return files
-  const fileMap = new Map(files.map((f) => [f.path, f]))
-  const ordered: PrChangedFile[] = []
-  for (const path of order) {
-    const f = fileMap.get(path)
-    if (!f) continue
-    ordered.push(f)
-    fileMap.delete(path)
-  }
-  return [...ordered, ...fileMap.values()]
+/** The PR's changed files, in the order GitHub lists them; each reads as core until it is given a role. */
+export function changedFilesOf(rawFiles: unknown[]): PrChangedFile[] {
+  return rawFiles
+    .map(rawFileFrom)
+    .filter((f) => f.path.length > 0)
+    .map(changedFileFrom)
 }
 
 const CHANGE_TYPES = new Map<string, PrChangedFile['changeType']>([
