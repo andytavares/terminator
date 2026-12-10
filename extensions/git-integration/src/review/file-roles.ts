@@ -101,14 +101,13 @@ export function fileRolesOf(
   const lines = input.gitattributes.split('\n').flatMap((line) => attributeLineOf(line) ?? [])
   const stepOf = new Map(input.steps.map((step) => [step.path, step]))
   const roles = new Map<string, FileRole>()
-  const code: string[] = []
+  const code = new Set<string>()
   for (const path of paths) {
     const role = nonCodeRoleOf(lines, path)
-    roles.set(path, role ?? 'supporting')
-    if (!role) code.push(path)
+    if (role) roles.set(path, role)
+    else code.add(path)
   }
-  const codePaths = new Set(code)
-  const cores = code.filter((path) => isCore(stepOf.get(path), codePaths))
+  const cores = [...code].filter((path) => isCore(stepOf.get(path), code))
   for (const path of code)
     roles.set(path, cores.length === 0 || cores.includes(path) ? 'core' : 'supporting')
   return roles

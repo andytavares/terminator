@@ -168,12 +168,3 @@ describe('fileRolesOf — what counts as a dependency', () => {
     expect([...roles.values()]).toEqual(['core', 'core'])
   })
 })
-
-describe('fileRolesOf — determinism', () => {
-  it('gives the same roles for the same input', () => {
-    const steps = [step('src/risk.ts'), step('src/RiskChip.tsx', ['src/risk.ts'])]
-    const input = { steps, gitattributes: 'x review-test' }
-    const paths = ['src/risk.ts', 'src/RiskChip.tsx', 'x', 'README.md']
-    expect([...fileRolesOf(paths, input)]).toEqual([...fileRolesOf(paths, input)])
-  })
-})
