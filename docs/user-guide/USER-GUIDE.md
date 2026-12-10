@@ -874,10 +874,23 @@ The review screen gives the code the room.
   - **Under 100 lines:** one page. Every file is on the page, one after another, with no chapter rail.
   - **100 to 800 lines:** one stream. Every file is in one scroll, in reading order. A header stays at the top of each chapter with its name and how many of its hunks you read ("4 of 9 hunks read").
   - **Over 800 lines:** one chapter at a time. At the end of a chapter, **Done, next chapter** marks all its hunks read and opens the next chapter.
-  - A chapter is a folder of the PR: files group by their folder, and a folder with fewer than three changed files joins its parent folder's chapter (files at the top level form **Root**).
-- **Chapter rail:** in the stream and in chapter pages, a rail at the left lists the chapters, each with its hunks read and its hunks ("4/9"), and a check when you read all of them. Click a chapter to go to it. Below 1,100px of width, the rail folds to a narrow strip.
+  - A chapter is a section of the PR by what its files do.
+  - The order is **Core change**, **Supporting**, **Tests**, **Docs**, then **Generated**.
+  - Core change holds code that uses nothing else the PR changes. You read it first.
+  - Supporting holds the rest of the code.
+  - A lockfile or a snapshot is generated. So is a file marked `linguist-generated` in `.gitattributes`.
+  - A file marked `linguist-documentation` is docs.
+  - Tests, Docs and Generated are drawn faint. They need less of your time.
+- **Chapter rail:** in the stream and in chapter pages, a rail at the left lists the sections, each with its hunks read and its hunks ("4/9"), and a check when you read all of them. Click a chapter to go to it. Below 1,100px of width, the rail folds to a narrow strip.
 - **Read progress:** a hunk counts as read when you mark it read with `Space` or its **Section viewed** box. Your read hunks are saved with the review, so they are there when you come back. When the author pushes, the read hunks of the files the push changed are cleared.
-- **Only my files:** when the base branch's `CODEOWNERS` gives you, or a team you are on, any of the changed files, **Only my files** shows at the top of the chapter rail, or above the page for a small pull request. Press it to show only those files, as GitHub's file filter does. Press it again to show every file. The filter never leaves the review empty.
+- **Display options:** a bar above the diff holds them. Terminator remembers them for you.
+  - **Minimize tests** folds each test file to its header. **Show diff** opens one.
+  - **Hide generated** leaves generated files out. **Hide read** leaves out files you read.
+  - Minimize tests and Hide generated show only when the PR has such a file.
+- **Only my files:** the bar shows it when `CODEOWNERS` on the base branch names you or your team.
+  - It applies to the changed files those owners cover.
+  - Press it to show only those files, as GitHub's file filter does. Press it again to show every file.
+  - The filter never leaves the review empty.
 - **File header:** the full path and size. A second line says why the file is here in the reading order, which symbols from this PR it uses, and how often it changed in 90 days.
 - **Diff:** unified, one column. Hunks that only change formatting are hidden, with a notice that counts them and **show all** to bring them back for that file. The file at the top of the view is the active one: the keys act on it. Every comment and agent note shows inline. A gap of 20 lines or fewer is one control ("Show 8 unchanged lines"). A larger gap steps 20 lines above or below, or shows all of them. Each hunk names the function or class it sits in. Within a replaced line, the words that changed are tinted more strongly than the line. Comments are cards in the UI font, with a **Reply…** field.
 - **Footer:** **?** (keyboard shortcuts) and where you are: "Chapter 2 of 5 · 40% read", or "40% read" on one page.
@@ -923,14 +936,26 @@ Features:
 - **PR overview:** opening a PR shows, top to bottom:
   - **Header:** the title with its Draft or Open state, the author, `head → base`, when it was opened, files and `+added −removed`. **Start review** (or **Continue review · n of m viewed**) and, on a draft, **Mark as ready** sit at its right.
   - **Status strip:** three cells, **Checks**, **Reviews** and **Merge**, pinned under the header. A settled or quiet state is drawn faint. A blocker has a tinted cell with a red label and its own action (**Update from main** when the branch is behind, **Resolve conflicts** when it conflicts). Click **Checks** to see every check, failures first.
-  - **Change tab:** the **Brief** (see Summarize), then the **Review plan**, one row per chapter with its files and `+added −removed`. Click a row to start the review at that chapter. Then the author's **Description**, at a readable width and shortened. **Show full description** opens it. A rule separates each part.
+  - **Change tab:** the **Brief** (see Summarize), then the **Review guide**, then the **Description**.
+    - The description is shown at a readable width and shortened. **Show full description** opens it.
+    - A rule separates each part.
+  - **Review guide:** one row per section with its files and `+added −removed`.
+    - Click a row to start the review there.
+    - Its header counts only implementation lines. A total follows when tests, docs or generated files add lines.
+    - On a PR of 100 lines or more, the review agent writes why each code section exists.
+    - That text shows under the row, and above the section in the stream.
+    - It's marked **agent · private**, because it never leaves your computer.
+    - **Start at** opens the section's first file.
+    - It's kept per head commit. After a push, only the changed sections get new text.
+    - **Write review guide text** in Git Integration's settings turns it off.
+    - The rows then read **No summary**.
   - **Discussion · N tab:** the conversation as a timeline, with the comment box at the end. Only the last three comments show. **Show N earlier comments** shows the rest. A long comment is shortened. **Show full comment** opens it.
   - **Properties rail:** beside both tabs, scrolling on its own. **Signals** (complexity, how hard it is to read, code-health flags such as long functions, new TODO/FIXME and duplicated blocks; hover one for its source) and **Details** (author, branch with a copy button, base, opened date, head commit, linked issues).
     In a pane narrower than 900px, the rail becomes a third tab, **Properties**, the strip stacks and the two buttons move to a footer.
 - **Summarize:** the Change and Discussion tabs offer to summarize the description or the discussion with the review agent's read-only `claude` (model, effort and timeout from the review agent settings). A description becomes a **Brief** of three parts: **Current state** and **What the change does** in one to three sentences each, then **Risks** as a bullet list, with a plain-text diagram only when the flow is hard to follow in words. A discussion becomes at most four points. Each shows when it was made and **Regenerate**. If it fails, the overview shows the reason in plain words with **Try again**. Terminator does not save the brief. Closing or reloading the overview drops it.
 - Chapter-by-chapter review surface with syntax-highlighted diffs and inline comment threading.
 - One-click review submission (Approve / Request Changes / Comment) through the `gh` CLI.
-- **AI-era enhancements:** chapters by folder for any language, semantic-only diff filter (hides formatting/whitespace-only hunks), DRY violation detection.
+- **AI-era enhancements:** sections by what each file does, semantic-only diff filter (hides formatting/whitespace-only hunks), DRY violation detection.
 - **Pop-out window:** the ↗ button opens a dedicated focused review window that restores the exact PR, session, and view state.
 - Review sessions (chapter position, file, scroll) persist across restarts.
 
