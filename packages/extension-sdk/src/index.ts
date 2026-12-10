@@ -4,7 +4,13 @@ import type { Disposable, ExtensionAPI } from '../types/api'
 export type * from '../types/api'
 export type * from '../types/issues'
 export type * from '../types/github'
-export { HOME_MEASURES, SEND_TO_AGENT_ACTION, parseTicketKey, plural } from './plain'
+export {
+  HOME_MEASURES,
+  REVEAL_SESSION_COMMAND,
+  SEND_TO_AGENT_ACTION,
+  parseTicketKey,
+  plural,
+} from './plain'
 
 /** One invoke channel: its payload schema, the response to a payload the schema rejects, and how
  * to answer a valid one. The core registers its own channels in this shape, and so does

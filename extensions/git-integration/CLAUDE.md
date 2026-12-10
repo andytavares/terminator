@@ -59,7 +59,7 @@ The Git, Code Reviews, Reviews and review-agent flows have e2e specs (`tests/e2e
 - pull request facets.
 - the `HOME_MEASURES.shipped` and `HOME_MEASURES.contributionsDays` measures (the last 36 days' levels 0-4, oldest first, for the Today rail).
 
-`publisher.ts` keeps the latest dashboard and calendar. It publishes after each `github:dashboard-search` and all-repositories `github:contributions` fetch (hooks in `GithubHandlerOptions`). It also runs one dashboard refresh at activation and every two minutes, because the dashboard otherwise refreshes only while Reviews is open. Add no search for Home: aliased searches run serially and Reviews has hit 502s. `actions.ts` answers `start-review`, `send-to-agent` (the agent tab this extension started on the branch's worktree, else a new one) and `open-log` (`gh pr checks --web`).
+`publisher.ts` keeps the latest dashboard and calendar. It publishes after each `github:dashboard-search` and all-repositories `github:contributions` fetch (hooks in `GithubHandlerOptions`). It also runs one dashboard refresh at activation and every two minutes, because the dashboard otherwise refreshes only while Reviews is open. Add no search for Home: aliased searches run serially and Reviews has hit 502s. `actions.ts` answers `start-review`, `send-to-agent` (the agent tab this extension started for the pull request, else a new one in the branch's worktree; with no worktree, in the main checkout, told to add one; a send that cannot start shows a toast) and `open-log` (`gh pr checks --web`). While the agent sent to a pull request lives, Open on its failing-check ask reveals that agent (`REVEAL_SESSION_COMMAND`).
 
 ### Worktrees tab
 

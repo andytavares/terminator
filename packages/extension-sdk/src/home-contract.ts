@@ -16,3 +16,7 @@ export const HOME_MEASURES = {
 /** The id of the ask action that hands an ask's problem to an agent. Home shows "Send to agent"
  * on a failing check only when an ask on the same work carries an action with this id. */
 export const SEND_TO_AGENT_ACTION = 'send-to-agent'
+
+/** The open command that brings an agent or terminal session forward, as
+ * `{ command: REVEAL_SESSION_COMMAND, args: { sessionId } }` on an ask. Core runs it; no extension does. */
+export const REVEAL_SESSION_COMMAND = 'core:reveal-session'

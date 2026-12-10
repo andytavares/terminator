@@ -1,4 +1,8 @@
-import { HOME_MEASURES, SEND_TO_AGENT_ACTION } from '@terminator/extension-sdk'
+import {
+  HOME_MEASURES,
+  REVEAL_SESSION_COMMAND,
+  SEND_TO_AGENT_ACTION,
+} from '@terminator/extension-sdk'
 import type { HomeAsk, HomeFeed, HomeMeasure, ThreadFacet } from '@terminator/extension-sdk'
 import type { DashboardPR } from '../schemas/pr-review.schema.js'
 import type { MergedPullRequest } from '../github/merged-search.js'
@@ -61,7 +65,17 @@ function failedSince(pr: DashboardPR, failed: DashboardCheck[]): string {
   return finished.sort().at(-1) ?? pr.createdAt
 }
 
-function fixAsk(pr: DashboardPR, tickets: TicketIndex): HomeAsk {
+/** The agent sessions sent to fix a pull request's checks, by pull request URL. */
+export type FixAgents = ReadonlyMap<string, string>
+
+/** The agent fixing the checks once one was sent, else the pull request's review. */
+function fixOpenOf(pr: DashboardPR, agents: FixAgents): HomeAsk['open'] {
+  const sessionId = agents.get(pr.url)
+  if (sessionId) return { command: REVEAL_SESSION_COMMAND, args: { sessionId } }
+  return { command: REVIEW_PULL_REQUEST, args: reviewTarget(pr) }
+}
+
+function fixAsk(pr: DashboardPR, tickets: TicketIndex, agents: FixAgents): HomeAsk {
   const failed = failedChecksOf(pr)
   return {
     id: `fix:${pullRequestId(pr)}`,
@@ -76,16 +90,20 @@ function fixAsk(pr: DashboardPR, tickets: TicketIndex): HomeAsk {
       { id: SEND_TO_AGENT_ACTION, label: 'Send to agent', primary: true },
       { id: 'open-log', label: 'Open log' },
     ],
-    open: { command: REVIEW_PULL_REQUEST, args: reviewTarget(pr) },
+    open: fixOpenOf(pr, agents),
   }
 }
 
 /** Reviews others wait on, and my own pull requests whose checks fail.
  * @internal */
-export function buildAsks(prs: DashboardPR[], tickets: TicketIndex): HomeAsk[] {
+export function buildAsks(
+  prs: DashboardPR[],
+  tickets: TicketIndex,
+  fixAgents: FixAgents = new Map()
+): HomeAsk[] {
   return prs.flatMap((pr) => {
     if (pr.section === 'requested') return [reviewRequestAsk(pr, tickets)]
-    if (pr.section === 'mine' && pr.ciStatus === 'failing') return [fixAsk(pr, tickets)]
+    if (pr.section === 'mine' && pr.ciStatus === 'failing') return [fixAsk(pr, tickets, fixAgents)]
     return []
   })
 }
@@ -261,12 +279,13 @@ export interface FeedInputs {
   merged: MergedPullRequest[]
   /** What the pull request watch did lately. */
   watchNotes?: WatchNote[]
+  fixAgents?: FixAgents
 }
 
 export function buildGitHomeFeed(inputs: FeedInputs): HomeFeed {
-  const { prs, tickets, calendar, merged, watchNotes = [] } = inputs
+  const { prs, tickets, calendar, merged, watchNotes = [], fixAgents } = inputs
   return {
-    asks: [...buildAsks(prs, tickets), ...watchNotes.map((n) => watchAsk(n, tickets))],
+    asks: [...buildAsks(prs, tickets, fixAgents), ...watchNotes.map((n) => watchAsk(n, tickets))],
     facets: [...buildFacets(prs, tickets), ...buildMergedFacets(merged, tickets)],
     measures: buildMeasures(calendar),
   }

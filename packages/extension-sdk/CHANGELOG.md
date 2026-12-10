@@ -6,6 +6,7 @@ Minor: additive.
 
 ### Added
 
+- `REVEAL_SESSION_COMMAND`: an ask whose `open` is `{ command: REVEAL_SESSION_COMMAND, args: { sessionId } }` brings that session forward, so Open on an ask can go to the agent working on it.
 - `parseTicketKey(text)`: the first ticket key in a branch name or title ("tav-20-pr-overview" gives "TAV-20"), or null.
 - `ThreadFacet.open`: the command of the extension that shows the work in its own view. Home offers it as "Open in <extension name>".
 - `api.agents.onBabysit(listener)`: the agent tab's Babysit toggle changed, with the session id, its folder and the new state.
