@@ -135,9 +135,10 @@ dialog.tmui-modal:not(.tmui-drawer) {
   display: inline-flex;
   align-items: center;
   gap: var(--tm-space-2, 8px);
-  /* A field's height (--tm-control-height), so a button lines up with the field beside it. */
+  /* A field's height (--tm-control-height), so a button lines up with the field beside it.
+     A minimum, so a label that wraps grows the button instead of spilling over its neighbours. */
   box-sizing: border-box;
-  height: var(--tm-control-height);
+  min-height: var(--tm-control-height);
   padding: 0 12px;
   border: 1px solid var(--tm-border-strong);
   border-radius: var(--tm-radius-sm, 6px);
@@ -165,7 +166,7 @@ dialog.tmui-modal:not(.tmui-drawer) {
 }
 
 .tmui-button--sm {
-  height: var(--tm-control-height-sm);
+  min-height: var(--tm-control-height-sm);
   padding: 0 8px;
   font-size: var(--tm-font-size-sm);
 }

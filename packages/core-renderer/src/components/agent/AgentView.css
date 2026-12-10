@@ -151,11 +151,8 @@
   display: contents;
 }
 
-/* A long title wraps inside the button, so the button grows past one field's height. */
 .agent-ask__choices .tmui-button {
   justify-content: center;
-  height: auto;
-  min-height: var(--tm-control-height);
   padding-block: var(--tm-space-1);
   text-align: center;
 }
@@ -667,4 +664,17 @@
 
 .agent-work__quiet {
   color: var(--tm-text-muted);
+}
+
+/* The work's links, at the top of the session: hidden when it has none. */
+.agent-view__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tm-space-2);
+  padding: var(--tm-space-2) var(--tm-space-3);
+  border-bottom: 1px solid var(--tm-border);
+}
+
+.agent-view__links:empty {
+  display: none;
 }

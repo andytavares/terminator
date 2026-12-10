@@ -42,6 +42,14 @@ export function branchStandsForShown(
   return shown.sessionId === null || !listedSessionIds.includes(shown.sessionId)
 }
 
+/** An Inbox card stands for the shown session when that terminal is one of the work item's. */
+export function threadStandsForShown(
+  shown: ShownInMain | null,
+  sessionIds: readonly string[]
+): boolean {
+  return Boolean(shown?.sessionId) && sessionIds.includes(shown?.sessionId as string)
+}
+
 /** A folded repo header stands for the shown session when the shown branch is inside it. */
 export function repoStandsForShown(
   shown: ShownInMain | null,

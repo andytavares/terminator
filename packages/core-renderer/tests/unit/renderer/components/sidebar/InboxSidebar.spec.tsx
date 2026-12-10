@@ -297,6 +297,25 @@ describe('InboxList — opening a card', () => {
   })
 })
 
+describe('InboxList — the work on screen', () => {
+  it('marks the card whose terminal the main area shows, and only that card', () => {
+    showAgentTab('Fix login')
+    renderInbox([
+      threadOf('a', { sessions: [{ sessionId: 'agent-1', lastActivityAt: 1 }] }),
+      threadOf('b', { sessions: [{ sessionId: 'other', lastActivityAt: 1 }] }),
+    ])
+    expect(cardFor('Work a').getAttribute('aria-current')).toBe('true')
+    expect(cardFor('Work b').hasAttribute('aria-current')).toBe(false)
+  })
+
+  it('marks no card while Home covers the main area', () => {
+    showAgentTab('Fix login')
+    useExtensionRegistry.setState({ activeGlobalTabId: 'core.home' })
+    renderInbox([threadOf('a', { sessions: [{ sessionId: 'agent-1', lastActivityAt: 1 }] })])
+    expect(cardFor('Work a').hasAttribute('aria-current')).toBe(false)
+  })
+})
+
 /** A stopped session whose conversation `planResume` accepts. */
 const resumableSession = (sessionId: string, name: string, lastActivityAt: number) => ({
   sessionId,

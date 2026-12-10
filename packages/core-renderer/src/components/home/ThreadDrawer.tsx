@@ -2,15 +2,14 @@ import React, { useEffect } from 'react'
 import { GitBranch } from 'lucide-react'
 import { Button, Drawer, Kbd } from '@terminator/extension-ui'
 import { SESSION_ACTIONS } from '../session/session-actions'
-import { useIntegrationsStore } from '../../stores/integrations.store'
 import { useNow } from '../session/useNow'
 import { recordUse } from '../../usage/record'
 import { useDeskSelection } from './desk-selection'
 import { useWorkThreads } from './useWorkThreads'
-import { pullRequestOf, stateCaption } from './thread-format'
+import { stateCaption } from './thread-format'
+import { LinkButtons } from './ThreadLinks'
 import {
   leadSessionOf,
-  openLinkExternally,
   openNewTerminalOnLane,
   resumableSessionOf,
   startAgentOnBranch,
@@ -29,31 +28,6 @@ import type { WorkThread } from '../../home/work-threads'
 import './ThreadDrawer.css'
 
 const MINUTE_MS = 60_000
-const TRACKER_NAMES: Record<string, string> = { linear: 'Linear' }
-
-function LinkButtons({ thread }: { thread: WorkThread }): React.JSX.Element {
-  const pr = pullRequestOf(thread)
-  const issue = useIntegrationsStore((s) => s.issuesByKey.get(thread.key))
-  return (
-    <>
-      {pr?.url && (
-        <Button size="sm" onClick={() => openLinkExternally(pr.url as string)}>
-          {`Open pull request #${pr.number}`}
-        </Button>
-      )}
-      {thread.links.map((link) => (
-        <Button key={link.url} size="sm" onClick={() => openLinkExternally(link.url)}>
-          {link.label}
-        </Button>
-      ))}
-      {issue && (
-        <Button size="sm" variant="ghost" onClick={() => openLinkExternally(issue.url)}>
-          {`Open in ${TRACKER_NAMES[issue.tracker] ?? 'tracker'}`}
-        </Button>
-      )}
-    </>
-  )
-}
 
 /** Open the live terminal; else resume a stopped session; else start a new terminal on the first lane. */
 function PrimaryTerminalButton({ thread }: { thread: WorkThread }): React.JSX.Element {

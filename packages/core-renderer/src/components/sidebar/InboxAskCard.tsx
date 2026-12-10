@@ -91,6 +91,7 @@ function AskAnswers({ ask }: { ask: DeskAsk | undefined }): React.JSX.Element | 
         <Button
           key={choice.number}
           size="sm"
+          className="inbox-ask__choice"
           onClick={() => void runAskAction(ask, `choice-${choice.number}`)}
         >
           <Kbd>{choice.number}</Kbd>
