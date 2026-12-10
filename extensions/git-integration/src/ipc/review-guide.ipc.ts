@@ -53,7 +53,7 @@ interface HashedSection extends GuideAskSection {
 
 const guideStore = () => namedStore<StoredGuide>('pr-review-guides')
 
-const storeKey = ({ repoRoot, prNumber }: GuideInput) => `${repoRoot}:::${prNumber}`
+const guideKey = ({ repoRoot, prNumber }: GuideInput) => `${repoRoot}:::${prNumber}`
 
 /** GitHub leaves out the patch of a large or binary file, so a section with one gets the head in
  *  its hash: its why is never reused for another head. */
@@ -99,14 +99,14 @@ async function writeGuide(
       why: whys.get(id) ?? null,
     })),
   }
-  store.set(storeKey(input), entry)
+  store.set(guideKey(input), entry)
 }
 
 async function buildGuide(ctx: GuideContext, input: GuideInput): Promise<GuideResult> {
   const patches = ctx.patchesFor(input.repoRoot, input.prNumber, input.headSHA)
   if (!patches) return { error: 'NO_PATCHES' }
   const sections = hashed(input, patches)
-  const stored = (await guideStore()).get(storeKey(input))
+  const stored = (await guideStore()).get(guideKey(input))
   const whys = new Map<string, string | null>()
   for (const section of sections) whys.set(section.id, storedWhy(stored, section) ?? null)
   const fresh = sections.filter((section) => whys.get(section.id) === null)

@@ -20,10 +20,10 @@ function keepingFiles(chapters: Chapter[], keep: (file: PrChangedFile) => boolea
 /** The PR as the reviewer chose to see it: without the files the filters they turned on drop. */
 export function visiblePr(pr: PrReviewDetail, filters: PrFilters): PrReviewDetail {
   const owned = new Set(pr.ownedPaths)
-  const isShown = (file: PrChangedFile) =>
+  const passesFilters = (file: PrChangedFile) =>
     (!filters.ownedOnly || owned.has(file.path)) &&
     !(filters.hideGenerated && file.role === 'generated') &&
     !(filters.hideRead && filters.viewedPaths.has(file.path))
   const anyFilter = filters.ownedOnly || filters.hideGenerated || filters.hideRead
-  return anyFilter ? { ...pr, chapters: keepingFiles(pr.chapters, isShown) } : pr
+  return anyFilter ? { ...pr, chapters: keepingFiles(pr.chapters, passesFilters) } : pr
 }

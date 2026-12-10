@@ -21,7 +21,10 @@ function symbolList(symbols: string[]): string {
 }
 
 /** One line on what the chapter changes: the symbols its steps change. */
-function summaryOf(files: PrChangedFile[], stepOf: Map<string, ReadingStep>): string | undefined {
+function chapterSummary(
+  files: PrChangedFile[],
+  stepOf: Map<string, ReadingStep>
+): string | undefined {
   const symbols = [...new Set(files.map((f) => stepOf.get(f.path)?.symbol ?? null))].filter(
     (symbol): symbol is string => symbol !== null
   )
@@ -61,7 +64,7 @@ export function roleChaptersOf(
       role,
       files: sorted,
       status: 'not-started',
-      summary: summaryOf(sorted, stepOf),
+      summary: chapterSummary(sorted, stepOf),
     })
   }
   return chapters
