@@ -46,7 +46,8 @@ describe.each(implementations)('watching a tree with %s', (_name, watchTree) => 
   it('reports a file written in a nested directory', async () => {
     const { root, reported } = watched(watchTree)
     const file = path.join(root, 'src', 'deep', 'a.ts')
-    await passFence(root, reported)
+    // Each directory has a watch of its own, armed a moment apart, so fence the one written to.
+    await passFence(path.dirname(file), reported)
     fs.writeFileSync(file, 'changed')
     await eventually(() => expect(reported).toContain(file))
   })
@@ -54,7 +55,7 @@ describe.each(implementations)('watching a tree with %s', (_name, watchTree) => 
   it('reports a file replaced by a rename, every time it is replaced', async () => {
     const { root, reported } = watched(watchTree)
     const index = path.join(root, 'src', 'index')
-    await passFence(root, reported)
+    await passFence(path.dirname(index), reported)
     for (const round of ['1', '2', '3']) {
       reported.length = 0
       fs.writeFileSync(`${index}.lock`, round)
