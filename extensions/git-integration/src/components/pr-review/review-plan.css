@@ -42,8 +42,9 @@
   border-top: 0;
 }
 /* Test, docs and generated sections are read last: quieter, still readable. */
-.review-plan__item[data-quiet='true'] {
-  opacity: 0.6;
+/* Quiet sections read softer by colour, not opacity, so their text keeps AA contrast. */
+.review-plan__item[data-quiet='true'] .review-plan__title {
+  color: var(--tm-text-secondary);
 }
 .review-plan__why {
   display: flex;
