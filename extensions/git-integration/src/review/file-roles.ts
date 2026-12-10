@@ -1,8 +1,7 @@
 import { patternRegExp } from './codeowners.js'
 import type { FileRole, ReadingStep } from '../schemas/pr-review.schema'
 
-type CodeRole = Extract<FileRole, 'core' | 'supporting'>
-type NonCodeRole = Exclude<FileRole, CodeRole>
+type NonCodeRole = Exclude<FileRole, 'core' | 'supporting'>
 
 /** Strongest first: a file that is both generated and a test is read as generated. */
 const NON_CODE_ROLES: NonCodeRole[] = ['generated', 'test', 'docs']
@@ -106,4 +105,9 @@ export function fileRolesOf(
   for (const path of code)
     roles.set(path, cores.length === 0 || cores.includes(path) ? 'core' : 'supporting')
   return roles
+}
+
+/** Test, docs and generated files are read last, so the guide shows their sections dimmed. */
+export function isQuietRole(role: FileRole): boolean {
+  return role !== 'core' && role !== 'supporting'
 }

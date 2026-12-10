@@ -3,6 +3,7 @@ import type { Chapter } from '../../schemas/pr-review.schema'
 import type { HunkProgress } from '../../review/review-layout'
 import { currentAttr } from './file-rows'
 import { ReadTick } from './ReadTick'
+import { isQuietRole } from '../../review/file-roles'
 
 interface Props {
   chapters: Chapter[]
@@ -27,6 +28,7 @@ function ChapterRow(props: ChapterRowProps) {
       aria-label={`${chapter.name}, ${progress.read} of ${progress.total} hunks read`}
       aria-current={currentAttr(isCurrent)}
       className="chapter-nav-header"
+      data-quiet={isQuietRole(chapter.role) ? 'true' : undefined}
       onClick={props.onSelect}
     >
       <ReadTick read={progress.read} total={progress.total} />
