@@ -16,7 +16,7 @@ export type PatchesFor = (
 
 /** What the guide channel needs from its registration. */
 export interface GuideContext {
-  enabled: () => boolean
+  guideTextOn: () => boolean
   patchesFor: PatchesFor
   /** Asks the agent about these sections, and keeps the run cancellable until it ends. */
   ask: (asked: Pick<RunGuideInput, 'prNumber' | 'sections'>) => Promise<GuideAnswer>
@@ -122,7 +122,7 @@ async function buildGuide(ctx: GuideContext, input: GuideInput): Promise<GuideRe
 
 /** Answers the guide of the pull request head, sharing the run of a call already writing it. */
 function guideOf(ctx: GuideContext, input: GuideInput): Promise<GuideResult> {
-  if (!ctx.enabled()) return Promise.resolve({ off: true })
+  if (!ctx.guideTextOn()) return Promise.resolve({ off: true })
   const key = `${input.repoRoot}:::${input.prNumber}:::${input.headSHA}`
   const running = ctx.inFlight.get(key)
   if (running) return running

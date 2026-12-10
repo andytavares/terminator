@@ -65,7 +65,6 @@ interface AgentContext {
   runReview: typeof runAgentReview
   runSummary: typeof runSummary
   runDraft: typeof runDraft
-  runGuide: typeof runGuide
   /** repoRoot:::prNumber:::scopeJson -> the run currently going for that (pr, scope) */
   runningByScope: Map<string, AgentRun>
   /** runId -> its cancel, for a run or summary this process started */
@@ -306,7 +305,7 @@ async function askGuide(
 ): Promise<GuideAnswer> {
   const { model, effort, timeoutMs } = runSettings(ctx.deps)
   const cwd = ctx.deps.storagePath
-  const { done, cancel } = ctx.runGuide(
+  const { done, cancel } = (ctx.deps.runGuide ?? runGuide)(
     { ...asked, cwd, model, effort, timeoutMs },
     agentDepsOf(ctx)
   )
@@ -424,6 +423,15 @@ function storedRunChannels(deps: ReviewAgentDeps): ChannelSpec[] {
   ]
 }
 
+function guideSpec(ctx: AgentContext): ChannelSpec {
+  return guideChannel({
+    guideTextOn: () => guideTextOn(ctx.deps),
+    patchesFor: ctx.deps.patchesFor,
+    ask: (asked) => askGuide(ctx, asked),
+    inFlight: new Map(),
+  })
+}
+
 /** Disposing the result cancels every run and summary still going, so none answers after the extension is gone. */
 export function registerReviewAgentHandlers(
   register: RegisterFn,
@@ -435,17 +443,15 @@ export function registerReviewAgentHandlers(
     runReview: deps.runReview ?? runAgentReview,
     runSummary: deps.runSummary ?? runSummary,
     runDraft: deps.runDraft ?? runDraft,
-    runGuide: deps.runGuide ?? runGuide,
     runningByScope: new Map(),
     liveRuns: new Map(),
   }
-  const guide = guideChannel({
-    enabled: () => guideTextOn(deps),
-    patchesFor: deps.patchesFor,
-    ask: (asked) => askGuide(ctx, asked),
-    inFlight: new Map(),
-  })
-  for (const spec of [...runChannels(ctx), draftChannel(ctx), guide, ...storedRunChannels(deps)])
+  for (const spec of [
+    ...runChannels(ctx),
+    draftChannel(ctx),
+    guideSpec(ctx),
+    ...storedRunChannels(deps),
+  ])
     register(spec)
   return { dispose: () => ctx.liveRuns.forEach((cancel) => cancel()) }
 }
