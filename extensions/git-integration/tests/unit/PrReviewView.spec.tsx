@@ -334,10 +334,10 @@ describe('PrReviewView — only my files', () => {
     expect(sectionPaths()).toEqual(['src/mine.ts'])
   })
 
-  it('puts the toggle at the top of the chapter rail in a medium pull request', async () => {
+  it('puts the toggle above the diff in a medium pull request', async () => {
     await renderView({ chapters: mediumChapters, ownedPaths: ['store.ts'] })
-    const rail = screen.getByRole('complementary', { name: 'Chapters' })
-    expect(within(rail).getByRole('button', { name: 'Only my files' })).toBeTruthy()
+    const diff = screen.getByRole('main')
+    expect(within(diff).getByRole('button', { name: 'Only my files' })).toBeTruthy()
   })
 })
 
@@ -358,7 +358,7 @@ beforeEach(() => {
 })
 
 describe('PrReviewView — display options', () => {
-  it('offers all three options in the chapter rail of a medium pull request', async () => {
+  it('offers all three options above the diff of a medium pull request', async () => {
     await renderView({
       chapters: mediumChapters.map((c) => ({
         ...c,
@@ -371,7 +371,8 @@ describe('PrReviewView — display options', () => {
     })
     const rail = screen.getByRole('complementary', { name: 'Chapters' })
     for (const name of ['Minimize tests', 'Hide generated', 'Hide read']) {
-      expect(within(rail).getByRole('button', { name })).toBeTruthy()
+      expect(within(screen.getByRole('main')).getByRole('button', { name })).toBeTruthy()
+      expect(within(rail).queryByRole('button', { name })).toBeNull()
     }
   })
 

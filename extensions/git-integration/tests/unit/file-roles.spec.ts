@@ -119,6 +119,11 @@ describe('fileRolesOf — .gitattributes semantics', () => {
   it('matches a pattern without a slash at any depth', () => {
     expect(roleOf('deep/er/fixture.json', 'fixture.json review-test')).toBe('test')
   })
+
+  it('does not give a directory pattern to the files beneath it, as git does not', () => {
+    expect(roleOf('dist/app.js', 'dist linguist-generated')).toBe('core')
+    expect(roleOf('dist/app.js', 'dist/** linguist-generated')).toBe('generated')
+  })
 })
 
 describe('fileRolesOf — core and supporting code', () => {
@@ -129,6 +134,20 @@ describe('fileRolesOf — core and supporting code', () => {
     expect(roles.get('src/RiskChip.tsx')).toBe('supporting')
   })
 
+  it('keeps a file core when it only uses a symbol from a changed generated file', () => {
+    const steps = [
+      step('src/api.generated.ts'),
+      step('src/risk.ts', ['src/api.generated.ts']),
+      step('src/RiskChip.tsx', ['src/risk.ts']),
+    ]
+    const paths = ['src/api.generated.ts', 'src/risk.ts', 'src/RiskChip.tsx']
+    const roles = fileRolesOf(paths, { steps, gitattributes: '' })
+    expect(roles.get('src/risk.ts')).toBe('core')
+    expect(roles.get('src/RiskChip.tsx')).toBe('supporting')
+  })
+})
+
+describe('fileRolesOf — what counts as a dependency', () => {
   it('counts a symbol defined in the file itself, or in no changed file, as no dependency', () => {
     const steps = [step('src/risk.ts', ['src/risk.ts', null]), step('src/chip.ts', ['src/risk.ts'])]
     const roles = fileRolesOf(['src/risk.ts', 'src/chip.ts'], { steps, gitattributes: '' })

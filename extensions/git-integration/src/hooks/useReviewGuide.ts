@@ -20,8 +20,11 @@ const FAILED: Outcome = { state: 'error', whys: {} }
 const SMALL: ReviewGuide = { state: 'small', whys: {} }
 const LOADING: ReviewGuide = { state: 'loading', whys: {} }
 
-/** One request per repository, pull request and head, shared by every caller; a failure is dropped
- *  so the next caller asks again. */
+const NO_SECTIONS: Outcome = { state: 'ready', whys: {} }
+
+/** One request per repository, pull request and head, shared by every caller. An error the agent
+ *  answered is dropped so the next caller asks again; a rejected call (the remote browser may not
+ *  run the agent) stays, so it is not asked again on every render. */
 const requests = new Map<string, Promise<Outcome>>()
 
 /** Only core and supporting sections get a why. */
@@ -34,8 +37,6 @@ function guideSections(chapters: Chapter[]): GuideSection[] {
 }
 
 async function askForGuide(repoRoot: string, pr: PrReviewDetail): Promise<Outcome> {
-  const settings = await reviewAgentAPI.settings()
-  if (!settings.guideText) return OFF
   const result = await reviewAgentAPI.guide({
     repoRoot,
     prNumber: pr.number,
@@ -51,14 +52,31 @@ async function askForGuide(repoRoot: string, pr: PrReviewDetail): Promise<Outcom
 function requestGuide(key: string, repoRoot: string, pr: PrReviewDetail): Promise<Outcome> {
   const known = requests.get(key)
   if (known) return known
-  const request = askForGuide(repoRoot, pr)
-    .catch(() => FAILED)
-    .then((outcome) => {
+  const request = askForGuide(repoRoot, pr).then(
+    (outcome) => {
       if (outcome.state === 'error') requests.delete(key)
       return outcome
-    })
+    },
+    () => FAILED
+  )
   requests.set(key, request)
   return request
+}
+
+/** False when the setting is off or cannot be read. */
+async function guideTextIsOn(): Promise<boolean> {
+  try {
+    return (await reviewAgentAPI.settings()).guideText
+  } catch {
+    return false
+  }
+}
+
+/** The setting is read on every mount, so turning it off hides a guide already written. */
+async function guideOutcome(key: string, repoRoot: string, pr: PrReviewDetail): Promise<Outcome> {
+  if (!(await guideTextIsOn())) return OFF
+  if (guideSections(pr.chapters).length === 0) return NO_SECTIONS
+  return requestGuide(key, repoRoot, pr)
 }
 
 /** The review guide of a pull request: why each core and supporting section exists, written by the
@@ -70,7 +88,7 @@ export function useReviewGuide(repoRoot: string, pr: PrReviewDetail): ReviewGuid
   useEffect(() => {
     if (isSmall) return
     let cancelled = false
-    void requestGuide(key, repoRoot, pr).then((outcome) => {
+    void guideOutcome(key, repoRoot, pr).then((outcome) => {
       if (!cancelled) setSettled({ key, outcome })
     })
     return () => {

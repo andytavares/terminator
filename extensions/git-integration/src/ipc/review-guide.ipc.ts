@@ -55,9 +55,15 @@ const guideStore = () => namedStore<StoredGuide>('pr-review-guides')
 
 const storeKey = ({ repoRoot, prNumber }: GuideInput) => `${repoRoot}:::${prNumber}`
 
-function hashSection(paths: string[], patches: Map<string, string | undefined>): string {
-  const files = [...paths].sort().map((path) => [path, patches.get(path) ?? null])
-  return createHash('sha256').update(JSON.stringify(files)).digest('hex')
+/** GitHub leaves out the patch of a large or binary file, so a section with one gets the head in
+ *  its hash: its why is never reused for another head. */
+function hashSection(
+  paths: string[],
+  at: { headSHA: string; patches: Map<string, string | undefined> }
+): string {
+  const files = [...paths].sort().map((path) => [path, at.patches.get(path) ?? null])
+  const unseen = files.some(([, patch]) => patch === null) ? at.headSHA : null
+  return createHash('sha256').update(JSON.stringify({ files, unseen })).digest('hex')
 }
 
 function hashed(input: GuideInput, patches: Map<string, string | undefined>): HashedSection[] {
@@ -65,7 +71,7 @@ function hashed(input: GuideInput, patches: Map<string, string | undefined>): Ha
     id,
     role,
     paths,
-    patchHash: hashSection(paths, patches),
+    patchHash: hashSection(paths, { headSHA: input.headSHA, patches }),
     patches: paths.map((path) => ({ path, patch: patches.get(path) })),
   }))
 }

@@ -93,3 +93,42 @@ describe('useReviewGuide — requests', () => {
     expect(reviewAgentAPI.guide).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('useReviewGuide — after the first answer', () => {
+  it('hides a written guide once the setting goes off', async () => {
+    const pr = largePr(42)
+    const first = renderHook(() => useReviewGuide('/repo', pr))
+    await waitFor(() => expect(first.result.current.state).toBe('ready'))
+    vi.mocked(reviewAgentAPI.settings).mockResolvedValue({ model: 'opus', guideText: false })
+    const second = renderHook(() => useReviewGuide('/repo', pr))
+    await waitFor(() => expect(second.result.current.state).toBe('off'))
+  })
+
+  it('shows a guide written after the setting comes back on', async () => {
+    vi.mocked(reviewAgentAPI.settings).mockResolvedValueOnce({ model: 'opus', guideText: false })
+    const pr = largePr(43)
+    const first = renderHook(() => useReviewGuide('/repo', pr))
+    await waitFor(() => expect(first.result.current.state).toBe('off'))
+    const second = renderHook(() => useReviewGuide('/repo', pr))
+    await waitFor(() => expect(second.result.current.state).toBe('ready'))
+  })
+})
+
+describe('useReviewGuide — requests it does not make', () => {
+  it('asks nothing when no section is core or supporting', async () => {
+    const pr = buildPr({ number: 44, chapters: [roleChapter('test', 9), roleChapter('docs', 3)] })
+    const { result } = renderHook(() => useReviewGuide('/repo', pr))
+    await waitFor(() => expect(result.current.state).toBe('ready'))
+    expect(reviewAgentAPI.guide).not.toHaveBeenCalled()
+  })
+
+  it('does not ask again after a call the bridge rejected', async () => {
+    vi.mocked(reviewAgentAPI.guide).mockRejectedValue(new Error('channel is local-only'))
+    const pr = largePr(45)
+    const first = renderHook(() => useReviewGuide('/repo', pr))
+    await waitFor(() => expect(first.result.current.state).toBe('error'))
+    const second = renderHook(() => useReviewGuide('/repo', pr))
+    await waitFor(() => expect(second.result.current.state).toBe('error'))
+    expect(reviewAgentAPI.guide).toHaveBeenCalledTimes(1)
+  })
+})

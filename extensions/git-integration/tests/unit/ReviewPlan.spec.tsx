@@ -202,11 +202,18 @@ describe('ReviewPlan agent text', () => {
     renderGuide({ state: 'loading', whys: {} })
     expect(screen.getAllByText('Writing…')).toHaveLength(2)
   })
+})
 
-  it('shows no agent text when the guide is small or off', () => {
-    renderGuide({ state: 'off', whys: {} })
+describe('ReviewPlan agent text when there is none', () => {
+  it('shows no agent text when the pull request fits one page', () => {
+    renderGuide({ state: 'small', whys: {} })
     expect(screen.queryByText('agent · private')).toBeNull()
     expect(screen.queryByText('No summary')).toBeNull()
+  })
+
+  it('shows No summary on every core row when the guide text setting is off', () => {
+    renderGuide({ state: 'off', whys: {} })
+    expect(screen.getAllByText('No summary')).toHaveLength(2)
   })
 })
 

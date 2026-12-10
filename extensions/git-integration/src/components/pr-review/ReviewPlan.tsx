@@ -191,7 +191,7 @@ function PlanWhy({ chapter, guide, onStartAt }: WhyProps) {
 }
 
 function hasGuideText(chapter: Chapter, guide: ReviewGuide): boolean {
-  return !isQuietRole(chapter.role) && guide.state !== 'small' && guide.state !== 'off'
+  return !isQuietRole(chapter.role) && guide.state !== 'small'
 }
 
 function PlanItem(props: Omit<RowProps, 'titleId'> & { guide: ReviewGuide }) {

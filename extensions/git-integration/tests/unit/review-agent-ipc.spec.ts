@@ -639,6 +639,19 @@ describe('review-agent IPC — review-agent:guide remembers', () => {
   })
 })
 
+describe('review-agent IPC — review-agent:guide with a file GitHub sent no patch for', () => {
+  it('asks again on a new head, since the missing patch may have changed', async () => {
+    const runGuide = guideAgent()
+    const noSyncPatch = new Map(SYNC_AND_DOCS).set('sync.ts', undefined)
+    const { handlers } = captureAgentHandlers({ runGuide, patchesFor: () => noSyncPatch })
+    await handlers['review-agent:guide'](guidePayload())
+
+    await handlers['review-agent:guide'](guidePayload({ headSHA: 'sha2' }))
+
+    expect(runGuide.mock.calls[1][0].sections.map((s) => s.id)).toEqual(['sync'])
+  })
+})
+
 describe('review-agent IPC — review-agent:guide failures', () => {
   it('answers the error of a failed run and asks again on the next call', async () => {
     const runGuide = vi.fn<RunGuide>(() => ({

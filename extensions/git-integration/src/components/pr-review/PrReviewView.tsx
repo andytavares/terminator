@@ -438,7 +438,7 @@ function hasRole(pr: PrReviewDetail, role: PrChangedFile['role']): boolean {
   return pr.chapters.some((c) => c.files.some((f) => f.role === role))
 }
 
-/** The display options that apply to this PR, remembered per user; the one place they are offered. */
+/** The display options that apply to this PR, remembered per user, above the diff in every band. */
 function DisplayOptions({ r }: { r: ReviewState }) {
   const { ui, props } = r
   return (
@@ -474,7 +474,6 @@ function ChapterRail({ r, h }: { r: ReviewState; h: Handlers }) {
     <aside aria-label="Chapters" className="pr-review-panel pr-review-panel--left">
       <div className="pr-review-panel-header">
         <span className="pr-review-chapter-name">Chapters</span>
-        <DisplayOptions r={r} />
       </div>
       <ChapterNav
         chapters={r.displayPr.chapters}
@@ -553,11 +552,9 @@ function Resume({ r }: { r: ReviewState }) {
 function CentrePane({ r, h }: { r: ReviewState; h: Handlers }) {
   return (
     <main className="pr-review-panel pr-review-panel--centre">
-      {r.band === 'page' && (
-        <div className="rs-page-toolbar">
-          <DisplayOptions r={r} />
-        </div>
-      )}
+      <div className="rs-page-toolbar">
+        <DisplayOptions r={r} />
+      </div>
       <Stream r={r} h={h} />
       {r.view.showResume && <Resume r={r} />}
       <ReviewFooter

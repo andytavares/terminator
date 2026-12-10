@@ -23,7 +23,7 @@ const PATTERNS_BY_ROLE: Record<NonCodeRole, RegExp[]> = {
     '*.min.js',
     '*.min.css',
     '*.snap',
-  ].map(patternRegExp),
+  ].map((pattern) => patternRegExp(pattern)),
   test: [
     '*.spec.*',
     '*.test.*',
@@ -34,8 +34,10 @@ const PATTERNS_BY_ROLE: Record<NonCodeRole, RegExp[]> = {
     '*_test.go',
     'test_*.py',
     '*_test.py',
-  ].map(patternRegExp),
-  docs: ['*.md', '*.mdx', '*.rst', '*.adoc', 'docs/', 'doc/'].map(patternRegExp),
+  ].map((pattern) => patternRegExp(pattern)),
+  docs: ['*.md', '*.mdx', '*.rst', '*.adoc', 'docs/', 'doc/'].map((pattern) =>
+    patternRegExp(pattern)
+  ),
 }
 
 interface AttributeLine {
@@ -54,7 +56,7 @@ function attributeLineOf(line: string): AttributeLine | null {
   const [pattern, ...tokens] = line.trim().split(/\s+/)
   if (!pattern || pattern.startsWith('#') || pattern.startsWith('[')) return null
   const settings = new Map(tokens.map(settingOf))
-  return { matches: patternRegExp(pattern), settings }
+  return { matches: patternRegExp(pattern, false), settings }
 }
 
 /** Whether .gitattributes sets the role's attributes on the path: the last matching line decides
@@ -80,10 +82,14 @@ function nonCodeRoleOf(lines: AttributeLine[], path: string): NonCodeRole | unde
   )
 }
 
-/** A code file reads as core when its step uses no symbol defined in another changed file. */
-function isCore(step: ReadingStep | undefined): boolean {
+/** A code file reads as core when its step uses no symbol defined in another changed code file;
+ *  a type from a changed generated file does not make it supporting. */
+function isCore(step: ReadingStep | undefined, code: Set<string>): boolean {
   if (!step) return false
-  return step.uses.every((use) => use.definedInPath === null || use.definedInPath === step.path)
+  return step.uses.every(
+    (use) =>
+      use.definedInPath === null || use.definedInPath === step.path || !code.has(use.definedInPath)
+  )
 }
 
 /** The role of each path. .gitattributes decides first, then the path patterns; the rest is code,
@@ -101,7 +107,8 @@ export function fileRolesOf(
     roles.set(path, role ?? 'supporting')
     if (!role) code.push(path)
   }
-  const cores = code.filter((path) => isCore(stepOf.get(path)))
+  const codePaths = new Set(code)
+  const cores = code.filter((path) => isCore(stepOf.get(path), codePaths))
   for (const path of code)
     roles.set(path, cores.length === 0 || cores.includes(path) ? 'core' : 'supporting')
   return roles
