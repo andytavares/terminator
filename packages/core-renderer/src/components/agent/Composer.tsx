@@ -15,6 +15,7 @@ import { useFollowUpQueue } from './use-agent-transcript'
 import { recordUse } from '../../usage/record'
 import type { AgentCommand, Usage } from './fold-updates'
 import { commandHint, useSlashMenu } from './slash-menu'
+import { composerMarks } from './composer-marks'
 import {
   hasAttachedContext,
   promptWithContext,
@@ -488,13 +489,22 @@ const comboboxOf = (menu: SlashMenu) =>
     'aria-activedescendant': menu.open ? menu.options[menu.highlight].id : undefined,
   }) as const
 
-function ComposerInput(props: {
+/** Images dropped on the box are attached; a dragged session or citation is left to the drop zone. */
+function dropImages(e: React.DragEvent, onFiles: (files: File[]) => void): void {
+  if (isContextDrag(e)) return
+  e.preventDefault()
+  onFiles(imagesOf(e.dataTransfer.files))
+}
+
+type ComposerInputProps = {
   draft: Draft
   disabled: boolean
   menu: SlashMenu
   onSubmit: (steer: boolean) => void
   onFiles: (files: File[]) => void
-}): React.JSX.Element {
+}
+
+function ComposerInput(props: ComposerInputProps & { onScroll: (scrollTop: number) => void }) {
   const { onFiles, menu } = props
   return (
     <textarea
@@ -508,13 +518,37 @@ function ComposerInput(props: {
       onChange={(e) => props.draft.set(e.target.value)}
       onKeyDown={(e) => menu.onKeyDown(e) || submitOnEnter(e, props.onSubmit)}
       onPaste={(e) => onFiles(imagesOf(e.clipboardData.files))}
-      onDrop={(e) => {
-        if (isContextDrag(e)) return
-        e.preventDefault()
-        onFiles(imagesOf(e.dataTransfer.files))
-      }}
+      onDrop={(e) => dropImages(e, onFiles)}
       onDragOver={(e) => !isContextDrag(e) && e.preventDefault()}
+      onScroll={(e) => props.onScroll(e.currentTarget.scrollTop)}
     />
+  )
+}
+
+/** The draft as marked runs, drawn behind the box's clear text. */
+function MarkedDraft(props: { text: string; commands: AgentCommand[] }) {
+  return composerMarks(props.text, props.commands).map((segment, index) => (
+    <span key={index} className={`agent-composer__mark--${segment.kind}`}>
+      {segment.text}
+    </span>
+  ))
+}
+
+/** The box over a layer that draws the draft again with skills and code marked. */
+function ComposerText(props: ComposerInputProps & { commands: AgentCommand[] }) {
+  const { commands, ...input } = props
+  const layer = useRef<HTMLDivElement>(null)
+  const follow = (scrollTop: number) => {
+    if (layer.current) layer.current.scrollTop = scrollTop
+  }
+  return (
+    <div className="agent-composer__text">
+      <div ref={layer} className="agent-composer__marks" aria-hidden="true">
+        <MarkedDraft text={input.draft.text} commands={commands} />
+        {/* A box ending in a newline shows an empty last line; a div shows it only with text on it. */}{' '}
+      </div>
+      <ComposerInput {...input} onScroll={follow} />
+    </div>
   )
 }
 
@@ -687,7 +721,7 @@ function ComposerField(field: {
         problem={field.chatProblem}
         onRetry={() => onSubmit(false)}
       />
-      <ComposerInput {...{ draft, disabled, menu, onSubmit, onFiles }} />
+      <ComposerText {...{ draft, disabled, menu, onSubmit, onFiles }} commands={props.commands} />
       <div className="agent-composer__row">
         <AttachButton disabled={disabled} onFiles={onFiles} />
         {props.actions}

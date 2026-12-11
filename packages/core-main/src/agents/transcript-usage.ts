@@ -18,6 +18,7 @@ const KEPT_TEXTS = 5
 const PUBLISHED_LINE = /^Published (\S.*?) at (https?:\/\/\S+?)[.,;:]?(?:\s|$)/m
 const PULL_REQUEST_URL = /https:\/\/github\.com\/[^/\s]+\/([^/\s]+)\/pull\/(\d+)/
 const OPENS_PULL_REQUEST = /\bgh\s+pr\s+create\b/
+const PUBLISHES_ARTIFACT = /^mcp__claude-artifacts__(publish_files|publish_version|edit_version)$/
 
 export interface TranscriptUsage {
   byModel: Record<string, TokenCounts>
@@ -137,7 +138,7 @@ function noteAssistantText(state: ParseState, text: string): void {
 }
 
 function outputKindOf(call: ContentBlock): AgentOutput['kind'] | null {
-  if (call.name === 'Artifact') return 'page'
+  if (call.name === 'Artifact' || PUBLISHES_ARTIFACT.test(call.name ?? '')) return 'page'
   const command = call.input?.command
   const opensPullRequest = typeof command === 'string' && OPENS_PULL_REQUEST.test(command)
   return call.name === 'Bash' && opensPullRequest ? 'pull-request' : null
@@ -149,10 +150,27 @@ function pageLabel(publishedPath: string): string {
   return name === 'index' ? path.basename(path.dirname(publishedPath)) : name
 }
 
+/** The page on a line of JSON, as the artifacts server answers a publish; null for any other line. */
+function publishedPageOn(line: string): AgentOutput | null {
+  try {
+    const { title, url } = JSON.parse(line) as { title?: unknown; url?: unknown }
+    if (typeof title !== 'string' || typeof url !== 'string') return null
+    return { kind: 'page', label: title, url }
+  } catch {
+    return null
+  }
+}
+
+// A successful publish answers with one line of JSON and then notes; a refusal is a sentence.
+function publishedPageIn(resultText: string): AgentOutput | null {
+  return resultText.split('\n').map(publishedPageOn).find(Boolean) ?? null
+}
+
 function outputIn(kind: AgentOutput['kind'], resultText: string): AgentOutput | null {
   if (kind === 'page') {
     const published = PUBLISHED_LINE.exec(resultText)
-    return published && { kind, label: pageLabel(published[1]), url: published[2] }
+    if (!published) return publishedPageIn(resultText)
+    return { kind, label: pageLabel(published[1]), url: published[2] }
   }
   const pullRequest = PULL_REQUEST_URL.exec(resultText)
   return pullRequest && { kind, label: `${pullRequest[1]}#${pullRequest[2]}`, url: pullRequest[0] }

@@ -166,10 +166,10 @@ beforeEach(() => {
   vi.clearAllMocks()
   installElectronApi({ extension: { hasCommand: vi.fn(async () => true), executeCommand } })
   useExtensionRegistry.setState({
+    ...useExtensionRegistry.getInitialState(),
     workspaceTabs: new Map([
       ['terminator.foundry', { id: 'terminator.foundry', label: 'Foundry', component: () => null }],
     ]),
-    activeGlobalTabId: null,
   })
   localStorage.clear()
   useWorkMarks.setState({ settled: {}, pinned: {}, snoozed: {}, restored: {} })

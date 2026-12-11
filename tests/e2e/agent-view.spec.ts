@@ -170,3 +170,25 @@ test('the log keeps to the latest, stays where the wheel leaves it, and Jump to 
   await expect(log.getByText('Still more.')).toBeInViewport()
   await expect(jump).toBeHidden()
 })
+
+/** The box's and the marks layer's scroll size and position, which match only if they wrap alike. */
+const scrollOf = (selector: string) =>
+  page.locator(selector).evaluate((el) => ({ height: el.scrollHeight, top: el.scrollTop }))
+
+test('the marks under the draft wrap and scroll with the box', async () => {
+  await openView('commands')
+  const box = page.getByLabel('Message the agent')
+  const longLine = 'Explain why `useShownInMain` marks no card while a workspace tab is open. '
+  await box.fill(`/at:research ${longLine.repeat(4)}\n\`\`\`ts\nconst tabs = useTabs()\n\`\`\`\n`)
+  await expect(page.locator('.agent-composer__mark--skill')).toHaveText('/at:research')
+  await expect
+    .poll(() => scrollOf('.agent-composer__marks'))
+    .toEqual(await scrollOf('.agent-composer__input'))
+
+  await box.hover()
+  await page.mouse.wheel(0, 1000)
+  await expect.poll(async () => (await scrollOf('.agent-composer__input')).top).toBeGreaterThan(0)
+  await expect
+    .poll(() => scrollOf('.agent-composer__marks'))
+    .toEqual(await scrollOf('.agent-composer__input'))
+})

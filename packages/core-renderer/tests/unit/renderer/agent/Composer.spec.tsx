@@ -552,6 +552,16 @@ describe('Composer — listing skills and commands after a slash', () => {
   })
 })
 
+describe('Composer — marks in the draft', () => {
+  it('draws the draft behind the box with the skill and inline code marked', async () => {
+    await mountComposer(false, COMMANDS)
+    await userEvent.setup().type(box(), '/compact keep `useTabs`')
+    expect(screen.getByText('/compact', { selector: '.agent-composer__mark--skill' })).toBeTruthy()
+    expect(screen.getByText('`useTabs`', { selector: '.agent-composer__mark--code' })).toBeTruthy()
+    expect(box()).toHaveProperty('value', '/compact keep `useTabs`')
+  })
+})
+
 describe('Composer — no skills menu', () => {
   it('shows no menu when the agent offers no commands', async () => {
     await mountComposer(false, [])
