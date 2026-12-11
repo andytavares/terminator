@@ -1,23 +1,11 @@
 import { describe, it, expect, vi } from 'vitest'
-import {
-  conversationOfTab,
-  recordAgentTab,
-  transcriptPathFor,
-} from '../../../../src/agents/acp/record-agent-tab'
+import { conversationOfTab, recordAgentTab } from '../../../../src/agents/acp/record-agent-tab'
 
 const setAgent = vi.hoisted(() => vi.fn(async () => null))
 vi.mock('../../../../src/sessions/session-record-store', () => ({ setAgent }))
 vi.mock('../../../../src/sessions/session-snapshot', () => ({
   projectPlace: () => ({ workspaceName: 'Northwind', projectName: 'api', branch: 'main' }),
 }))
-
-describe('transcriptPathFor', () => {
-  it('names the file Claude Code keeps for a session, with / and . replaced by -', () => {
-    expect(transcriptPathFor('/code/my.repo', 'abc', '/home/ann')).toBe(
-      '/home/ann/.claude/projects/-code-my-repo/abc.jsonl'
-    )
-  })
-})
 
 const tab = { sessionId: 's1', cwd: '/code', tab: { projectId: 'p1', title: 'Fix' } }
 

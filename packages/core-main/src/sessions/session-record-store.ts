@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
 import { app } from 'electron'
@@ -12,6 +13,7 @@ import { pruneRecords, RETENTION_MS } from '../../../core-shared/src/session-rec
 import { DESCRIPTION_MAX_LENGTH } from '../../../core-shared/src/session-description.js'
 import { deleteSessionContext } from '../integrations/session-context.js'
 import { writeJsonAtomic } from '@terminator/extension-sdk/node'
+import { transcriptPathFor } from '../agents/transcript-path.js'
 
 const logger = makeLogger('session-record-store')
 import { makeLogger } from '../logger.js'
@@ -103,6 +105,16 @@ function transcriptOf(a: Partial<AgentConversation>, transport: string): string 
   return transport === 'acp' && a.transcriptPath === null ? null : undefined
 }
 
+/** A Claude chat stored under an older folder name points at the transcript Claude Code wrote.
+ *  Only when the stored file is gone and the new one is there, so a working path never moves. */
+function repairedTranscript(conversation: AgentConversation): AgentConversation {
+  const { agentId, transport, transcriptPath, cwd, sessionId } = conversation
+  if (agentId !== 'claude' || transport !== 'acp' || transcriptPath === null) return conversation
+  if (existsSync(transcriptPath)) return conversation
+  const written = transcriptPathFor(cwd, sessionId)
+  return existsSync(written) ? { ...conversation, transcriptPath: written } : conversation
+}
+
 function transportOf(a: Partial<AgentConversation>): AgentConversation['transport'] | null {
   const transport = a.transport ?? 'tui'
   return transport === 'tui' || transport === 'acp' ? transport : null
@@ -133,7 +145,7 @@ function agentOf(value: unknown): AgentConversation | null {
   const transcriptPath = transcriptOf(a, transport)
   const placed = typeof a.sessionId === 'string' && a.sessionId !== '' && typeof a.cwd === 'string'
   if (!placed || transcriptPath === undefined) return null
-  return {
+  return repairedTranscript({
     agentId,
     transport,
     sessionId: a.sessionId as string,
@@ -142,7 +154,7 @@ function agentOf(value: unknown): AgentConversation | null {
     branch: branchOf(a),
     capturedAt: typeof a.capturedAt === 'string' ? a.capturedAt : new Date().toISOString(),
     ...additionalDirectoriesOf(a),
-  }
+  })
 }
 
 function linkOf(value: unknown): WorkItemRef | null {

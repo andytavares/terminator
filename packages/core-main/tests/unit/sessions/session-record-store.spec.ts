@@ -5,8 +5,13 @@ import type { SessionSnapshot } from '../../../../core-shared/src/types/index'
 import { makeTempDir } from '../../../../test-support/src/temp-dir'
 
 let userData: string
+let home: string
 
 vi.mock('electron', () => ({ app: { getPath: () => userData } }))
+vi.mock('node:os', async (importOriginal) => {
+  const os = await importOriginal<typeof import('node:os')>()
+  return { ...os, homedir: () => home }
+})
 
 const sessionContext = vi.hoisted(() => ({ deleted: [] as string[] }))
 
@@ -36,6 +41,7 @@ const SNAP: SessionSnapshot = {
 
 beforeEach(() => {
   userData = makeTempDir('session-record-store-')
+  home = makeTempDir('session-record-store-home-')
   sessionContext.deleted.length = 0
   // The fixtures' dates are fixed; the 30-day retention measures from the clock.
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-09-20T00:00:00.000Z') })
@@ -738,5 +744,53 @@ describe('session-record-store — outputs beside the other fields', () => {
     const store = await load()
     await store.loadRecords()
     expect(store.listRecords()[0]?.outputs).toEqual([PAGE])
+  })
+})
+
+/** A chat's folder with an underscore, and the transcript Claude Code wrote for it. */
+function chatWithTranscript(sessionId: string): { cwd: string; transcript: string } {
+  const cwd = path.join(makeTempDir('chat-'), 'jp_s9')
+  fs.mkdirSync(cwd)
+  const folder = path.join(home, '.claude', 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-'))
+  fs.mkdirSync(folder, { recursive: true })
+  const transcript = path.join(folder, `${sessionId}.jsonl`)
+  fs.writeFileSync(transcript, '')
+  return { cwd, transcript }
+}
+
+/** A Claude conversation of session c1, stored with `transcriptPath`. */
+function storedClaude(cwd: string, transcriptPath: string, transport = 'acp') {
+  return storedAgent({ agentId: 'claude', transport, sessionId: 'c1', cwd, transcriptPath })
+}
+
+const OLD_SPELLING = () => path.join(home, 'old-spelling', 'c1.jsonl')
+
+describe('session-record-store — a chat transcript stored under the old folder name', () => {
+  it('points a Claude chat at the transcript Claude Code wrote, when the stored one is missing', async () => {
+    const { cwd, transcript } = chatWithTranscript('c1')
+    expect(await storedClaude(cwd, OLD_SPELLING())).toMatchObject({ transcriptPath: transcript })
+  })
+})
+
+describe('session-record-store — a chat transcript that needs no repair', () => {
+  it('keeps a stored transcript that exists', async () => {
+    const { cwd } = chatWithTranscript('c1')
+    const kept = path.join(home, 'moved.jsonl')
+    fs.writeFileSync(kept, '')
+    expect(await storedClaude(cwd, kept)).toMatchObject({ transcriptPath: kept })
+  })
+
+  it('keeps the stored transcript when Claude Code wrote none either', async () => {
+    const cwd = makeTempDir('chat-')
+    expect(await storedClaude(cwd, OLD_SPELLING())).toMatchObject({
+      transcriptPath: OLD_SPELLING(),
+    })
+  })
+
+  it('leaves a terminal conversation alone', async () => {
+    const { cwd } = chatWithTranscript('c1')
+    expect(await storedClaude(cwd, OLD_SPELLING(), 'tui')).toMatchObject({
+      transcriptPath: OLD_SPELLING(),
+    })
   })
 })

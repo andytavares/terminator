@@ -1,9 +1,7 @@
-import { realpathSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { join } from 'node:path'
 import type { AgentConversation, SessionSnapshot } from '../../../../core-shared/src/types/index.js'
 import { setAgent } from '../../sessions/session-record-store.js'
 import { projectPlace } from '../../sessions/session-snapshot.js'
+import { transcriptPathFor } from '../transcript-path.js'
 
 /** An agent session that opened a tab: the facts a session record needs. */
 export interface AgentTab {
@@ -12,21 +10,6 @@ export interface AgentTab {
   cwd: string
   additionalDirectories?: string[]
   tab: { projectId: string; title: string }
-}
-
-function realPath(target: string): string {
-  try {
-    return realpathSync(target)
-  } catch {
-    return target
-  }
-}
-
-/** Where Claude Code keeps a session's transcript: a folder named after the resolved
- *  working directory, so `/var/...` on macOS is `-private-var-...`. @internal */
-export function transcriptPathFor(cwd: string, sessionId: string, home = homedir()): string {
-  const encoded = realPath(cwd).replace(/[/.]/g, '-')
-  return join(home, '.claude', 'projects', encoded, `${sessionId}.jsonl`)
 }
 
 /** @internal */
