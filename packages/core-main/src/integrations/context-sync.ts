@@ -1,11 +1,13 @@
 import { app } from 'electron'
+import { logger } from '../logger.js'
 import * as path from 'node:path'
 import type { AgentContext } from '../../../core-shared/src/types/index.js'
 import { getProjectById, listWorkspaces } from '../storage/workspace-store.js'
 import { buildAgentContext, deleteContextFile, writeContextFile } from './agent-context.js'
-import { getLink } from './issue-link-store.js'
+import { getLink, linkedProjectIds } from './issue-link-store.js'
 import { installHookScript } from '../agents/claude-hook.js'
-import { installProjectHook, removeProjectHook } from './session-hook.js'
+import { installProjectHook, removeProjectHook, withEnvironmentLine } from './session-hook.js'
+import type { Environment } from '../../../core-shared/src/schemas/environment.schema.js'
 import type { IssueService } from './issue-service.js'
 
 // Keeping what an agent session will be told in step with the link.
@@ -41,6 +43,17 @@ export function projectDirectory(projectId: string): string | null {
   return listWorkspaces().find((w) => w.id === project.workspaceId)?.folderPath ?? null
 }
 
+/** The environment of a project's working copy; null when there is none or they have not started. */
+async function environmentAt(directory: string | null): Promise<Environment | null> {
+  if (directory === null) return null
+  try {
+    const { environmentService } = await import('../environments/environments-instance.js')
+    return await environmentService().status(directory)
+  } catch {
+    return null
+  }
+}
+
 /**
  * Bring a project's agent context up to date with its link.
  *
@@ -64,8 +77,10 @@ export async function syncProjectContext(
   // A tracker that is unreachable right now must not cost the operator their
   // link; the previous context file stays until a successful read replaces it.
   const issue = await service.get(link.tracker, link.key).catch(() => null)
-  const context = buildAgentContext(projectId, issue)
-  if (context === null) return null
+  const built = buildAgentContext(projectId, issue)
+  if (built === null) return null
+  const markdown = withEnvironmentLine(built.markdown, await environmentAt(directory))
+  const context = { ...built, markdown, chars: markdown.length }
 
   await writeContextFile(context)
   if (directory !== null) {
@@ -96,4 +111,34 @@ export async function clearProjectContext(projectId: string): Promise<void> {
   await deleteContextFile(projectId)
   const directory = projectDirectory(projectId)
   if (directory !== null) await removeProjectHook(directory, await ensureHookScript())
+}
+
+const seenEnvironments = new Map<string, string>()
+
+/** The worktrees whose environment changed state or egress since the last call. */
+export function changedWorktrees(
+  environments: Environment[],
+  seen: Map<string, string> = seenEnvironments
+): string[] {
+  const changed: string[] = []
+  for (const environment of environments) {
+    const now = `${environment.state}:${environment.egress}`
+    if (seen.get(environment.worktree) === now) continue
+    seen.set(environment.worktree, now)
+    changed.push(environment.worktree)
+  }
+  return changed
+}
+
+/** Rewrites each linked project's context whose folder is one of these worktrees, so the
+ * environment line a session reads stays true. */
+export async function resyncContexts(worktrees: string[], service: IssueService): Promise<void> {
+  if (worktrees.length === 0) return
+  for (const projectId of linkedProjectIds()) {
+    const directory = projectDirectory(projectId)
+    if (directory === null || !worktrees.includes(directory)) continue
+    await syncProjectContext(projectId, service).catch((error) =>
+      logger.warn('could not refresh the agent context', { projectId, error: String(error) })
+    )
+  }
 }

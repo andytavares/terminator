@@ -1,8 +1,8 @@
-import { describe, it, expect, afterEach } from 'vitest'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { describe, it, expect, afterEach, vi } from 'vitest'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { writeUnattendedFiles } from '../../../src/home/unattended-run'
+import { startEnvironmentFor, writeUnattendedFiles } from '../../../src/home/unattended-run'
 import { mcpToolSpecs } from '../../../../core-shared/src/electron-api/manifest'
 import { RENDERER_TOOLS } from '../../../../core-shared/src/mcp/renderer-tools'
 
@@ -92,5 +92,72 @@ describe('writeUnattendedFiles, under a dev build’s server name', () => {
     expect(launch.systemPrompt).toContain('mcp__terminator-dev__alert')
     expect(settings.permissions.ask).toContain('mcp__terminator-dev__install_update')
     expect(settings.permissions.ask.join(' ')).not.toContain('mcp__terminator__')
+  })
+})
+
+function worktreeWithSpec(): string {
+  const dir = folder()
+  mkdirSync(join(dir, '.devcontainer'))
+  writeFileSync(join(dir, '.devcontainer', 'devcontainer.json'), '{ "image": "node:22" }')
+  return dir
+}
+
+const environment = (state: 'up' | 'failed', reason: string | null) => ({
+  id: 'e1',
+  worktree: '/w',
+  state,
+  reason,
+  url: null,
+  egress: null,
+})
+
+function starter(options: { available?: boolean; up?: () => Promise<unknown> } = {}) {
+  const up = vi.fn(options.up ?? (async () => environment('up', null)))
+  const service = {
+    availability: async () => ({ ok: options.available ?? true, reason: 'off' }),
+    up,
+  }
+  return { up, service: () => service as never }
+}
+
+describe('startEnvironmentFor', () => {
+  it('brings the environment up when the worktree has a spec', async () => {
+    const worktree = worktreeWithSpec()
+    const { up, service } = starter()
+    expect(await startEnvironmentFor(worktree, service)).toBeNull()
+    expect(up).toHaveBeenCalledWith(worktree)
+  })
+
+  it('leaves a worktree without a spec on the host', async () => {
+    const { up, service } = starter()
+    expect(await startEnvironmentFor(folder(), service)).toBeNull()
+    expect(up).not.toHaveBeenCalled()
+  })
+})
+
+describe('startEnvironmentFor, when the run stays on the host', () => {
+  it('leaves the run on the host when environments are unavailable', async () => {
+    const { up, service } = starter({ available: false })
+    expect(await startEnvironmentFor(worktreeWithSpec(), service)).toBeNull()
+    expect(up).not.toHaveBeenCalled()
+  })
+
+  it('answers why the environment failed to come up', async () => {
+    const { service } = starter({ up: async () => environment('failed', 'no space left') })
+    expect(await startEnvironmentFor(worktreeWithSpec(), service)).toBe('no space left')
+  })
+
+  it('answers the error when up throws', async () => {
+    const { service } = starter({ up: () => Promise.reject(new Error('VM refused')) })
+    expect(await startEnvironmentFor(worktreeWithSpec(), service)).toBe('VM refused')
+  })
+
+  it('answers why when environments have not started', async () => {
+    const notStarted = () => {
+      throw new Error('Environments have not started.')
+    }
+    expect(await startEnvironmentFor(worktreeWithSpec(), notStarted)).toBe(
+      'Environments have not started.'
+    )
   })
 })
