@@ -4,6 +4,7 @@ import { Button } from '@terminator/extension-ui'
 import { useIntegrationsStore } from '../../stores/integrations.store'
 import { taskOutputsOf, type TaskOutput } from './thread-format'
 import { openLinkExternally } from './thread-actions'
+import { recordUse } from '../../usage/record'
 import type { WorkThread } from '../../home/work-threads'
 import './ThreadDrawer.css'
 
@@ -29,7 +30,10 @@ export function OutputChips({ outputs }: { outputs: TaskOutput[] }): React.JSX.E
           key={output.url}
           size="sm"
           icon={OUTPUT_ICONS[output.kind]}
-          onClick={() => openLinkExternally(output.url)}
+          onClick={() => {
+            recordUse('core.home.task-output', 'click')
+            openLinkExternally(output.url)
+          }}
         >
           {output.label}
           {output.detail && (

@@ -319,3 +319,25 @@ describe('the agent session watcher — what the agent made', () => {
     expect(recorded.map((r) => r.outputs)).toEqual([undefined, undefined])
   })
 })
+
+describe('the agent session watcher — a new conversation in the same terminal', () => {
+  it('keeps what an earlier conversation made when the terminal starts a new one', async () => {
+    const mod = await load()
+    stop = mod.startAgentSessionWatcher({ snapshotFor: snapshot })
+    fs.mkdirSync(dir, { recursive: true })
+    const first = { ...report('sess-1', 'conv-1'), transcriptPath: transcriptWithPullRequest() }
+    fs.writeFileSync(path.join(dir, 'sess-1.json'), JSON.stringify(first))
+    await eventually(() => expect(recorded.at(-1)?.outputs).toHaveLength(1))
+    const fresh = path.join(userData, 'conv-2.jsonl')
+    const prompt = { type: 'user', message: { content: 'Start over' } }
+    fs.writeFileSync(fresh, JSON.stringify(prompt) + '\n')
+    const second = { ...report('sess-1', 'conv-2'), transcriptPath: fresh }
+    fs.writeFileSync(path.join(dir, 'sess-1.json'), JSON.stringify(second))
+    await eventually(() => expect(recorded.at(-1)?.agent?.sessionId).toBe('conv-2'))
+    await drained()
+    const last = recorded.filter((r) => r.sessionId === 'sess-1').at(-1)
+    expect(last?.outputs).toEqual([
+      { kind: 'pull-request', label: 'northwind-api#88', url: PR_URL },
+    ])
+  })
+})

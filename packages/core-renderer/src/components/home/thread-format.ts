@@ -48,9 +48,9 @@ export interface PullRequestSummary {
 
 const PULL_REQUEST_LINE = /#(\d+)\s*(.*)/
 
-/** The repo in a github.com/<owner>/<repo>/pull/<n> address. */
+/** The repo in a github.com/<owner>/<repo>/pull/<n> address; none for an address that isn't a full URL. */
 const repoOf = (url: string | undefined): string =>
-  url ? (new URL(url).pathname.split('/')[2] ?? '') : ''
+  url && URL.canParse(url) ? (new URL(url).pathname.split('/')[2] ?? '') : ''
 
 function pullRequestOf(facet: ThreadFacet): PullRequestSummary[] {
   const match = PULL_REQUEST_LINE.exec(facet.line)

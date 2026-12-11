@@ -22,6 +22,7 @@ import { useSettingsStore } from '../../../../src/stores/settings.store'
 import { defaultGlobalSettings } from '../../../../../core-shared/src/settings-defaults'
 import type { HomeLayout } from '../../../../../core-shared/src/schemas/settings.schema'
 import type { WorkThread } from '../../../../src/home/work-threads'
+import { partialFake } from '../../../../../test-support/src/fakes'
 
 const world = vi.hoisted(() => ({ facts: [] as unknown[] }))
 vi.mock('../../../../src/components/session/useSessionFacts', () => ({
@@ -139,6 +140,14 @@ describe('thread-format', () => {
     expect(pr).toMatchObject({ number: 275, repo: 'r', state: 'checks failing', isDraft: false })
     expect(pr.checks.map((c) => c.state)).toEqual(['failed', 'passed'])
     expect(pullRequestsOf(workThreadOf('linear:TAV-31'))).toEqual([])
+  })
+
+  it('reads a pull request whose address is not a full URL, with no repo', () => {
+    const facet = { kind: 'pull-request' as const, line: '#3 draft', url: '/pull/3' }
+    const thread = partialFake<WorkThread>({
+      facets: [partialFake<WorkThread['facets'][number]>(facet)],
+    })
+    expect(pullRequestsOf(thread)).toMatchObject([{ number: 3, repo: '', state: 'draft' }])
   })
 })
 

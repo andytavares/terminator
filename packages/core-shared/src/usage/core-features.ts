@@ -30,6 +30,7 @@ export const CORE_FEATURES: FeatureDeclaration[] = [
   { id: 'core.home.plan-the-day', label: 'Plan the day', kind: 'control', source: 'core' },
   { id: 'core.home.answer', label: 'Answer in place', kind: 'control', source: 'core' },
   { id: 'core.home.thread-drawer', label: 'Thread drawer', kind: 'control', source: 'core' },
+  { id: 'core.home.task-output', label: 'Open a task output', kind: 'control', source: 'core' },
   { id: 'core.home.snooze', label: 'Snooze', kind: 'control', source: 'core' },
   { id: 'core.home.search', label: 'Desk search', kind: 'control', source: 'core' },
   { id: 'core.home.archived', label: 'Archived tasks', kind: 'control', source: 'core' },

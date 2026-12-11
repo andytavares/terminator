@@ -143,6 +143,7 @@ describe('ThreadDrawer outputs', () => {
     const outputs = within(screen.getByRole('group', { name: 'Outputs' }))
     await user.click(outputs.getByRole('button', { name: 'Open artifact' }))
     expect(openExternal).toHaveBeenCalledWith(url)
+    expect(recordUse).toHaveBeenCalledWith('core.home.task-output', 'click')
   })
 })
 
