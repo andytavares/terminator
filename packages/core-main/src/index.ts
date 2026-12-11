@@ -55,6 +55,14 @@ import { registerAgentUsageHandlers } from './ipc/agent-usage.ipc.js'
 import { registerThreadSummaryHandler } from './ipc/thread-summary.ipc.js'
 import { registerHomeFeedHandlers } from './ipc/home-feed.ipc.js'
 import { registerScheduleHandlers } from './ipc/schedules.ipc.js'
+import {
+  environmentService,
+  startEnvironments,
+  provideEnvironmentRelay,
+  stopEnvironments,
+} from './environments/environments-instance.js'
+import { environmentTools } from './mcp/environment-tools.js'
+import type { ToolProvider } from './mcp/tool-types.js'
 import { ensureHookScript } from './integrations/context-sync.js'
 import { startMcpServer } from './mcp/mcp-server.js'
 import { installRelayScript } from './mcp/relay-script.js'
@@ -408,6 +416,7 @@ function registerSessionHandlers(): OutputRelay {
   registerThreadSummaryHandler()
   registerHomeFeedHandlers(() => mainWindow)
   void registerScheduleHandlers(() => mainWindow)
+  startEnvironments(() => mainWindow)
   return terminalRelay
 }
 
@@ -460,6 +469,23 @@ function showMainWindow(): BrowserWindow {
   return window
 }
 
+function mcpProviders(): ToolProvider[] {
+  const updateTools = appTools({
+    checkForUpdate: checkForUpdatesQuietly,
+    downloadedUpdate,
+    quitAndInstall: installUpdateNow,
+    showWindow: showMainWindow,
+  })
+  return [
+    manifestTools,
+    alertTool,
+    rendererTools,
+    updateTools,
+    moveSessionTool,
+    environmentTools(environmentService()),
+  ]
+}
+
 /** The Terminator MCP server, its relay, and the relay's entry in Claude Code (ADR 145).
  * Registration waits for `userHooks`: both rewrite ~/.claude/settings.json, and two writers at
  * once lose one change. */
@@ -468,21 +494,16 @@ function startTerminatorMcpServer(userHooks: Promise<void>): void {
   const socketPath = mcpSocketPath(userData, app.getPath('temp'))
   const directory = join(userData, 'mcp')
   registerRendererTools({ showWindow: showMainWindow })
-  const updateTools = appTools({
-    checkForUpdate: checkForUpdatesQuietly,
-    downloadedUpdate,
-    quitAndInstall: installUpdateNow,
-    showWindow: showMainWindow,
-  })
   mcpServer = startMcpServer({
     socketPath,
-    providers: [manifestTools, alertTool, rendererTools, updateTools, moveSessionTool],
+    providers: mcpProviders(),
     version: app.getVersion(),
   })
   const registration = Promise.all([installRelayScript(directory), mcpServer]).then(
     ([relayPath]) => ({ relayPath, socketPath, directory })
   )
   registerClaudeCodeHandlers(registration)
+  provideEnvironmentRelay(registration)
   startTermctlCommand(socketPath)
   void Promise.all([registration, userHooks])
     .then(([options]) => registerWithClaude(options))
@@ -662,6 +683,7 @@ app.on('before-quit', async (event) => {
   // After the extensions, which start most of them: a git or gh command still
   // running, and whatever it started, would outlive the app.
   await stopRunningCommands()
+  await stopEnvironments()
   await disposeAgentService()
   await mcpServer.then((server) => server?.close()).catch(() => undefined)
   await ptyManager.killAll()

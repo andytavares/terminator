@@ -173,3 +173,28 @@ describe('settings-store — a settings file that still has the removed `extensi
     expect(getGlobalSettings().notifications.overrides).toEqual({ claudeAlert: ['toast'] })
   })
 })
+
+describe('settings-store — a workspace environments patch', () => {
+  useEmptyStores()
+
+  const environments = {
+    allowlist: ['api.stripe.com'],
+    secrets: [{ name: 'STRIPE_KEY', hosts: ['api.stripe.com'] }],
+    mcp: [],
+  }
+
+  it('stores environments whole, beside the overrides, and keeps the other keys as overrides', async () => {
+    const { updateWorkspaceSettings, getWorkspaceSettings } =
+      await import('../../../src/storage/settings-store')
+    updateWorkspaceSettings('ws-env', { environments, appearance: { theme: 'light' } })
+    const ws = getWorkspaceSettings('ws-env')
+    expect(ws.environments).toEqual(environments)
+    expect(ws.overrides).toEqual({ appearance: { theme: 'light' } })
+  })
+
+  it('refuses environments the schema rejects', async () => {
+    const { updateWorkspaceSettings } = await import('../../../src/storage/settings-store')
+    const bad = { ...environments, secrets: [{ name: 'lower-case', hosts: [] }] }
+    expect(() => updateWorkspaceSettings('ws-env', { environments: bad })).toThrow()
+  })
+})

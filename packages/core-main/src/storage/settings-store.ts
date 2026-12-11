@@ -52,10 +52,15 @@ export function getWorkspaceSettings(workspaceId: string): WorkspaceSettings {
 export function updateWorkspaceSettings(workspaceId: string, patch: unknown): WorkspaceSettings {
   const workspaces = store.get('workspaces')
   const current = workspaces[workspaceId] ?? { workspaceId, overrides: {}, extensions: {} }
+  // A workspace's environments sit beside its overrides and are replaced whole.
+  const { environments, ...rest } = (patch as Record<string, unknown>) ?? {}
   const overrides = WorkspaceSettingsSchema.shape.overrides.parse(
-    mergeOverrides(current.overrides ?? {}, (patch as Record<string, unknown>) ?? {})
+    mergeOverrides(current.overrides ?? {}, rest)
   )
   const updated: WorkspaceSettings = { ...current, overrides }
+  if (environments !== undefined) {
+    updated.environments = WorkspaceSettingsSchema.shape.environments.parse(environments)
+  }
   store.set('workspaces', { ...workspaces, [workspaceId]: updated })
   return updated
 }
