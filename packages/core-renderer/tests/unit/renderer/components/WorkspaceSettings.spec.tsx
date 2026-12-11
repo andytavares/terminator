@@ -30,6 +30,10 @@ function installSettings(overrides: WorkspaceSettingsValue['overrides'] = {}): v
   const stored: WorkspaceSettingsValue = { workspaceId: 'ws-1', extensions: {}, overrides }
   updateWorkspace.mockResolvedValue({ settings: stored })
   installElectronApi({
+    environments: {
+      availability: async () => ({ data: { ok: true as const } }),
+      secretNames: async () => ({ data: [] }),
+    },
     settings: {
       getGlobal: vi.fn(async () => ({ settings: globalSettings })),
       getWorkspace: vi.fn(async () => ({ settings: stored })),

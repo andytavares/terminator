@@ -32,6 +32,7 @@ import { useExtensionRegistry } from '../extensions/registry'
 import { recordUse } from '../usage/record'
 import { useTerminalSession } from '../hooks/useTerminalSession'
 import { agentStateOf } from '../sidebar/agent-state'
+import { useRunningEnvironment } from '../quick-actions/use-running-environment'
 
 export interface QuickActionsHostProps {
   openedAt: number
@@ -130,28 +131,39 @@ function focusedFacts(session: TerminalSession): NonNullable<CustomRunEnv['focus
   }
 }
 
-/** What a custom action runs against: the focused terminal, and the variables its body can use. */
-function useCustomEnv(target: QuickActionTarget): CustomRunEnv {
+/** The variables a custom action's body can use. */
+function useCustomVars(focusedSessionId: string | null): CustomRunEnv['vars'] {
   const { activeWorkspace, activeProject } = useActiveScope()
   const activeProjectId = useWorkspaceStore((s) => s.activeProjectId)
   const issueKey = useIntegrationsStore((s) =>
     activeProjectId ? (s.linkFor(activeProjectId)?.key ?? null) : null
   )
-  const { projectId, focusedSessionId, focusedSession } = target
+  const environmentUrl = useRunningEnvironment()?.url ?? null
+  return useMemo(
+    () => ({
+      cwd: useWorkspaceStore.getState().resolveActiveCwd(),
+      branch: activeProject?.gitBranch ?? null,
+      worktree: activeProject?.worktreePath ?? null,
+      repo: activeWorkspace?.folderPath ?? null,
+      issue: issueKey,
+      selection: focusedSessionId ? selectionOf(focusedSessionId) : null,
+      env: environmentUrl,
+    }),
+    [focusedSessionId, activeProject, activeWorkspace, issueKey, environmentUrl]
+  )
+}
+
+/** What a custom action runs against: the focused terminal, and the variables its body can use. */
+function useCustomEnv(target: QuickActionTarget): CustomRunEnv {
+  const vars = useCustomVars(target.focusedSessionId)
+  const { projectId, focusedSession } = target
   return useMemo(
     () => ({
       focused: focusedSession ? focusedFacts(focusedSession) : null,
       projectId,
-      vars: {
-        cwd: useWorkspaceStore.getState().resolveActiveCwd(),
-        branch: activeProject?.gitBranch ?? null,
-        worktree: activeProject?.worktreePath ?? null,
-        repo: activeWorkspace?.folderPath ?? null,
-        issue: issueKey,
-        selection: focusedSessionId ? selectionOf(focusedSessionId) : null,
-      },
+      vars,
     }),
-    [focusedSession, projectId, focusedSessionId, activeProject, activeWorkspace, issueKey]
+    [focusedSession, projectId, vars]
   )
 }
 

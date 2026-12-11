@@ -21,6 +21,7 @@ import {
 import { excludeBranches } from '../git/branch-exclude.js'
 import { branchExcludePatternsFor } from '../git/branch-exclude-settings.js'
 import { logger } from '../logger.js'
+import { offerEnvironment } from '../environments/offer-environment.js'
 
 const PathSchema = z.object({ path: z.string().min(1) })
 
@@ -120,6 +121,7 @@ async function createWorktreeCancellably(request: Parameters<typeof createWorktr
   addsRunning.set(request.worktreePath, controller)
   try {
     await createWorktree(request, controller.signal)
+    void offerEnvironment(request.worktreePath)
   } finally {
     if (addsRunning.get(request.worktreePath) === controller) {
       addsRunning.delete(request.worktreePath)

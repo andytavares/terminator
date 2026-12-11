@@ -61,7 +61,12 @@ export interface CoreActionDeps {
   onToggleLog(): void
   /** Bug reports exist in this window: the desktop app, not the remote. */
   canReportBug: boolean
+  /** The worktree on screen has an environment that is up. */
+  hasEnvironment: boolean
   onReportBug(): void
+  onOpenPreview(): void
+  onEnvironmentLogs(): void
+  onResetEnvironment(): void
   canGoBack: boolean
   canGoForward: boolean
   hasClosedTab: boolean
@@ -76,6 +81,7 @@ const NO_ISSUE = 'No linked issue'
 const NOTHING_BEFORE = 'Nothing to go back to'
 const NOTHING_AFTER = 'Nothing to go forward to'
 const NOTHING_CLOSED = 'No closed tab to reopen'
+const NO_ENVIRONMENT = 'This worktree has no running environment'
 
 /**
  * One core action as data: what it is called, where it sits, what it needs
@@ -403,6 +409,34 @@ const TOP_ACTIONS: CoreActionSpec[] = [
   },
 ]
 
+const noEnvironment = (d: CoreActionDeps): string | undefined =>
+  d.hasEnvironment ? undefined : NO_ENVIRONMENT
+
+const ENVIRONMENT_ACTIONS: CoreActionSpec[] = [
+  {
+    id: 'core.open-preview',
+    label: 'Open preview',
+    group: 'workspace',
+    unavailable: noEnvironment,
+    run: (d) => d.onOpenPreview(),
+  },
+  {
+    id: 'core.environment-logs',
+    label: 'Environment logs',
+    group: 'workspace',
+    unavailable: noEnvironment,
+    run: (d) => d.onEnvironmentLogs(),
+  },
+  {
+    id: 'core.reset-environment',
+    label: 'Reset environment',
+    group: 'workspace',
+    destructive: true,
+    unavailable: noEnvironment,
+    run: (d) => d.onResetEnvironment(),
+  },
+]
+
 function disabledReason(
   requires: CoreActionSpec['requires'],
   deps: CoreActionDeps
@@ -457,6 +491,7 @@ export function buildCoreActions(deps: CoreActionDeps): QuickAction[] {
     ...switchWorkspaceActions(deps),
     ...fromSpecs(NAVIGATE_ACTIONS),
     ...fromSpecs(WORKSPACE_ACTIONS),
+    ...fromSpecs(ENVIRONMENT_ACTIONS),
     ...fromSpecs(TOP_ACTIONS),
   ]
 }

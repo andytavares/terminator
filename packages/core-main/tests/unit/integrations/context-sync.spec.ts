@@ -265,3 +265,39 @@ describe('ensureHookScript', () => {
     expect(fs.readFileSync(first, 'utf8')).toContain('SessionStart')
   })
 })
+
+const environmentIn = (worktree: string, state: 'up' | 'down') =>
+  ({ worktree, state, egress: 'firewall' }) as never
+
+describe('changedWorktrees', () => {
+  it('names a worktree once per change of its environment state', async () => {
+    const mod = await load()
+    const seen = new Map<string, string>()
+    expect(mod.changedWorktrees([environmentIn(projectDir, 'up')], seen)).toEqual([projectDir])
+    expect(mod.changedWorktrees([environmentIn(projectDir, 'up')], seen)).toEqual([])
+    expect(mod.changedWorktrees([environmentIn(projectDir, 'down')], seen)).toEqual([projectDir])
+  })
+})
+
+describe('resyncContexts', () => {
+  it('rewrites the context of a linked project in a changed worktree, and no other', async () => {
+    const mod = await load()
+    const get = vi.fn().mockResolvedValue(issue())
+    await mod.resyncContexts(['/somewhere/else'], service(get))
+    expect(get).not.toHaveBeenCalled()
+    await mod.resyncContexts([projectDir], service(get))
+    expect(get).toHaveBeenCalledTimes(1)
+    expect(fs.existsSync(contextFile())).toBe(true)
+  })
+
+  it('matches a worktree given by its real path, as the environment service keys it', async () => {
+    const mod = await load()
+    const get = vi.fn().mockResolvedValue(issue())
+    const link = path.join(makeTempDir('context-sync-link-'), 'worktree')
+    fs.symlinkSync(projectDir, link)
+    const linked = addProject('linked', link)
+    await links.setLink({ projectId: linked, tracker: 'linear', key: 'TAV-43' })
+    await mod.resyncContexts([fs.realpathSync.native(projectDir)], service(get))
+    expect(get).toHaveBeenCalledTimes(2)
+  })
+})

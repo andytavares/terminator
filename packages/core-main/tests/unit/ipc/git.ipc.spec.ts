@@ -33,6 +33,9 @@ const gitService = vi.hoisted(() => ({
 }))
 vi.mock('../../../src/git/git-service.js', () => gitService)
 
+const offerEnvironment = vi.hoisted(() => vi.fn())
+vi.mock('../../../src/environments/offer-environment.js', () => ({ offerEnvironment }))
+
 const log = vi.hoisted(() => ({ warn: vi.fn(), info: vi.fn(), error: vi.fn(), debug: vi.fn() }))
 vi.mock('../../../src/logger.js', () => ({ logger: log }))
 
@@ -288,6 +291,24 @@ describe('git:create-worktree and git:remove-worktree', () => {
     await expect(
       handler('git:remove-worktree')({}, { repoRoot: '/r', worktreePath: '/wt' })
     ).resolves.toEqual({ error: 'Error: locked' })
+  })
+})
+
+describe('git:create-worktree — the environment offer', () => {
+  const createPayload = { repoRoot: '/r', worktreePath: '/wt', branch: 'dev', isNewBranch: true }
+
+  it('offers to start an environment once the worktree exists', async () => {
+    offerEnvironment.mockClear()
+    gitService.createWorktree.mockResolvedValue(undefined)
+    await handler('git:create-worktree')({}, createPayload)
+    expect(offerEnvironment).toHaveBeenCalledWith('/wt')
+  })
+
+  it('offers nothing when the worktree could not be made', async () => {
+    offerEnvironment.mockClear()
+    gitService.createWorktree.mockRejectedValue(new Error('dirty'))
+    await handler('git:create-worktree')({}, createPayload)
+    expect(offerEnvironment).not.toHaveBeenCalled()
   })
 })
 

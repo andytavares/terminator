@@ -564,6 +564,19 @@ A destructive tool carries `anthropic/requiresUserInteraction` (`toolMarks` in `
 
 ---
 
+## Environments
+
+ADR 167. An environment is a Linux VM that runs one worktree's project while the agent stays on the Mac. The code is in `packages/core-main/src/environments/`.
+
+- **Spec.** `readEnvSpec` (`spec.ts`) reads `.devcontainer/devcontainer.json`: the image or build, the ports, the env, `postCreateCommand` and volume mounts.
+- **Runtime.** `EnvRuntime` (`runtime/types.ts`) has one backend, Apple `container` (`runtime/apple-container.ts`). The service keys each environment by the worktree's real path, so a symlinked path finds the same one. `checkAppleContainerAvailability` turns the feature off on a Mac without macOS 26 and Apple silicon, and says why.
+- **Gateway.** `createEgressGateway` (`egress/gateway.ts`) starts one iron-proxy per environment, bound to the host's VM address. It writes the allowlist, the secret swaps and the MCP routes into its config (`egress/config.ts`), and it reads the audit lines (`egress/audit.ts`). Real secret values live in safeStorage and in `0600` files the gateway reads. The binary ships in `Resources/iron-proxy/` (`scripts/fetch-iron-proxy.mjs`).
+- **Service.** `createEnvironmentService` (`environment-service.ts`) brings one up in a fixed order. It starts the VM idle, attaches the gateway, then closes off egress with nftables. Only then does it run `postCreateCommand`. Records live in the app database (`environment-store.ts`). At start, `reconcile` stops any VM that outlived the last app.
+
+Every surface reaches the service in one of two ways. The `environments:*` channels (`packages/core-main/src/ipc/environments.ipc.ts`) serve the renderer, Foundry and the remote client, which sees status only. The `env_*` MCP tools (`packages/core-main/src/mcp/environment-tools.ts`) act on the caller's project folder, so an agent can only reach its own worktree's VM. `env_reset` and `env_allow_host` are destructive, so Claude Code asks each time.
+
+---
+
 ## Issue tracker integrations
 
 One core-owned service reaches Linear. Nothing else in the application holds a tracker credential or contacts a tracker. See [ADR-029](adr/029-core-issue-tracker-service.md).

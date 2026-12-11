@@ -1,6 +1,7 @@
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
-import { app, safeStorage } from 'electron'
+import { app } from 'electron'
+import { decrypt, encrypt } from '../storage/keychain.js'
 import type {
   MineSelector,
   TrackerAccount,
@@ -34,26 +35,6 @@ type StoreFile = Partial<Record<TrackerId, StoredTracker>>
 
 function filePath(): string {
   return path.join(app.getPath('userData'), FILE_NAME)
-}
-
-function encrypt(value: string): string {
-  if (!safeStorage.isEncryptionAvailable()) {
-    // Refusing is the only safe answer: the alternative is writing the
-    // operator's API token to disk in the clear because their keychain was
-    // locked.
-    throw new Error('OS credential storage is unavailable — cannot store a credential safely')
-  }
-  return safeStorage.encryptString(value).toString('base64')
-}
-
-function decrypt(encoded: string): string | null {
-  try {
-    return safeStorage.decryptString(Buffer.from(encoded, 'base64'))
-  } catch {
-    // A credential encrypted under a keychain we can no longer open is gone,
-    // not a crash. The operator reconnects.
-    return null
-  }
 }
 
 async function readStoreFile(file: string): Promise<StoreFile> {

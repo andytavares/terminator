@@ -1,0 +1,1786 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Dev environments for agents</title>
+    <meta
+      name="claude:search"
+      content="A design document for running each worktree's project in its own small Linux VM, with an egress proxy, so coding agents can test as they work and get real feedback. It compares Firecracker, Apple container, Docker Sandboxes and Docker Compose with layer diagrams, then shows the architecture, a lane's lifecycle, how it wires into the app, and a mockup of the new screens."
+    />
+    <meta name="claude:viewport-fit-sides" content="cover" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
+    />
+    <style>
+      /* Layout: one reading column; wide tables and output blocks scroll inside their own box. */
+      :root {
+        --bg: #f7f8fa;
+        --surface: #ffffff;
+        --fg: #1c2230;
+        --muted: #5a6476;
+        --rule: #dde1e8;
+        --accent: #2f5d8a;
+        --accent-soft: #e6eef6;
+        --high: #a8322d;
+        --high-soft: #f8e5e3;
+        --med: #8a5a00;
+        --med-soft: #f6ecd6;
+        --low: #3d6b45;
+        --low-soft: #e3efe4;
+        --code-bg: #eef1f5;
+        --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          --bg: #12161d;
+          --surface: #1a1f28;
+          --fg: #e3e7ee;
+          --muted: #9aa4b4;
+          --rule: #2c3442;
+          --accent: #8fb6dd;
+          --accent-soft: #1f2d3d;
+          --high: #f0938c;
+          --high-soft: #3a2020;
+          --med: #e6c070;
+          --med-soft: #352b17;
+          --low: #93c99b;
+          --low-soft: #1d2e20;
+          --code-bg: #222935;
+          color-scheme: dark;
+        }
+      }
+      :root[data-theme='dark'] {
+        --bg: #12161d;
+        --surface: #1a1f28;
+        --fg: #e3e7ee;
+        --muted: #9aa4b4;
+        --rule: #2c3442;
+        --accent: #8fb6dd;
+        --accent-soft: #1f2d3d;
+        --high: #f0938c;
+        --high-soft: #3a2020;
+        --med: #e6c070;
+        --med-soft: #352b17;
+        --low: #93c99b;
+        --low-soft: #1d2e20;
+        --code-bg: #222935;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+        font: 15px/1.6 var(--font-body);
+        margin: 0;
+        overflow-x: clip;
+        padding-left: max(16px, env(safe-area-inset-left, 0px));
+        padding-right: max(16px, env(safe-area-inset-right, 0px));
+        padding-block: 40px 80px;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        display: grid;
+        gap: 8px;
+      }
+      header {
+        display: grid;
+        gap: 6px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--rule);
+        margin-bottom: 12px;
+      }
+      .eyebrow {
+        font: 500 12px/1 var(--font-mono);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      h1 {
+        font-size: 30px;
+        line-height: 1.2;
+        margin: 0;
+        font-weight: 600;
+        text-wrap: balance;
+      }
+      h2 {
+        font-size: 20px;
+        margin: 32px 0 4px;
+        font-weight: 600;
+        text-wrap: balance;
+      }
+      h3 {
+        font-size: 16px;
+        margin: 20px 0 2px;
+        font-weight: 600;
+      }
+      p,
+      li {
+        max-width: 68ch;
+      }
+      p {
+        margin: 6px 0;
+      }
+      ul,
+      ol {
+        margin: 6px 0;
+        padding-left: 22px;
+        display: grid;
+        gap: 4px;
+      }
+      .meta {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      code {
+        font: 13px/1.4 var(--font-mono);
+        background: var(--code-bg);
+        padding: 1px 5px;
+        border-radius: 4px;
+        overflow-wrap: anywhere;
+      }
+      pre {
+        font: 12.5px/1.5 var(--font-mono);
+        background: var(--code-bg);
+        padding: 12px 14px;
+        border-radius: 6px;
+        margin: 0;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+      }
+      a {
+        color: var(--accent);
+      }
+      a:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .scroll {
+        overflow-x: auto;
+        margin: 10px 0;
+        border: 1px solid var(--rule);
+        border-radius: 6px;
+        background: var(--surface);
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 13.5px;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--rule);
+      }
+      th {
+        font: 500 11.5px/1.3 var(--font-mono);
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--muted);
+        background: var(--bg);
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      td code {
+        font-size: 12px;
+      }
+      .sev {
+        display: inline-block;
+        font: 500 11px/1 var(--font-mono);
+        padding: 4px 6px;
+        border-radius: 4px;
+        white-space: nowrap;
+      }
+      .sev.high {
+        color: var(--high);
+        background: var(--high-soft);
+      }
+      .sev.med {
+        color: var(--med);
+        background: var(--med-soft);
+      }
+      .sev.low {
+        color: var(--low);
+        background: var(--low-soft);
+      }
+      .pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin: 10px 0;
+      }
+      .pair > div {
+        min-width: 0;
+        display: grid;
+        gap: 6px;
+        align-content: start;
+      }
+      .pair .label {
+        font: 500 11.5px/1 var(--font-mono);
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      @media (max-width: 640px) {
+        .pair {
+          grid-template-columns: 1fr;
+        }
+      }
+      .decision {
+        border-left: 3px solid var(--accent);
+        background: var(--accent-soft);
+        padding: 10px 14px;
+        border-radius: 0 6px 6px 0;
+      }
+      .decision p {
+        margin: 4px 0;
+      }
+      /* New components: figures, verdict grid, budget bars, UI mockups, section nav. */
+      .toc {
+        display: flex;
+        gap: 6px;
+        padding: 6px 0;
+        white-space: nowrap;
+        font-size: 13px;
+      }
+      .toc a {
+        flex: none;
+        padding: 4px 8px;
+        border: 1px solid var(--rule);
+        border-radius: 999px;
+        text-decoration: none;
+        background: var(--surface);
+      }
+      @media (min-width: 900px) {
+        .toc {
+          position: sticky;
+          top: 0;
+          z-index: 2;
+          background: var(--bg);
+        }
+      }
+      figure {
+        margin: 12px 0;
+        background: var(--surface);
+        border: 1px solid var(--rule);
+        border-radius: 8px;
+        padding: 14px;
+      }
+      figure svg {
+        width: 100%;
+        height: auto;
+        display: block;
+        color: var(--fg);
+        font-family: var(--font-body);
+      }
+      figcaption {
+        font-size: 13px;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+      .bx {
+        fill: var(--surface);
+        stroke: currentColor;
+        stroke-opacity: 0.55;
+      }
+      .bx-soft {
+        fill: var(--bg);
+        stroke: currentColor;
+        stroke-opacity: 0.3;
+      }
+      .bx-acc {
+        fill: var(--accent-soft);
+        stroke: var(--accent);
+      }
+      .bx-bad {
+        fill: var(--high-soft);
+        stroke: var(--high);
+      }
+      .t {
+        fill: currentColor;
+        font-size: 12px;
+      }
+      .t-s {
+        fill: currentColor;
+        font-size: 10.5px;
+        opacity: 0.75;
+      }
+      .t-b {
+        fill: currentColor;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .t-acc {
+        fill: var(--accent);
+        font-size: 11px;
+        font-weight: 500;
+      }
+      .t-bad {
+        fill: var(--high);
+        font-size: 11px;
+        font-weight: 500;
+      }
+      .t-ok {
+        fill: var(--low);
+        font-size: 11px;
+        font-weight: 500;
+      }
+      .ln {
+        stroke: currentColor;
+        stroke-opacity: 0.6;
+        fill: none;
+      }
+      .ln-acc {
+        stroke: var(--accent);
+        fill: none;
+        stroke-width: 1.6;
+      }
+      .ln-dash {
+        stroke: currentColor;
+        stroke-opacity: 0.35;
+        stroke-dasharray: 3 4;
+        fill: none;
+      }
+      .ah {
+        fill: currentColor;
+        fill-opacity: 0.6;
+      }
+      .ah-acc {
+        fill: var(--accent);
+      }
+      .verdict {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 8px;
+        margin: 10px 0;
+      }
+      .verdict > div {
+        background: var(--surface);
+        border: 1px solid var(--rule);
+        border-radius: 8px;
+        padding: 10px 12px;
+        display: grid;
+        gap: 4px;
+        align-content: start;
+      }
+      .verdict b {
+        font-size: 14px;
+      }
+      .verdict p {
+        font-size: 13px;
+        margin: 0;
+        color: var(--muted);
+      }
+      .bars {
+        display: grid;
+        gap: 6px;
+        margin: 10px 0;
+      }
+      .bar {
+        display: grid;
+        grid-template-columns: minmax(0, 11em) minmax(0, 1fr) 4.5em;
+        gap: 8px;
+        align-items: center;
+        font-size: 13px;
+      }
+      .bar .track {
+        height: 12px;
+        background: var(--code-bg);
+        border-radius: 3px;
+        overflow: hidden;
+      }
+      .bar .fill {
+        height: 100%;
+        background: var(--accent);
+      }
+      .bar .num {
+        text-align: right;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      .mock {
+        background: var(--surface);
+        border: 1px solid var(--rule);
+        border-radius: 8px;
+        padding: 12px;
+        font-size: 13px;
+        display: grid;
+        gap: 8px;
+      }
+      .mock .card {
+        border: 1px solid var(--rule);
+        border-radius: 6px;
+        padding: 10px;
+        display: grid;
+        gap: 4px;
+        background: var(--bg);
+      }
+      .mock .ttl {
+        font-weight: 600;
+      }
+      .mock .sub {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .mock .env {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        font-size: 12px;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+        background: var(--low);
+      }
+      .dot.warn {
+        background: var(--med);
+      }
+      .pill {
+        border: 1px solid var(--rule);
+        border-radius: 999px;
+        padding: 1px 8px;
+        font-size: 11.5px;
+        background: var(--surface);
+        white-space: nowrap;
+      }
+      .btn {
+        border: 1px solid var(--accent);
+        color: var(--accent);
+        border-radius: 5px;
+        padding: 3px 9px;
+        font-size: 12px;
+        background: transparent;
+      }
+      .mock .row {
+        display: grid;
+        grid-template-columns: minmax(0, 9em) minmax(0, 1fr);
+        gap: 8px;
+        padding: 4px 0;
+        border-bottom: 1px solid var(--rule);
+      }
+      .mock .row:last-child {
+        border-bottom: 0;
+      }
+      .mock pre {
+        font-size: 11.5px;
+      }
+      @media (max-width: 600px) {
+        table {
+          font-size: 13px;
+        }
+        .stack thead {
+          display: none;
+        }
+        .stack tr {
+          display: grid;
+          padding-block: 10px;
+        }
+        .stack td {
+          display: flow-root;
+          border: 0;
+          padding: 3px 0;
+          padding-inline-start: 8em;
+          text-align: start;
+        }
+        .stack td::before {
+          content: attr(data-l);
+          float: inline-start;
+          width: 7.5em;
+          margin-inline-start: -8em;
+          white-space: normal;
+          color: var(--muted);
+          font-size: 12px;
+        }
+        .stack td:empty {
+          display: none;
+        }
+        .bar {
+          grid-template-columns: minmax(0, 8em) minmax(0, 1fr) 4em;
+        }
+      }
+    </style>
+    <script>
+      document.addEventListener('DOMContentLoaded', () => {
+        for (const c of document.querySelectorAll('.stack td')) {
+          let i = 0,
+            p = c
+          while ((p = p.previousElementSibling)) i += p.colSpan
+          c.dataset.l = c.closest('table').rows[0].cells[i]?.textContent || ''
+        }
+      })
+    </script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <span class="eyebrow">Design document · Agents and worktrees</span>
+        <h1>
+          Dev environments for agents: one small Linux VM per worktree, behind an egress gateway
+        </h1>
+        <p class="meta">
+          Evidence from <code>andytavares/terminator</code> at <code>a10a27407</code>, plus the
+          official docs linked inline. Written 2026-12-11.
+        </p>
+      </header>
+
+      <nav class="toc scroll" aria-label="Sections">
+        <a href="#summary">Summary</a><a href="#problem">Problem</a><a href="#goals">Goals</a
+        ><a href="#today">Today</a><a href="#options">Options</a><a href="#decision">Decision</a
+        ><a href="#design">Design</a><a href="#context">Model context</a><a href="#wiring">Wiring</a
+        ><a href="#ui">Screens</a><a href="#changes">Changes</a><a href="#testing">Testing</a
+        ><a href="#risks">Risks</a><a href="#questions">Questions</a
+        ><a href="#rejected">Rejected</a>
+      </nav>
+
+      <h2 id="summary">Executive summary</h2>
+      <p>
+        Our agents write code they can't run. A worktree gets edited, and then tests run on the bare
+        Mac, if they run at all. So an agent rarely sees the app working. It doesn't see the logs,
+        the failing request or the page it changed. Giving each worktree a running copy of its
+        project fixes that. The agent tests as it goes, and the feedback goes straight back into its
+        context.
+      </p>
+      <div class="decision">
+        <p>
+          <b>The idea is good, but Firecracker is the wrong tool on our Macs.</b> Firecracker needs
+          Linux and KVM. On macOS it only runs inside a second, nested Linux VM, and only on M3 or
+          newer chips. It also can't share a folder with the host, so a live worktree can't be
+          mounted in.
+        </p>
+        <p>
+          <b>Use Apple's <code>container</code> for the VM and iron-proxy for egress.</b> Apple's
+          <code>container</code> already gives one lightweight VM per environment, on macOS itself.
+          iron-proxy is a good fit as is: default-deny egress, token swapping and an audit log.
+        </p>
+        <p>
+          <b>The bigger win is the feedback loop, not the isolation.</b> Each environment exposes
+          MCP tools, so an agent can run checks, read logs and see blocked requests in the right VM.
+          Agents that write code can then get Claude Code's sandbox back, because their heavy tests
+          move into the VM.
+        </p>
+      </div>
+      <div class="verdict" role="list">
+        <div role="listitem">
+          <span class="sev high">No</span><b>Firecracker on the Mac</b>
+          <p>Nested Lima VM, M3+ only, no virtio-fs, and we'd own a kernel and rootfs pipeline.</p>
+        </div>
+        <div role="listitem">
+          <span class="sev low">Yes, default</span><b>Apple <code>container</code></b>
+          <p>
+            One VM per environment, OCI images, bind mounts, its own IP. Apache-2.0, release 1.7.1.
+          </p>
+        </div>
+        <div role="listitem">
+          <span class="sev low">Yes</span><b>iron-proxy</b>
+          <p>Single binary for macOS arm64, Apache-2.0, release v0.64.0 on 2026-12-10.</p>
+        </div>
+        <div role="listitem">
+          <span class="sev med">Second backend</span><b>Docker Compose</b>
+          <p>For repositories that already ship a compose file. Docker Desktop is on this Mac.</p>
+        </div>
+        <div role="listitem">
+          <span class="sev med">Later</span><b>Firecracker on Linux</b>
+          <p>A remote runner pool for scheduled runs, where snapshot and restore pay off.</p>
+        </div>
+        <div role="listitem">
+          <span class="sev high">No</span><b>Agent inside the VM</b>
+          <p>
+            Docker Sandboxes does this, but the app loses its hooks, MCP socket and transcripts.
+          </p>
+        </div>
+      </div>
+
+      <h2 id="problem">Context and the problem</h2>
+      <p>
+        Today an agent runs on the host, in a worktree, with the operator's whole environment.
+        Foundry runs a lane's checks as commands in a terminal tab
+        (<code>extensions/foundry/src/runtime/supervised-runner.ts:640</code>). Writer roles get no
+        sandbox, because "Free writers run Electron end-to-end checks, which the macOS sandbox can
+        block" (<code>extensions/foundry/src/runtime/role-settings.ts:137</code>, ADR 131). Parallel
+        lanes share one machine, so they share its ports, its database and its secrets. Nothing in
+        the app starts a project's services, finds their ports or reads their logs: the codebase
+        sweep found no dev-server, port or proxy code. So the model works from source text and exit
+        codes, not from a running system.
+      </p>
+
+      <h2 id="goals">Goals and non-goals</h2>
+      <div class="pair">
+        <div>
+          <span class="label">Goals</span>
+          <ul>
+            <li>
+              Each worktree can run its project in its own environment: services up, ports
+              reachable, data separate.
+            </li>
+            <li>
+              Agents run checks and read live state through MCP tools scoped to their own worktree.
+            </li>
+            <li>
+              Every outbound request from an environment goes through one gateway that allowlists,
+              swaps tokens and logs.
+            </li>
+            <li>Real secrets never enter an environment.</li>
+            <li>
+              It works with no change to a repository that has a
+              <code>.devcontainer/devcontainer.json</code>.
+            </li>
+          </ul>
+        </div>
+        <div>
+          <span class="label">Non-goals</span>
+          <ul>
+            <li>
+              Running the agent itself inside the VM. It stays on the host, where the app's hooks
+              and MCP socket live.
+            </li>
+            <li>
+              A hard security boundary against a hostile agent. This limits blast radius. It's not a
+              jail.
+            </li>
+            <li>Windows, or Intel Macs.</li>
+            <li>A remote fleet. That's a later backend behind the same interface.</li>
+            <li>Replacing CI. CI stays the final word.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2 id="today">Current state, from the code</h2>
+      <figure>
+        <svg
+          viewBox="0 0 720 230"
+          role="img"
+          aria-label="Today the agent, its checks and the dev server all run on the host Mac with the operator's environment; nothing sits between them and the internet."
+        >
+          <defs>
+            <marker
+              id="a1"
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="7"
+              markerHeight="7"
+              orient="auto"
+            >
+              <path d="M0,0 L10,5 L0,10 z" class="ah" />
+            </marker>
+          </defs>
+          <rect x="10" y="10" width="560" height="210" rx="8" class="bx-soft" />
+          <text x="24" y="32" class="t-b">Mac (host) · operator's full env, ~/.ssh, tokens</text>
+          <rect x="30" y="50" width="160" height="60" rx="6" class="bx" />
+          <text x="110" y="76" text-anchor="middle" class="t-b">Agent</text>
+          <text x="110" y="94" text-anchor="middle" class="t-s">ACP child or PTY</text>
+          <rect x="220" y="50" width="150" height="60" rx="6" class="bx" />
+          <text x="295" y="76" text-anchor="middle" class="t-b">Worktree</text>
+          <text x="295" y="94" text-anchor="middle" class="t-s">.worktrees/&lt;branch&gt;</text>
+          <rect x="400" y="50" width="150" height="60" rx="6" class="bx" />
+          <text x="475" y="76" text-anchor="middle" class="t-b">Check in a tab</text>
+          <text x="475" y="94" text-anchor="middle" class="t-s">runCommandInTab</text>
+          <rect x="220" y="140" width="150" height="60" rx="6" class="bx-bad" />
+          <text x="295" y="166" text-anchor="middle" class="t-b">Dev server?</text>
+          <text x="295" y="184" text-anchor="middle" class="t-bad">nothing starts it</text>
+          <rect x="400" y="140" width="150" height="60" rx="6" class="bx-bad" />
+          <text x="475" y="166" text-anchor="middle" class="t-b">Ports, DB</text>
+          <text x="475" y="184" text-anchor="middle" class="t-bad">shared by every lane</text>
+          <line x1="190" y1="80" x2="218" y2="80" class="ln" marker-end="url(#a1)" />
+          <text x="204" y="72" text-anchor="middle" class="t-s">edits</text>
+          <line x1="370" y1="80" x2="398" y2="80" class="ln" marker-end="url(#a1)" />
+          <rect x="600" y="80" width="110" height="60" rx="6" class="bx" />
+          <text x="655" y="106" text-anchor="middle" class="t-b">Internet</text>
+          <text x="655" y="124" text-anchor="middle" class="t-s">anything goes</text>
+          <line x1="550" y1="170" x2="598" y2="125" class="ln" marker-end="url(#a1)" />
+          <text x="590" y="168" class="t-bad">no gateway</text>
+        </svg>
+        <figcaption>
+          Today: the agent, its checks and anything they start share the host, its ports and its
+          credentials.
+        </figcaption>
+      </figure>
+      <div class="scroll">
+        <table class="stack">
+          <thead>
+            <tr>
+              <th>What</th>
+              <th>Where</th>
+              <th>Why it matters here</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Every terminal starts here, with the parent's whole env</td>
+              <td><code>packages/core-main/src/terminal/pty-manager.ts:90</code></td>
+              <td>The place an "open a shell in the environment" tab would wrap.</td>
+            </tr>
+            <tr>
+              <td>The ACP agent process starts here</td>
+              <td><code>packages/core-main/src/agents/acp/agent-connection.ts:23</code></td>
+              <td>The agent stays on the host, so this doesn't change.</td>
+            </tr>
+            <tr>
+              <td>The agent gets <code>process.env</code> minus the parent Claude's variables</td>
+              <td><code>packages/core-main/src/agents/acp/agent-registry.ts:34</code></td>
+              <td>Host secrets reach every agent today.</td>
+            </tr>
+            <tr>
+              <td>A new ACP session asks for no MCP servers</td>
+              <td><code>packages/core-main/src/agents/acp/agent-service.ts:563</code></td>
+              <td>
+                Chats and terminal sessions reach the app's MCP through the user-scope registration.
+                Foundry agents don't: they start with
+                <code>settingSources: ['project']</code>
+                (<code>extensions/foundry/src/runtime/supervised-runner.ts:451</code>, ADR 131). So
+                lane agents must be handed the server here.
+              </td>
+            </tr>
+            <tr>
+              <td>Foundry runs a profile's prepare once per new checkout</td>
+              <td><code>extensions/foundry/src/line/lane-commands.ts:126</code></td>
+              <td>The hook where "start the environment" goes.</td>
+            </tr>
+            <tr>
+              <td>Checks run as commands in a terminal tab</td>
+              <td><code>extensions/foundry/src/runtime/supervised-runner.ts:640</code></td>
+              <td>
+                Wrap the command with <code>container exec</code> and the check runs in the VM.
+              </td>
+            </tr>
+            <tr>
+              <td>The toolchain probe reads commands and runs nothing</td>
+              <td><code>extensions/foundry/src/verify/toolchain-probe.ts:33</code></td>
+              <td>Stays the source of the check commands.</td>
+            </tr>
+            <tr>
+              <td>Writers get no sandbox</td>
+              <td><code>extensions/foundry/src/runtime/role-settings.ts:137</code></td>
+              <td>Once checks run in the VM, writers can get it back.</td>
+            </tr>
+            <tr>
+              <td>A profile already has a <code>pictures</code> entry</td>
+              <td><code>extensions/foundry/src/profile/schema.ts:73</code></td>
+              <td>Screenshots can come from the VM's browser.</td>
+            </tr>
+            <tr>
+              <td>Foundry agents load no user-level MCP servers</td>
+              <td><code>extensions/foundry/src/runtime/supervised-runner.ts:450</code></td>
+              <td>
+                The <code>env_*</code> tools won't reach a lane agent unless Foundry passes the
+                relay itself.
+              </td>
+            </tr>
+            <tr>
+              <td>The MCP relay's hello names the caller's project folder</td>
+              <td>
+                <code>packages/core-main/src/mcp/mcp-server.ts:15</code>, docs/ARCHITECTURE.md "The
+                Terminator MCP server"
+              </td>
+              <td>An <code>env_*</code> tool knows which environment the caller means.</td>
+            </tr>
+            <tr>
+              <td>The e2e tests already route Node through a local MITM proxy</td>
+              <td><code>tests/e2e/tracker-stub.ts:111</code></td>
+              <td>
+                The same <code>HTTPS_PROXY</code> and <code>NODE_EXTRA_CA_CERTS</code> pattern
+                iron-proxy needs.
+              </td>
+            </tr>
+            <tr>
+              <td>Extension shell runs only <code>git</code> and <code>gh</code></td>
+              <td><code>packages/core-main/src/shell/shell-executor.ts:11</code></td>
+              <td>The runtime CLI is called by core, not by extensions.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="options">Options considered</h2>
+      <figure>
+        <svg
+          viewBox="0 0 740 330"
+          role="img"
+          aria-label="Three layer stacks: Firecracker needs a nested Lima VM and cannot mount the worktree; Apple container puts one VM directly on macOS and mounts the worktree; Docker Sandboxes puts the agent itself inside the microVM."
+        >
+          <text x="120" y="20" text-anchor="middle" class="t-b">A · Firecracker via Lima</text>
+          <text x="370" y="20" text-anchor="middle" class="t-b">B · Apple container</text>
+          <text x="620" y="20" text-anchor="middle" class="t-b">C · Docker Sandboxes</text>
+          <rect x="20" y="270" width="200" height="30" rx="4" class="bx-soft" />
+          <text x="120" y="290" text-anchor="middle" class="t">Apple silicon, M3 or newer</text>
+          <rect x="20" y="236" width="200" height="30" rx="4" class="bx-soft" />
+          <text x="120" y="256" text-anchor="middle" class="t">macOS 15+ · Virtualization.fw</text>
+          <rect x="20" y="202" width="200" height="30" rx="4" class="bx-bad" />
+          <text x="120" y="222" text-anchor="middle" class="t">Lima Linux VM, nested virt</text>
+          <rect x="20" y="168" width="200" height="30" rx="4" class="bx-bad" />
+          <text x="120" y="188" text-anchor="middle" class="t">/dev/kvm · Firecracker VMM</text>
+          <rect x="20" y="134" width="200" height="30" rx="4" class="bx-bad" />
+          <text x="120" y="154" text-anchor="middle" class="t">kernel + rootfs we build</text>
+          <rect x="20" y="100" width="200" height="30" rx="4" class="bx" />
+          <text x="120" y="120" text-anchor="middle" class="t">dev environment</text>
+          <text x="120" y="70" text-anchor="middle" class="t-bad">
+            worktree: no virtio-fs mount
+          </text>
+          <text x="120" y="86" text-anchor="middle" class="t-s">sync or block images instead</text>
+          <rect x="270" y="270" width="200" height="30" rx="4" class="bx-soft" />
+          <text x="370" y="290" text-anchor="middle" class="t">Apple silicon</text>
+          <rect x="270" y="236" width="200" height="30" rx="4" class="bx-soft" />
+          <text x="370" y="256" text-anchor="middle" class="t">macOS 26+ · Virtualization.fw</text>
+          <rect x="270" y="202" width="200" height="30" rx="4" class="bx-acc" />
+          <text x="370" y="222" text-anchor="middle" class="t">one lightweight VM per env</text>
+          <rect x="270" y="168" width="200" height="30" rx="4" class="bx-acc" />
+          <text x="370" y="188" text-anchor="middle" class="t">OCI image (devcontainer)</text>
+          <rect x="270" y="134" width="200" height="30" rx="4" class="bx" />
+          <text x="370" y="154" text-anchor="middle" class="t">dev environment</text>
+          <text x="370" y="104" text-anchor="middle" class="t-ok">
+            worktree: bind mount, live edits
+          </text>
+          <text x="370" y="120" text-anchor="middle" class="t-s">agent stays on the host</text>
+          <rect x="520" y="270" width="200" height="30" rx="4" class="bx-soft" />
+          <text x="620" y="290" text-anchor="middle" class="t">Mac + sbx CLI, sign-in</text>
+          <rect x="520" y="236" width="200" height="30" rx="4" class="bx-acc" />
+          <text x="620" y="256" text-anchor="middle" class="t">microVM, private Docker</text>
+          <rect x="520" y="202" width="200" height="30" rx="4" class="bx-bad" />
+          <text x="620" y="222" text-anchor="middle" class="t">the agent runs in here</text>
+          <rect x="520" y="168" width="200" height="30" rx="4" class="bx" />
+          <text x="620" y="188" text-anchor="middle" class="t">dev environment</text>
+          <text x="620" y="138" text-anchor="middle" class="t-bad">
+            app loses hooks, MCP socket,
+          </text>
+          <text x="620" y="154" text-anchor="middle" class="t-bad">transcripts, resume</text>
+          <line x1="245" y1="100" x2="245" y2="300" class="ln-dash" />
+          <line x1="495" y1="100" x2="495" y2="300" class="ln-dash" />
+        </svg>
+        <figcaption>
+          What each option stacks between the Mac and the running project. Red layers are the cost
+          we'd carry.
+        </figcaption>
+      </figure>
+      <div class="scroll">
+        <table class="stack">
+          <thead>
+            <tr>
+              <th>Option</th>
+              <th>For</th>
+              <th>Against</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>A. Firecracker inside Lima</b></td>
+              <td>Fast boot, snapshot and restore, huge density. Proven at AWS scale.</td>
+              <td>
+                Linux with KVM only (<a
+                  href="https://github.com/firecracker-microvm/firecracker/blob/main/docs/getting-started.md"
+                  >getting started</a
+                >). On a Mac it needs a Lima VM with nested virtualization, which needs M3+ and
+                macOS 15+ (<a href="https://github.com/lima-vm/lima/pull/2530">Lima PR 2530</a>).
+                There's no virtio-fs, and it's not on the roadmap (<a
+                  href="https://github.com/firecracker-microvm/firecracker/issues/1180"
+                  >issue 1180</a
+                >). So the host agent's edits can't reach the guest live. We'd build and patch
+                kernels and root filesystems ourselves.
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <b>B. Apple <code>container</code>, agent on host</b> (chosen)
+              </td>
+              <td>
+                One VM per container, with "the isolation properties of a full VM" (<a
+                  href="https://github.com/apple/container/blob/main/docs/technical-overview.md"
+                  >technical overview</a
+                >). OCI images, <code>-v</code> bind mounts, <code>-p</code> ports,
+                <code>--dns</code>, <code>-e</code>, and <code>container exec</code> (<a
+                  href="https://github.com/apple/container/blob/main/docs/command-reference.md"
+                  >command reference</a
+                >). Free, open source and native to macOS.
+              </td>
+              <td>
+                macOS 26+ for networks between containers. It has no Compose. Memory a guest frees
+                isn't handed back to the host until restart. It's newer than Docker.
+              </td>
+            </tr>
+            <tr>
+              <td><b>C. Whole agent in Docker Sandboxes</b></td>
+              <td>
+                Off the shelf: <code>sbx run claude .</code>, a microVM with its own Docker daemon.
+                Claude Code's docs list it as the VM option (<a
+                  href="https://code.claude.com/docs/en/sandbox-environments"
+                  >sandbox environments</a
+                >).
+              </td>
+              <td>
+                The agent leaves the host. The app's session hook, the <code>mcp.sock</code> relay,
+                transcript tailing and resume all assume a host agent. Its central network policy is
+                a paid tier (<a href="https://docs.docker.com/ai/sandboxes/">Docker Sandboxes</a>).
+              </td>
+            </tr>
+            <tr>
+              <td><b>D. Docker Compose per worktree</b></td>
+              <td>
+                Most repositories already describe their stack this way. Docker Desktop is installed
+                here.
+              </td>
+              <td>
+                Every container shares Docker Desktop's one VM. Each lane needs remapped ports and
+                project names.
+              </td>
+            </tr>
+            <tr>
+              <td><b>E. No VM: Claude's Bash sandbox plus a dev-server supervisor</b></td>
+              <td>
+                Least new code. The sandbox already exists (<a
+                  href="https://code.claude.com/docs/en/sandboxing"
+                  >sandboxing</a
+                >).
+              </td>
+              <td>
+                The sandbox breaks the Electron e2e tests, so ADR 131 turned it off for writers.
+                Lanes still share ports and the database. Its proxy doesn't inspect TLS or swap
+                tokens.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="decision">The decision and why</h2>
+      <div class="decision">
+        <p>
+          Add an <b>Environment</b>: a Linux VM per worktree that runs the project's services and
+          checks, while the agent stays on the host. Its first backend is Apple
+          <code>container</code>, its second is Docker Compose, and a remote Firecracker pool can
+          come later behind the same interface. All of an environment's egress goes through one
+          iron-proxy on the host.
+        </p>
+      </div>
+      <ul>
+        <li>
+          It keeps everything the app already does with agents. Hooks, the MCP socket, transcripts,
+          resume and permission asks all assume a host process.
+        </li>
+        <li>
+          It fixes the actual gap. The model gets a running system to test against, not only source
+          text.
+        </li>
+        <li>
+          It reads a standard file teams already keep, <code>.devcontainer/devcontainer.json</code>,
+          so most repositories need nothing new.
+        </li>
+        <li>
+          It's honest about the Mac. A VM per environment on macOS itself beats a VM inside a VM.
+        </li>
+        <li>
+          It gives writers their sandbox back. With checks in the VM, the Seatbelt sandbox no longer
+          blocks them, and its network allowlist can point at the gateway.
+        </li>
+      </ul>
+
+      <h2 id="design">The design</h2>
+      <figure>
+        <svg
+          viewBox="0 0 760 400"
+          role="img"
+          aria-label="The agent and the worktree stay on the host. The worktree is bind-mounted into a per-worktree VM. The app's Environment service starts the VM and runs commands in it. Agents call env tools over the existing MCP socket. All VM egress goes through iron-proxy on the host, which swaps tokens and logs."
+        >
+          <defs>
+            <marker
+              id="a2"
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="7"
+              markerHeight="7"
+              orient="auto"
+            >
+              <path d="M0,0 L10,5 L0,10 z" class="ah" />
+            </marker>
+            <marker
+              id="a3"
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="7"
+              markerHeight="7"
+              orient="auto"
+            >
+              <path d="M0,0 L10,5 L0,10 z" class="ah-acc" />
+            </marker>
+          </defs>
+          <rect x="10" y="10" width="420" height="380" rx="8" class="bx-soft" />
+          <text x="24" y="32" class="t-b">Mac (host)</text>
+          <rect x="30" y="50" width="170" height="64" rx="6" class="bx" />
+          <text x="115" y="76" text-anchor="middle" class="t-b">Agent</text>
+          <text x="115" y="94" text-anchor="middle" class="t-s">Claude Code, host process</text>
+          <rect x="240" y="50" width="170" height="64" rx="6" class="bx" />
+          <text x="325" y="76" text-anchor="middle" class="t-b">Worktree</text>
+          <text x="325" y="94" text-anchor="middle" class="t-s">files the agent edits</text>
+          <rect x="30" y="160" width="380" height="80" rx="6" class="bx-acc" />
+          <text x="220" y="184" text-anchor="middle" class="t-b">
+            Terminator main · Environment service
+          </text>
+          <text x="220" y="204" text-anchor="middle" class="t-s">
+            EnvRuntime: apple-container | compose | (remote later)
+          </text>
+          <text x="220" y="222" text-anchor="middle" class="t-s">
+            MCP tools env_* · records in app.sqlite
+          </text>
+          <rect x="30" y="290" width="200" height="80" rx="6" class="bx-acc" />
+          <text x="130" y="314" text-anchor="middle" class="t-b">iron-proxy</text>
+          <text x="130" y="334" text-anchor="middle" class="t-s">default deny · token swap</text>
+          <text x="130" y="352" text-anchor="middle" class="t-s">JSON audit on stderr</text>
+          <rect x="260" y="290" width="150" height="80" rx="6" class="bx" />
+          <text x="335" y="318" text-anchor="middle" class="t-b">Secrets</text>
+          <text x="335" y="338" text-anchor="middle" class="t-s">safeStorage, like</text>
+          <text x="335" y="354" text-anchor="middle" class="t-s">integrations.json</text>
+          <rect x="490" y="40" width="260" height="250" rx="8" class="bx-soft" />
+          <text x="504" y="62" class="t-b">Environment VM, one per worktree</text>
+          <rect x="510" y="76" width="220" height="40" rx="5" class="bx" />
+          <text x="620" y="101" text-anchor="middle" class="t">/workspace (bind mount)</text>
+          <rect x="510" y="124" width="105" height="44" rx="5" class="bx" />
+          <text x="562" y="150" text-anchor="middle" class="t">app :3000</text>
+          <rect x="625" y="124" width="105" height="44" rx="5" class="bx" />
+          <text x="677" y="150" text-anchor="middle" class="t">db, cache</text>
+          <rect x="510" y="176" width="105" height="44" rx="5" class="bx" />
+          <text x="562" y="202" text-anchor="middle" class="t">checks</text>
+          <rect x="625" y="176" width="105" height="44" rx="5" class="bx" />
+          <text x="677" y="202" text-anchor="middle" class="t">browser</text>
+          <text x="620" y="246" text-anchor="middle" class="t-s">own IP on vmnet · CA trusted</text>
+          <text x="620" y="262" text-anchor="middle" class="t-s">only proxy tokens inside</text>
+          <rect x="560" y="320" width="150" height="56" rx="6" class="bx" />
+          <text x="635" y="346" text-anchor="middle" class="t-b">Internet</text>
+          <text x="635" y="364" text-anchor="middle" class="t-s">allowlisted hosts</text>
+          <line x1="410" y1="82" x2="508" y2="96" class="ln-acc" marker-end="url(#a3)" />
+          <text x="458" y="78" text-anchor="middle" class="t-acc">bind mount</text>
+          <line x1="200" y1="82" x2="238" y2="82" class="ln" marker-end="url(#a2)" />
+          <text x="219" y="74" text-anchor="middle" class="t-s">edits</text>
+          <line x1="115" y1="114" x2="115" y2="158" class="ln-acc" marker-end="url(#a3)" />
+          <text x="122" y="140" class="t-acc">env_* over mcp.sock</text>
+          <line x1="410" y1="196" x2="508" y2="196" class="ln-acc" marker-end="url(#a3)" />
+          <text x="458" y="188" text-anchor="middle" class="t-acc">container exec</text>
+          <line x1="508" y1="220" x2="410" y2="226" class="ln" marker-end="url(#a2)" />
+          <text x="458" y="236" text-anchor="middle" class="t-s">logs, exit codes</text>
+          <path d="M520 290 C 470 330, 300 300, 232 318" class="ln-acc" marker-end="url(#a3)" />
+          <text x="400" y="282" text-anchor="middle" class="t-acc">all egress: DNS + proxy</text>
+          <line x1="230" y1="350" x2="558" y2="350" class="ln" marker-end="url(#a2)" />
+          <text x="470" y="342" text-anchor="middle" class="t-s">real token swapped in</text>
+          <line x1="260" y1="330" x2="232" y2="330" class="ln" marker-end="url(#a2)" />
+          <line x1="130" y1="290" x2="130" y2="242" class="ln" marker-end="url(#a2)" />
+          <text x="137" y="272" class="t-s">audit lines</text>
+        </svg>
+        <figcaption>
+          Blue is new. The agent and worktree don't move. The VM sees the worktree through a mount
+          and reaches the internet only through the gateway.
+        </figcaption>
+      </figure>
+
+      <h3>Components</h3>
+      <div class="scroll">
+        <table class="stack">
+          <thead>
+            <tr>
+              <th>Component</th>
+              <th>Lives in</th>
+              <th>Does</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Environment service</td>
+              <td>new <code>packages/core-main/src/environments/</code></td>
+              <td>
+                Starts, stops and lists environments. Keeps one per worktree. Runs commands and
+                tails logs. Owns its records in <code>app.sqlite</code>.
+              </td>
+            </tr>
+            <tr>
+              <td><code>EnvRuntime</code> backends</td>
+              <td><code>environments/runtime/apple-container.ts</code>, <code>compose.ts</code></td>
+              <td>
+                Turn a spec into <code>container run</code> or <code>docker compose</code> calls,
+                through <code>execFile</code> with no shell.
+              </td>
+            </tr>
+            <tr>
+              <td>Spec reader</td>
+              <td><code>environments/spec.ts</code></td>
+              <td>
+                Reads <code>.devcontainer/devcontainer.json</code> (<code>image</code> or
+                <code>build</code>, <code>forwardPorts</code>, <code>postCreateCommand</code>,
+                <code>containerEnv</code>), else the compose file, else nothing.
+              </td>
+            </tr>
+            <tr>
+              <td>Egress gateway</td>
+              <td><code>environments/egress/</code></td>
+              <td>
+                Supervises one bundled <code>iron-proxy</code>. Writes its YAML per environment,
+                owns the CA, streams the audit log into a ring buffer.
+              </td>
+            </tr>
+            <tr>
+              <td>Manifest methods</td>
+              <td><code>packages/core-shared/src/electron-api/manifest.ts</code></td>
+              <td>
+                <code>environments.*</code> methods with <code>mcp</code> fields, so IPC, MCP,
+                termctl and the remote allowlist come from one place.
+              </td>
+            </tr>
+            <tr>
+              <td>Schemas</td>
+              <td>new <code>packages/core-shared/src/schemas/environment.schema.ts</code></td>
+              <td>Zod for every payload, as ADR 096 asks.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Interfaces</h3>
+      <pre><code>// packages/core-main/src/environments/runtime/types.ts
+export interface EnvRuntime {
+  readonly id: 'apple-container' | 'compose'
+  available(): Promise&lt;{ ok: true } | { ok: false; reason: string }&gt;
+  up(spec: EnvSpec, mount: { worktree: string }, egress: EgressBinding): Promise&lt;EnvHandle&gt;
+  exec(env: EnvHandle, command: string[], options: { cwd?: string; timeoutMs: number }): Promise&lt;ExecResult&gt;
+  logs(env: EnvHandle, service: string, tailBytes: number): Promise&lt;string&gt;
+  down(env: EnvHandle): Promise&lt;void&gt;
+}
+
+// MCP tools, scoped by the caller's project folder from the relay hello.
+// Chats get them from the user-scope registration. Foundry lane agents get the relay
+// as an ACP stdio server in mcpServers, because they load no user settings.
+env_status   { }                         -&gt; state, services, ports, URL
+env_run      { command }                 -&gt; exit code + bounded output tail
+env_logs     { service?, since? }        -&gt; bounded tail, errors first
+env_egress   { blockedOnly? }            -&gt; recent gateway decisions
+env_open     { path }                    -&gt; screenshot of the app at that path
+env_reset    { }    (destructive mark)   -&gt; recreate the VM from the cached image</code></pre>
+
+      <h3>Egress through iron-proxy</h3>
+      <p>
+        iron-proxy is "a MITM egress proxy with a built-in DNS server" that denies by default and
+        swaps proxy tokens for real ones as requests leave (<a
+          href="https://github.com/ironsh/iron-proxy/blob/main/README.md"
+          >README</a
+        >). We start it on the host's vmnet address and pass that address to each VM with
+        <code>--dns</code>. Then we set <code>HTTPS_PROXY</code> and mount the CA. DNS alone is
+        "easy to bypass", so the VM's init also loads an nftables rule that drops everything but the
+        gateway. That is the README's second level. The VM holds proxy tokens like
+        <code>proxy-gh-…</code>. The gateway swaps in the real token from <code>safeStorage</code>,
+        the same store the tracker credentials use.
+      </p>
+      <pre><code># written per environment by environments/egress/config.ts
+dns:   { listen: "192.168.64.1:53", proxy_ip: "192.168.64.1" }
+proxy: { tunnel_listen: "192.168.64.1:8080" }
+tls:   { ca_cert: "&lt;userData&gt;/egress/ca.crt", ca_key: "&lt;userData&gt;/egress/ca.key" }
+transforms:
+  - name: allowlist
+    config: { domains: ["registry.npmjs.org", "github.com", "*.githubusercontent.com"] }
+  - name: secrets
+    config:
+      secrets:
+        - source: { type: file, path: "&lt;userData&gt;/egress/secrets/gh" }
+          proxy_value: "proxy-gh-wt-7f3a"
+          match_headers: ["Authorization"]
+          require_tls: true</code></pre>
+
+      <h3>A lane's life</h3>
+      <figure>
+        <svg
+          viewBox="0 0 760 360"
+          role="img"
+          aria-label="Sequence: a worktree is cut, the Environment service starts a VM from a cached image, prepare runs in the VM, the agent edits on the host and calls env_run, the VM's egress passes the gateway, and the result with log tails and blocked requests returns to the agent; settling the work item stops the VM."
+        >
+          <defs>
+            <marker
+              id="a4"
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="7"
+              markerHeight="7"
+              orient="auto"
+            >
+              <path d="M0,0 L10,5 L0,10 z" class="ah" />
+            </marker>
+            <marker
+              id="a5"
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="7"
+              markerHeight="7"
+              orient="auto"
+            >
+              <path d="M0,0 L10,5 L0,10 z" class="ah-acc" />
+            </marker>
+          </defs>
+          <g class="t-b" text-anchor="middle">
+            <text x="80" y="22">Foundry / Start work</text>
+            <text x="230" y="22">Agent</text>
+            <text x="390" y="22">Environment svc</text>
+            <text x="550" y="22">VM</text>
+            <text x="690" y="22">iron-proxy</text>
+          </g>
+          <g class="ln-dash">
+            <line x1="80" y1="32" x2="80" y2="350" />
+            <line x1="230" y1="32" x2="230" y2="350" />
+            <line x1="390" y1="32" x2="390" y2="350" />
+            <line x1="550" y1="32" x2="550" y2="350" />
+            <line x1="690" y1="32" x2="690" y2="350" />
+          </g>
+          <line x1="80" y1="56" x2="386" y2="56" class="ln-acc" marker-end="url(#a5)" />
+          <text x="235" y="50" text-anchor="middle" class="t-acc">1 worktree cut → env up</text>
+          <line x1="390" y1="86" x2="546" y2="86" class="ln" marker-end="url(#a4)" />
+          <text x="470" y="80" text-anchor="middle" class="t-s">2 image by lockfile hash</text>
+          <line x1="390" y1="116" x2="546" y2="116" class="ln" marker-end="url(#a4)" />
+          <text x="470" y="110" text-anchor="middle" class="t-s">3 prepare (npm ci…)</text>
+          <line x1="550" y1="138" x2="686" y2="138" class="ln" marker-end="url(#a4)" />
+          <text x="620" y="132" text-anchor="middle" class="t-s">registry fetch</text>
+          <line x1="80" y1="166" x2="226" y2="166" class="ln" marker-end="url(#a4)" />
+          <text x="155" y="160" text-anchor="middle" class="t-s">4 brief</text>
+          <line x1="230" y1="196" x2="386" y2="196" class="ln-acc" marker-end="url(#a5)" />
+          <text x="310" y="190" text-anchor="middle" class="t-acc">5 env_run test</text>
+          <line x1="390" y1="222" x2="546" y2="222" class="ln" marker-end="url(#a4)" />
+          <text x="470" y="216" text-anchor="middle" class="t-s">container exec</text>
+          <line x1="550" y1="244" x2="686" y2="244" class="ln" marker-end="url(#a4)" />
+          <text x="620" y="238" text-anchor="middle" class="t-bad">403 api.stripe.com</text>
+          <line x1="386" y1="272" x2="234" y2="272" class="ln-acc" marker-end="url(#a5)" />
+          <text x="310" y="266" text-anchor="middle" class="t-acc">6 exit 1 + log tail</text>
+          <text x="310" y="288" text-anchor="middle" class="t-s">+ 1 blocked request</text>
+          <line x1="80" y1="322" x2="386" y2="322" class="ln" marker-end="url(#a4)" />
+          <text x="235" y="316" text-anchor="middle" class="t-s">7 settle or merge → env down</text>
+        </svg>
+        <figcaption>
+          Step 6 is the point. The agent learns the test failed because a call it added was blocked,
+          which a bare exit code can't tell it.
+        </figcaption>
+      </figure>
+
+      <h2 id="context">What reaches the model</h2>
+      <p>
+        More context isn't better context. Every tool returns a bounded tail, errors first, and the
+        agent asks for more when it needs it. The app already caps issue context at 10,000
+        characters (<code>packages/core-main/src/integrations/agent-context.ts:23</code>). A failure
+        digest uses the same cap. Here's a proposed split for the digest that Foundry puts in the
+        next brief after a failed check:
+      </p>
+      <div
+        class="bars"
+        role="list"
+        aria-label="Proposed split of a 10,000 character failure digest"
+      >
+        <div class="bar" role="listitem">
+          <span>Failing check output</span
+          ><span class="track"><span class="fill" style="display: block; width: 40%"></span></span
+          ><span class="num">4,000</span>
+        </div>
+        <div class="bar" role="listitem">
+          <span>Service log tail</span
+          ><span class="track"><span class="fill" style="display: block; width: 30%"></span></span
+          ><span class="num">3,000</span>
+        </div>
+        <div class="bar" role="listitem">
+          <span>Blocked requests</span
+          ><span class="track"><span class="fill" style="display: block; width: 10%"></span></span
+          ><span class="num">1,000</span>
+        </div>
+        <div class="bar" role="listitem">
+          <span>Env status, ports</span
+          ><span class="track"><span class="fill" style="display: block; width: 5%"></span></span
+          ><span class="num">500</span>
+        </div>
+        <div class="bar" role="listitem">
+          <span>Headroom</span
+          ><span class="track"
+            ><span class="fill" style="display: block; width: 15%; opacity: 0.35"></span></span
+          ><span class="num">1,500</span>
+        </div>
+      </div>
+      <p class="meta">Proposed numbers, not measured. We'll tune them on real runs.</p>
+      <ul>
+        <li>
+          <b>Screenshots</b>: <code>env_open</code> drives the VM's headless browser and returns an
+          image. The profile's <code>pictures</code> entry can name the page.
+        </li>
+        <li>
+          <b>Blocked egress</b>: the audit log says which rule refused which host. "Missing
+          allowlist entry" then reads as its own cause, not a flaky test.
+        </li>
+        <li>
+          <b>State that's true</b>: <code>env_status</code> answers "is the server up, and on what
+          URL", so the agent stops guessing at <code>localhost:3000</code>.
+        </li>
+      </ul>
+
+      <h2 id="wiring">How it wires into the rest of the app</h2>
+      <figure>
+        <svg
+          viewBox="0 0 760 330"
+          role="img"
+          aria-label="The Environment service at the centre connects to Start work and Tasks, the Foundry line, Inbox and Home, Schedules, Quick Actions, Notifications, MCP and termctl, issue context, Remote Control and Settings."
+        >
+          <defs>
+            <marker
+              id="a6"
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto"
+            >
+              <path d="M0,0 L10,5 L0,10 z" class="ah" />
+            </marker>
+          </defs>
+          <rect x="280" y="135" width="200" height="60" rx="8" class="bx-acc" />
+          <text x="380" y="161" text-anchor="middle" class="t-b">Environment service</text>
+          <text x="380" y="179" text-anchor="middle" class="t-s">one env per worktree</text>
+          <g>
+            <rect x="20" y="20" width="170" height="44" rx="6" class="bx" />
+            <text x="105" y="47" text-anchor="middle" class="t">Start work · Tasks</text>
+            <rect x="295" y="20" width="170" height="44" rx="6" class="bx" />
+            <text x="380" y="47" text-anchor="middle" class="t">Foundry line</text>
+            <rect x="570" y="20" width="170" height="44" rx="6" class="bx" />
+            <text x="655" y="47" text-anchor="middle" class="t">Inbox · Home</text>
+            <rect x="20" y="143" width="170" height="44" rx="6" class="bx" />
+            <text x="105" y="170" text-anchor="middle" class="t">Schedules</text>
+            <rect x="570" y="143" width="170" height="44" rx="6" class="bx" />
+            <text x="655" y="170" text-anchor="middle" class="t">Notifications</text>
+            <rect x="20" y="266" width="170" height="44" rx="6" class="bx" />
+            <text x="105" y="293" text-anchor="middle" class="t">Quick Actions</text>
+            <rect x="207" y="266" width="160" height="44" rx="6" class="bx" />
+            <text x="287" y="293" text-anchor="middle" class="t">MCP · termctl</text>
+            <rect x="393" y="266" width="160" height="44" rx="6" class="bx" />
+            <text x="473" y="293" text-anchor="middle" class="t">Issue context</text>
+            <rect x="570" y="266" width="170" height="44" rx="6" class="bx" />
+            <text x="655" y="293" text-anchor="middle" class="t">Settings · Remote</text>
+          </g>
+          <g class="ln">
+            <line x1="190" y1="58" x2="290" y2="138" marker-end="url(#a6)" />
+            <line x1="380" y1="64" x2="380" y2="133" marker-end="url(#a6)" />
+            <line x1="480" y1="140" x2="575" y2="64" marker-end="url(#a6)" />
+            <line x1="190" y1="165" x2="278" y2="165" marker-end="url(#a6)" />
+            <line x1="480" y1="165" x2="568" y2="165" marker-end="url(#a6)" />
+            <line x1="290" y1="195" x2="160" y2="264" marker-end="url(#a6)" />
+            <line x1="287" y1="264" x2="340" y2="197" marker-end="url(#a6)" />
+            <line x1="420" y1="197" x2="465" y2="264" marker-end="url(#a6)" />
+            <line x1="600" y1="264" x2="470" y2="197" marker-end="url(#a6)" />
+          </g>
+          <g class="t-s" text-anchor="middle">
+            <text x="215" y="92">cut worktree → up</text>
+            <text x="410" y="104">prepare, checks</text>
+            <text x="560" y="92">state line</text>
+            <text x="234" y="157">needs env</text>
+            <text x="524" y="157">crashed, blocked</text>
+            <text x="200" y="240">open preview</text>
+            <text x="290" y="235">env_* tools</text>
+            <text x="462" y="240">status in brief</text>
+            <text x="560" y="240">backend, allowlist</text>
+          </g>
+        </svg>
+        <figcaption>
+          Every feature reaches the service through the manifest, so IPC, MCP and termctl stay one
+          surface.
+        </figcaption>
+      </figure>
+      <div class="scroll">
+        <table class="stack">
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th>What changes</th>
+              <th>Touches</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Start work, Tasks, worktrees</td>
+              <td>
+                Cutting a worktree in a workspace with a spec offers to start its environment.
+                Removing the worktree stops it.
+              </td>
+              <td>
+                <code>packages/core-main/src/git/git-service.ts:367</code>,
+                <code>packages/core-main/src/tasks/task-store.ts</code>
+              </td>
+            </tr>
+            <tr>
+              <td>Foundry line</td>
+              <td>
+                <code>prepareNewCheckouts</code> brings the environment up and runs prepare inside
+                it. Check commands run through <code>container exec</code>. Lane agents get the
+                relay in the ACP <code>mcpServers</code> list, with an allow rule for the
+                <code>env_*</code> tools only. A failed check adds the digest to the next brief.
+                Writer roles get the sandbox when their lane has an environment.
+              </td>
+              <td>
+                <code>extensions/foundry/src/line/lane-commands.ts:126</code>,
+                <code>extensions/foundry/src/runtime/supervised-runner.ts:640</code>,
+                <code>extensions/foundry/src/runtime/role-settings.ts:137</code>,
+                <code>packages/core-main/src/agents/acp/agent-service.ts:563</code>
+              </td>
+            </tr>
+            <tr>
+              <td>Inbox and Home</td>
+              <td>
+                A work item's card gets an environment line: state, URL and blocked-request count.
+                It sits beside the terminal line.
+              </td>
+              <td>
+                <code>packages/core-renderer/src/home/</code>,
+                <code>packages/core-main/src/home/home-feed.ts</code>
+              </td>
+            </tr>
+            <tr>
+              <td>Schedules</td>
+              <td>
+                An unattended run in a workspace with a spec runs its checks in an environment.
+                Today those runs default to <code>auto</code> mode on the host.
+              </td>
+              <td><code>packages/core-main/src/home/unattended-run.ts:40</code></td>
+            </tr>
+            <tr>
+              <td>Quick Actions</td>
+              <td>
+                "Open preview", "Environment logs" and "Reset environment", plus an
+                <code>{env}</code> variable that names the URL. <code>VarName</code> is a closed
+                list, so <code>{env}</code> joins it and its missing reason.
+              </td>
+              <td><code>packages/core-renderer/src/quick-actions/variables.ts</code></td>
+            </tr>
+            <tr>
+              <td>Notifications</td>
+              <td>
+                An environment that crashes, or a gateway that blocks a host for the first time,
+                raises a notification on the work item.
+              </td>
+              <td><code>packages/core-main/src/notifications/notification-manager.ts</code></td>
+            </tr>
+            <tr>
+              <td>MCP and termctl</td>
+              <td>
+                The <code>env_*</code> tools come from manifest <code>mcp</code> fields, so
+                <code>termctl</code> can call them from any shell, as it calls the other tools.
+              </td>
+              <td>
+                <code>packages/core-shared/src/electron-api/manifest.ts</code>,
+                <code>packages/core-main/src/mcp/manifest-tools.ts</code>
+              </td>
+            </tr>
+            <tr>
+              <td>Issue context</td>
+              <td>
+                The SessionStart context file gains one line with the environment's URL and how to
+                reach the tools.
+              </td>
+              <td><code>packages/core-main/src/integrations/session-hook.ts</code></td>
+            </tr>
+            <tr>
+              <td>Remote Control</td>
+              <td>
+                Status is readable from the phone. <code>env_run</code> and
+                <code>env_reset</code> stay off the remote allowlist.
+              </td>
+              <td><code>packages/core-main/src/remote/remote-accessible-channels.ts</code></td>
+            </tr>
+            <tr>
+              <td>Settings</td>
+              <td>
+                Global: backend, memory cap and how many environments may run at once. Per
+                workspace: allowlist and secrets to map.
+              </td>
+              <td><code>packages/core-shared/src/schemas/settings.schema.ts</code></td>
+            </tr>
+            <tr>
+              <td>Git integration, Notepad</td>
+              <td>No change. They read the host worktree, which stays the source of truth.</td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="ui">Screens</h2>
+      <p>
+        The before shots of these screens weren't captured: <code>screencapture</code> answered
+        "could not create image from display", because the app has no screen-recording permission.
+        So the Inbox card shows only its after, and the open questions note the gap.
+      </p>
+      <h3>Inbox card: after</h3>
+      <div class="mock" aria-label="Mockup of an Inbox card with an environment line">
+        <div class="card">
+          <span class="ttl">Fix the coupon rounding in checkout</span>
+          <span class="sub">feat/coupon-rounding · builder is running checks</span>
+          <span class="sub">Terminal: builder · lane 1</span>
+          <span class="env"
+            ><span class="dot"></span>Environment up ·
+            <span class="pill">http://192.168.64.7:3000</span
+            ><span class="pill">1 blocked</span></span
+          >
+        </div>
+      </div>
+      <ul>
+        <li>
+          An environment line sits under the terminal line, so the operator sees the state without
+          opening anything.
+        </li>
+        <li>
+          The URL opens the running app in the browser, which today only the agent could start.
+        </li>
+        <li>"1 blocked" shows a request the gateway refused, which is often why a check fails.</li>
+      </ul>
+      <h3>Environment panel: new screen</h3>
+      <div class="mock" aria-label="Mockup of the Environment panel for one worktree">
+        <div class="env">
+          <span class="dot"></span><b>feat/coupon-rounding</b
+          ><span class="pill">apple-container</span><span class="pill">2 CPU · 4 GB</span
+          ><button class="btn" type="button">Open preview</button
+          ><button class="btn" type="button">Reset</button>
+        </div>
+        <div class="row">
+          <span class="sub">Services</span
+          ><span>app :3000 up · postgres :5432 up · redis :6379 up</span>
+        </div>
+        <div class="row">
+          <span class="sub">Last check</span><span>test · exit 1 · 38 s ago</span>
+        </div>
+        <div class="row">
+          <span class="sub">Blocked</span
+          ><span
+            >api.stripe.com, refused by the allowlist rule.
+            <button class="btn" type="button">Allow for this workspace</button></span
+          >
+        </div>
+        <pre>
+app  | POST /checkout 502 upstream connect error
+app  | Error: getaddrinfo api.stripe.com: 403 from egress
+app  | at chargeCard (src/payments/stripe.ts:41)</pre>
+      </div>
+      <ul>
+        <li>
+          One place shows what the agent sees: services, the last check, blocked hosts and the log
+          tail.
+        </li>
+        <li>
+          "Allow for this workspace" adds the host to the workspace allowlist, so the fix is one
+          click and it's on the record.
+        </li>
+        <li>
+          "Reset" rebuilds the VM from the cached image. It asks first, like other destructive
+          actions.
+        </li>
+      </ul>
+
+      <h2 id="changes">Sequence of changes</h2>
+      <ol>
+        <li>
+          <b>Spike, no PR.</b> Run a devcontainer project under <code>container</code> with a
+          worktree mount and iron-proxy as DNS and proxy. Measure cold start, warm start and memory
+          on this M4 Max, and record the numbers.
+        </li>
+        <li>
+          <b>Runtime and service.</b> Add <code>packages/core-main/src/environments/</code> with the
+          <code>EnvRuntime</code> type, <code>apple-container.ts</code>, <code>spec.ts</code> and
+          the service. Add <code>environment.schema.ts</code> and the
+          <code>environments.*</code> manifest methods with their <code>mcp</code> fields. Nothing
+          calls it yet but MCP.
+        </li>
+        <li>
+          <b>Egress gateway.</b> Bundle iron-proxy the way <code>termctl</code> ships in
+          <code>Resources</code> (ADR 155). Add <code>environments/egress/</code> for config, CA,
+          secrets files from <code>safeStorage</code>, and the audit ring buffer. Add
+          <code>env_egress</code>.
+        </li>
+        <li>
+          <b>Foundry.</b> Have <code>prepareNewCheckouts</code> start the environment, have
+          <code>runCommandInTab</code> run checks through it, and add the failure digest to briefs.
+          Pass the MCP relay to lane agents as an ACP stdio server (today
+          <code>mcpServers: []</code>), allowing only <code>env_*</code>. Re-enable the writer
+          sandbox in <code>role-settings.ts</code> when a lane has an environment, with its rules in
+          <code>extensions/foundry/tests/runtime/role-settings.spec.ts</code>.
+        </li>
+        <li>
+          <b>Screens.</b> The Inbox environment line, the Environment panel, the Quick Actions and
+          the settings.
+        </li>
+        <li>
+          <b>Compose backend.</b> <code>compose.ts</code> for repositories without a devcontainer,
+          with a project name and port offset per worktree.
+        </li>
+        <li>
+          <b>ADR.</b> "An environment is a VM per worktree; the agent stays on the host", plus an
+          ARCHITECTURE.md section.
+        </li>
+      </ol>
+
+      <h2 id="testing">Testing and verification</h2>
+      <p>
+        Constitution XIV tiers decide where each test goes. A unit test starts no process, so the
+        backends get a fake runner. A real VM is a live spec, because it needs macOS 26 and the
+        <code>container</code> CLI.
+      </p>
+      <pre><code># unit: spec parsing, config generation, MCP scoping by caller folder, digest budget
+npm test -w @terminator/core-main
+npm test -w @terminator/extension-foundry
+
+# live, on a Mac with the container CLI: up, exec, mount sees a host edit, down
+npm run test:live
+
+# gateway proofs inside a running environment
+container exec &lt;env&gt; curl -sS -o /dev/null -w '%{http_code}' https://registry.npmjs.org/   # 200
+container exec &lt;env&gt; curl -sS -o /dev/null -w '%{http_code}' https://example.com/          # 403
+container exec &lt;env&gt; sh -c 'curl --noproxy "*" --resolve example.com:443:1.1.1.1 https://example.com'   # fails: nftables drops it
+container exec &lt;env&gt; env | grep -c 'gho_'                                                     # 0: no real token inside
+
+# the repository's own gate
+npm run check</code></pre>
+
+      <h2 id="risks">Risks and mitigations</h2>
+      <div class="scroll">
+        <table class="stack">
+          <thead>
+            <tr>
+              <th>Risk</th>
+              <th>Level</th>
+              <th>Mitigation</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                Memory. Apple says freed guest pages "are not relinquished to the host", so several
+                heavy stacks fill the Mac.
+              </td>
+              <td><span class="sev high">High</span></td>
+              <td>
+                Cap running environments at Foundry's agents-at-once budget. Stop an environment
+                when its work item settles. Restart long-lived ones.
+              </td>
+            </tr>
+            <tr>
+              <td>Heavy stacks don't fit a laptop VM at all.</td>
+              <td><span class="sev high">High</span></td>
+              <td>
+                Pilot one workspace first. A remote backend is the escape hatch, not a launch
+                blocker.
+              </td>
+            </tr>
+            <tr>
+              <td>The MITM CA breaks tools that pin certificates or ignore the trust store.</td>
+              <td><span class="sev med">Medium</span></td>
+              <td>
+                Set <code>NODE_EXTRA_CA_CERTS</code>, <code>SSL_CERT_FILE</code> and
+                <code>REQUESTS_CA_BUNDLE</code>, and pass a pinned host through as SNI only.
+              </td>
+            </tr>
+            <tr>
+              <td>Bind mount speed for <code>node_modules</code> and similar trees.</td>
+              <td><span class="sev med">Medium</span></td>
+              <td>
+                Keep dependency folders in a VM-local volume. Only source comes through the mount.
+              </td>
+            </tr>
+            <tr>
+              <td>The agent still runs on the host, so a hostile agent isn't contained.</td>
+              <td><span class="sev med">Medium</span></td>
+              <td>That's a stated non-goal. Re-enabling the writer sandbox narrows it.</td>
+            </tr>
+            <tr>
+              <td>
+                A personal token as the gateway's shared credential gets orphaned when its owner
+                leaves, and can't be audited.
+              </td>
+              <td><span class="sev med">Medium</span></td>
+              <td>
+                Locally, each operator's own token is fine. A shared runner pool uses an org-owned
+                service identity.
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <code>container</code> is young. Its latest release is 1.7.1, from 2026-11-06.
+              </td>
+              <td><span class="sev low">Low</span></td>
+              <td>
+                Everything sits behind <code>EnvRuntime</code>, and the Compose backend uses the
+                same interface.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="questions">Open questions</h2>
+      <ul>
+        <li>
+          Which of our projects is the pilot, and does it ship a devcontainer or a compose file?
+          This decides whether step 6 comes before step 4.
+        </li>
+        <li>
+          Cold and warm start times and per-VM memory on this Mac are unmeasured. The spike in step
+          1 measures them.
+        </li>
+        <li>
+          Does every operator's Mac run macOS 26+ on Apple silicon? This one runs macOS 27.2.1 on an
+          M4 Max (<code>sw_vers</code>, <code>sysctl machdep.cpu.brand_string</code>).
+        </li>
+        <li>
+          The before renderings weren't captured, because the app has no screen-recording
+          permission. With permission granted, I'd capture the current Inbox card for the before.
+        </li>
+        <li>
+          Should the Electron e2e tests of this repository run in an environment under
+          <code>xvfb</code>, as CI does on Ubuntu (ADR 154)? It's likely, but unproven here.
+        </li>
+        <li>
+          Does the <code>container</code> guest kernel ship nftables, and can the VM's init load
+          rules before the project runs? Without that, egress falls back to DNS plus proxy, which a
+          workload can bypass.
+        </li>
+        <li>
+          Does iron-proxy's optional MCP gateway section belong in scope, for MCP servers that an
+          environment starts?
+        </li>
+      </ul>
+
+      <h2 id="rejected">Alternatives rejected</h2>
+      <ul>
+        <li>
+          Firecracker on the Mac: a nested VM, M3+ only, no folder sharing, and a kernel pipeline to
+          own.
+        </li>
+        <li>
+          Agent inside the VM (Docker Sandboxes, sbx): it breaks hooks, the MCP socket, transcripts
+          and resume.
+        </li>
+        <li>
+          Claude's Bash sandbox alone: it breaks writer tests, and lanes still share ports and data.
+        </li>
+        <li>
+          Lima or OrbStack as the default: they put one shared VM under everything, with no
+          isolation per worktree.
+        </li>
+        <li>
+          Cloud Hypervisor, which has virtio-fs: it needs a Linux host too, so it gives us the same
+          nested VM.
+        </li>
+      </ul>
+    </main>
+  </body>
+</html>

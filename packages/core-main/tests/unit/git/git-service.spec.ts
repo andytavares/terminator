@@ -11,6 +11,7 @@ type GitRun = (
 ) => Promise<{ stdout: string; stderr: string }>
 const execFileCustom = vi.hoisted(() => vi.fn<GitRun>())
 const customMock = () => execFileCustom
+vi.mock('../../../src/environments/stop-environment.js', () => ({ stopEnvironment: vi.fn() }))
 
 vi.mock('../../../src/shell/command-runner.js', () => ({
   runTextCommand: (input: ShellExecInput, env: NodeJS.ProcessEnv) =>
@@ -306,6 +307,19 @@ describe('removeWorktree', () => {
       '--force',
       '/worktrees/old-feature',
     ])
+  })
+
+  it('stops the worktree’s environment before git removes the folder', async () => {
+    mockResolve('')
+    const order: string[] = []
+    customMock().mockImplementation(async () => {
+      order.push('git')
+      return { stdout: '', stderr: '' }
+    })
+    await removeWorktree('/repo', '/worktrees/old-feature', async (worktree) => {
+      order.push(`stop ${worktree}`)
+    })
+    expect(order).toEqual(['stop /worktrees/old-feature', 'git'])
   })
 })
 

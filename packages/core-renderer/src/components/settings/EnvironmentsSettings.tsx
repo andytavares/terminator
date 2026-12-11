@@ -1,0 +1,152 @@
+import React, { useEffect, useState } from 'react'
+import { useSettingsStore } from '../../stores/settings.store'
+import { parsePatterns } from './patterns'
+import type { EnvironmentsSettings as Value } from '../../../../core-shared/src/schemas/environment.schema'
+import './SettingsPanel.css'
+
+/** Why environments cannot run on this machine, in words from main; null when they can. */
+function useUnavailableReason(): string | null {
+  const [reason, setReason] = useState<string | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    void window.electronAPI.environments
+      .availability()
+      .then((result) => {
+        if (!cancelled && 'data' in result) setReason(result.data.ok ? null : result.data.reason)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
+  return reason
+}
+
+export function EnvironmentsSettings(): React.JSX.Element | null {
+  const settings = useSettingsStore((s) => s.globalSettings?.environments)
+  const update = useSettingsStore((s) => s.updateEnvironments)
+  const reason = useUnavailableReason()
+  if (!settings) return null
+  return (
+    <div className="settings-section">
+      <h3 className="settings-section__title">Environments</h3>
+      <p className="settings-section__hint">
+        A Linux VM per worktree runs your code, its services and its checks.
+      </p>
+      {reason && (
+        <p role="status" className="settings-section__hint">
+          {reason}
+        </p>
+      )}
+      <EnvironmentFields settings={settings} save={(patch) => void update(patch)} />
+    </div>
+  )
+}
+
+interface FieldsProps {
+  settings: Value
+  save: (patch: Partial<Value>) => void
+}
+
+function EnvironmentFields({ settings, save }: FieldsProps): React.JSX.Element {
+  return (
+    <>
+      <EnabledField enabled={settings.enabled} onSave={save} />
+      <NumberField
+        label="Max running"
+        field="maxRunning"
+        range={[1, 16]}
+        settings={settings}
+        save={save}
+      />
+      <NumberField label="CPUs" field="cpus" range={[1, 16]} settings={settings} save={save} />
+      <NumberField
+        label="Memory (GB)"
+        field="memoryGb"
+        range={[1, 64]}
+        settings={settings}
+        save={save}
+      />
+      <AllowlistField
+        label="Allowed hosts"
+        hosts={settings.allowlist}
+        onSave={(allowlist) => save({ allowlist })}
+      />
+    </>
+  )
+}
+
+function EnabledField(props: {
+  enabled: boolean
+  onSave: (patch: Partial<Value>) => void
+}): React.JSX.Element {
+  return (
+    <div className="settings-section__field">
+      <label className="settings-section__label settings-section__label--inline">
+        <input
+          type="checkbox"
+          checked={props.enabled}
+          onChange={(e) => props.onSave({ enabled: e.target.checked })}
+        />
+        Turn on environments
+      </label>
+    </div>
+  )
+}
+
+interface NumberFieldProps {
+  label: string
+  field: 'maxRunning' | 'cpus' | 'memoryGb'
+  range: [number, number]
+  settings: Value
+  save: (patch: Partial<Value>) => void
+}
+
+/** A whole number in its range, saved when the box loses focus. */
+function NumberField({ label, field, range, settings, save }: NumberFieldProps) {
+  const [min, max] = range
+  return (
+    <div className="settings-section__field">
+      <label className="settings-section__label">{label}</label>
+      <input
+        type="number"
+        aria-label={label}
+        className="settings-section__input"
+        min={min}
+        max={max}
+        key={settings[field]}
+        defaultValue={settings[field]}
+        onBlur={(e) => {
+          const value = Number(e.target.value)
+          const valid = Number.isInteger(value) && value >= min && value <= max
+          if (valid && value !== settings[field]) save({ [field]: value })
+        }}
+      />
+    </div>
+  )
+}
+
+interface AllowlistFieldProps {
+  label: string
+  hosts: string[]
+  onSave: (hosts: string[]) => void
+}
+
+/** One host per line, saved when the box loses focus. */
+export function AllowlistField({ label, hosts, onSave }: AllowlistFieldProps): React.JSX.Element {
+  const text = hosts.join('\n')
+  return (
+    <div className="settings-section__field">
+      <label className="settings-section__label">{label}</label>
+      <textarea
+        aria-label={label}
+        className="settings-section__input settings-section__textarea"
+        key={text}
+        defaultValue={text}
+        rows={5}
+        onBlur={(e) => onSave(parsePatterns(e.target.value))}
+      />
+      <span className="settings-section__hint">One host per line. * matches any subdomain.</span>
+    </div>
+  )
+}

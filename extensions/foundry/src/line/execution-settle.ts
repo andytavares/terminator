@@ -8,6 +8,7 @@ import { describeDocument } from './document-outcome.js'
 import { collectableWrites } from './rung-output.js'
 import type { DocumentHandBack } from '../order/schema.js'
 import { verdictFromExit } from '../verify/verdict.js'
+import { blockedHostsOf } from '../runtime/environment-access.js'
 import { commitMessage, lastLines, refusedReason } from './execution-parts.js'
 import type { Execution } from './execution.js'
 import type { Launched, Ran } from './execution-launch.js'
@@ -236,17 +237,15 @@ function reworkTarget(run: Execution, { node }: Ran): { to: string; max: number 
 
 async function sendBackForRework(run: Execution, ran: Ran, sendTo: { to: string; max: number }) {
   const { node, result, command, logPath } = ran
-  const excerpt =
-    logPath !== null && fs.existsSync(logPath)
-      ? lastLines(fs.readFileSync(logPath, 'utf8'), 120)
-      : ''
+  const log = logPath !== null && fs.existsSync(logPath) ? fs.readFileSync(logPath, 'utf8') : ''
   const feedback: Feedback = {
     from: node.id,
     attempt: node.attempts,
     source: 'check',
     command,
     exitCode: result.exitCode,
-    excerpt,
+    excerpt: lastLines(log, 120),
+    blockedHosts: blockedHostsOf(log),
     logPath,
   }
   await run.advance(rework(run.current, node.id, { to: sendTo.to, feedback }))

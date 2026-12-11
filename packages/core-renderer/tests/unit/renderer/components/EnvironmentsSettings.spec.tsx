@@ -1,0 +1,173 @@
+import React from 'react'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useSettingsStore } from '../../../../src/stores/settings.store'
+import { EnvironmentsSettings } from '../../../../src/components/settings/EnvironmentsSettings'
+import { WorkspaceEnvironmentsSettings } from '../../../../src/components/settings/WorkspaceEnvironmentsSettings'
+import { resetStore } from '../../../../../test-support/src/renderer-stores'
+import { installElectronApi } from '../../../../../test-support/src/electron-api'
+import { DEFAULT_GLOBAL_SETTINGS } from '../../../../../core-shared/src/schemas/settings.schema'
+import type { WorkspaceSettings } from '../../../../../core-shared/src/types'
+
+const updateGlobal = vi.fn()
+const updateWorkspace = vi.fn()
+const availability = vi.fn()
+const setSecret = vi.fn()
+const deleteSecret = vi.fn()
+const secretNames = vi.fn()
+
+const globalSettings = {
+  ...DEFAULT_GLOBAL_SETTINGS,
+  environments: {
+    ...DEFAULT_GLOBAL_SETTINGS.environments,
+    enabled: true,
+    maxRunning: 3,
+    allowlist: ['github.com'],
+  },
+}
+
+const stored: WorkspaceSettings = {
+  workspaceId: 'ws-1',
+  overrides: {},
+  extensions: {},
+  environments: {
+    allowlist: ['api.stripe.com'],
+    secrets: [{ name: 'STRIPE_KEY', hosts: ['api.stripe.com'] }],
+    mcp: [],
+  },
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  updateGlobal.mockResolvedValue({ settings: globalSettings })
+  updateWorkspace.mockResolvedValue({ settings: stored })
+  availability.mockResolvedValue({ data: { ok: true } })
+  setSecret.mockResolvedValue({ data: { saved: true } })
+  deleteSecret.mockResolvedValue({ data: { deleted: true } })
+  secretNames.mockResolvedValue({ data: ['STRIPE_KEY'] })
+  installElectronApi({
+    settings: { updateGlobal, updateWorkspace },
+    environments: { availability, setSecret, deleteSecret, secretNames },
+  })
+  resetStore(useSettingsStore, {
+    globalSettings,
+    workspaceSettings: new Map([['ws-1', stored]]),
+  })
+})
+
+describe('EnvironmentsSettings — global', () => {
+  it('saves the switch', async () => {
+    render(<EnvironmentsSettings />)
+    await userEvent.click(await screen.findByRole('checkbox', { name: /Turn on environments/ }))
+    expect(updateGlobal).toHaveBeenCalledWith({ environments: { enabled: false } })
+  })
+
+  it.each([
+    { label: 'Max running', value: '5', patch: { maxRunning: 5 } },
+    { label: 'CPUs', value: '4', patch: { cpus: 4 } },
+    { label: 'Memory (GB)', value: '8', patch: { memoryGb: 8 } },
+  ])('saves $label as a number when the box loses focus', async ({ label, value, patch }) => {
+    render(<EnvironmentsSettings />)
+    const box = await screen.findByLabelText(label)
+    await userEvent.clear(box)
+    await userEvent.type(box, value)
+    await userEvent.tab()
+    expect(updateGlobal).toHaveBeenCalledWith({ environments: patch })
+  })
+
+  it('saves the allowlist one host per line, without blank lines', async () => {
+    render(<EnvironmentsSettings />)
+    const box = await screen.findByLabelText('Allowed hosts')
+    await userEvent.clear(box)
+    await userEvent.type(box, 'github.com{enter}{enter}pypi.org')
+    await userEvent.tab()
+    expect(updateGlobal).toHaveBeenCalledWith({
+      environments: { allowlist: ['github.com', 'pypi.org'] },
+    })
+  })
+})
+
+describe('EnvironmentsSettings — availability', () => {
+  it('shows why environments are unavailable', async () => {
+    availability.mockResolvedValue({
+      data: { ok: false, reason: 'Environments need macOS 26 on Apple silicon.' },
+    })
+    render(<EnvironmentsSettings />)
+    expect(await screen.findByText('Environments need macOS 26 on Apple silicon.')).toBeTruthy()
+  })
+
+  it('shows no warning when environments are available', async () => {
+    render(<EnvironmentsSettings />)
+    await screen.findByLabelText('Allowed hosts')
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+})
+
+describe('WorkspaceEnvironmentsSettings', () => {
+  it('saves the allowlist and keeps the secret mappings it did not touch', async () => {
+    render(<WorkspaceEnvironmentsSettings workspaceId="ws-1" />)
+    const box = await screen.findByLabelText('Extra allowed hosts')
+    await userEvent.clear(box)
+    await userEvent.type(box, 'registry.example.com')
+    await userEvent.tab()
+    expect(updateWorkspace).toHaveBeenCalledWith('ws-1', {
+      environments: { ...stored.environments, allowlist: ['registry.example.com'] },
+    })
+  })
+
+  it('says which secrets have a stored value, and never shows one', async () => {
+    render(<WorkspaceEnvironmentsSettings workspaceId="ws-1" />)
+    expect(await screen.findByText('STRIPE_KEY')).toBeTruthy()
+    expect(await screen.findByText('Value stored')).toBeTruthy()
+    expect(secretNames).toHaveBeenCalledWith({ workspaceId: 'ws-1' })
+  })
+})
+
+describe('WorkspaceEnvironmentsSettings — secrets', () => {
+  it('adds a secret mapping, stores its value apart, and clears the value box', async () => {
+    render(<WorkspaceEnvironmentsSettings workspaceId="ws-1" />)
+    await userEvent.type(await screen.findByLabelText('Secret name'), 'GITHUB_TOKEN')
+    await userEvent.type(screen.getByLabelText('Secret hosts'), 'api.github.com')
+    await userEvent.type(screen.getByLabelText('Secret value'), 'ghp_realvalue')
+    await userEvent.click(screen.getByRole('button', { name: 'Add secret' }))
+
+    expect(setSecret).toHaveBeenCalledWith({
+      workspaceId: 'ws-1',
+      name: 'GITHUB_TOKEN',
+      value: 'ghp_realvalue',
+    })
+    expect(updateWorkspace).toHaveBeenCalledWith('ws-1', {
+      environments: {
+        ...stored.environments,
+        secrets: [
+          ...stored.environments!.secrets,
+          { name: 'GITHUB_TOKEN', hosts: ['api.github.com'] },
+        ],
+      },
+    })
+    expect((screen.getByLabelText('Secret value') as HTMLInputElement).value).toBe('')
+    expect(screen.queryByText('ghp_realvalue')).toBeNull()
+  })
+})
+
+describe('WorkspaceEnvironmentsSettings — secret rules', () => {
+  it('refuses a secret name that is not upper case', async () => {
+    render(<WorkspaceEnvironmentsSettings workspaceId="ws-1" />)
+    await userEvent.type(await screen.findByLabelText('Secret name'), 'github token')
+    await userEvent.type(screen.getByLabelText('Secret hosts'), 'api.github.com')
+    await userEvent.type(screen.getByLabelText('Secret value'), 'x')
+    expect((screen.getByRole('button', { name: 'Add secret' }) as HTMLButtonElement).disabled).toBe(
+      true
+    )
+  })
+
+  it('removes a mapping and deletes its stored value', async () => {
+    render(<WorkspaceEnvironmentsSettings workspaceId="ws-1" />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove STRIPE_KEY' }))
+    expect(updateWorkspace).toHaveBeenCalledWith('ws-1', {
+      environments: { ...stored.environments, secrets: [] },
+    })
+    expect(deleteSecret).toHaveBeenCalledWith({ workspaceId: 'ws-1', name: 'STRIPE_KEY' })
+  })
+})

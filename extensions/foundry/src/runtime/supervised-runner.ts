@@ -12,6 +12,7 @@ import {
   type ToolVerdict,
 } from './permission-bridge.js'
 import type { ClaudePermissionMode, ClaudeSettings } from './role-settings.js'
+import { environmentIsUp, runInEnvironment, type McpStdioServer } from './environment-access.js'
 import { countTurns, transcriptSize } from './transcript-tailer.js'
 import type { WatchedRun } from './stall-watcher.js'
 import { updateToolName, trackToolActivity, type ToolActivityTracker } from './tool-activity.js'
@@ -73,6 +74,8 @@ export interface StartSupervisedRunOptions {
   mode: ClaudePermissionMode
   /** The role's permission rules and sandbox (`roleSettings`), which Claude enforces itself. */
   settings?: ClaudeSettings
+  /** MCP servers the agent may use, by name: it loads none from the operator's settings. */
+  mcpServers?: Record<string, McpStdioServer>
   /** Decides without asking when the autonomy ladder allows it. */
   autoDecide?: (toolName: string, input: unknown) => PermissionDecision | null
   /** The ladder refused something without asking. Only refusals are reported. */
@@ -450,6 +453,7 @@ function claudeOptions(start: StartSupervisedRunOptions): object {
     // The agent must not load the operator's ~/.claude CLAUDE.md, hooks or MCP connectors.
     settingSources: ['project'],
     ...(start.settings ? { settings: start.settings } : {}),
+    ...(start.mcpServers ? { mcpServers: start.mcpServers } : {}),
     ...(start.outputSchema
       ? { outputFormat: { type: 'json_schema', schema: start.outputSchema } }
       : {}),
@@ -641,6 +645,10 @@ async function runCommandInTab(
   { api, stateDir }: RunnerContext,
   options: RunCommandOptions
 ): Promise<number | null> {
+  // A command that needs host variables (the pictures folder) is not one the VM can run.
+  if (options.env === undefined && (await environmentIsUp(api, options.worktreePath))) {
+    return runInEnvironment(api, options)
+  }
   const project = await addWorktreeProject(api, options)
   if (project === null) return null
 

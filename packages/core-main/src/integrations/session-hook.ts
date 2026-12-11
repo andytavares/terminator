@@ -1,6 +1,7 @@
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
-import { contextFilePath } from './agent-context.js'
+import { contextFilePath, MAX_CONTEXT_CHARS } from './agent-context.js'
+import type { Environment } from '../../../core-shared/src/schemas/environment.schema.js'
 import { HOOK_MARKERS, reportDirectory } from '../agents/claude-hook.js'
 import { shellQuote } from '@terminator/extension-sdk/node'
 import { sessionContextDirectory } from './session-context.js'
@@ -24,6 +25,21 @@ import {
 // requires a session the operator starts *by hand*, in an ordinary shell, to
 // get the same context — and a launch flag only ever covers sessions this
 // application starts.
+
+// ── The environment line ─────────────────────────────────────────────────────
+
+/** The context with one line on the running environment of the worktree; unchanged when there is
+ * none or the line would push it past what the runtime keeps of a hook's output. */
+export function withEnvironmentLine(markdown: string, environment: Environment | null): string {
+  if (environment?.state !== 'up') return markdown
+  const proxyOnly = environment.egress === 'proxy-only' ? ' Egress is proxy-only.' : ''
+  const at = environment.url === null ? '' : ` at ${environment.url}`
+  const line =
+    `This worktree has a running environment${at}. Run checks there with the env_run tool; ` +
+    `env_logs and env_egress show what ran and the blocked requests.${proxyOnly}`
+  const joined = `${markdown}\n\n${line}`
+  return joined.length > MAX_CONTEXT_CHARS ? markdown : joined
+}
 
 // ── The owned block in the project's settings ────────────────────────────────
 

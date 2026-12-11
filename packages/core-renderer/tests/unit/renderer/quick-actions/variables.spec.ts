@@ -11,6 +11,11 @@ describe('expandVariables', () => {
     expect(result).toEqual({ ok: true, text: 'cd /work/tree on feat/x in terminator' })
   })
 
+  it('replaces {env} with the environment URL', () => {
+    const result = expandVariables('open {env}/health', { env: 'http://192.168.64.7:30001' })
+    expect(result).toEqual({ ok: true, text: 'open http://192.168.64.7:30001/health' })
+  })
+
   it('leaves an unknown variable literal', () => {
     const result = expandVariables('echo {nope}', {})
     expect(result).toEqual({ ok: true, text: 'echo {nope}' })
@@ -25,6 +30,7 @@ describe('expandVariables — a variable with no value', () => {
     { body: '{repo}', vars: {}, reason: 'No repository focused' },
     { body: '{issue}', vars: {}, reason: 'No linked issue' },
     { body: '{selection}', vars: {}, reason: 'No text selected' },
+    { body: '{env}', vars: {}, reason: 'This worktree has no running environment' },
   ])('fails expanding $body with $vars: $reason', ({ body, vars, reason }) => {
     expect(expandVariables(body, vars)).toEqual({ ok: false, reason })
   })

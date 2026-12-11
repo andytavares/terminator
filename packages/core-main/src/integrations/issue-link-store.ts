@@ -95,6 +95,11 @@ export function getLink(projectId: string): IssueLink | null {
   return links.get(projectId) ?? null
 }
 
+/** Every project that has an issue linked. */
+export function linkedProjectIds(): string[] {
+  return [...links.keys()]
+}
+
 export async function setInjectContext(projectId: string, inject: boolean): Promise<void> {
   const existing = links.get(projectId)
   if (existing === undefined) return

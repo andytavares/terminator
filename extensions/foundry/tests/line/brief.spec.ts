@@ -693,3 +693,33 @@ describe('a document that changes the interface is told to draw it', () => {
     expect(text).toContain('ui-change-renderings')
   })
 })
+
+describe('the digest of a check that failed in an environment', () => {
+  const failed = (over: Partial<Feedback>) =>
+    brief({
+      order: order(),
+      role: role(),
+      units: [unit()],
+      rules: [],
+      feedback: [feedback(over)],
+    })
+
+  it('names the hosts the firewall blocked as the likely cause', () => {
+    const text = failed({ blockedHosts: ['registry.example.org', 'cdn.example.org'] })
+    expect(text).toContain('registry.example.org, cdn.example.org')
+    expect(text).toContain('likely cause')
+  })
+
+  it('says nothing about the firewall when no host was blocked', () => {
+    expect(failed({ blockedHosts: [] })).not.toContain('firewall')
+  })
+
+  it('keeps the whole entry within 2000 characters, newest output last', () => {
+    const output = Array.from({ length: 400 }, (_, line) => `line ${line}`).join('\n')
+    const text = failed({ excerpt: output, blockedHosts: ['registry.example.org'] })
+    const entry = text.slice(text.indexOf('- `npm test`'), text.lastIndexOf('```') + 3)
+    expect(entry.length).toBeLessThanOrEqual(2000)
+    expect(entry).toContain('line 399')
+    expect(entry).not.toContain('line 0\n')
+  })
+})

@@ -1,5 +1,7 @@
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
+import type { EnvironmentService } from '../environments/environment-service.js'
+import { hasEnvironmentSpec } from '../environments/spec.js'
 import type { UnattendedLaunch } from '../../../core-shared/src/schemas/schedules.schema.js'
 import { mcpToolSpecs } from '../../../core-shared/src/electron-api/manifest.js'
 import { RENDERER_TOOLS } from '../../../core-shared/src/mcp/renderer-tools.js'
@@ -72,4 +74,23 @@ export async function writeUnattendedFiles(
   )
   await fs.writeFile(launch.systemPromptPath, launch.systemPrompt, 'utf8')
   return launch
+}
+
+type EnvironmentStarter = Pick<EnvironmentService, 'availability' | 'up'>
+
+/** Brings the worktree's environment up before a scheduled run starts in it. Resolves with why it
+ * could not, never throws: the run then starts on the host. Null when it is up or not wanted. */
+export async function startEnvironmentFor(
+  worktree: string,
+  service: () => EnvironmentStarter | Promise<EnvironmentStarter>
+): Promise<string | null> {
+  try {
+    if (!(await hasEnvironmentSpec(worktree))) return null
+    const environments = await service()
+    if (!(await environments.availability()).ok) return null
+    const environment = await environments.up(worktree)
+    return environment.state === 'failed' ? environment.reason : null
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error)
+  }
 }

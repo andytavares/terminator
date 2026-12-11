@@ -8,6 +8,8 @@ import type {
   SupervisedRun,
   SupervisedRunner,
 } from '../runtime/supervised-runner.js'
+import { ENVIRONMENT_SERVER_NAME, environmentToolsFor } from '../runtime/environment-access.js'
+import type { EnvironmentTools } from '../runtime/environment-access.js'
 import { agentTitle } from '../runtime/agent-title.js'
 import { decideTool } from '../runtime/tool-decision.js'
 import { refusesUnlistedCalls, roleSettings } from '../runtime/role-settings.js'
@@ -51,19 +53,23 @@ export function runNodeSession(context: RunContext, input: NodeInput): Promise<S
   if (checkout === undefined || runner === null) {
     return Promise.resolve({ sessionId: `${input.node.id}-unstarted`, exitCode: null })
   }
-  return new Promise<StartedRun>((resolve) => {
-    startNode(runner, { context, input, checkout }, resolve)
+  return new Promise<StartedRun>((resolve, reject) => {
+    void environmentToolsFor(context.api, checkout.path)
+      .then((environment) =>
+        startNode(runner, { launch: { context, input, checkout }, environment }, resolve)
+      )
+      .catch(reject)
   })
 }
 
 function startNode(
   runner: SupervisedRunner,
-  launch: NodeLaunch,
+  { launch, environment }: { launch: NodeLaunch; environment: EnvironmentTools | null },
   resolve: (run: StartedRun) => void
 ): void {
   const turn = openTurn(launch.input.node.id, resolve)
   void runner
-    .start(startOptions(launch, turn))
+    .start(startOptions(launch, turn, environment))
     .then((run) => {
       if (run === null) {
         turn.finish(null, turn.startFailure ?? NO_START_REASON)
@@ -94,7 +100,11 @@ function openTurn(nodeId: string, resolve: (run: StartedRun) => void): NodeTurn 
   return turn
 }
 
-function startOptions(launch: NodeLaunch, turn: NodeTurn): StartSupervisedRunOptions {
+function startOptions(
+  launch: NodeLaunch,
+  turn: NodeTurn,
+  environment: EnvironmentTools | null
+): StartSupervisedRunOptions {
   const { context, input, checkout } = launch
   return {
     featureDir: context.featureDir,
@@ -109,7 +119,7 @@ function startOptions(launch: NodeLaunch, turn: NodeTurn): StartSupervisedRunOpt
     model: modelForTier(context.api, input.modelTier),
     effort: input.effort ?? undefined,
     addDirs: addDirsFor(input),
-    ...settingsOf(launch),
+    ...settingsOf(launch, environment),
     autoDecide: toolDecisionFor(launch),
     onPending: (pending) => onPending(context, pending),
     onResolved: (requestId, outcome) => recordResolution(context, turn, { requestId, outcome }),
@@ -138,12 +148,11 @@ const writeFactsOf = (input: NodeInput) => ({
   outputsDir: input.outputsDir ?? null,
 })
 
-/** The role's permission mode and Claude settings; see `roleSettings`. */
-function settingsOf({
-  context,
-  input,
-  checkout,
-}: NodeLaunch): Pick<StartSupervisedRunOptions, 'mode' | 'settings'> {
+/** The role's permission mode and Claude settings, and the lane's environment tools. */
+function settingsOf(
+  { context, input, checkout }: NodeLaunch,
+  environment: EnvironmentTools | null
+): Pick<StartSupervisedRunOptions, 'mode' | 'settings' | 'mcpServers'> {
   const { api, order } = context
   const { permissionMode, settings } = roleSettings({
     ...writeFactsOf(input),
@@ -154,8 +163,11 @@ function settingsOf({
     mayUseTool: input.mayUseTool,
     probedCommands: probedCommands(order),
     readOnlyTools: readOnlyTools(api, checkout.origin),
+    environment: environment !== null,
   })
-  return { mode: permissionMode, settings }
+  const mcpServers =
+    environment === null ? {} : { mcpServers: { [ENVIRONMENT_SERVER_NAME]: environment.relay } }
+  return { mode: permissionMode, settings, ...mcpServers }
 }
 
 // What Claude's settings leave to Foundry, decided in `runtime/tool-decision.ts`.

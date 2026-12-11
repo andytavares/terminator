@@ -61,3 +61,41 @@ describe('runNodeSession when the agent does not start', () => {
     })
   })
 })
+
+const relay = { type: 'stdio', command: '/app', args: ['/relay.cjs', '/mcp.sock'], env: {} }
+
+const withIpc = (status: unknown) =>
+  ({
+    ...(context as object),
+    api: {
+      workspace: { list: () => [] },
+      settings: { get: () => undefined },
+      ipc: {
+        invokeChannel: async (channel: string) =>
+          channel === 'environments:status' ? status : { data: relay },
+      },
+    },
+  }) as never
+
+async function startedWith(lane: never) {
+  runner.start.mockResolvedValue(null)
+  await runNodeSession(lane, input)
+  return runner.start.mock.calls[0][0] as {
+    mcpServers?: Record<string, unknown>
+    settings: { permissions: { allow: string[] } }
+  }
+}
+
+describe('runNodeSession in a lane that has an environment', () => {
+  it('hands the agent the relay and allows its environment tools', async () => {
+    const options = await startedWith(withIpc({ data: { state: 'up', reason: null } }))
+    expect(options.mcpServers).toEqual({ terminator: relay })
+    expect(options.settings.permissions.allow).toContain('mcp__terminator__env_run')
+  })
+
+  it('hands the agent neither when the lane has no environment', async () => {
+    const options = await startedWith(withIpc({ data: null }))
+    expect(options).not.toHaveProperty('mcpServers')
+    expect(options.settings.permissions.allow.join('\n')).not.toContain('env_')
+  })
+})

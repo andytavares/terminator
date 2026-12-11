@@ -1,0 +1,151 @@
+import React from 'react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { EnvironmentPanel } from '../../../../../src/components/environments/EnvironmentPanel'
+import { useEnvironmentsStore } from '../../../../../src/stores/environments.store'
+import { useSettingsStore } from '../../../../../src/stores/settings.store'
+import { useWorkspaceStore } from '../../../../../src/stores/workspace.store'
+import { resetStore } from '../../../../../../test-support/src/renderer-stores'
+import { installElectronApi } from '../../../../../../test-support/src/electron-api'
+import { DEFAULT_GLOBAL_SETTINGS } from '../../../../../../core-shared/src/schemas/settings.schema'
+import type { Environment } from '../../../../../../core-shared/src/schemas/environment.schema'
+import type { Project } from '../../../../../../core-shared/src/types/index'
+
+const WORKTREE = '/wt/coupon'
+const LOG_REFRESH_MS = 3_000
+
+const logs = vi.fn()
+const egress = vi.fn()
+const allowHost = vi.fn()
+const reset = vi.fn()
+const openExternal = vi.fn()
+
+const environment: Environment = {
+  id: 'env-1',
+  worktree: WORKTREE,
+  backend: 'apple-container',
+  state: 'up',
+  ip: '192.168.64.7',
+  url: 'http://192.168.64.7:30001',
+  ports: [30001, 5432],
+  egress: 'firewall',
+  blocked: 2,
+  reason: null,
+  startedAt: null,
+}
+
+const blockedEvent = (host: string) => ({
+  at: '2026-12-11T10:00:00Z',
+  host,
+  method: 'POST',
+  path: '/charge',
+  action: 'block' as const,
+  status: 403,
+  rejectedBy: 'allowlist',
+})
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  logs.mockResolvedValue({ data: { text: 'app | listening on 3000' } })
+  egress.mockResolvedValue({
+    data: [blockedEvent('api.stripe.com'), blockedEvent('api.stripe.com')],
+  })
+  allowHost.mockResolvedValue({ data: true })
+  reset.mockResolvedValue({ data: environment })
+  installElectronApi({
+    environments: { logs, egress, allowHost, reset },
+    shell: { openExternal },
+  })
+  resetStore(useEnvironmentsStore, { environments: [environment] })
+  resetStore(useSettingsStore, {
+    globalSettings: {
+      ...DEFAULT_GLOBAL_SETTINGS,
+      environments: { ...DEFAULT_GLOBAL_SETTINGS.environments, cpus: 2, memoryGb: 4 },
+    },
+  })
+  const project = { id: 'p1', worktreePath: WORKTREE, gitBranch: 'feat/coupon-rounding' }
+  useWorkspaceStore.setState({
+    projectsByWorkspaceId: new Map([['ws', [project as unknown as Project]]]),
+  })
+})
+
+afterEach(() => vi.useRealTimers())
+
+const renderPanel = async () => {
+  const view = render(<EnvironmentPanel worktree={WORKTREE} onClose={vi.fn()} />)
+  await screen.findByText('app | listening on 3000')
+  return view
+}
+
+describe('EnvironmentPanel — header', () => {
+  it('names the branch, the backend and the size', async () => {
+    await renderPanel()
+    expect(screen.getByText('feat/coupon-rounding')).toBeTruthy()
+    expect(screen.getByText('apple-container')).toBeTruthy()
+    expect(screen.getByText('2 CPU · 4 GB')).toBeTruthy()
+  })
+
+  it('opens the preview outside the app', async () => {
+    await renderPanel()
+    await userEvent.click(screen.getByRole('button', { name: 'Open preview' }))
+    expect(openExternal).toHaveBeenCalledWith('http://192.168.64.7:30001')
+  })
+})
+
+describe('EnvironmentPanel — ports and blocked hosts', () => {
+  it('lists the ports', async () => {
+    await renderPanel()
+    expect(screen.getByText(':30001')).toBeTruthy()
+    expect(screen.getByText(':5432')).toBeTruthy()
+  })
+
+  it('lists each blocked host once and allows it for the workspace', async () => {
+    await renderPanel()
+    expect(screen.getAllByText('api.stripe.com')).toHaveLength(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Allow for this workspace' }))
+    expect(allowHost).toHaveBeenCalledWith({ worktree: WORKTREE, host: 'api.stripe.com' })
+  })
+})
+
+describe('EnvironmentPanel — reset', () => {
+  it('asks first and resets only after the answer', async () => {
+    await renderPanel()
+    await userEvent.click(screen.getByRole('button', { name: 'Reset' }))
+    expect(reset).not.toHaveBeenCalled()
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reset' }))
+    expect(reset).toHaveBeenCalledWith({ worktree: WORKTREE })
+  })
+
+  it('does not reset when the question is cancelled', async () => {
+    await renderPanel()
+    await userEvent.click(screen.getByRole('button', { name: 'Reset' }))
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' })
+    )
+    expect(reset).not.toHaveBeenCalled()
+  })
+})
+
+describe('EnvironmentPanel — log tail', () => {
+  it('reads the log again while it is open', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    await renderPanel()
+    const before = logs.mock.calls.length
+    await act(async () => {
+      vi.advanceTimersByTime(LOG_REFRESH_MS)
+    })
+    await waitFor(() => expect(logs.mock.calls.length).toBeGreaterThan(before))
+  })
+
+  it('stops reading when it closes', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    const { unmount } = await renderPanel()
+    unmount()
+    const before = logs.mock.calls.length
+    await act(async () => {
+      vi.advanceTimersByTime(LOG_REFRESH_MS * 2)
+    })
+    expect(logs.mock.calls.length).toBe(before)
+  })
+})

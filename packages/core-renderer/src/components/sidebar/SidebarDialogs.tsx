@@ -5,6 +5,8 @@ import type { SessionFacts } from '../../sidebar/session-facts'
 import { branchLabel, qualifiedBranchLabel } from '../../sidebar/branch-display'
 import { useWorkspaceStore } from '../../stores/workspace.store'
 import { useIntegrationsStore } from '../../stores/integrations.store'
+import { useEnvironmentsStore } from '../../stores/environments.store'
+import { EnvironmentPanel } from '../environments/EnvironmentPanel'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { LinkIssueDialog } from '../integrations/LinkIssueDialog'
 import { SessionLinkDialog } from '../session/SessionLinkDialog'
@@ -113,6 +115,7 @@ export function IssueDialogs(data: SidebarData): JSX.Element {
     <>
       <LinkIssueHost {...data} />
       <IssueDrawerHost {...data} />
+      <EnvironmentPanelHost />
     </>
   )
 }
@@ -150,6 +153,18 @@ function IssueDrawerHost({ projectById }: SidebarData) {
       <Suspense fallback={null}>
         <IssueDrawer projectId={project.id} projectName={branchLabel(project)} onClose={close} />
       </Suspense>
+    </div>
+  )
+}
+
+/** The environment panel, open on the worktree whose Inbox line was clicked. */
+function EnvironmentPanelHost() {
+  const worktree = useEnvironmentsStore((s) => s.panelWorktree)
+  const close = useEnvironmentsStore((s) => s.closePanel)
+  if (worktree === null) return null
+  return (
+    <div className="issue-drawer-host">
+      <EnvironmentPanel worktree={worktree} onClose={close} />
     </div>
   )
 }
