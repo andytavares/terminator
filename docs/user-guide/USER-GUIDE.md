@@ -588,6 +588,8 @@ The text box sits at the bottom with the paperclip, **Babysit PR**, how much con
 
 Type `/` at the start of a message to see the agent's skills and commands, with what each one does. Keep typing to narrow the list. Press **↑** and **↓** to move, **Tab** or **Enter** to pick, and **Esc** to close. A picked skill goes into the box with a space after it, ready for its input. When it takes input, the line under the box says what to type. Once the list is closed, **Enter** sends as usual. The list comes from the agent, so it includes your own skills and your plugins' skills.
 
+As you type, the box marks text the agent reads in a special way. A known skill at the start of the message gets a tinted background, so you can see it will run. Inline code between backticks, like `` `useTabs` ``, turns green. So does a fenced code block, and its ` ``` ` lines turn grey. A fence you haven't closed yet marks to the end of the message.
+
 #### Talking to a busy agent
 
 The text box stays open while the agent works. Press **Enter** to queue a message. Queued messages show above the box; send one now, edit it or remove it before it goes. **Send now** steers it into the running turn, as below. They send one by one as each turn ends. **Stop** keeps the queue. Press **Cmd+Enter** (or **Steer**) to steer: Claude Code takes the message into the running turn; another agent stops the turn and gets the message as the next prompt. Attached images go with a queued or steered message too.

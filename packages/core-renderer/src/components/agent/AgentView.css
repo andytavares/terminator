@@ -333,8 +333,61 @@
 .agent-composer__input {
   border: none;
   background: none;
-  color: var(--tm-text-primary);
+  color: transparent;
+  caret-color: var(--tm-text-primary);
   font: inherit;
+  /* Painted above the marks layer, so clicks and selection reach the box. */
+  position: relative;
+}
+
+/* The marks layer covers the box exactly, so the marked text sits under the clear text. The box
+   sets the size. Every rule that moves a glyph (font, padding, wrap, scrollbar) must match on both. */
+.agent-composer__text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.agent-composer__text > * {
+  margin: 0;
+  box-sizing: border-box;
+  min-width: 0;
+  scrollbar-gutter: stable;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.agent-composer__marks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  padding: var(--tm-space-2) var(--tm-space-3);
+  color: var(--tm-text-primary);
+}
+
+.agent-composer__text:has(:disabled) .agent-composer__marks {
+  opacity: 0.6;
+}
+
+.agent-composer__mark--skill {
+  color: var(--tm-accent-text);
+  background: var(--tm-accent-dim);
+  border-radius: var(--tm-radius-xs);
+}
+
+.agent-composer__mark--code,
+.agent-composer__mark--block {
+  color: var(--tm-syntax-string);
+  background: var(--tm-overlay-subtle);
+}
+
+.agent-composer__mark--code {
+  border-radius: var(--tm-radius-xs);
+}
+
+.agent-composer__mark--fence {
+  color: var(--tm-syntax-comment);
 }
 
 .agent-composer__input:focus-visible {
