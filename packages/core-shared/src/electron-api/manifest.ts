@@ -107,6 +107,17 @@ import type {
   SchedulePauseInputSchema,
   ScheduleUpdateInputSchema,
 } from '../schemas/schedules.schema'
+import type {
+  EgressEvent,
+  EnvAllowHostInputSchema,
+  EnvEgressInputSchema,
+  EnvLogsInputSchema,
+  EnvRunInputSchema,
+  EnvRunResult,
+  EnvSetSecretInputSchema,
+  Environment,
+  WorktreeInputSchema,
+} from '../schemas/environment.schema'
 import type { AgentAsk } from '../agent-sessions/ask'
 import type { AttentionInterval, AttentionMeasures } from '../home/attention-measures'
 import type { MeasuresInputSchema, RecordStateInputSchema } from '../schemas/attention.schema'
@@ -2364,6 +2375,192 @@ export const ELECTRON_API_MANIFEST = [
         ) => Promise<{ text: string } | { error: string }>
       >(),
     remote: 'omit',
+  }),
+
+  // ── environments (a Linux VM per worktree; agents reach them through tools, not here) ──
+  method({
+    path: 'environments.availability',
+    kind: 'invoke',
+    channel: 'environments:availability',
+    mcp: false, // the agent tools are caller-scoped: mcp/environment-tools.ts
+    signature:
+      signature<
+        () => Promise<
+          | { data: { ok: true } | { ok: false; reason: string } }
+          | { error: string; message: string }
+        >
+      >(),
+  }),
+  method({
+    path: 'environments.list',
+    kind: 'invoke',
+    channel: 'environments:list',
+    mcp: false, // the agent tools are caller-scoped: mcp/environment-tools.ts
+    signature:
+      signature<() => Promise<{ data: Environment[] } | { error: string; message: string }>>(),
+  }),
+  method({
+    path: 'environments.status',
+    kind: 'invoke',
+    channel: 'environments:status',
+    mcp: false, // the agent tools are caller-scoped: mcp/environment-tools.ts
+    signature:
+      signature<
+        (
+          input: z.input<typeof WorktreeInputSchema>
+        ) => Promise<{ data: Environment | null } | { error: string; message: string }>
+      >(),
+  }),
+  method({
+    path: 'environments.up',
+    kind: 'invoke',
+    channel: 'environments:up',
+    mcp: false, // the agent tools are caller-scoped: mcp/environment-tools.ts
+    signature:
+      signature<
+        (
+          input: z.input<typeof WorktreeInputSchema>
+        ) => Promise<{ data: Environment } | { error: string; message: string }>
+      >(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'environments.prepare',
+    kind: 'invoke',
+    channel: 'environments:prepare',
+    mcp: false, // the agent tools are caller-scoped: mcp/environment-tools.ts
+    signature:
+      signature<
+        (
+          input: z.input<typeof WorktreeInputSchema>
+        ) => Promise<{ data: { problem: string | null } } | { error: string; message: string }>
+      >(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'environments.down',
+    kind: 'invoke',
+    channel: 'environments:down',
+    mcp: false, // the agent tools are caller-scoped: mcp/environment-tools.ts
+    signature:
+      signature<
+        (
+          input: z.input<typeof WorktreeInputSchema>
+        ) => Promise<{ data: Environment | null } | { error: string; message: string }>
+      >(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'environments.reset',
+    kind: 'invoke',
+    channel: 'environments:reset',
+    mcp: false, // the agent tools are caller-scoped: mcp/environment-tools.ts
+    signature:
+      signature<
+        (
+          input: z.input<typeof WorktreeInputSchema>
+        ) => Promise<{ data: Environment } | { error: string; message: string }>
+      >(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'environments.run',
+    kind: 'invoke',
+    channel: 'environments:run',
+    mcp: false, // the agent tools are caller-scoped: mcp/environment-tools.ts
+    signature:
+      signature<
+        (
+          input: z.input<typeof EnvRunInputSchema>
+        ) => Promise<{ data: EnvRunResult } | { error: string; message: string }>
+      >(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'environments.logs',
+    kind: 'invoke',
+    channel: 'environments:logs',
+    mcp: false, // the agent tools are caller-scoped: mcp/environment-tools.ts
+    signature:
+      signature<
+        (
+          input: z.input<typeof EnvLogsInputSchema>
+        ) => Promise<{ data: { text: string } } | { error: string; message: string }>
+      >(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'environments.egress',
+    kind: 'invoke',
+    channel: 'environments:egress',
+    mcp: false, // the agent tools are caller-scoped: mcp/environment-tools.ts
+    signature:
+      signature<
+        (
+          input: z.input<typeof EnvEgressInputSchema>
+        ) => Promise<{ data: EgressEvent[] } | { error: string; message: string }>
+      >(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'environments.allowHost',
+    kind: 'invoke',
+    channel: 'environments:allow-host',
+    mcp: false, // the agent tools are caller-scoped: mcp/environment-tools.ts
+    signature:
+      signature<
+        (
+          input: z.input<typeof EnvAllowHostInputSchema>
+        ) => Promise<{ data: true } | { error: string; message: string }>
+      >(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'environments.setSecret',
+    kind: 'invoke',
+    channel: 'environments:set-secret',
+    mcp: false, // the agent tools are caller-scoped: mcp/environment-tools.ts
+    signature:
+      signature<
+        (
+          input: z.input<typeof EnvSetSecretInputSchema>
+        ) => Promise<{ data: { saved: true } } | { error: string; message: string }>
+      >(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'environments.secretNames',
+    kind: 'invoke',
+    channel: 'environments:secret-names',
+    mcp: false, // the agent tools are caller-scoped: mcp/environment-tools.ts
+    signature: signature<() => Promise<{ data: string[] } | { error: string; message: string }>>(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'environments.mcpRelay',
+    kind: 'invoke',
+    channel: 'environments:mcp-relay',
+    mcp: false, // Foundry hands it to a lane agent as its MCP server
+    signature: signature<
+      () => Promise<
+        | {
+            data: {
+              type: 'stdio'
+              command: string
+              args: string[]
+              env: Record<string, string>
+            }
+          }
+        | { error: string; message: string }
+      >
+    >(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'environments.onChanged',
+    kind: 'event',
+    channel: 'environments:changed',
+    signature: signature<(handler: (environments: Environment[]) => void) => Unsubscribe>(),
   }),
 
   // ── integrations (issue trackers) ─────────────────────────────────────────
