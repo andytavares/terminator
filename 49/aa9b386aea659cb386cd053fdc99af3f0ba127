@@ -1,0 +1,38 @@
+packages/core-renderer/tests/unit/renderer/components/ThreadDrawer.spec.tsx
+  s_9a7e231ca2f3f5::t_6458aaf5b8df22 146
+packages/core-main/src/agents/agent-outputs.ts
+  s_9a7e231ca2f3f5::t_2623a1aedd672c 3-9,18-19
+packages/core-renderer/tests/unit/renderer/components/DeskModel.spec.tsx
+  s_9a7e231ca2f3f5::t_a226c58aede4d0 146
+  s_9a7e231ca2f3f5::t_5cf434bdd66027 147-149
+  s_9a7e231ca2f3f5::t_82d897197a90ac 25,144-145,150
+  s_9a7e231ca2f3f5::t_587328706bcc81 151
+packages/core-renderer/src/components/home/thread-format.ts
+  s_9a7e231ca2f3f5::t_5cf434bdd66027 51,53
+packages/core-shared/src/usage/core-features.ts
+  s_9a7e231ca2f3f5::t_7446c44a1b75ce 33
+packages/core-renderer/src/components/home/ThreadLinks.tsx
+  s_9a7e231ca2f3f5::t_7446c44a1b75ce 7,33-36
+packages/core-main/tests/integration/agents/agent-session-watcher.spec.ts
+  s_9a7e231ca2f3f5::t_34054b180f1316 322-323
+  s_9a7e231ca2f3f5::t_5b0dc7b011a2cc 332-333
+  s_9a7e231ca2f3f5::t_547b5e2adcdbcf 324-331,334-337,340-341
+  s_9a7e231ca2f3f5::t_2623a1aedd672c 338-339
+  s_9a7e231ca2f3f5::t_b58e1978a9c882 342-343
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "49aa9b386aea659cb386cd053fdc99af3f0ba127",
+  "prompts": {},
+  "sessions": {
+    "s_9a7e231ca2f3f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5504b4ec-de92-443f-8f6a-bfddc4e4488c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
