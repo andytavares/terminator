@@ -104,33 +104,30 @@ describe('EnvironmentsSettings — availability', () => {
   })
 })
 
-/** Main answers from the saved switch, as environment-service does. */
-function answerFromSavedSwitch(): void {
-  availability.mockImplementation(async () => ({
-    data: {
-      ok: false,
-      reason: useSettingsStore.getState().globalSettings?.environments.enabled
-        ? 'Environments need macOS 26 on Apple silicon.'
-        : 'Environments are turned off in Settings',
-    },
-  }))
-}
-
-describe('EnvironmentsSettings — the status follows the switch', () => {
-  it('asks again when the switch turns on, and drops the turned-off reason', async () => {
+describe('EnvironmentsSettings — turning the switch on', () => {
+  it('asks again, and drops the turned-off reason', async () => {
     resetStore(useSettingsStore, {
       globalSettings: {
         ...globalSettings,
         environments: { ...globalSettings.environments, enabled: false },
       },
     })
-    answerFromSavedSwitch()
+    availability.mockImplementation(async () => ({
+      data: {
+        ok: false,
+        reason: useSettingsStore.getState().globalSettings?.environments.enabled
+          ? 'Environments need macOS 26 on Apple silicon.'
+          : 'Environments are turned off in Settings',
+      },
+    }))
     render(<EnvironmentsSettings />)
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Turn on environments' }))
     expect(await screen.findByText('Environments need macOS 26 on Apple silicon.')).toBeTruthy()
     expect(screen.queryByText('Environments are turned off in Settings')).toBeNull()
   })
+})
 
+describe('EnvironmentsSettings — turning the switch off', () => {
   it('shows no status once the switch turns off', async () => {
     availability.mockResolvedValue({
       data: { ok: false, reason: 'Environments need macOS 26 on Apple silicon.' },
