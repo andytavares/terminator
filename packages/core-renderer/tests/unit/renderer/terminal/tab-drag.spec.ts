@@ -1,15 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type React from 'react'
-import {
-  beginTabDrag,
-  isOverTerminatorWindow,
-  useTabDragStore,
-  windowContains,
-} from '../../../../src/terminal/tab-drag'
-import { useBreakoutStore } from '../../../../src/stores/breakout.store'
+import { beginTabDrag, useTabDragStore, windowContains } from '../../../../src/terminal/tab-drag'
 import { partialFake } from '../../../../../test-support/src/fakes'
-import { resetStore } from '../../../../../test-support/src/renderer-stores'
 
 const mainWindow = { screenX: 100, screenY: 50, outerWidth: 1280, outerHeight: 800 }
 
@@ -59,7 +52,6 @@ function pressOn(tab: HTMLElement, { onDrop = vi.fn(), button = 0 } = {}) {
 
 beforeEach(() => {
   placeMainWindow()
-  resetStore(useBreakoutStore, { windows: new Map() })
   useTabDragStore.setState({
     sessionId: null,
     overSessionId: null,
@@ -84,27 +76,6 @@ describe('windowContains', () => {
     [{ x: 500, y: 850 }, false],
   ])('the window at 100,50 sized 1280x800 contains %o: %s', (point, expected) => {
     expect(windowContains(mainWindow, point)).toBe(expected)
-  })
-})
-
-describe('isOverTerminatorWindow', () => {
-  it('is true over the main window', () => {
-    expect(isOverTerminatorWindow({ x: 700, y: 400 })).toBe(true)
-  })
-
-  it('is true over a terminal that lives in its own window', () => {
-    const own = partialFake<Window>({
-      screenX: 1500,
-      screenY: 0,
-      outerWidth: 600,
-      outerHeight: 400,
-    })
-    resetStore(useBreakoutStore, { windows: new Map([['s9', own]]) })
-    expect(isOverTerminatorWindow({ x: 1600, y: 100 })).toBe(true)
-  })
-
-  it('is false over the desktop', () => {
-    expect(isOverTerminatorWindow({ x: 20, y: 400 })).toBe(false)
   })
 })
 

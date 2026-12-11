@@ -884,10 +884,10 @@ describe('TabBar — dragging a tab out', () => {
   })
 })
 
-describe('TabBar — a tab let go somewhere it does not leave from', () => {
+describe('TabBar — dragging a tab out over a terminal in its own window', () => {
   beforeEach(() => seedSessions(threeTabs))
 
-  it('stays put when let go over a terminal that is already in its own window', () => {
+  it('opens its own window where it is let go', () => {
     const own = partialFake<Window>({
       screenX: 1400,
       screenY: 0,
@@ -897,8 +897,12 @@ describe('TabBar — a tab let go somewhere it does not leave from', () => {
     seedStore(useBreakoutStore, { windows: new Map([['ses-3', own]]) })
     renderTabBar()
     dragTab(sessionTabs()[0], null, OUTSIDE_WINDOW)
-    expect(breakOut).not.toHaveBeenCalled()
+    expect(breakOut).toHaveBeenCalledWith('ses-1', OUTSIDE_WINDOW)
   })
+})
+
+describe('TabBar — a tab let go somewhere it does not leave from', () => {
+  beforeEach(() => seedSessions(threeTabs))
 
   it('is not a click on the tab: the dragged tab is not selected', () => {
     renderTabBar()
