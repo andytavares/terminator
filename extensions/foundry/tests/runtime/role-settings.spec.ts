@@ -243,3 +243,35 @@ describe('a free writer', () => {
     expect(roleSettings(facts).settings.sandbox).toBeUndefined()
   })
 })
+
+const ENVIRONMENT_TOOLS = [
+  'env_status',
+  'env_run',
+  'env_logs',
+  'env_egress',
+  'env_open',
+  'env_up',
+].map((tool) => `mcp__terminator__${tool}`)
+
+describe('a role in a lane that has an environment', () => {
+  const inEnvironment = { ...freeWriter, environment: true }
+
+  it('keeps a free writer sandboxed, because its checks run in the VM', () => {
+    expect(roleSettings(inEnvironment).settings.sandbox).toMatchObject({ enabled: true })
+  })
+
+  it('allows the environment tools that only touch the VM', () => {
+    expect(allowOf(inEnvironment)).toEqual(expect.arrayContaining(ENVIRONMENT_TOOLS))
+  })
+
+  it('leaves the destructive tools to ask, so neither is allowed', () => {
+    const allowed = allowOf(inEnvironment).join('\n')
+    expect(allowed).not.toContain('env_reset')
+    expect(allowed).not.toContain('env_allow_host')
+  })
+
+  it('allows no environment tool and no sandbox for a free writer without one', () => {
+    expect(allowOf(freeWriter).join('\n')).not.toContain('env_')
+    expect(roleSettings(freeWriter).settings.sandbox).toBeUndefined()
+  })
+})

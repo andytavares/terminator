@@ -19,6 +19,8 @@ export interface Feedback {
   readonly command: string | null
   readonly exitCode: number | null
   readonly excerpt: string
+  /** Hosts the environment's firewall blocked while the check ran. */
+  readonly blockedHosts?: readonly string[]
   readonly logPath: string | null
 }
 

@@ -5,6 +5,7 @@ import type { LadderStep } from '../verify/ladder.js'
 import { PICTURES_STEP_NAME } from '../verify/ladder.js'
 import { runPicturesStep } from './pictures.js'
 import type { PicturesRecord } from './pictures.js'
+import { startEnvironment } from '../runtime/environment-access.js'
 import { agentTitle } from '../runtime/agent-title.js'
 import { runtime } from '../runtime/runtime-state.js'
 import type { RunCommandOptions } from '../runtime/supervised-runner.js'
@@ -134,6 +135,21 @@ export async function prepareNewCheckouts(
   }
 }
 
+// Up, the runner sends the prepare into the environment; failed, it runs on the host as before.
+async function startCheckoutEnvironment(
+  context: RunContext,
+  checkout: Checkout,
+  record: LineRecorder
+): Promise<void> {
+  const environment = await startEnvironment(context.api, checkout.path)
+  if (environment.kind !== 'failed') return
+  await record(
+    'checkout.environment-failed',
+    checkout.repo,
+    `${environment.reason}; preparing on the host`
+  )
+}
+
 async function runPrepare(
   context: RunContext,
   { lane, checkout, prepare }: { lane: number; checkout: Checkout; prepare: string },
@@ -141,6 +157,7 @@ async function runPrepare(
 ): Promise<void> {
   const runner = runtime.supervisedRunner
   const logPath = path.join(context.featureDir, 'runs', `prepare-lane-${lane}.log`)
+  await startCheckoutEnvironment(context, checkout, record)
   // An install empties the folder it installs into; through a borrowed link that is the origin's.
   await unlinkBorrowedDependencies(checkout, { exec: context.exec, root: context.root })
   const exitCode =
