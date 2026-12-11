@@ -1,0 +1,24 @@
+packages/core-renderer/tests/unit/renderer/terminal/tab-drag.spec.ts
+  s_3437cd3eef88aa::t_288c1b28ad5791 4
+packages/core-renderer/src/components/terminal/TabBar.tsx
+  s_3437cd3eef88aa::t_7b870e828cd2c4 10,262-263,275
+packages/core-renderer/tests/unit/renderer/components/TabBar.spec.tsx
+  s_3437cd3eef88aa::t_683907a3d49359 887,890,900,902-903
+  s_3437cd3eef88aa::t_9d587f705424f1 904-905
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "909c5164268fdf93d4703c91454ce5db823945ce",
+  "prompts": {},
+  "sessions": {
+    "s_3437cd3eef88aa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1ebc45d2-f7c4-4b4a-ba87-f6e855822dca",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
