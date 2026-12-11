@@ -1,5 +1,6 @@
 import { join } from 'node:path'
-import { app, safeStorage, type BrowserWindow } from 'electron'
+import { app, type BrowserWindow } from 'electron'
+import { decrypt, encrypt } from '../storage/keychain.js'
 import { logger } from '../logger.js'
 import { getAppDb } from '../db/index.js'
 import { registerEnvironmentHandlers } from '../ipc/environments.ipc.js'
@@ -30,23 +31,7 @@ import type { RelayPaths } from '../mcp/relay-config.js'
 
 // The one Environment service of the app, built from the real runtimes, gateway and stores.
 
-const keychain: SecretCrypto = {
-  // Refusing is the only safe answer: the alternative is writing a secret to disk in the clear.
-  encrypt(value) {
-    if (!safeStorage.isEncryptionAvailable()) {
-      throw new Error('OS credential storage is unavailable, so a secret cannot be stored safely')
-    }
-    return safeStorage.encryptString(value).toString('base64')
-  },
-  decrypt(encoded) {
-    try {
-      return safeStorage.decryptString(Buffer.from(encoded, 'base64'))
-    } catch {
-      // Encrypted under a keychain we can no longer open: the secret is gone, not a crash.
-      return null
-    }
-  },
-}
+const keychain: SecretCrypto = { encrypt, decrypt }
 
 /** The workspace a worktree belongs to: the one that lists it as a project, else the one holding its folder. */
 function workspaceIdOf(worktree: string): string | null {

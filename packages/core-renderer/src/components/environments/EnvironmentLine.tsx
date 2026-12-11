@@ -21,14 +21,19 @@ function folderOfThread(
   return null
 }
 
-/** The environment of the worktree a thread works in, or null when it has none. */
-export function useThreadEnvironment(thread: WorkThread): Environment | null {
+/** The environment line of the worktree a thread works in; nothing when it has none. */
+export function ThreadEnvironmentLine({
+  thread,
+}: {
+  thread: WorkThread
+}): React.JSX.Element | null {
   const worktree = useWorkspaceStore((s) => folderOfThread(s, thread))
-  return useEnvironmentsStore((s) => environmentForWorktree(s.environments, worktree))
+  const env = useEnvironmentsStore((s) => environmentForWorktree(s.environments, worktree))
+  return env && <EnvironmentLineView env={env} />
 }
 
 /** The line under a card's terminal line: the state opens the panel, the URL opens the app. */
-export function EnvironmentLineView({ env }: { env: Environment }): React.JSX.Element | null {
+function EnvironmentLineView({ env }: { env: Environment }): React.JSX.Element | null {
   const line = environmentLineOf(env)
   if (line === null) return null
   return (

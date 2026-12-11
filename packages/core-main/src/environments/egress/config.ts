@@ -70,10 +70,8 @@ function mcpSections(policy: GatewayPolicy, files: ProxyFiles): object {
   }
 }
 
-/**
- * The iron-proxy config for one environment. iron-proxy reads YAML and JSON is YAML, so the text
- * is JSON: no YAML writer is needed. Real secret values are never in it, only file paths.
- */
+/** One environment's iron-proxy config, written as JSON because JSON is YAML. Real secret
+ * values are never in it, only file paths. */
 export function buildProxyConfig(
   policy: GatewayPolicy,
   ports: ProxyPorts,

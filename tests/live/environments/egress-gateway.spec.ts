@@ -8,10 +8,9 @@ import { requiredLiveEnv } from '../../../packages/test-support/src/live-env'
 import { createEgressGateway } from '../../../packages/core-main/src/environments/egress/gateway'
 import type { EgressGateway } from '../../../packages/core-main/src/environments/egress/types'
 
-// The real iron-proxy on 127.0.0.1, with a local server as the only upstream. It needs the
-// binary, so it is a live spec (`npm run test:live`): the default run, on Ubuntu, has none.
-//   IRON_PROXY_PATH=~/.local/bin/iron-proxy npm run test:live
-// The proxy refuses loopback upstreams by default, so each test lifts that for its own process.
+// The real iron-proxy on 127.0.0.1 against a local upstream, which each test allows for its own
+// process. It needs the binary, so it's a live spec: IRON_PROXY_PATH=… npm run test:live.
+// The default run, on Ubuntu, has no binary.
 
 const run = promisify(execFile)
 
