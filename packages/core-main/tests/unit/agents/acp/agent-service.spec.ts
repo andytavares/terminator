@@ -287,6 +287,7 @@ describe('updates', () => {
     const heard: AgentUpdate[] = []
     service.onUpdate(sessionId, (update) => heard.push(update))
     await chunk(agent, 'hi')
+    await eventually(() => expect(heard).toHaveLength(1))
     const update = heard[0]
     expect(update.sessionUpdate).toBe('agent_message_chunk')
     expect(broadcast).toHaveBeenCalledWith('agents:update', {
@@ -297,14 +298,20 @@ describe('updates', () => {
     })
     expect(service.readTimedHistory(sessionId)).toEqual([{ at: 0, update }])
   })
+})
 
-  it('stop reaching a listener once it is disposed', async () => {
+describe('update listeners', () => {
+  it('stop hearing updates once disposed', async () => {
     const { service, agent, sessionId } = await started()
     const heard: AgentUpdate[] = []
     const dispose = service.onUpdate(sessionId, (update) => heard.push(update))
     await chunk(agent, 'one')
+    await eventually(() => expect(heard).toHaveLength(1))
     dispose()
+    const heardLater: AgentUpdate[] = []
+    service.onUpdate(sessionId, (update) => heardLater.push(update))
     await chunk(agent, 'two')
+    await eventually(() => expect(heardLater).toHaveLength(1))
     expect(heard).toHaveLength(1)
   })
 })
@@ -314,17 +321,18 @@ describe('updates and the history', () => {
     const { agent, broadcast } = await started()
     await chunk(agent, 'one')
     await chunk(agent, 'two')
-    expect(positionsOf(broadcast)).toEqual([0, 1])
+    await eventually(() => expect(positionsOf(broadcast)).toEqual([0, 1]))
   })
 
   it('of a resumed session take positions after its history', async () => {
     const { service, agents, broadcast } = setup()
     const first = await startedOn(service, { cwd: '/work' })
     await chunk(agents[0], 'before')
+    await eventually(() => expect(positionsOf(broadcast)).toEqual([0]))
     await service.close(first.sessionId)
     await startedOn(service, { cwd: '/work', resume: first.sessionId })
     await chunk(agents[1], 'after')
-    expect(positionsOf(broadcast)).toEqual([0, 1])
+    await eventually(() => expect(positionsOf(broadcast)).toEqual([0, 1]))
   })
 })
 
