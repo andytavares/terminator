@@ -43,47 +43,43 @@ export const EnvSpecSchema = z.object({
 })
 export type EnvSpec = z.infer<typeof EnvSpecSchema>
 
-const EnvStateSchema = z.enum(['starting', 'up', 'stopping', 'down', 'failed'])
+type EnvState = 'starting' | 'up' | 'stopping' | 'down' | 'failed'
 
 /** How the environment's egress is held: firewalled, or proxy settings only (a warning). */
-const EgressModeSchema = z.enum(['firewall', 'proxy-only'])
-export type EgressMode = z.infer<typeof EgressModeSchema>
+export type EgressMode = 'firewall' | 'proxy-only'
 
-const EnvBackendSchema = z.enum(['apple-container'])
-export type EnvBackend = z.infer<typeof EnvBackendSchema>
+export type EnvBackend = 'apple-container'
 
-const EnvironmentSchema = z.object({
-  id: z.string().min(1),
+export interface Environment {
+  id: string
   /** The worktree folder on the Mac: the one key an environment is found by. */
-  worktree: z.string().min(1),
-  backend: EnvBackendSchema,
-  state: EnvStateSchema,
+  worktree: string
+  backend: EnvBackend
+  state: EnvState
   /** The VM's address on the vmnet network; null until it is up. */
-  ip: z.string().nullable(),
+  ip: string | null
   /** `http://localhost:<first forwarded port>`, or null. */
-  url: z.string().nullable(),
-  ports: z.array(z.number().int()),
-  egress: EgressModeSchema.nullable(),
+  url: string | null
+  ports: number[]
+  egress: EgressMode | null
   /** Requests the gateway refused since the environment started. */
-  blocked: z.number().int().min(0),
+  blocked: number
   /** Why it failed or is unavailable, in words for a person. */
-  reason: z.string().nullable(),
-  startedAt: z.string().nullable(),
-})
-export type Environment = z.infer<typeof EnvironmentSchema>
+  reason: string | null
+  startedAt: string | null
+}
 
 /** One gateway decision, from iron-proxy's JSON audit line. */
-const EgressEventSchema = z.object({
-  at: z.string(),
-  host: z.string(),
-  method: z.string(),
-  path: z.string(),
-  action: z.enum(['allow', 'block']),
-  status: z.number().int().nullable(),
+export interface EgressEvent {
+  at: string
+  host: string
+  method: string
+  path: string
+  action: 'allow' | 'block'
+  status: number | null
   /** The transform that refused it, such as `allowlist`. */
-  rejectedBy: z.string().nullable(),
-})
-export type EgressEvent = z.infer<typeof EgressEventSchema>
+  rejectedBy: string | null
+}
 
 export const WorktreeInputSchema = z.object({ worktree: z.string().min(1) })
 export const EnvRunInputSchema = WorktreeInputSchema.extend({
@@ -113,14 +109,13 @@ export const EnvSetSecretInputSchema = EnvSecretNameInputSchema.extend({
 })
 
 /** A command's result, cut to a tail the model can read. */
-const EnvRunResultSchema = z.object({
-  exitCode: z.number().int(),
-  timedOut: z.boolean(),
-  output: z.string(),
+export interface EnvRunResult {
+  exitCode: number
+  timedOut: boolean
+  output: string
   /** Hosts the gateway refused while the command ran. */
-  blocked: z.array(z.string()),
-})
-export type EnvRunResult = z.infer<typeof EnvRunResultSchema>
+  blocked: string[]
+}
 
 /** Global settings of environments. */
 export const EnvironmentsSettingsSchema = z
