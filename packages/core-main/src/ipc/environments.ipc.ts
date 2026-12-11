@@ -12,6 +12,8 @@ import {
   EnvEgressInputSchema,
   EnvLogsInputSchema,
   EnvRunInputSchema,
+  EnvSecretNameInputSchema,
+  EnvSecretScopeSchema,
   EnvSetSecretInputSchema,
   WorktreeInputSchema,
 } from '../../../core-shared/src/schemas/environment.schema.js'
@@ -40,7 +42,7 @@ function row<S extends z.ZodType>(
 
 export interface EnvironmentHandlerDeps {
   service: EnvironmentService
-  secrets: Pick<SecretStore, 'set' | 'names'>
+  secrets: Pick<SecretStore, 'set' | 'delete' | 'names'>
   getWindow: () => BrowserWindow | null
   relay: Promise<RelayPaths>
 }
@@ -65,13 +67,9 @@ function insideChannels(service: EnvironmentService): ChannelSpec[] {
     row('environments:run', EnvRunInputSchema, ({ worktree, command, timeoutMs }) =>
       service.run(worktree, command, timeoutMs)
     ),
-    row(
-      'environments:logs',
-      EnvLogsInputSchema,
-      async ({ worktree, service: name, tailBytes }) => ({
-        text: await service.logs(worktree, name, tailBytes),
-      })
-    ),
+    row('environments:logs', EnvLogsInputSchema, async ({ worktree, tailBytes }) => ({
+      text: await service.logs(worktree, tailBytes),
+    })),
     row('environments:egress', EnvEgressInputSchema, ({ worktree, blockedOnly }) =>
       service.egress(worktree, blockedOnly)
     ),
@@ -84,11 +82,21 @@ function insideChannels(service: EnvironmentService): ChannelSpec[] {
 
 function secretChannels(secrets: EnvironmentHandlerDeps['secrets']): ChannelSpec[] {
   return [
-    row('environments:set-secret', EnvSetSecretInputSchema, async ({ name, value }) => {
-      await secrets.set(name, value)
-      return { saved: true }
+    row(
+      'environments:set-secret',
+      EnvSetSecretInputSchema,
+      async ({ workspaceId, name, value }) => {
+        await secrets.set(workspaceId, name, value)
+        return { saved: true }
+      }
+    ),
+    row('environments:delete-secret', EnvSecretNameInputSchema, async ({ workspaceId, name }) => {
+      await secrets.delete(workspaceId, name)
+      return { deleted: true }
     }),
-    row('environments:secret-names', noPayload, () => secrets.names()),
+    row('environments:secret-names', EnvSecretScopeSchema, ({ workspaceId }) =>
+      secrets.names(workspaceId)
+    ),
   ]
 }
 

@@ -72,6 +72,8 @@ test('environment screenshots', async () => {
   await openSettingsSection(page, 'Terminal')
   const settings = page.locator('.settings-section', { hasText: 'Turn on environments' })
   await settings.scrollIntoViewIfNeeded()
+  // Off by default: the guide's first step is this switch.
+  await settings.getByRole('checkbox', { name: 'Turn on environments' }).check()
   await settings.screenshot({ path: join(DOCS, '09b-environments-settings.png') })
   await closeSettingsPanel(page)
 

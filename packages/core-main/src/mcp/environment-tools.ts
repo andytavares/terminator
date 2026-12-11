@@ -66,11 +66,11 @@ const envStatus = (service: Service) =>
 const envLogs = (service: Service) =>
   tool({
     name: 'env_logs',
-    description: `Reads the end of the logs of this worktree's environment, or of one service in it. ${IN_VM}`,
+    description: `Reads the end of what ran in this worktree's environment: its postCreateCommand and each env_run, with their output. ${IN_VM}`,
     schema: withoutWorktree(EnvLogsInputSchema),
     readOnly: true,
-    run: async ({ service: name, tailBytes }, worktree) => ({
-      text: await service.logs(worktree, name, tailBytes),
+    run: async ({ tailBytes }, worktree) => ({
+      text: await service.logs(worktree, tailBytes),
     }),
   })
 

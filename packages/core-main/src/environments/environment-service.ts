@@ -10,7 +10,8 @@ import type {
 } from '../../../core-shared/src/schemas/environment.schema.js'
 import type { EgressGateway } from './egress/types.js'
 import type { EnvironmentStore } from './environment-store.js'
-import type { Availability, EnvHandle, EnvRuntime } from './runtime/types.js'
+import { tailOf } from './runtime/support.js'
+import type { Availability, EnvHandle, EnvRuntime, ExecResult } from './runtime/types.js'
 
 // The Environment service: one VM per worktree, its egress gateway, and the record of both.
 // Everything it touches comes in through `deps`, so unit tests start no process.
@@ -25,6 +26,8 @@ const OUTPUT_CHARS = 10_000
 const FAILURE_TAIL_CHARS = 2_000
 const POST_CREATE_TIMEOUT_MS = 30 * 60_000
 const EVENT_LIMIT = 200
+/** As much as `env_logs` can ask for. */
+const LOG_CHARS = 64_000
 
 export interface EnvironmentNotice {
   type: 'error' | 'warning'
@@ -36,6 +39,8 @@ export interface EnvironmentNotice {
 
 /** What the service needs of a worktree's workspace: its extra egress rules. */
 export interface EnvironmentWorkspace {
+  /** The workspace the worktree belongs to, or null. */
+  idOf(worktree: string): string | null
   read(worktree: string): WorkspaceEnvironments
   addHost(worktree: string, host: string): void
 }
@@ -59,9 +64,12 @@ export interface EnvironmentService {
   status(worktree: string): Promise<Environment | null>
   up(worktree: string): Promise<Environment>
   down(worktree: string): Promise<Environment | null>
+  /** Stops the environment for good: its VM, its volumes and its image. Throws when it won't stop. */
+  remove(worktree: string): Promise<void>
   reset(worktree: string): Promise<Environment>
   run(worktree: string, command: string, timeoutMs: number): Promise<EnvRunResult>
-  logs(worktree: string, service: string | undefined, tailBytes: number): Promise<string>
+  /** The end of what ran in the VM: its postCreateCommand and each `run`, with their output. */
+  logs(worktree: string, tailBytes: number): Promise<string>
   egress(worktree: string, blockedOnly: boolean): EgressEvent[]
   allowHost(worktree: string, host: string): Promise<void>
   /** The address of the forwarded app, with `path` on the end. */
@@ -81,7 +89,7 @@ const BLOCK_SETTLE_MS = 200
 
 /** One key per worktree: `/var/x` and `/private/var/x` are the same folder on macOS. A path that
  * is gone, such as a removed worktree, stays as given. */
-function realWorktree(worktree: string): string {
+export function realWorktree(worktree: string): string {
   try {
     return realpathSync.native(worktree)
   } catch {
@@ -107,6 +115,9 @@ class Environments implements EnvironmentService {
   private readonly watchers = new Set<BlockWatcher>()
   private readonly notifiedHosts = new Map<string, Set<string>>()
   private readonly listeners = new Set<(environments: Environment[]) => void>()
+  /** One start per worktree: a second `up` while one runs waits for it. */
+  private readonly starts = new Map<string, Promise<Environment>>()
+  private readonly ranLogs = new Map<string, string>()
 
   constructor(private readonly deps: EnvironmentServiceDeps) {
     deps.gateway.onEvent((envName, event) => this.onEgressEvent(envName, event))
@@ -131,6 +142,14 @@ class Environments implements EnvironmentService {
 
   async up(given: string): Promise<Environment> {
     const worktree = realWorktree(given)
+    const started = this.starts.get(worktree)
+    if (started) return started
+    const start = this.start(worktree).finally(() => this.starts.delete(worktree))
+    this.starts.set(worktree, start)
+    return start
+  }
+
+  private async start(worktree: string): Promise<Environment> {
     const current = await this.status(worktree)
     if (current !== null && isRunning(current)) return current
     const settings = this.deps.settings()
@@ -140,6 +159,7 @@ class Environments implements EnvironmentService {
     if (!preflight.ok) return this.fail(blank, preflight.reason)
     this.worktrees.set(blank.id, worktree)
     this.notifiedHosts.delete(blank.id)
+    this.ranLogs.delete(blank.id)
     const starting = await this.write({ ...blank, state: 'starting' })
     try {
       return await this.bringUp(starting, preflight.spec)
@@ -163,6 +183,15 @@ class Environments implements EnvironmentService {
     return this.write({ ...this.blank(worktree), state: 'down' })
   }
 
+  async remove(given: string): Promise<void> {
+    const worktree = realWorktree(given)
+    const environment = await this.status(worktree)
+    if (environment === null) return
+    const stopped = await this.down(worktree)
+    if (stopped?.state === 'failed') throw new Error(stopped.reason ?? 'The VM did not stop')
+    await this.deps.runtime.purge(environment.id)
+  }
+
   async reset(worktree: string): Promise<Environment> {
     await this.down(worktree)
     return this.up(worktree)
@@ -176,6 +205,7 @@ class Environments implements EnvironmentService {
     this.watchers.add(watcher)
     try {
       const result = await this.deps.runtime.exec(handle, command, { timeoutMs })
+      this.logRan(environment.id, command, result)
       // iron-proxy logs a refusal about 10 ms after the connection ends, so wait a little for it.
       await new Promise((resolve) => setTimeout(resolve, BLOCK_SETTLE_MS))
       return {
@@ -189,11 +219,9 @@ class Environments implements EnvironmentService {
     }
   }
 
-  async logs(given: string, service: string | undefined, tailBytes: number): Promise<string> {
-    const worktree = realWorktree(given)
-    const environment = await this.running(worktree)
-    const handle = await this.handleOf(environment)
-    return this.deps.runtime.logs(handle, service, tailBytes)
+  async logs(given: string, tailBytes: number): Promise<string> {
+    const environment = await this.running(realWorktree(given))
+    return tailOf(this.ranLogs.get(environment.id) ?? '', tailBytes)
   }
 
   egress(given: string, blockedOnly: boolean): EgressEvent[] {
@@ -222,8 +250,13 @@ class Environments implements EnvironmentService {
     for (const environment of await this.list()) {
       this.worktrees.set(environment.id, environment.worktree)
       if (!isRunning(environment) && environment.state !== 'stopping') continue
-      await this.deps.runtime.down(environment.id)
-      await this.write({ ...this.blank(environment.worktree), state: 'down' })
+      try {
+        await this.deps.runtime.down(environment.id)
+        await this.write({ ...this.blank(environment.worktree), state: 'down' })
+      } catch (error) {
+        // Marked failed, not up: with its gateway gone it can reach nothing.
+        await this.fail(environment, `The VM left from the last run did not stop: ${String(error)}`)
+      }
     }
   }
 
@@ -318,6 +351,7 @@ class Environments implements EnvironmentService {
     const workspace = this.deps.workspace.read(environment.worktree)
     const binding = await this.deps.gateway.attach({
       envName: environment.id,
+      workspaceId: this.deps.workspace.idOf(environment.worktree),
       allowlist: [...new Set([...this.deps.settings().allowlist, ...workspace.allowlist])],
       secrets: workspace.secrets,
       mcp: workspace.mcp,
@@ -332,6 +366,7 @@ class Environments implements EnvironmentService {
       cwd: spec.workspaceFolder,
       timeoutMs: POST_CREATE_TIMEOUT_MS,
     })
+    this.logRan(handle.name, spec.postCreateCommand, result)
     if (result.exitCode === 0 && !result.timedOut) return
     const tail = `${result.stdout}${result.stderr}`.slice(-FAILURE_TAIL_CHARS)
     throw new Error(`postCreateCommand failed (exit ${result.exitCode}): ${tail}`)
@@ -355,6 +390,12 @@ class Environments implements EnvironmentService {
     })
     if (reason === OFF) return failed
     return this.write({ ...failed, egress: null, startedAt: null })
+  }
+
+  private logRan(envName: string, command: string, result: ExecResult): void {
+    const output = `${result.stdout}${result.stderr}`
+    const entry = `$ ${command}\n${output}${output === '' || output.endsWith('\n') ? '' : '\n'}`
+    this.ranLogs.set(envName, `${this.ranLogs.get(envName) ?? ''}${entry}`.slice(-LOG_CHARS))
   }
 
   private async write(environment: Environment): Promise<Environment> {

@@ -6,7 +6,6 @@ import {
   envArguments,
   proxyEnvironment,
   runHostCommand,
-  tailOf,
   whyItFailed,
   type RunCommand,
 } from './support.js'
@@ -179,8 +178,12 @@ class AppleContainerRuntime implements EnvRuntime {
     return { exitCode, stdout, stderr, timedOut }
   }
 
-  async logs(handle: EnvHandle, _service: string | undefined, tailBytes: number): Promise<string> {
-    return tailOf(await this.checked(['logs', handle.name]), tailBytes)
+  // Best effort: a volume or image that is already gone is nothing to clean.
+  async purge(name: string): Promise<void> {
+    const listed = await this.container(['volume', 'ls', '-q'])
+    const volumes = listed.stdout.split('\n').filter((volume) => volume.startsWith(`${name}-`))
+    if (volumes.length > 0) await this.container(['volume', 'rm', ...volumes])
+    await this.container(['image', 'rm', name])
   }
 
   async inspect(name: string): Promise<EnvHandle | null> {

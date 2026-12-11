@@ -36,6 +36,7 @@ const service = {
   status: vi.fn(),
   up: vi.fn(),
   down: vi.fn(),
+  remove: vi.fn(),
   reset: vi.fn(),
   run: vi.fn(),
   logs: vi.fn(),
@@ -43,7 +44,7 @@ const service = {
   allowHost: vi.fn(),
   onChanged: vi.fn((listener: typeof changed) => void (changed = listener)),
 }
-const secrets = { set: vi.fn(), names: vi.fn() }
+const secrets = { set: vi.fn(), delete: vi.fn(), names: vi.fn() }
 
 beforeEach(async () => {
   vi.resetModules()
@@ -73,6 +74,7 @@ describe('environment channels', () => {
         'environments:prepare',
         'environments:reset',
         'environments:run',
+        'environments:delete-secret',
         'environments:secret-names',
         'environments:set-secret',
         'environments:status',
@@ -101,32 +103,46 @@ describe('environment channel payloads', () => {
     expect(await call('environments:logs', { worktree: WORKTREE })).toEqual({
       data: { text: 'line' },
     })
-    expect(service.logs).toHaveBeenCalledWith(WORKTREE, undefined, 4_000)
+    expect(service.logs).toHaveBeenCalledWith(WORKTREE, 4_000)
     await call('environments:egress', { worktree: WORKTREE })
     expect(service.egress).toHaveBeenCalledWith(WORKTREE, true)
   })
 })
 
+const BAD_INPUTS: [string, string, unknown][] = [
+  ['up with no worktree', 'environments:up', {}],
+  ['run with an empty command', 'environments:run', { worktree: WORKTREE, command: '' }],
+  [
+    'run with a timeout under a second',
+    'environments:run',
+    { worktree: WORKTREE, command: 'ls', timeoutMs: 5 },
+  ],
+  ['logs with a huge tail', 'environments:logs', { worktree: WORKTREE, tailBytes: 10_000_000 }],
+  ['allow-host with no host', 'environments:allow-host', { worktree: WORKTREE }],
+  [
+    'a secret with a lowercase name',
+    'environments:set-secret',
+    { workspaceId: 'ws-1', name: 'github', value: 'x' },
+  ],
+  [
+    'a secret with no value',
+    'environments:set-secret',
+    { workspaceId: 'ws-1', name: 'GITHUB_TOKEN', value: '' },
+  ],
+  ['a secret with no workspace', 'environments:set-secret', { name: 'GITHUB_TOKEN', value: 'x' }],
+]
+
 describe('environment channel validation', () => {
-  it.each([
-    ['up with no worktree', 'environments:up', {}],
-    ['run with an empty command', 'environments:run', { worktree: WORKTREE, command: '' }],
-    [
-      'run with a timeout under a second',
-      'environments:run',
-      { worktree: WORKTREE, command: 'ls', timeoutMs: 5 },
-    ],
-    ['logs with a huge tail', 'environments:logs', { worktree: WORKTREE, tailBytes: 10_000_000 }],
-    ['allow-host with no host', 'environments:allow-host', { worktree: WORKTREE }],
-    ['a secret with a lowercase name', 'environments:set-secret', { name: 'github', value: 'x' }],
-    ['a secret with no value', 'environments:set-secret', { name: 'GITHUB_TOKEN', value: '' }],
-  ])('refuses %s and does not reach the service', async (_name, channel, payload) => {
-    const reply = (await call(channel, payload)) as { error?: string }
-    expect(reply.error).toBeDefined()
-    const { onChanged: _registered, ...operations } = service
-    for (const fn of Object.values(operations)) expect(fn).not.toHaveBeenCalled()
-    expect(secrets.set).not.toHaveBeenCalled()
-  })
+  it.each(BAD_INPUTS)(
+    'refuses %s and does not reach the service',
+    async (_name, channel, payload) => {
+      const reply = (await call(channel, payload)) as { error?: string }
+      expect(reply.error).toBeDefined()
+      const { onChanged: _registered, ...operations } = service
+      for (const fn of Object.values(operations)) expect(fn).not.toHaveBeenCalled()
+      expect(secrets.set).not.toHaveBeenCalled()
+    }
+  )
 
   it('reports a service failure as an error envelope', async () => {
     service.run.mockRejectedValue(
@@ -141,17 +157,23 @@ describe('environment channel validation', () => {
 
 describe('secrets', () => {
   it('stores a value and answers only that it was saved', async () => {
-    expect(
-      await call('environments:set-secret', { name: 'GITHUB_TOKEN', value: 'ghp_real' })
-    ).toEqual({
-      data: { saved: true },
-    })
-    expect(secrets.set).toHaveBeenCalledWith('GITHUB_TOKEN', 'ghp_real')
+    const input = { workspaceId: 'ws-1', name: 'GITHUB_TOKEN', value: 'ghp_real' }
+    expect(await call('environments:set-secret', input)).toEqual({ data: { saved: true } })
+    expect(secrets.set).toHaveBeenCalledWith('ws-1', 'GITHUB_TOKEN', 'ghp_real')
   })
 
-  it('lists names', async () => {
+  it('deletes a value of one workspace', async () => {
+    const input = { workspaceId: 'ws-1', name: 'GITHUB_TOKEN' }
+    expect(await call('environments:delete-secret', input)).toEqual({ data: { deleted: true } })
+    expect(secrets.delete).toHaveBeenCalledWith('ws-1', 'GITHUB_TOKEN')
+  })
+
+  it('lists the names of one workspace', async () => {
     secrets.names.mockResolvedValue(['GITHUB_TOKEN'])
-    expect(await call('environments:secret-names')).toEqual({ data: ['GITHUB_TOKEN'] })
+    expect(await call('environments:secret-names', { workspaceId: 'ws-1' })).toEqual({
+      data: ['GITHUB_TOKEN'],
+    })
+    expect(secrets.names).toHaveBeenCalledWith('ws-1')
   })
 })
 

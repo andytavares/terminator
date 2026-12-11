@@ -18,6 +18,7 @@ export function createWorkspacePolicy(deps: WorkspacePolicyDeps): EnvironmentWor
     return [id, (id && deps.read(id)) || WorkspaceEnvironmentsSchema.parse({})]
   }
   return {
+    idOf: deps.workspaceIdOf,
     read: (worktree) => rulesOf(worktree)[1],
     addHost(worktree, host) {
       const [id, rules] = rulesOf(worktree)

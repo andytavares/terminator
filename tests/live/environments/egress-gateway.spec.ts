@@ -46,6 +46,7 @@ async function attachAllowing(domains: string[]): Promise<number> {
   })
   const policy = {
     envName: 'env-a',
+    workspaceId: null,
     allowlist: domains,
     secrets: [],
     mcp: [],

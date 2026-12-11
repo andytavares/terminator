@@ -11,12 +11,15 @@ export interface SecretCrypto {
 }
 
 export interface SecretStore {
-  set(name: string, value: string): Promise<void>
-  resolve(name: string): Promise<string | null>
-  names(): Promise<string[]>
+  set(workspaceId: string, name: string, value: string): Promise<void>
+  delete(workspaceId: string, name: string): Promise<void>
+  resolve(workspaceId: string, name: string): Promise<string | null>
+  /** The names one workspace has a value for. */
+  names(workspaceId: string): Promise<string[]>
 }
 
-type StoreFile = Record<string, string>
+/** Keyed by workspace, then name: a name alone would let two workspaces overwrite one value. */
+type StoreFile = Record<string, Record<string, string>>
 
 async function readStoreFile(file: string): Promise<StoreFile> {
   try {
@@ -35,18 +38,26 @@ export function createSecretStore(file: string, crypto: SecretCrypto): SecretSto
     queue = run.catch(() => undefined)
     return run
   }
+  const rewrite = (workspaceId: string, change: (values: Record<string, string>) => void) =>
+    serialized(async () => {
+      const stored = await readStoreFile(file)
+      const values = { ...stored[workspaceId] }
+      change(values)
+      await writeJsonAtomic(file, { ...stored, [workspaceId]: values })
+    })
   return {
-    // Encrypts first: an unavailable keychain leaves the file untouched.
-    set: (name, value) =>
+    set(workspaceId, name, value) {
+      // Encrypts first: an unavailable keychain leaves the file untouched.
+      const encoded = crypto.encrypt(value)
+      return rewrite(workspaceId, (values) => void (values[name] = encoded))
+    },
+    delete: (workspaceId, name) => rewrite(workspaceId, (values) => void delete values[name]),
+    resolve: (workspaceId, name) =>
       serialized(async () => {
-        const encoded = crypto.encrypt(value)
-        await writeJsonAtomic(file, { ...(await readStoreFile(file)), [name]: encoded })
-      }),
-    resolve: (name) =>
-      serialized(async () => {
-        const encoded = (await readStoreFile(file))[name]
+        const encoded = (await readStoreFile(file))[workspaceId]?.[name]
         return encoded === undefined ? null : crypto.decrypt(encoded)
       }),
-    names: () => serialized(async () => Object.keys(await readStoreFile(file)).sort()),
+    names: (workspaceId) =>
+      serialized(async () => Object.keys((await readStoreFile(file))[workspaceId] ?? {}).sort()),
   }
 }

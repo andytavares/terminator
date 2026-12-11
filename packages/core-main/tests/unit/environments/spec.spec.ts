@@ -113,3 +113,25 @@ describe('readEnvSpec: volume mounts', () => {
     await expect(readEnvSpec(worktree)).rejects.toThrow(/only volume mounts/)
   })
 })
+
+describe('readEnvSpec: paths that leave the VM', () => {
+  it('refuses a build context outside the worktree', async () => {
+    const worktree = worktreeWith(
+      `{ "build": { "dockerfile": "Dockerfile", "context": "../../.." } }`
+    )
+    await expect(readEnvSpec(worktree)).rejects.toThrow(/build\.context: must stay inside/)
+  })
+
+  it('refuses a Dockerfile outside the worktree', async () => {
+    const worktree = worktreeWith(`{ "build": { "dockerfile": "../../Dockerfile" } }`)
+    await expect(readEnvSpec(worktree)).rejects.toThrow(/build\.dockerfile: must stay inside/)
+  })
+
+  it('refuses a volume target with a comma, which would add options to the mount', async () => {
+    const worktree = worktreeWith(`{
+      "image": "node:22",
+      "mounts": [{ "source": "cache", "target": "/x,type=bind,source=/Users", "type": "volume" }],
+    }`)
+    await expect(readEnvSpec(worktree)).rejects.toThrow(/volumes\.0\.target: must be an absolute/)
+  })
+})

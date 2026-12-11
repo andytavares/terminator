@@ -14,6 +14,7 @@ const updateGlobal = vi.fn()
 const updateWorkspace = vi.fn()
 const availability = vi.fn()
 const setSecret = vi.fn()
+const deleteSecret = vi.fn()
 const secretNames = vi.fn()
 
 const globalSettings = {
@@ -43,10 +44,11 @@ beforeEach(() => {
   updateWorkspace.mockResolvedValue({ settings: stored })
   availability.mockResolvedValue({ data: { ok: true } })
   setSecret.mockResolvedValue({ data: { saved: true } })
+  deleteSecret.mockResolvedValue({ data: { deleted: true } })
   secretNames.mockResolvedValue({ data: ['STRIPE_KEY'] })
   installElectronApi({
     settings: { updateGlobal, updateWorkspace },
-    environments: { availability, setSecret, secretNames },
+    environments: { availability, setSecret, deleteSecret, secretNames },
   })
   resetStore(useSettingsStore, {
     globalSettings,
@@ -118,6 +120,7 @@ describe('WorkspaceEnvironmentsSettings', () => {
     render(<WorkspaceEnvironmentsSettings workspaceId="ws-1" />)
     expect(await screen.findByText('STRIPE_KEY')).toBeTruthy()
     expect(await screen.findByText('Value stored')).toBeTruthy()
+    expect(secretNames).toHaveBeenCalledWith({ workspaceId: 'ws-1' })
   })
 })
 
@@ -129,7 +132,11 @@ describe('WorkspaceEnvironmentsSettings — secrets', () => {
     await userEvent.type(screen.getByLabelText('Secret value'), 'ghp_realvalue')
     await userEvent.click(screen.getByRole('button', { name: 'Add secret' }))
 
-    expect(setSecret).toHaveBeenCalledWith({ name: 'GITHUB_TOKEN', value: 'ghp_realvalue' })
+    expect(setSecret).toHaveBeenCalledWith({
+      workspaceId: 'ws-1',
+      name: 'GITHUB_TOKEN',
+      value: 'ghp_realvalue',
+    })
     expect(updateWorkspace).toHaveBeenCalledWith('ws-1', {
       environments: {
         ...stored.environments,
@@ -155,11 +162,12 @@ describe('WorkspaceEnvironmentsSettings — secret rules', () => {
     )
   })
 
-  it('removes a mapping', async () => {
+  it('removes a mapping and deletes its stored value', async () => {
     render(<WorkspaceEnvironmentsSettings workspaceId="ws-1" />)
     await userEvent.click(await screen.findByRole('button', { name: 'Remove STRIPE_KEY' }))
     expect(updateWorkspace).toHaveBeenCalledWith('ws-1', {
       environments: { ...stored.environments, secrets: [] },
     })
+    expect(deleteSecret).toHaveBeenCalledWith({ workspaceId: 'ws-1', name: 'STRIPE_KEY' })
   })
 })

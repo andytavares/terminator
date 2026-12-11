@@ -14,7 +14,11 @@ import { listProjects, listWorkspaces } from '../storage/workspace-store.js'
 import { ensureCa } from './egress/ca.js'
 import { createEgressGateway } from './egress/gateway.js'
 import { ironProxyPath } from './egress/iron-proxy-path.js'
-import { createEnvironmentService, type EnvironmentService } from './environment-service.js'
+import {
+  createEnvironmentService,
+  realWorktree,
+  type EnvironmentService,
+} from './environment-service.js'
 import { createEnvironmentStore } from './environment-store.js'
 import { createAppleContainerRuntime } from './runtime/apple-container.js'
 import { createSecretStore, type SecretCrypto } from './secret-store.js'
@@ -48,11 +52,15 @@ const keychain: SecretCrypto = {
 function workspaceIdOf(worktree: string): string | null {
   const workspaces = listWorkspaces()
   const listing = workspaces.find((workspace) =>
-    listProjects(workspace.id).some((project) => project.worktreePath === worktree)
+    listProjects(workspace.id).some(
+      (project) =>
+        project.worktreePath !== undefined && realWorktree(project.worktreePath) === worktree
+    )
   )
-  const holding = workspaces.find(
-    ({ folderPath }) => worktree === folderPath || worktree.startsWith(`${folderPath}/`)
-  )
+  const holding = workspaces.find(({ folderPath }) => {
+    const folder = realWorktree(folderPath)
+    return worktree === folder || worktree.startsWith(`${folder}/`)
+  })
   return (listing ?? holding)?.id ?? null
 }
 

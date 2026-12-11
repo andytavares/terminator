@@ -22,8 +22,8 @@ export interface GatewayDeps {
   binaryPath: string
   /** Holds each environment's config and secret files, and the shared CA. */
   stateDir: string
-  /** The real value of a secret, or null when none is stored. */
-  resolveSecret: (name: string) => Promise<string | null>
+  /** The real value of a workspace's secret, or null when none is stored. */
+  resolveSecret: (workspaceId: string, name: string) => Promise<string | null>
   /** The next four are the real thing by default; specs fake them. */
   spawn?: (binaryPath: string, args: string[]) => ProxyProcess
   freePort?: (host: string) => Promise<number>
@@ -37,7 +37,12 @@ interface Running {
   exited: Promise<string>
   dir: string
   log: AuditLog
+  ports: ProxyPorts
+  tokens: Record<string, string>
 }
+
+/** What a restart keeps: programs in the VM already hold the port and the tokens. */
+type Kept = Pick<Running, 'log' | 'ports' | 'tokens'>
 
 const PORT_POLL_MS = 50
 const PORT_WAIT_MS = 10_000
@@ -99,16 +104,23 @@ interface PreparedSecrets {
 }
 
 /** Writes each secret that has a value to its own 0600 file, and gives it a proxy token. */
+interface SecretSource {
+  resolveSecret: GatewayDeps['resolveSecret']
+  /** Tokens a restart keeps, by secret name. */
+  keptTokens: Record<string, string>
+}
+
 async function prepareSecrets(
   policy: GatewayPolicy,
   dir: string,
-  resolveSecret: GatewayDeps['resolveSecret']
+  { resolveSecret, keptTokens }: SecretSource
 ): Promise<PreparedSecrets> {
   const prepared: PreparedSecrets = { kept: [], secretFiles: {}, tokens: {}, missing: [] }
   const secretsDir = join(dir, 'secrets')
   await mkdir(secretsDir, { recursive: true, mode: 0o700 })
   for (const secret of policy.secrets) {
-    const value = await resolveSecret(secret.name)
+    const value =
+      policy.workspaceId === null ? null : await resolveSecret(policy.workspaceId, secret.name)
     if (value === null) {
       prepared.missing.push(secret)
       continue
@@ -117,7 +129,8 @@ async function prepareSecrets(
     await writeFile(file, value, { mode: 0o600 })
     prepared.kept.push(secret)
     prepared.secretFiles[secret.name] = file
-    prepared.tokens[secret.name] = `proxy-${randomBytes(24).toString('hex')}`
+    prepared.tokens[secret.name] =
+      keptTokens[secret.name] ?? `proxy-${randomBytes(24).toString('hex')}`
   }
   return prepared
 }
@@ -143,8 +156,9 @@ class ProcessGateway implements EgressGateway {
   constructor(private readonly deps: GatewayDeps) {}
 
   async attach(policy: GatewayPolicy): Promise<EgressBinding> {
+    const kept = this.running.get(policy.envName)
     await this.detach(policy.envName)
-    const [entry, ports, prepared] = await this.start(policy)
+    const [entry, ports, prepared] = await this.start(policy, kept)
     this.running.set(policy.envName, entry)
     this.streamAudit(policy.envName, entry)
     for (const secret of prepared.missing) {
@@ -186,12 +200,18 @@ class ProcessGateway implements EgressGateway {
     for (const listener of this.listeners) listener(envName, event)
   }
 
-  private async start(policy: GatewayPolicy): Promise<[Running, ProxyPorts, PreparedSecrets]> {
+  private async start(
+    policy: GatewayPolicy,
+    kept: Kept | undefined
+  ): Promise<[Running, ProxyPorts, PreparedSecrets]> {
     const { deps } = this
     const dir = join(deps.stateDir, policy.envName)
     const caCert = await (deps.ensureCa ?? ensureCa)(join(deps.stateDir, 'ca'))
-    const prepared = await prepareSecrets(policy, dir, deps.resolveSecret)
-    const ports = await pickPorts(policy.gatewayIp, deps.freePort ?? bindFreePort)
+    const prepared = await prepareSecrets(policy, dir, {
+      resolveSecret: deps.resolveSecret,
+      keptTokens: kept?.tokens ?? {},
+    })
+    const ports = kept?.ports ?? (await pickPorts(policy.gatewayIp, deps.freePort ?? bindFreePort))
     const files = { caCert, caKey: caPaths(join(deps.stateDir, 'ca')).key, ...prepared }
     const configPath = join(dir, 'proxy.yaml')
     const config = buildProxyConfig({ ...policy, secrets: prepared.kept }, ports, files)
@@ -201,7 +221,8 @@ class ProcessGateway implements EgressGateway {
       child.once('exit', () => resolve('iron-proxy exited before it listened'))
       child.once('error', (error) => resolve(`iron-proxy could not start: ${error.message}`))
     })
-    return [{ child, exited, dir, log: createAuditLog() }, ports, prepared]
+    const log = kept?.log ?? createAuditLog()
+    return [{ child, exited, dir, log, ports, tokens: prepared.tokens }, ports, prepared]
   }
 
   private streamAudit(envName: string, entry: Running): void {

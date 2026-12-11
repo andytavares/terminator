@@ -295,8 +295,14 @@ describe('withEnvironmentLine', () => {
     const mod = await load()
     const text = mod.withEnvironmentLine('# Linked issue: ENG-1', running('firewall'))
     expect(text).toBe(
-      '# Linked issue: ENG-1\n\nThis worktree has a running environment at http://localhost:5173. Run checks there with the env_run tool; env_logs and env_egress show its logs and blocked requests.'
+      '# Linked issue: ENG-1\n\nThis worktree has a running environment at http://localhost:5173. Run checks there with the env_run tool; env_logs and env_egress show what ran and the blocked requests.'
     )
+  })
+
+  it('leaves the address out when the environment forwards no port', async () => {
+    const mod = await load()
+    const text = mod.withEnvironmentLine('x', { ...running('firewall'), url: null })
+    expect(text).toMatch(/^x\n\nThis worktree has a running environment\. Run checks/)
   })
 
   it('says egress is proxy-only when it is', async () => {

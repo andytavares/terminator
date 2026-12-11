@@ -11,6 +11,8 @@ import type { EgressBinding } from '../runtime/types.js'
 export interface GatewayPolicy {
   /** The environment the policy belongs to. */
   envName: string
+  /** The workspace whose secret values it swaps in; null when the worktree is in none. */
+  workspaceId: string | null
   /** The global list plus the workspace list. */
   allowlist: string[]
   secrets: EgressSecret[]

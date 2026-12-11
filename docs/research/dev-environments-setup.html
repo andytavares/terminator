@@ -405,6 +405,10 @@
       <code>PATH</code>, then <code>~/.local/bin/iron-proxy</code>.
       <code>node scripts/fetch-iron-proxy.mjs</code> downloads the pinned build and checks its hash.
     </li>
+    <li>
+      Turn it on: check <b>Turn on environments</b> in <b>Settings → Terminal → Environments</b>.
+      It's off until you do.
+    </li>
   </ol>
 
   <h2 id="settings">2. Choose the limits and the hosts</h2>
@@ -427,7 +431,7 @@
   </div>
   <ul>
     <li>
-      <b>Turn on environments</b> is on by default. Turn it off, and the tools refuse with
+      <b>Turn on environments</b> is off until you turn it on. While it's off, the tools refuse with
       "Environments are turned off in Settings".
     </li>
     <li>
@@ -452,9 +456,29 @@
       hosts it's for, and its value. The VM gets a stand-in value in that variable. On a request to
       one of those hosts, the gateway swaps the real value in. So a script in the VM can use the
       token but can't read it or send it anywhere else. Terminator keeps the value encrypted with
-      your keychain, and the row shows only <b>Value stored</b> or <b>No value yet</b>.
+      your keychain, and the row shows only <b>Value stored</b> or <b>No value yet</b>. Each
+      workspace keeps its own values, and removing the row deletes the value too.
     </li>
   </ul>
+  <h3>Route an MCP server through the gateway</h3>
+  <p>
+    A program in the VM can reach an MCP server through the gateway, which allows only the tools you
+    list and adds the token itself. Settings has no form for routes yet, so ask Claude to call
+    <code>update_workspace_settings</code> with the workspace's <code>environments</code>, routes
+    included:
+  </p>
+  <pre><code>"mcp": [{
+  "name": "github",
+  "host": "github.mcp.local",
+  "upstream": "https://api.githubcopilot.com/mcp",
+  "tools": ["get_issue", "list_pull_requests"],
+  "secret": "GITHUB_TOKEN"
+}]</code></pre>
+  <p>
+    The VM calls <code>https://github.mcp.local/mcp</code>. <code>secret</code> names one of the
+    workspace's secrets, sent as <code>Bearer</code>; leave it <code>null</code> to send none. Send
+    the whole <code>environments</code> object, because the patch replaces it.
+  </p>
 
   <h2 id="spec">3. Describe the project in devcontainer.json</h2>
   <p>
@@ -528,6 +552,11 @@
   </p>
 
   <h2 id="use">4. Use it</h2>
+  <p>
+    When you cut a worktree whose project has a <code>devcontainer.json</code>, a notification asks
+    <b>Start an environment?</b>. Press <b>Start environment</b>, or leave it. Nothing starts on its
+    own, because each VM holds memory.
+  </p>
   <h3>From the agent</h3>
   <p>
     Claude Code sessions get the tools through the Terminator MCP server, with no setup. Each tool
@@ -563,7 +592,10 @@
         </tr>
         <tr>
           <td><code>env_logs</code></td>
-          <td>Reads the end of its logs.</td>
+          <td>
+            Reads the end of what ran in it: <code>postCreateCommand</code> and each
+            <code>env_run</code>, with their output.
+          </td>
           <td>No</td>
         </tr>
         <tr>

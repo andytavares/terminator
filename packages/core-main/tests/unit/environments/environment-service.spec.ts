@@ -84,14 +84,16 @@ class FakeRuntime implements EnvRuntime {
     this.onExec()
     return this.execResult
   }
-  async logs(_handle: EnvHandle, service: string | undefined, tailBytes: number) {
-    return `logs ${service ?? 'all'} ${tailBytes}`
+  async purge(name: string) {
+    this.calls.push(`runtime.purge ${name}`)
   }
   async inspect(name: string) {
     return this.vms.get(name) ?? null
   }
+  downError: Error | null = null
   async down(name: string) {
     this.calls.push(`runtime.down ${name}`)
+    if (this.downError) throw this.downError
     this.vms.delete(name)
   }
 }
@@ -159,6 +161,7 @@ function serviceOver(next: Rig): EnvironmentService {
     ensureCa: async () => '/state/ca/ca.crt',
     settings: () => next.settings,
     workspace: {
+      idOf: () => 'ws-1',
       read: () => next.workspace,
       addHost: (_worktree, host) => void next.hostsAdded.push(host),
     },
@@ -181,7 +184,7 @@ function buildRig(): Rig {
     specs,
     notices: [],
     hostsAdded: [],
-    settings: EnvironmentsSettingsSchema.parse({ allowlist: ['github.com'] }),
+    settings: EnvironmentsSettingsSchema.parse({ enabled: true, allowlist: ['github.com'] }),
     workspace: { allowlist: ['api.example.com'], secrets: [], mcp: [] },
     service: undefined as unknown as EnvironmentService,
   }
@@ -214,10 +217,11 @@ describe('up', () => {
     expect(await rig.service.status(WORKTREE)).toEqual(environment)
   })
 
-  it('gives the gateway the global and workspace allowlists and the VM address', async () => {
+  it('gives the gateway the workspace, both allowlists and the VM address', async () => {
     await rig.service.up(WORKTREE)
     expect(rig.gateway.policies[0]).toMatchObject({
       envName: environmentName(WORKTREE),
+      workspaceId: 'ws-1',
       allowlist: ['github.com', 'api.example.com'],
       gatewayIp: '192.168.64.1',
     })
@@ -255,7 +259,7 @@ describe('up refusals', () => {
 
 describe('up cap', () => {
   it('refuses a start past maxRunning and counts starting and up environments', async () => {
-    rig.settings = EnvironmentsSettingsSchema.parse({ maxRunning: 1 })
+    rig.settings = EnvironmentsSettingsSchema.parse({ enabled: true, maxRunning: 1 })
     rig.specs.set(OTHER, spec)
     await rig.service.up(OTHER)
     rig.calls.length = 0
@@ -267,7 +271,7 @@ describe('up cap', () => {
   })
 
   it('does not count a failed or stopped environment against maxRunning', async () => {
-    rig.settings = EnvironmentsSettingsSchema.parse({ maxRunning: 1 })
+    rig.settings = EnvironmentsSettingsSchema.parse({ enabled: true, maxRunning: 1 })
     rig.specs.set(OTHER, spec)
     await rig.service.up(OTHER)
     await rig.service.down(OTHER)
@@ -468,5 +472,60 @@ describe('a worktree reached through a symlink', () => {
     await rig.service.up(link)
     expect((await rig.service.status(real))?.state).toBe('up')
     expect((await rig.service.status(link))?.worktree).toBe(real)
+  })
+})
+
+describe('logs', () => {
+  it('holds the post-create and each command with its output, newest last', async () => {
+    rig.runtime.execResult = {
+      exitCode: 0,
+      stdout: 'added 12 packages\n',
+      stderr: '',
+      timedOut: false,
+    }
+    await rig.service.up(WORKTREE)
+    rig.runtime.execResult = { exitCode: 1, stdout: '', stderr: '1 failing\n', timedOut: false }
+    await rig.service.run(WORKTREE, 'npm test', 60_000)
+    expect(await rig.service.logs(WORKTREE, 4_000)).toBe(
+      '$ npm ci\nadded 12 packages\n$ npm test\n1 failing\n'
+    )
+    expect(await rig.service.logs(WORKTREE, 10)).toBe('1 failing\n')
+  })
+})
+
+describe('up twice at once', () => {
+  it('starts one VM and gives both callers the same environment', async () => {
+    const [first, second] = await Promise.all([rig.service.up(WORKTREE), rig.service.up(WORKTREE)])
+    expect(rig.calls.filter((call) => call.startsWith('runtime.up'))).toHaveLength(1)
+    expect(second).toEqual(first)
+  })
+})
+
+describe('reconcile when a VM will not stop', () => {
+  it('marks every recorded environment failed and goes on to the next', async () => {
+    rig.specs.set(OTHER, spec)
+    await rig.service.up(WORKTREE)
+    await rig.service.up(OTHER)
+    rig.runtime.downError = new Error('container service is not running')
+    await rig.service.reconcile()
+    expect((await rig.service.list()).map((environment) => environment.state)).toEqual([
+      'failed',
+      'failed',
+    ])
+    expect((await rig.service.status(WORKTREE))?.reason).toMatch(/did not stop/)
+  })
+})
+
+describe('remove', () => {
+  it('stops the VM, then deletes its volumes and image', async () => {
+    await rig.service.up(WORKTREE)
+    rig.calls.length = 0
+    await rig.service.remove(WORKTREE)
+    const name = environmentName(WORKTREE)
+    expect(rig.calls).toEqual([
+      `runtime.down ${name}`,
+      `gateway.detach ${name}`,
+      `runtime.purge ${name}`,
+    ])
   })
 })

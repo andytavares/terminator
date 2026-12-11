@@ -6,19 +6,19 @@ vi.mock('../../../src/logger.js', () => ({ logger: { warn: vi.fn(), error: vi.fn
 
 const WORKTREE = '/repo/.claude/worktrees/web'
 
-const serviceWith = (down: EnvironmentService['down']) => async () =>
-  ({ down }) as EnvironmentService
+const serviceWith = (remove: EnvironmentService['remove']) => async () =>
+  ({ remove }) as EnvironmentService
 
 describe('stopEnvironment', () => {
-  it('stops the environment of the worktree', async () => {
-    const down = vi.fn().mockResolvedValue(null)
-    await stopEnvironment(WORKTREE, serviceWith(down))
-    expect(down).toHaveBeenCalledWith(WORKTREE)
+  it('removes the environment of the worktree', async () => {
+    const remove = vi.fn().mockResolvedValue(undefined)
+    await stopEnvironment(WORKTREE, serviceWith(remove))
+    expect(remove).toHaveBeenCalledWith(WORKTREE)
   })
 
   it('resolves when the environment cannot be stopped', async () => {
-    const down = vi.fn().mockRejectedValue(new Error('VM is gone'))
-    await expect(stopEnvironment(WORKTREE, serviceWith(down))).resolves.toBeUndefined()
+    const remove = vi.fn().mockRejectedValue(new Error('VM is gone'))
+    await expect(stopEnvironment(WORKTREE, serviceWith(remove))).resolves.toBeUndefined()
   })
 
   it('resolves when environments have not started', async () => {

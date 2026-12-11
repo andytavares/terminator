@@ -13,12 +13,12 @@ const NO_RULES: WorkspaceEnvironments = { allowlist: [], secrets: [], mcp: [] }
 const SECRET_NAME = /^[A-Z][A-Z0-9_]*$/
 
 /** The names that have a value kept in main. The values themselves never come here. */
-function useStoredSecretNames(refreshOn: unknown): string[] {
+function useStoredSecretNames(workspaceId: string, refreshOn: unknown): string[] {
   const [names, setNames] = useState<string[]>([])
   useEffect(() => {
     let cancelled = false
     void window.electronAPI.environments
-      .secretNames()
+      .secretNames({ workspaceId })
       .then((result) => {
         if (!cancelled && 'data' in result) setNames(result.data)
       })
@@ -26,7 +26,7 @@ function useStoredSecretNames(refreshOn: unknown): string[] {
     return () => {
       cancelled = true
     }
-  }, [refreshOn])
+  }, [workspaceId, refreshOn])
   return names
 }
 
@@ -47,10 +47,14 @@ export function WorkspaceEnvironmentsSettings({
 }): React.JSX.Element {
   const { current, save } = useWorkspaceRules(workspaceId)
   const [saved, setSaved] = useState(0)
-  const stored = useStoredSecretNames(saved)
+  const stored = useStoredSecretNames(workspaceId, saved)
   const addSecrets = async (secrets: EgressSecret[]): Promise<void> => {
     await save({ secrets })
     setSaved((n) => n + 1)
+  }
+  const removeSecret = async (name: string): Promise<void> => {
+    await save({ secrets: current.secrets.filter((s) => s.name !== name) })
+    await window.electronAPI.environments.deleteSecret({ workspaceId, name })
   }
   return (
     <div className="settings-section">
@@ -60,12 +64,8 @@ export function WorkspaceEnvironmentsSettings({
         hosts={current.allowlist}
         onSave={(allowlist) => void save({ allowlist })}
       />
-      <SecretList
-        secrets={current.secrets}
-        stored={stored}
-        onChange={(s) => save({ secrets: s })}
-      />
-      <SecretForm secrets={current.secrets} onAdded={addSecrets} />
+      <SecretList secrets={current.secrets} stored={stored} onRemove={removeSecret} />
+      <SecretForm workspaceId={workspaceId} secrets={current.secrets} onAdded={addSecrets} />
     </div>
   )
 }
@@ -73,10 +73,10 @@ export function WorkspaceEnvironmentsSettings({
 interface SecretListProps {
   secrets: EgressSecret[]
   stored: string[]
-  onChange: (secrets: EgressSecret[]) => Promise<void>
+  onRemove: (name: string) => Promise<void>
 }
 
-function SecretList({ secrets, stored, onChange }: SecretListProps): React.JSX.Element {
+function SecretList({ secrets, stored, onRemove }: SecretListProps): React.JSX.Element {
   return (
     <div className="settings-section__field">
       <label className="settings-section__label">Secrets the gateway adds</label>
@@ -92,7 +92,7 @@ function SecretList({ secrets, stored, onChange }: SecretListProps): React.JSX.E
             type="button"
             className="settings-section__btn-link"
             aria-label={`Remove ${secret.name}`}
-            onClick={() => void onChange(secrets.filter((s) => s.name !== secret.name))}
+            onClick={() => void onRemove(secret.name)}
           >
             <X size={12} />
           </button>
@@ -116,8 +116,9 @@ const canAdd = (d: Draft): boolean =>
   SECRET_NAME.test(d.name) && hostsOf(d.hosts).length > 0 && d.value.length > 0
 
 /** Keeps the value in main and returns the mapping to save, or the reason it failed. */
-async function storeSecret(draft: Draft): Promise<EgressSecret | string> {
+async function storeSecret(workspaceId: string, draft: Draft): Promise<EgressSecret | string> {
   const result = await window.electronAPI.environments.setSecret({
+    workspaceId,
     name: draft.name,
     value: draft.value,
   })
@@ -126,11 +127,12 @@ async function storeSecret(draft: Draft): Promise<EgressSecret | string> {
 }
 
 interface SecretFormProps {
+  workspaceId: string
   secrets: EgressSecret[]
   onAdded: (secrets: EgressSecret[]) => Promise<void>
 }
 
-function SecretForm({ secrets, onAdded }: SecretFormProps): React.JSX.Element {
+function SecretForm({ workspaceId, secrets, onAdded }: SecretFormProps): React.JSX.Element {
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
   const [error, setError] = useState<string | null>(null)
   const field = (key: keyof Draft) => ({
@@ -139,7 +141,7 @@ function SecretForm({ secrets, onAdded }: SecretFormProps): React.JSX.Element {
       setDraft({ ...draft, [key]: e.target.value }),
   })
   const addSecret = async (): Promise<void> => {
-    const stored = await storeSecret(draft)
+    const stored = await storeSecret(workspaceId, draft)
     if (typeof stored === 'string') return setError(stored)
     await onAdded([...secrets.filter((s) => s.name !== stored.name), stored])
     setDraft(EMPTY_DRAFT)

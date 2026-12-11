@@ -99,7 +99,7 @@ function registerEveryCoreHandler(): void {
   registerEditorHandlers()
   registerEnvironmentHandlers({
     service: partialFake<EnvironmentService>({ onChanged: vi.fn() }),
-    secrets: { set: vi.fn(), names: vi.fn() },
+    secrets: { set: vi.fn(), delete: vi.fn(), names: vi.fn() },
     getWindow: noWindow,
     relay: Promise.resolve({ relayPath: '/relay.cjs', socketPath: '/mcp.sock' }),
   })

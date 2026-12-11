@@ -33,9 +33,10 @@ import {
 export function withEnvironmentLine(markdown: string, environment: Environment | null): string {
   if (environment?.state !== 'up') return markdown
   const proxyOnly = environment.egress === 'proxy-only' ? ' Egress is proxy-only.' : ''
+  const at = environment.url === null ? '' : ` at ${environment.url}`
   const line =
-    `This worktree has a running environment at ${environment.url}. Run checks there with the env_run tool; ` +
-    `env_logs and env_egress show its logs and blocked requests.${proxyOnly}`
+    `This worktree has a running environment${at}. Run checks there with the env_run tool; ` +
+    `env_logs and env_egress show what ran and the blocked requests.${proxyOnly}`
   const joined = `${markdown}\n\n${line}`
   return joined.length > MAX_CONTEXT_CHARS ? markdown : joined
 }

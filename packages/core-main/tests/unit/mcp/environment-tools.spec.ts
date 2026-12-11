@@ -111,8 +111,8 @@ describe('scoping reads to the caller', () => {
   it('reads logs and blocked requests for the caller', async () => {
     service.logs.mockResolvedValue('line')
     service.egress.mockReturnValue([])
-    expect(await tool('env_logs').call({ service: 'db' }, caller)).toEqual({ text: 'line' })
-    expect(service.logs).toHaveBeenCalledWith(WORKTREE, 'db', 4_000)
+    expect(await tool('env_logs').call({}, caller)).toEqual({ text: 'line' })
+    expect(service.logs).toHaveBeenCalledWith(WORKTREE, 4_000)
     await tool('env_egress').call({}, caller)
     expect(service.egress).toHaveBeenCalledWith(WORKTREE, true)
   })

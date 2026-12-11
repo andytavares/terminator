@@ -17,6 +17,7 @@ const files = {
 function policy(overrides: Partial<GatewayPolicy> = {}): GatewayPolicy {
   return {
     envName: 'env-a',
+    workspaceId: 'ws-1',
     allowlist: ['registry.npmjs.org', '*.githubusercontent.com'],
     secrets: [{ name: 'GITHUB_TOKEN', hosts: ['api.github.com'] }],
     mcp: [],

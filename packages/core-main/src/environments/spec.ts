@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { access, readFile } from 'node:fs/promises'
 import { join, posix } from 'node:path'
 import { parse, printParseErrorCode, type ParseError } from 'jsonc-parser'
 import { EnvSpecSchema, type EnvSpec } from '../../../core-shared/src/schemas/environment.schema.js'
@@ -21,6 +21,13 @@ interface Devcontainer {
   workspaceFolder?: string
   mounts?: unknown[]
 }
+
+/** Whether the worktree describes an environment, without reading or checking the file. */
+export const hasEnvironmentSpec = (worktree: string): Promise<boolean> =>
+  access(join(worktree, SOURCE)).then(
+    () => true,
+    () => false
+  )
 
 async function readText(worktree: string): Promise<string | null> {
   try {

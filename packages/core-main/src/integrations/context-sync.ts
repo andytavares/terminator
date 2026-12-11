@@ -9,6 +9,7 @@ import { installHookScript } from '../agents/claude-hook.js'
 import { installProjectHook, removeProjectHook, withEnvironmentLine } from './session-hook.js'
 import type { Environment } from '../../../core-shared/src/schemas/environment.schema.js'
 import type { IssueService } from './issue-service.js'
+import { realWorktree } from '../environments/environment-service.js'
 
 // Keeping what an agent session will be told in step with the link.
 //
@@ -136,7 +137,7 @@ export async function resyncContexts(worktrees: string[], service: IssueService)
   if (worktrees.length === 0) return
   for (const projectId of linkedProjectIds()) {
     const directory = projectDirectory(projectId)
-    if (directory === null || !worktrees.includes(directory)) continue
+    if (directory === null || !worktrees.includes(realWorktree(directory))) continue
     await syncProjectContext(projectId, service).catch((error) =>
       logger.warn('could not refresh the agent context', { projectId, error: String(error) })
     )

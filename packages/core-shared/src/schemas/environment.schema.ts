@@ -3,6 +3,12 @@ import { z } from 'zod'
 // An environment: a Linux VM that runs one worktree's project, its services and its checks,
 // while the agent stays on the Mac (docs/research/dev-environments.html).
 
+/** A normalized relative path that stays inside the worktree: no leading `..` or `/`. */
+const InsideWorktreeSchema = z
+  .string()
+  .min(1)
+  .refine((path) => !/^(\.\.(\/|$)|\/)/.test(path), 'must stay inside the worktree')
+
 /** What `.devcontainer/devcontainer.json` says, reduced to what an environment uses. */
 export const EnvSpecSchema = z.object({
   /** Where the spec was read from, relative to the worktree. */
@@ -12,8 +18,8 @@ export const EnvSpecSchema = z.object({
   build: z
     .object({
       /** Relative to the worktree. */
-      dockerfile: z.string().min(1),
-      context: z.string().min(1),
+      dockerfile: InsideWorktreeSchema,
+      context: InsideWorktreeSchema,
       args: z.record(z.string(), z.string()).default({}),
     })
     .nullable(),
@@ -29,7 +35,8 @@ export const EnvSpecSchema = z.object({
     .array(
       z.object({
         name: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/),
-        target: z.string().min(1),
+        // A comma would add options to the `--mount` it becomes.
+        target: z.string().regex(/^\/[^,]*$/, 'must be an absolute path with no commas'),
       })
     )
     .default([]),
@@ -53,7 +60,7 @@ const EnvironmentSchema = z.object({
   state: EnvStateSchema,
   /** The VM's address on the vmnet network; null until it is up. */
   ip: z.string().nullable(),
-  /** `http://<ip>:<first forwarded port>`, or null. */
+  /** `http://localhost:<first forwarded port>`, or null. */
   url: z.string().nullable(),
   ports: z.array(z.number().int()),
   egress: EgressModeSchema.nullable(),
@@ -84,7 +91,6 @@ export const EnvRunInputSchema = WorktreeInputSchema.extend({
   timeoutMs: z.number().int().min(1000).max(3_600_000).default(600_000),
 })
 export const EnvLogsInputSchema = WorktreeInputSchema.extend({
-  service: z.string().min(1).optional(),
   tailBytes: z.number().int().min(256).max(64_000).default(4_000),
 })
 export const EnvEgressInputSchema = WorktreeInputSchema.extend({
@@ -97,8 +103,12 @@ export const EnvAllowHostInputSchema = WorktreeInputSchema.extend({
   host: z.string().min(1),
 })
 
-export const EnvSetSecretInputSchema = z.object({
+/** Secrets belong to a workspace: two workspaces can each keep their own GITHUB_TOKEN. */
+export const EnvSecretScopeSchema = z.object({ workspaceId: z.string().min(1) })
+export const EnvSecretNameInputSchema = EnvSecretScopeSchema.extend({
   name: z.string().regex(/^[A-Z][A-Z0-9_]*$/),
+})
+export const EnvSetSecretInputSchema = EnvSecretNameInputSchema.extend({
   value: z.string().min(1),
 })
 
@@ -115,7 +125,7 @@ export type EnvRunResult = z.infer<typeof EnvRunResultSchema>
 /** Global settings of environments. */
 export const EnvironmentsSettingsSchema = z
   .object({
-    enabled: z.boolean().default(true),
+    enabled: z.boolean().default(false),
     /** Environments that may run at once; a start past it is refused. */
     maxRunning: z.number().int().min(1).max(16).default(3),
     cpus: z.number().int().min(1).max(16).default(2),

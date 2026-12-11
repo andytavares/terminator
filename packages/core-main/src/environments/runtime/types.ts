@@ -60,7 +60,8 @@ export interface EnvRuntime {
   /** Drops all egress but the proxy port. Proxy-only when the image has no nft. */
   secureEgress(handle: EnvHandle, binding: EgressBinding): Promise<EgressMode>
   exec(handle: EnvHandle, command: string, options: ExecOptions): Promise<ExecResult>
-  logs(handle: EnvHandle, service: string | undefined, tailBytes: number): Promise<string>
+  /** Deletes what outlives a stopped VM: its named volumes and its built image. */
+  purge(name: string): Promise<void>
   /** null when the VM is gone. */
   inspect(name: string): Promise<EnvHandle | null>
   down(name: string): Promise<void>

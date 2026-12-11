@@ -235,12 +235,32 @@ describe('exec: no binding, and time', () => {
   })
 })
 
-describe('logs and down', () => {
-  it('keeps only the last tailBytes of the VM log', async () => {
-    const runner = fakeRunner(() => ({ stdout: 'abcdefghij' }))
-    expect(await createAppleContainerRuntime(runner.run).logs(HANDLE, undefined, 4)).toBe('ghij')
+describe('purge', () => {
+  it('deletes only the volumes named for this environment, then its image', async () => {
+    const runner = fakeRunner((command) =>
+      command.args.join(' ') === 'volume ls -q'
+        ? { stdout: 'env-app-node-modules\nenv-app-cache\nenv-apple-cache\nother\n' }
+        : {}
+    )
+    await createAppleContainerRuntime(runner.run).purge('env-app')
+    expect(runner.calls.map(lineOf)).toEqual([
+      'container volume ls -q',
+      'container volume rm env-app-node-modules env-app-cache',
+      'container image rm env-app',
+    ])
   })
 
+  it('deletes no volume when the environment has none', async () => {
+    const runner = fakeRunner(() => ({ stdout: 'other\n' }))
+    await createAppleContainerRuntime(runner.run).purge('env-app')
+    expect(runner.calls.map(lineOf)).toEqual([
+      'container volume ls -q',
+      'container image rm env-app',
+    ])
+  })
+})
+
+describe('down', () => {
   it('stops then removes the VM', async () => {
     const runner = fakeRunner(() => ({}))
     await createAppleContainerRuntime(runner.run).down('env-app')

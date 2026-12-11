@@ -23,6 +23,7 @@ class FakeProxy extends EventEmitter {
 
 const policy: GatewayPolicy = {
   envName: 'env-a',
+  workspaceId: 'ws-1',
   allowlist: ['example.com'],
   secrets: [
     { name: 'GITHUB_TOKEN', hosts: ['api.github.com'] },
@@ -45,7 +46,8 @@ function rig(values: Record<string, string | null>): Rig {
   const gateway = createEgressGateway({
     binaryPath: '/bin/iron-proxy',
     stateDir,
-    resolveSecret: async (name) => values[name] ?? null,
+    resolveSecret: async (workspaceId, name) =>
+      workspaceId === 'ws-1' ? (values[name] ?? null) : null,
     spawn: (_binary, args) => {
       const proxy = new FakeProxy()
       proxy.config = readFileSync(args[1], 'utf8')
@@ -102,6 +104,15 @@ describe('createEgressGateway secrets', () => {
     expect(gateway.events('env-a', { blockedOnly: true, limit: 10 })).toMatchObject([
       { path: 'NPM_TOKEN', action: 'block', rejectedBy: 'secret-missing' },
     ])
+  })
+})
+
+describe('createEgressGateway secrets of another workspace', () => {
+  it('swaps in no value when the worktree is in no workspace', async () => {
+    const { gateway } = start(bothSecrets)
+    const binding = await gateway.attach({ ...policy, workspaceId: null })
+    expect(binding.env).toEqual({})
+    expect(gateway.events('env-a', { blockedOnly: true, limit: 10 })).toHaveLength(2)
   })
 })
 
@@ -174,5 +185,21 @@ describe('createEgressGateway audit', () => {
   it('has no events for an environment that is not attached', () => {
     const { gateway } = start({})
     expect(gateway.events('env-z', { blockedOnly: false, limit: 10 })).toEqual([])
+  })
+})
+
+describe('createEgressGateway re-attach', () => {
+  it('keeps the port, the tokens and the history, so programs in the VM keep working', async () => {
+    const { gateway, started } = start(bothSecrets)
+    const first = await gateway.attach(policy)
+    started[0].stderr.write(requestLine)
+    await expect
+      .poll(() => gateway.events('env-a', { blockedOnly: true, limit: 10 }))
+      .toHaveLength(1)
+    const second = await gateway.attach({ ...policy, allowlist: ['example.com', 'example.org'] })
+    expect(started[0].killed).toBe(true)
+    expect(second).toEqual(first)
+    expect(started[1].config).toContain('example.org')
+    expect(gateway.events('env-a', { blockedOnly: true, limit: 10 })).toHaveLength(1)
   })
 })

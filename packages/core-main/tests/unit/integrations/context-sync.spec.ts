@@ -289,4 +289,15 @@ describe('resyncContexts', () => {
     expect(get).toHaveBeenCalledTimes(1)
     expect(fs.existsSync(contextFile())).toBe(true)
   })
+
+  it('matches a worktree given by its real path, as the environment service keys it', async () => {
+    const mod = await load()
+    const get = vi.fn().mockResolvedValue(issue())
+    const link = path.join(makeTempDir('context-sync-link-'), 'worktree')
+    fs.symlinkSync(projectDir, link)
+    const linked = addProject('linked', link)
+    await links.setLink({ projectId: linked, tracker: 'linear', key: 'TAV-43' })
+    await mod.resyncContexts([fs.realpathSync.native(projectDir)], service(get))
+    expect(get).toHaveBeenCalledTimes(2)
+  })
 })

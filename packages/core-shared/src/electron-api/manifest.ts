@@ -114,6 +114,8 @@ import type {
   EnvLogsInputSchema,
   EnvRunInputSchema,
   EnvRunResult,
+  EnvSecretNameInputSchema,
+  EnvSecretScopeSchema,
   EnvSetSecretInputSchema,
   Environment,
   WorktreeInputSchema,
@@ -2529,11 +2531,29 @@ export const ELECTRON_API_MANIFEST = [
     remote: 'omit',
   }),
   method({
+    path: 'environments.deleteSecret',
+    kind: 'invoke',
+    channel: 'environments:delete-secret',
+    mcp: false, // the agent tools are caller-scoped: mcp/environment-tools.ts
+    signature:
+      signature<
+        (
+          input: z.input<typeof EnvSecretNameInputSchema>
+        ) => Promise<{ data: { deleted: true } } | { error: string; message: string }>
+      >(),
+    remote: 'omit',
+  }),
+  method({
     path: 'environments.secretNames',
     kind: 'invoke',
     channel: 'environments:secret-names',
     mcp: false, // the agent tools are caller-scoped: mcp/environment-tools.ts
-    signature: signature<() => Promise<{ data: string[] } | { error: string; message: string }>>(),
+    signature:
+      signature<
+        (
+          input: z.input<typeof EnvSecretScopeSchema>
+        ) => Promise<{ data: string[] } | { error: string; message: string }>
+      >(),
     remote: 'omit',
   }),
   method({
