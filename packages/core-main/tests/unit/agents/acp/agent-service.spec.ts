@@ -38,8 +38,6 @@ function serviceWith(
   extra: Partial<AgentServiceDeps> = {}
 ) {
   return createAgentService({
-    ...extra,
-    startTimeoutMs: 50,
     connect,
     listAgents: () => [{ id: 'claude', label: 'Claude Code' }],
     defaultAgentId: () => 'claude',
@@ -49,8 +47,13 @@ function serviceWith(
     broadcast,
     recordTab,
     now: () => 0,
+    ...extra,
   })
 }
+
+// Only an agent that never answers may meet a short start time. Any other start must finish on the
+// slowest runner, so it keeps the service's own bound.
+const NEVER_ANSWERS = { startTimeoutMs: 50 }
 
 function setup() {
   const fakes = fakeConnector()
@@ -740,7 +743,7 @@ describe('an agent that never answers', () => {
       kill: vi.fn(),
       stderrTail: () => '',
     }
-    const service = serviceWith(async () => link)
+    const service = serviceWith(async () => link, vi.fn(), NEVER_ANSWERS)
     expect(await service.runOnce({ cwd: '/w', prompt: 'x' })).toMatchObject({
       error: 'AGENT_UNAVAILABLE',
     })
@@ -818,7 +821,7 @@ describe('an agent that never answers the mode', () => {
       kill: vi.fn(),
       stderrTail: () => '',
     }
-    const service = serviceWith(async () => link)
+    const service = serviceWith(async () => link, vi.fn(), NEVER_ANSWERS)
     expect(await service.start({ cwd: '/w', mode: 'default' })).toBeNull()
     expect(link.kill).toHaveBeenCalled()
   })
