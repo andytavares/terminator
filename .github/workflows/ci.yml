@@ -514,7 +514,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: v${{ needs.package.outputs.version }}
-        run: gh release delete "$TAG" --repo "${{ github.repository }}" --yes --cleanup-tag
+        run: gh release delete "$TAG" --repo "${{ github.repository }}" --yes
 
   release-cleanup:
     name: Delete old releases
