@@ -1,0 +1,19 @@
+docs/user-guide/USER-GUIDE.md
+  s_f6ceb0fa343285::t_b2e60872dae415 591
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4d4418934b5114e5f6eaaee6a5fcd45b2bfddc47",
+  "prompts": {},
+  "sessions": {
+    "s_f6ceb0fa343285": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4778c1ed-626a-43cd-96c1-3c85a656cb33",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
