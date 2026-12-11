@@ -1,0 +1,34 @@
+packages/core-renderer/src/components/settings/EnvironmentsSettings.tsx
+  s_3437cd3eef88aa::t_33c28b6a566b6b 8
+  s_3437cd3eef88aa::t_a853498ceed8bc 2,9,12,23-24,30,32,39,45,89,91-92
+packages/core-renderer/tests/unit/renderer/components/EnvironmentsSettings.spec.tsx
+  s_3437cd3eef88aa::t_c9cff3d43cada9 107-118,127
+  s_3437cd3eef88aa::t_38091c7d746662 119
+  s_3437cd3eef88aa::t_99a2cd6e200e31 3,120-126,128-150,171-199,203-205,222,230-232
+packages/core-renderer/src/components/settings/SettingsPanel.css
+  s_3437cd3eef88aa::t_33c28b6a566b6b 540-543,547
+  s_3437cd3eef88aa::t_2d9c4ca8403675 519-520,525-539,544-546
+  s_3437cd3eef88aa::t_f1a12d8b4d70e4 548
+packages/core-renderer/src/components/settings/WorkspaceEnvironmentsSettings.tsx
+  s_3437cd3eef88aa::t_5e634fea69f0f6 116-121,175,184-185
+  s_3437cd3eef88aa::t_33c28b6a566b6b 11,82-104,122,156-164,168-174,176-183,186-191
+  s_3437cd3eef88aa::t_f9d2a02d5f5212 192-193
+tests/e2e/control-height.spec.ts
+  s_3437cd3eef88aa::t_fca1bb09c71907 88-98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "42c28cb9a92788c9133e4cd7fa69a05fe99c2e3f",
+  "prompts": {},
+  "sessions": {
+    "s_3437cd3eef88aa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1ebc45d2-f7c4-4b4a-ba87-f6e855822dca",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
