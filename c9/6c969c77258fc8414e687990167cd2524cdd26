@@ -1,0 +1,19 @@
+packages/core-renderer/src/components/settings/SettingsPanel.css
+  s_3437cd3eef88aa::t_d5cfcd4841ac22 532-538
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c96c969c77258fc8414e687990167cd2524cdd26",
+  "prompts": {},
+  "sessions": {
+    "s_3437cd3eef88aa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1ebc45d2-f7c4-4b4a-ba87-f6e855822dca",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
