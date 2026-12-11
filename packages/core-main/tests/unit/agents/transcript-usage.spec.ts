@@ -163,6 +163,31 @@ it('names a published index page after its folder, reading a result of text part
   ])
 })
 
+it.each(['publish_files', 'publish_version', 'edit_version'])(
+  'reads a page the artifacts server published with %s, named by its title',
+  async (tool) => {
+    const published = { slug: 'e4d398d8', title: 'Release plan', url: PAGE_URL, version: '1' }
+    const file = transcriptOf(
+      toolUseLine('t1', `mcp__claude-artifacts__${tool}`, {}),
+      toolResultLine('t1', [
+        { type: 'text', text: JSON.stringify(published) },
+        { type: 'text', text: "Once this session's watch on this artifact connects, it wakes." },
+      ])
+    )
+    expect((await readTranscriptUsage(file)).outputs).toEqual([
+      { kind: 'page', label: 'Release plan', url: PAGE_URL },
+    ])
+  }
+)
+
+it('records nothing when the artifacts server refused the publish', async () => {
+  const file = transcriptOf(
+    toolUseLine('t1', 'mcp__claude-artifacts__publish_version', {}),
+    toolResultLine('t1', [{ type: 'text', text: 'Conflict: the live version is 1796959517-fe21' }])
+  )
+  expect((await readTranscriptUsage(file)).outputs).toEqual([])
+})
+
 it('reads a pull request that gh pr create opened, named after its repository', async () => {
   const file = transcriptOf(
     toolUseLine('t1', 'Bash', {
