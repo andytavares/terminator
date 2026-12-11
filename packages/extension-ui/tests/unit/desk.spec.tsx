@@ -178,6 +178,32 @@ describe('Drawer', () => {
   })
 })
 
+describe('Drawer — Close button and presses', () => {
+  it('closes on a press on its Close button', async () => {
+    const user = userEvent.setup()
+    const onDismiss = vi.fn()
+    render(
+      <Drawer label="Fix the login redirect" onDismiss={onDismiss}>
+        <p>Timeline</p>
+      </Drawer>
+    )
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(onDismiss).toHaveBeenCalledTimes(1)
+  })
+
+  it('stays open on a press inside the panel', async () => {
+    const user = userEvent.setup()
+    const onDismiss = vi.fn()
+    render(
+      <Drawer label="Fix the login redirect" onDismiss={onDismiss}>
+        <p>Timeline</p>
+      </Drawer>
+    )
+    await user.click(screen.getByText('Timeline'))
+    expect(onDismiss).not.toHaveBeenCalled()
+  })
+})
+
 describe('Drawer — focus on open', () => {
   it('takes focus on open', () => {
     render(
@@ -186,6 +212,16 @@ describe('Drawer — focus on open', () => {
       </Drawer>
     )
     expect(screen.getByRole('dialog').matches(':focus-within')).toBe(true)
+  })
+
+  it('opens with focus on the panel, not on the Close button', () => {
+    render(
+      <Drawer label="Fix the login redirect" onDismiss={vi.fn()}>
+        <p>Timeline</p>
+      </Drawer>
+    )
+    expect(screen.getByRole('button', { name: 'Close' }).matches(':focus')).toBe(false)
+    expect(screen.getByText('Timeline').parentElement?.matches(':focus')).toBe(true)
   })
 })
 

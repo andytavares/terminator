@@ -108,10 +108,8 @@
 }
 
 .usage-drawer__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--tm-space-3);
+  /* The drawer's own padding already covers part of the Close button's room. */
+  padding-right: calc(var(--tmui-drawer-close-room) - var(--tm-space-5));
 }
 
 .usage-drawer__title {

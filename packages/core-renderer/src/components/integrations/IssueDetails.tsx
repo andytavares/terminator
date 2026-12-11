@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { ExternalLink, RefreshCw } from 'lucide-react'
-import { Button, Kbd } from '@terminator/extension-ui'
+import { Button } from '@terminator/extension-ui'
 import { useStartWorkStore } from '../home/start-work'
 import { ERROR_TEXT, TRACKER_LABELS } from './use-issue-search'
 import { CommentsSection, IssueDescriptionSection, IssueTags } from './issue-sections'
@@ -96,7 +96,7 @@ interface DetailsHeaderProps {
   onClose: () => void
 }
 
-/** `<KEY> · <tracker>` with an Esc hint, then the title and its buttons, or why there are none. */
+/** `<KEY> · <tracker>`, then the title and its buttons, or why there are none. */
 function DetailsHeader({ tracker, read, onClose }: DetailsHeaderProps): React.JSX.Element {
   const label = TRACKER_LABELS[tracker]
   const issue = read.outcome.loading ? null : read.outcome.issue
@@ -124,9 +124,6 @@ function KeyRow({ label, read }: { label: string; read: IssueRead }): React.JSX.
     <div className="issue-drawer__key-row">
       <span className="issue-drawer__key">
         {read.issueKey} · {label}
-      </span>
-      <span className="issue-details__esc">
-        <Kbd>Esc</Kbd>
       </span>
     </div>
   )

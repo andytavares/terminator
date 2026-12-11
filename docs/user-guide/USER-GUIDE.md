@@ -446,7 +446,7 @@ The drawer holds:
 - the terminals on the task, how long they have run and their tokens, and a timeline;
 - the buttons **Open all lanes**, **Link ticket…**, **Rename**, **Mark done** and **Archive**, and **Open in Foundry** for a Foundry order.
 
-**Mark done** finishes a task that will never have a pull request. **Archive** hides a task without finishing it. Both keep the task's records and list it under **Archived tasks** in the footer. There, **Restore** brings it back. `Esc` closes the drawer. Right-click a row for the same actions and for **Settle**, which takes the row off Home until its agent ends a turn or asks something. It is the same Settle as in the [Inbox sidebar](#the-inbox-sidebar). The toast has **Undo**. **Settled (N)** in the footer lists settled work, each with **Restore**. Work quiet for 24 hours settles on its own, and an unanswered question never does. Settle deletes nothing. A settled session's record goes when **Delete closed sessions after** says, as every closed session's does.
+**Mark done** finishes a task that will never have a pull request. **Archive** hides a task without finishing it. Both keep the task's records and list it under **Archived tasks** in the footer. There, **Restore** brings it back. To close the drawer, press **Close** at its top right, click the dimmed page beside it, or press `Esc`. Right-click a row for the same actions and for **Settle**, which takes the row off Home until its agent ends a turn or asks something. It is the same Settle as in the [Inbox sidebar](#the-inbox-sidebar). The toast has **Undo**. **Settled (N)** in the footer lists settled work, each with **Restore**. Work quiet for 24 hours settles on its own, and an unanswered question never does. Settle deletes nothing. A settled session's record goes when **Delete closed sessions after** says, as every closed session's does.
 
 #### Making a task
 
@@ -734,7 +734,7 @@ Terminator counts uses on this Mac only, in a local file, and sends nothing out.
 - **Part.** The **All parts** menu narrows the screen to Core or to one extension.
 - **Cards.** **Features used** counts the features used in the period, out of the features that exist now. **Not used** counts features used before the period but not inside it. **Never used** counts features never used since Terminator first saw them, and says how many more are new. **Active time** adds up the time you spent on screens and panels, with the three largest.
 - **Table.** One group per part: Core first, then extensions by name. Each group says how many of its features were used and how many uses it had. Press a column header to sort. The default is **Uses**, highest first. **How it was reached** shows the path of each use: click, palette, shortcut or menu. **Failures** counts uses that failed.
-- **Drawer.** Press a row to see the facts for that feature, a bar for each day, and how it was reached. A screen also lists the controls inside it, so you can see which parts of a screen nobody uses. `Esc` closes the drawer.
+- **Drawer.** Press a row to see the facts for that feature, a bar for each day, and how it was reached. A screen also lists the controls inside it, so you can see which parts of a screen nobody uses. To close the drawer, press **Close** at its top right, click the dimmed page beside it, or press `Esc`.
 
 The state of a feature is a fact about the period, not a verdict:
 

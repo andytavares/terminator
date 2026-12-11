@@ -5,8 +5,8 @@
   flex-direction: column;
 }
 
-.issue-details__esc {
-  margin-left: auto;
+.issue-details .issue-drawer__key-row {
+  padding-right: var(--tmui-drawer-close-room);
 }
 
 .issue-details__actions {

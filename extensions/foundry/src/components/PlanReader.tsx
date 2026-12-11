@@ -1,7 +1,7 @@
 import React from 'react'
 import { Button, Drawer, Markdown } from '@terminator/extension-ui'
 import { openInBrowser } from '@terminator/extension-sdk/renderer'
-import { Copy, X } from 'lucide-react'
+import { Copy } from 'lucide-react'
 import type { WorkOrder } from '../order/schema.js'
 import { renderOrder } from '../order/render.js'
 
@@ -15,9 +15,6 @@ export function PlanReader({ order, onClose }: { order: WorkOrder; onClose: () =
       <div className="fdry-plan-head">
         <Button size="sm" icon={Copy} onClick={copyMarkdown}>
           Copy Markdown
-        </Button>
-        <Button size="sm" variant="ghost" icon={X} onClick={onClose}>
-          Close
         </Button>
       </div>
       <div className="fdry-plan-body">

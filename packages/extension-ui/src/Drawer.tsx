@@ -1,4 +1,6 @@
 import React, { useLayoutEffect, useRef } from 'react'
+import { X } from 'lucide-react'
+import { IconButton } from './IconButton'
 import { ModalShell } from './ModalShell'
 import './extension-ui.css'
 import './desk.css'
@@ -7,7 +9,7 @@ export interface DrawerProps {
   /** Names the drawer for assistive technology: "Fix the login redirect". */
   label: string
   children: React.ReactNode
-  /** Called for Escape and a press on the dimmed page; the caller then removes the drawer. */
+  /** Called for Escape, the Close button and a press on the dimmed page; the caller then removes the drawer. */
   onDismiss: () => void
 }
 
@@ -27,6 +29,14 @@ export function Drawer({ label, children, onDismiss }: DrawerProps): React.JSX.E
       <div ref={panelRef} className="tmui-drawer__panel" tabIndex={-1}>
         {children}
       </div>
+      {/* After the panel, so the effect above moves focus off it and onto the panel. */}
+      <IconButton
+        icon={X}
+        label="Close"
+        description="Close (Esc)"
+        className="tmui-drawer__close"
+        onClick={onDismiss}
+      />
     </ModalShell>
   )
 }

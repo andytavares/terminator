@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react'
 import { GitBranch } from 'lucide-react'
-import { Button, Drawer, Kbd } from '@terminator/extension-ui'
+import { Button, Drawer } from '@terminator/extension-ui'
 import { SESSION_ACTIONS } from '../session/session-actions'
 import { useNow } from '../session/useNow'
 import { recordUse } from '../../usage/record'
@@ -78,9 +78,6 @@ function ThreadDrawerHeader({ thread }: { thread: WorkThread }): React.JSX.Eleme
             <span className="desk-dr-h__branch">{thread.lanes[0].branch}</span>
           </>
         )}
-        <span className="desk-dr-h__esc">
-          <Kbd>Esc</Kbd>
-        </span>
       </div>
       <h4>
         <StateGlyph state={thread.state} inferred={thread.inferred} />{' '}
