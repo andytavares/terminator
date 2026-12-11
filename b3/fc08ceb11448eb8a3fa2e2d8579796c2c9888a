@@ -1,0 +1,23 @@
+packages/core-renderer/tests/unit/renderer/sidebar/fixtures/facts.ts
+  s_9a7e231ca2f3f5::t_18314b1c322f71 13-15,40
+packages/core-main/src/sessions/session-record-store.ts
+  s_9a7e231ca2f3f5::t_18314b1c322f71 321-322
+packages/core-renderer/src/components/home/thread-format.ts
+  s_9a7e231ca2f3f5::t_18314b1c322f71 103-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b3fc08ceb11448eb8a3fa2e2d8579796c2c9888a",
+  "prompts": {},
+  "sessions": {
+    "s_9a7e231ca2f3f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5504b4ec-de92-443f-8f6a-bfddc4e4488c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
