@@ -1,0 +1,19 @@
+packages/core-renderer/tests/unit/renderer/components/EnvironmentsSettings.spec.tsx
+  s_3437cd3eef88aa::t_dfc1555bff3267 107-108,115-122,128,130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b8a548554ff7797f2ea9c361d4cf71b4f2b110d3",
+  "prompts": {},
+  "sessions": {
+    "s_3437cd3eef88aa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1ebc45d2-f7c4-4b4a-ba87-f6e855822dca",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
