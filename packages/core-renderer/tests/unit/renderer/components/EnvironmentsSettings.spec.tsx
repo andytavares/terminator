@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useSettingsStore } from '../../../../src/stores/settings.store'
 import { EnvironmentsSettings } from '../../../../src/components/settings/EnvironmentsSettings'
@@ -104,6 +104,50 @@ describe('EnvironmentsSettings — availability', () => {
   })
 })
 
+/** Main answers from the saved switch, as environment-service does. */
+function answerFromSavedSwitch(): void {
+  availability.mockImplementation(async () => ({
+    data: {
+      ok: false,
+      reason: useSettingsStore.getState().globalSettings?.environments.enabled
+        ? 'Environments need macOS 26 on Apple silicon.'
+        : 'Environments are turned off in Settings',
+    },
+  }))
+}
+
+describe('EnvironmentsSettings — the status follows the switch', () => {
+  it('asks again when the switch turns on, and drops the turned-off reason', async () => {
+    resetStore(useSettingsStore, {
+      globalSettings: {
+        ...globalSettings,
+        environments: { ...globalSettings.environments, enabled: false },
+      },
+    })
+    answerFromSavedSwitch()
+    render(<EnvironmentsSettings />)
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Turn on environments' }))
+    expect(await screen.findByText('Environments need macOS 26 on Apple silicon.')).toBeTruthy()
+    expect(screen.queryByText('Environments are turned off in Settings')).toBeNull()
+  })
+
+  it('shows no status once the switch turns off', async () => {
+    availability.mockResolvedValue({
+      data: { ok: false, reason: 'Environments need macOS 26 on Apple silicon.' },
+    })
+    updateGlobal.mockResolvedValue({
+      settings: {
+        ...globalSettings,
+        environments: { ...globalSettings.environments, enabled: false },
+      },
+    })
+    render(<EnvironmentsSettings />)
+    await screen.findByRole('status')
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Turn on environments' }))
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+})
+
 describe('WorkspaceEnvironmentsSettings', () => {
   it('saves the allowlist and keeps the secret mappings it did not touch', async () => {
     render(<WorkspaceEnvironmentsSettings workspaceId="ws-1" />)
@@ -124,12 +168,41 @@ describe('WorkspaceEnvironmentsSettings', () => {
   })
 })
 
+describe('WorkspaceEnvironmentsSettings — secret list', () => {
+  it('lists one row per secret with whether its value is stored', async () => {
+    resetStore(useSettingsStore, {
+      globalSettings,
+      workspaceSettings: new Map([
+        [
+          'ws-1',
+          {
+            ...stored,
+            environments: {
+              ...stored.environments!,
+              secrets: [
+                { name: 'STRIPE_KEY', hosts: ['api.stripe.com'] },
+                { name: 'GITHUB_TOKEN', hosts: ['api.github.com', 'uploads.github.com'] },
+              ],
+            },
+          },
+        ],
+      ]),
+    })
+    render(<WorkspaceEnvironmentsSettings workspaceId="ws-1" />)
+    await screen.findByText('Value stored')
+    const [stripe, github] = screen.getAllByRole('listitem')
+    expect(stripe.textContent).toBe('STRIPE_KEYapi.stripe.comValue stored')
+    expect(github.textContent).toBe('GITHUB_TOKENapi.github.com, uploads.github.comNo value yet')
+    expect(within(github).getByRole('button', { name: 'Remove GITHUB_TOKEN' })).toBeTruthy()
+  })
+})
+
 describe('WorkspaceEnvironmentsSettings — secrets', () => {
   it('adds a secret mapping, stores its value apart, and clears the value box', async () => {
     render(<WorkspaceEnvironmentsSettings workspaceId="ws-1" />)
-    await userEvent.type(await screen.findByLabelText('Secret name'), 'GITHUB_TOKEN')
-    await userEvent.type(screen.getByLabelText('Secret hosts'), 'api.github.com')
-    await userEvent.type(screen.getByLabelText('Secret value'), 'ghp_realvalue')
+    await userEvent.type(await screen.findByLabelText('Name'), 'GITHUB_TOKEN')
+    await userEvent.type(screen.getByLabelText('Hosts'), 'api.github.com')
+    await userEvent.type(screen.getByLabelText('Value'), 'ghp_realvalue')
     await userEvent.click(screen.getByRole('button', { name: 'Add secret' }))
 
     expect(setSecret).toHaveBeenCalledWith({
@@ -146,7 +219,7 @@ describe('WorkspaceEnvironmentsSettings — secrets', () => {
         ],
       },
     })
-    expect((screen.getByLabelText('Secret value') as HTMLInputElement).value).toBe('')
+    expect((screen.getByLabelText('Value') as HTMLInputElement).value).toBe('')
     expect(screen.queryByText('ghp_realvalue')).toBeNull()
   })
 })
@@ -154,9 +227,9 @@ describe('WorkspaceEnvironmentsSettings — secrets', () => {
 describe('WorkspaceEnvironmentsSettings — secret rules', () => {
   it('refuses a secret name that is not upper case', async () => {
     render(<WorkspaceEnvironmentsSettings workspaceId="ws-1" />)
-    await userEvent.type(await screen.findByLabelText('Secret name'), 'github token')
-    await userEvent.type(screen.getByLabelText('Secret hosts'), 'api.github.com')
-    await userEvent.type(screen.getByLabelText('Secret value'), 'x')
+    await userEvent.type(await screen.findByLabelText('Name'), 'github token')
+    await userEvent.type(screen.getByLabelText('Hosts'), 'api.github.com')
+    await userEvent.type(screen.getByLabelText('Value'), 'x')
     expect((screen.getByRole('button', { name: 'Add secret' }) as HTMLButtonElement).disabled).toBe(
       true
     )
