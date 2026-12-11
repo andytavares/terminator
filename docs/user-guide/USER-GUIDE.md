@@ -271,7 +271,7 @@ Open Settings with **`Cmd+,`** or **View → Open Settings**.
 | Section            | Options                                                                                                |
 | ------------------ | ------------------------------------------------------------------------------------------------------ |
 | **Interface**      | Theme (dark/light), show CPU/Memory/Network bar, hide the branch tree on Home, Sidebar (Tree or Inbox) |
-| **Terminal**       | Default shell, scrollback limit                                                                        |
+| **Terminal**       | Default shell, scrollback limit, and Environments — see [Environments](#environments)                  |
 | **Agents**         | Default agent and your own ACP agents — see below                                                      |
 | **Integrations**   | Connect Linear and Claude Code, and install `termctl` — see below                                      |
 | **Extensions**     | Enable/disable individual extensions                                                                   |
@@ -693,7 +693,7 @@ Examples of what Claude can do:
 - Show the Terminator window: `show_window`.
 - Move the session into Terminator: `move_session_here` (see below).
 
-**Calls that close or delete something, run code, or approve something always ask you first**, also with the allow rule in place. These are `close_terminal`, `close_all_terminals`, `close_agent`, `delete_workspace`, `delete_project`, `delete_task`, `delete_schedule`, `remove_task_lane`, `remove_worktree`, `remove_leftover_worktree`, `git_checkout`, `uninstall_extension`, `forget_session_record` and `install_update`. These also ask: `open_terminal` (it can run a command), `open_path` (it can open an app or script), `install_extension`, `create_schedule` and `update_schedule` (a scheduled run's prompt runs later in auto mode, with nobody there), and `answer_agent`, `run_home_feed_action` and `trigger_notification_action` (they can approve a held permission or restart Terminator). A quick action or an extension command that closes or deletes something runs only through `run_destructive_quick_action` or `run_destructive_extension_command`, and these ask too. The plain tools refuse it. In a scheduled run, these calls ask in **Needs you**.
+**Calls that close or delete something, run code, or approve something always ask you first**, also with the allow rule in place. These are `close_terminal`, `close_all_terminals`, `close_agent`, `delete_workspace`, `delete_project`, `delete_task`, `delete_schedule`, `remove_task_lane`, `remove_worktree`, `remove_leftover_worktree`, `git_checkout`, `uninstall_extension`, `forget_session_record`, `install_update`, `env_reset` and `env_allow_host`. These also ask: `open_terminal` (it can run a command), `open_path` (it can open an app or script), `install_extension`, `create_schedule` and `update_schedule` (a scheduled run's prompt runs later in auto mode, with nobody there), and `answer_agent`, `run_home_feed_action` and `trigger_notification_action` (they can approve a held permission or restart Terminator). A quick action or an extension command that closes or deletes something runs only through `run_destructive_quick_action` or `run_destructive_extension_command`, and these ask too. The plain tools refuse it. In a scheduled run, these calls ask in **Needs you**.
 
 #### Moving a Claude session to Terminator
 
@@ -750,6 +750,36 @@ The state of a feature is a fact about the period, not a verdict:
 | **Extension off**       | The feature belongs to an extension that is installed and turned off.                   |
 
 A state follows this order: Gone, Extension off, New, Never used, Not used in the period, Used. The chips above the table show how many features are in each state. Press one to narrow the table. Before anything is counted, the screen says **Nothing counted yet**.
+
+### Environments
+
+An environment runs one worktree's project in its own Linux VM, so an agent can start the app and run its checks the way CI does. The agent stays on your Mac. It reaches the VM through the `env_*` tools of the [Terminator MCP server](#control-terminator-from-claude-code). Every request the VM sends out goes through a gateway that lets through only the hosts you allow.
+
+**What you need.** A Mac with Apple silicon on macOS 26 or later, and Apple's `container` tool from github.com/apple/container. After you install it, run `container system start --enable-kernel-install` once. On any other Mac, environments stay off and Settings says why, for example "Environments need a Mac with Apple silicon."
+
+**Turn it on.** Environments are off until you check **Turn on environments** in **Settings → Terminal → Environments**. The same section has:
+
+- **Max running**: how many environments may run at once (3 by default). Each VM holds its memory until it stops, so keep this low.
+- **CPUs** and **Memory (GB)**: what each VM gets (2 and 4 by default).
+- **Allowed hosts**: hosts every environment may reach, one per line. `*` matches any subdomain, as in `*.githubusercontent.com`. The npm, GitHub and PyPI hosts are there to start with.
+
+Each workspace's own settings add **Extra allowed hosts** and **Secrets the gateway adds**. A secret has a **Secret name** (like `GITHUB_TOKEN`), the hosts it's for, and a value. The VM only ever sees a stand-in. The gateway swaps in the real value on requests to those hosts, so a script in the VM can't read or leak it. The row says **Value stored** or **No value yet**.
+
+**Describe the project.** An environment reads `.devcontainer/devcontainer.json` in the worktree. It uses `image` or `build`, `forwardPorts`, `containerEnv`, `workspaceFolder`, `postCreateCommand` and volume `mounts`. Put `node_modules` and other build output on a named volume, as in `"mounts": ["source=app-node-modules,target=/workspace/node_modules,type=volume"]`. The worktree is shared with your Mac, so without the volume a Linux install would land in your Mac's folder. Other mount types are refused. This repository's own `.devcontainer` runs the Electron e2e suite under `xvfb`.
+
+**Use it.** When you cut a worktree whose project has a `devcontainer.json`, a notification asks **Start an environment?** with a **Start environment** button. Nothing starts on its own. Claude starts an environment with `env_up` and runs a command in it with `env_run`. `env_run` answers the exit code, the end of the output, and any hosts the gateway blocked meanwhile. `env_status`, `env_logs` and `env_egress` read its state, what ran in it, and its blocked requests, and `env_open` gives the preview's address on your Mac. `env_reset` and `env_allow_host` always ask you first. From a shell, the same tools are `termctl env status`, `termctl env run --command "npm test"` and so on.
+
+While an environment runs, its thread's Inbox card shows **Environment up** with the preview address, or **Environment starting** or **Environment failed** with the reason. Press the line to open the environment panel. The panel shows its **Ports**, a **Log** of what ran in it, and what was **Blocked**. Each blocked host has **Allow for this workspace**. **Reset** asks **Reset this environment?** first, because anything in the VM that isn't in the worktree or a volume is lost. Quick Actions has **Open preview**, **Environment logs** and **Reset environment**, and a quick action's command can use `{env}` for the preview address.
+
+A scheduled run started as an agent brings its worktree's environment up first, when the worktree has a `.devcontainer`. Foundry lanes run their checks in the lane's environment, and a failed check's brief lists the hosts that were blocked. If an environment can't start, the run or lane goes on, on the Mac.
+
+**When something is off.**
+
+- **Egress is proxy-only.** The VM couldn't load its firewall rules, so only proxy settings hold egress. A program that ignores them can go around the gateway. Use an image that has `nftables`.
+- **A request failed, and the panel lists its host under Blocked.** The host isn't on any allowlist. Press **Allow for this workspace**, or leave it blocked.
+- **"3 environments are running; stop one first."** You're at **Max running**. Stop one, or raise the cap.
+- **"The container service is not running."** Run `container system start`.
+- An environment stops when Terminator quits. Removing its worktree also deletes its volumes and built image.
 
 ---
 

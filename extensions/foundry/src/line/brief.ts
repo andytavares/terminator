@@ -108,15 +108,34 @@ function feedbackSection(feedback: readonly Feedback[]): string[] {
     '',
     'Fix its cause, not the check.',
     '',
-    ...feedback.flatMap((entry) => [
-      `- ${entry.command === null ? 'a check' : `\`${entry.command}\``}, ${entry.exitCode === null ? 'no exit status' : `exit ${entry.exitCode}`}:`,
-      '',
-      '```',
-      entry.excerpt,
-      '```',
-      '',
-    ]),
+    ...feedback.flatMap((entry) => [...failureDigest(entry), '']),
   ]
+}
+
+// A whole entry stays within this, so a long log cannot crowd out the rest of the brief.
+const DIGEST_LIMIT = 2000
+
+function blockedLine(hosts: readonly string[] | undefined): string[] {
+  if (hosts === undefined || hosts.length === 0) return []
+  return [`The firewall blocked ${hosts.join(', ')} while it ran, the likely cause.`, '']
+}
+
+function failureDigest(entry: Feedback): string[] {
+  const head = [
+    `- ${entry.command === null ? 'a check' : `\`${entry.command}\``}, ${entry.exitCode === null ? 'no exit status' : `exit ${entry.exitCode}`}:`,
+    '',
+    ...blockedLine(entry.blockedHosts),
+  ]
+  const room = DIGEST_LIMIT - head.join('\n').length - '\n```\n\n```'.length
+  return [...head, '```', tailOf(entry.excerpt, Math.max(room, 0)), '```']
+}
+
+/** The end of `text` that fits in `limit` characters, from a whole line when it can. */
+function tailOf(text: string, limit: number): string {
+  if (text.length <= limit) return text
+  const cut = text.slice(text.length - limit)
+  const firstBreak = cut.indexOf('\n')
+  return firstBreak === -1 ? cut : cut.slice(firstBreak + 1)
 }
 
 function contextSection(order: WorkOrder, role: Role | null): string[] {

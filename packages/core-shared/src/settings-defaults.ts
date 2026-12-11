@@ -1,3 +1,4 @@
+import { EnvironmentsSettingsSchema } from './schemas/environment.schema'
 import type { GlobalSettings } from './schemas/settings.schema'
 
 /** The global settings before the operator has changed any. The shell is a parameter because
@@ -21,5 +22,6 @@ export function defaultGlobalSettings(defaultShell: string): GlobalSettings {
     notifications: { defaultTargets: ['system', 'center', 'toast'], overrides: {} },
     quickActions: { pins: [], usage: [], directUse: [], custom: [] },
     agents: { default: 'claude', custom: [] },
+    environments: EnvironmentsSettingsSchema.parse({}),
   }
 }

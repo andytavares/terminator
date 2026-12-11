@@ -70,6 +70,7 @@ import { ELECTRON_API_MANIFEST } from '../../../../core-shared/src/electron-api/
 import { registerAppInfoHandlers, registerDialogHandlers } from '../../../src/ipc/app.ipc.js'
 import { registerDbIpcHandlers } from '../../../src/ipc/db.ipc.js'
 import { registerEditorHandlers } from '../../../src/ipc/editor.ipc.js'
+import { registerEnvironmentHandlers } from '../../../src/ipc/environments.ipc.js'
 import { registerBugReportHandlers, type BugReportDeps } from '../../../src/ipc/bug-report.ipc.js'
 import { registerExtensionHandlers } from '../../../src/ipc/extension.ipc.js'
 import { registerFsHandlers } from '../../../src/ipc/fs.ipc.js'
@@ -83,6 +84,7 @@ import { registerShellHandlers } from '../../../src/ipc/shell.ipc.js'
 import { registerTaskHandlers } from '../../../src/ipc/task.ipc.js'
 import { registerTerminalHandlers } from '../../../src/ipc/terminal.ipc.js'
 import { registerWorkspaceHandlers } from '../../../src/ipc/workspace.ipc.js'
+import type { EnvironmentService } from '../../../src/environments/environment-service.js'
 import type { ExtensionHost } from '../../../src/extensions/extension-host.js'
 import type { PtyManager } from '../../../src/terminal/pty-manager.js'
 import type { OutputRelay } from '../../../src/terminal/output-relay.js'
@@ -95,6 +97,12 @@ function registerEveryCoreHandler(): void {
   registerDialogHandlers(noWindow)
   registerDbIpcHandlers()
   registerEditorHandlers()
+  registerEnvironmentHandlers({
+    service: partialFake<EnvironmentService>({ onChanged: vi.fn() }),
+    secrets: { set: vi.fn(), delete: vi.fn(), names: vi.fn() },
+    getWindow: noWindow,
+    relay: Promise.resolve({ relayPath: '/relay.cjs', socketPath: '/mcp.sock' }),
+  })
   registerBugReportHandlers(partialFake<BugReportDeps>({}))
   registerExtensionHandlers(partialFake<ExtensionHost>({}), vi.fn())
   registerFsHandlers()

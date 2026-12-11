@@ -275,3 +275,62 @@ describe('removeProjectHook — nothing to remove', () => {
     ).resolves.toBeUndefined()
   })
 })
+
+const running = (egress: 'firewall' | 'proxy-only') => ({
+  id: 'e1',
+  worktree: projectDir,
+  backend: 'apple-container' as const,
+  state: 'up' as const,
+  ip: '192.168.64.5',
+  url: 'http://localhost:5173',
+  ports: [5173],
+  egress,
+  blocked: 0,
+  reason: null,
+  startedAt: '2026-12-11T10:00:00.000Z',
+})
+
+describe('withEnvironmentLine', () => {
+  it('adds where the running environment is and which tools reach it', async () => {
+    const mod = await load()
+    const text = mod.withEnvironmentLine('# Linked issue: ENG-1', running('firewall'))
+    expect(text).toBe(
+      '# Linked issue: ENG-1\n\nThis worktree has a running environment at http://localhost:5173. Run checks there with the env_run tool; env_logs and env_egress show what ran and the blocked requests.'
+    )
+  })
+
+  it('leaves the address out when the environment forwards no port', async () => {
+    const mod = await load()
+    const text = mod.withEnvironmentLine('x', { ...running('firewall'), url: null })
+    expect(text).toMatch(/^x\n\nThis worktree has a running environment\. Run checks/)
+  })
+
+  it('says egress is proxy-only when it is', async () => {
+    const mod = await load()
+    expect(mod.withEnvironmentLine('x', running('proxy-only'))).toMatch(
+      /blocked requests\. Egress is proxy-only\.$/
+    )
+  })
+})
+
+describe('withEnvironmentLine, when there is nothing to say', () => {
+  it.each(['starting', 'stopping', 'down', 'failed'] as const)(
+    'adds nothing while the environment is %s',
+    async (state) => {
+      const mod = await load()
+      expect(mod.withEnvironmentLine('x', { ...running('firewall'), state })).toBe('x')
+    }
+  )
+
+  it('adds nothing when the worktree has no environment', async () => {
+    const mod = await load()
+    expect(mod.withEnvironmentLine('x', null)).toBe('x')
+  })
+
+  it('keeps the text within the context budget', async () => {
+    const mod = await load()
+    const { MAX_CONTEXT_CHARS } = await import('../../../src/integrations/agent-context')
+    const full = 'a'.repeat(MAX_CONTEXT_CHARS)
+    expect(mod.withEnvironmentLine(full, running('firewall'))).toBe(full)
+  })
+})

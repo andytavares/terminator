@@ -1,4 +1,5 @@
 import { denyRules } from './deny-rules.js'
+import { ENVIRONMENT_ALLOW_RULES } from './environment-access.js'
 import { modeFor } from './permission-mode.js'
 import type { ModeFacts } from './permission-mode.js'
 
@@ -18,6 +19,8 @@ export interface RoleFacts extends ModeFacts {
   readonly probedCommands: readonly string[]
   /** Tools the operator has declared read-only. */
   readonly readOnlyTools: readonly string[]
+  /** The lane has a running environment: checks run in the VM, and its tools are allowed. */
+  readonly environment?: boolean
 }
 
 export interface ClaudeSettings {
@@ -115,6 +118,10 @@ function denyOf(facts: RoleFacts): string[] {
 }
 
 function allowRules(facts: RoleFacts): string[] {
+  return [...roleAllows(facts), ...(facts.environment === true ? ENVIRONMENT_ALLOW_RULES : [])]
+}
+
+function roleAllows(facts: RoleFacts): string[] {
   if (isFreeWriter(facts)) return probedAllows(facts)
   return [
     ...READ_ONLY_ALLOWS,
@@ -134,8 +141,9 @@ export function roleSettings(facts: RoleFacts): RoleSettings {
         ask: [...DESTRUCTIVE_ASKS, 'Artifact'],
         deny: [...denyOf(facts), 'Bash(git -C * push*)'],
       },
-      // Free writers run Electron end-to-end checks, which the macOS sandbox can block.
-      ...(isFreeWriter(facts)
+      // Free writers run Electron end-to-end checks, which the macOS sandbox can block,
+      // unless the environment runs them.
+      ...(isFreeWriter(facts) && facts.environment !== true
         ? {}
         : { sandbox: { enabled: true, network: { allowedDomains: SANDBOX_DOMAINS } } }),
     },

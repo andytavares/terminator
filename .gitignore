@@ -33,3 +33,6 @@ storybook-static/
 
 .stryker-tmp/
 .turbo/
+
+# iron-proxy, downloaded by scripts/fetch-iron-proxy.mjs
+vendor/iron-proxy/

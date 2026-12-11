@@ -1,4 +1,4 @@
-export type VarName = 'cwd' | 'branch' | 'worktree' | 'repo' | 'issue' | 'selection'
+export type VarName = 'cwd' | 'branch' | 'worktree' | 'repo' | 'issue' | 'selection' | 'env'
 
 const MISSING_REASON: Record<VarName, string> = {
   cwd: 'No working directory',
@@ -7,6 +7,7 @@ const MISSING_REASON: Record<VarName, string> = {
   repo: 'No repository focused',
   issue: 'No linked issue',
   selection: 'No text selected',
+  env: 'This worktree has no running environment',
 }
 
 const KNOWN_NAMES = new Set<VarName>(Object.keys(MISSING_REASON) as VarName[])

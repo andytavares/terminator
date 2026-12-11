@@ -4,6 +4,7 @@ import type { Branch, WorktreeInfo } from '../../../core-shared/src/types/index.
 import type { ChangeStats, WorktreeFailure } from '../../../core-shared/src/schemas/git.schema.js'
 import { runTextCommand } from '../shell/command-runner.js'
 import { GIT_ENV } from './git-env.js'
+import { stopEnvironment } from '../environments/stop-environment.js'
 
 const GIT_TIMEOUT = 10_000
 const FETCH_TIMEOUT = 60_000
@@ -399,6 +400,12 @@ export async function removeLeftoverWorktree(
   await rm(worktreePath, { recursive: true, force: true })
 }
 
-export async function removeWorktree(repoRoot: string, worktreePath: string): Promise<void> {
+/** Stops the worktree's environment, then removes the worktree. */
+export async function removeWorktree(
+  repoRoot: string,
+  worktreePath: string,
+  beforeRemoval: (worktree: string) => Promise<void> = stopEnvironment
+): Promise<void> {
+  await beforeRemoval(worktreePath)
   await git(['worktree', 'remove', '--force', worktreePath], repoRoot)
 }

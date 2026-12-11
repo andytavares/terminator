@@ -7,6 +7,7 @@ import type {
 import type { HomeLayout, SidebarMode } from '../../../../core-shared/src/schemas/settings.schema'
 import { parsePatterns, PATTERNS_PLACEHOLDER } from './patterns'
 import { AgentsSettings } from './AgentsSettings'
+import { EnvironmentsSettings } from './EnvironmentsSettings'
 import { QuickActionsSettings } from './QuickActionsSettings'
 import '@terminator/extension-ui/settings-fields.css'
 import './SettingsPanel.css'
@@ -63,6 +64,7 @@ export function GlobalSettings({ page }: { page: GlobalPage }): React.JSX.Elemen
         <>
           <QuickActionsSettings scope="global" />
           <AgentsSettings />
+          <EnvironmentsSettings />
         </>
       )}
     </>

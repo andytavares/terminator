@@ -41,6 +41,9 @@ const OVERRIDES: Record<string, CommandName> = {
 export function commandName(toolName: string): CommandName {
   const override = OVERRIDES[toolName]
   if (override) return override
+  // `env_status` is `termctl env status`: the verb follows the group, not the other way round.
+  if (toolName.startsWith('env_'))
+    return { group: 'env', verb: toolName.slice(4).replaceAll('_', '-') }
   const [verb, ...noun] = toolName.split('_')
   if (noun.length === 0) return { group: toolName, verb: null }
   noun[noun.length - 1] = singular(noun[noun.length - 1])

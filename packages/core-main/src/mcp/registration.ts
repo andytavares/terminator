@@ -8,6 +8,7 @@ import { userSettingsPath } from '../agents/claude-hook.js'
 import { shellQuote } from '@terminator/extension-sdk/node'
 import { putAllowRule, removeAllowRule } from '../integrations/claude-settings.js'
 import type { ClaudeCodeStatus } from '../../../core-shared/src/electron-api/manifest.js'
+import { relayServerConfig } from './relay-config.js'
 import { runTextCommand } from '../shell/command-runner.js'
 import { loginShellPathReady } from '../shell/login-shell-path.js'
 
@@ -54,12 +55,7 @@ export const mcpServerName = (): string => (app.isPackaged ? 'terminator' : 'ter
 
 function currentRegistration(options: RegistrationOptions): Registration {
   const name = mcpServerName()
-  const config = JSON.stringify({
-    type: 'stdio',
-    command: process.execPath,
-    args: [options.relayPath, options.socketPath],
-    env: { ELECTRON_RUN_AS_NODE: '1' },
-  })
+  const config = JSON.stringify(relayServerConfig(options))
   return { name, config }
 }
 

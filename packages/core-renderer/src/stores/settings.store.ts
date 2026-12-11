@@ -8,6 +8,10 @@ import type {
   QuickActionsSettings,
   WorkspaceSettings,
 } from '../../../core-shared/src/types/index'
+import type {
+  EnvironmentsSettings,
+  WorkspaceEnvironments,
+} from '../../../core-shared/src/schemas/environment.schema'
 import { defaultGlobalSettings } from '../../../core-shared/src/settings-defaults'
 import type {
   HomeLayout,
@@ -49,6 +53,12 @@ interface SettingsState {
   updateNotificationOverride: (key: string, targets: NotificationTarget[]) => Promise<void>
   updateQuickActions: (patch: Partial<QuickActionsSettings>) => Promise<void>
   updateAgents: (patch: Partial<AgentsSettings>) => Promise<void>
+  updateEnvironments: (patch: Partial<EnvironmentsSettings>) => Promise<void>
+  /** The workspace's egress rules, replaced as a whole. */
+  updateWorkspaceEnvironments: (
+    workspaceId: string,
+    environments: WorkspaceEnvironments
+  ) => Promise<void>
   updateWorkspaceQuickActions: (workspaceId: string, custom: CustomAction[]) => Promise<void>
   /** A `workspaceScoped` extension setting's own value here; undefined hands it back to the global one. */
   updateWorkspaceExtensionSetting: (
@@ -249,6 +259,16 @@ function workspaceSettingsSlice(
   }
 }
 
+function environmentsSlice(
+  set: SetSettings
+): Slice<'updateEnvironments' | 'updateWorkspaceEnvironments'> {
+  return {
+    updateEnvironments: (patch) => saveGlobal(set, { environments: patch }),
+    updateWorkspaceEnvironments: (workspaceId, environments) =>
+      saveWorkspace(set, workspaceId, { environments }),
+  }
+}
+
 // One store built from slices: https://zustand.docs.pmnd.rs/guides/slices-pattern
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   globalSettings: null,
@@ -259,6 +279,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   ...globalSlice(set),
   ...preferenceSlice(set),
   ...workspaceSettingsSlice(set),
+  ...environmentsSlice(set),
   resolveSettings: (workspaceId) => {
     const global = get().globalSettings ?? DEFAULT_SETTINGS
     const ws = workspaceId ? get().workspaceSettings.get(workspaceId) : null

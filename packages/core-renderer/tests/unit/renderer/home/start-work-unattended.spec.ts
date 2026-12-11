@@ -60,3 +60,51 @@ describe('startWork for a scheduled run', () => {
     expect(launched.agentInBranch).toHaveBeenCalledWith(expect.objectContaining({ unattended }))
   })
 })
+
+const inWorktree = () =>
+  useWorkspaceStore.setState({
+    projectsByWorkspaceId: new Map([
+      [
+        'ws-1',
+        [
+          projectFixture({
+            id: 'p-1',
+            workspaceId: 'ws-1',
+            gitBranch: 'feat/x',
+            worktreePath: '/repo/.worktrees/feat-x',
+          }),
+        ],
+      ],
+    ]),
+  })
+
+describe('startWork for a scheduled run, with environments', () => {
+  const prepare = vi.fn()
+
+  beforeEach(() => {
+    prepare.mockReset().mockResolvedValue({ data: { problem: null } })
+    installElectronApi({ environments: { prepare } } as never)
+    inWorktree()
+  })
+
+  it('prepares the environment of the run folder before the agent starts', async () => {
+    launched.agentInBranch.mockImplementation(async () => {
+      expect(prepare).toHaveBeenCalledWith({ worktree: '/repo/.worktrees/feat-x' })
+      return 's-1'
+    })
+    expect(await startWork({ ...onBranch, runAs: 'agent' })).toBeNull()
+    expect(launched.agentInBranch).toHaveBeenCalled()
+  })
+
+  it('still starts the run when the environment does not come up', async () => {
+    prepare.mockResolvedValue({ data: { problem: 'no space left' } })
+    expect(await startWork({ ...onBranch, runAs: 'agent' })).toBeNull()
+    expect(launched.agentInBranch).toHaveBeenCalled()
+  })
+
+  it('leaves a typed run alone', async () => {
+    const { unattended: _, ...typed } = onBranch
+    await startWork({ ...typed, runAs: 'agent' })
+    expect(prepare).not.toHaveBeenCalled()
+  })
+})

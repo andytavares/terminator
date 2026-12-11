@@ -1,0 +1,797 @@
+<title>Environments: set up and use</title>
+<meta name="claude:viewport-fit-sides" content="cover" />
+<meta
+  name="claude:search"
+  content="Terminator environments setup guide: Apple container, iron-proxy egress gateway, devcontainer.json, env_run tools, Inbox line, troubleshooting"
+/>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
+/>
+<style>
+  /* Layout: one reading column; wide tables and output blocks scroll inside their own box. */
+  :root {
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --fg: #1c2230;
+    --muted: #5a6476;
+    --rule: #dde1e8;
+    --accent: #2f5d8a;
+    --accent-soft: #e6eef6;
+    --high: #a8322d;
+    --high-soft: #f8e5e3;
+    --med: #8a5a00;
+    --med-soft: #f6ecd6;
+    --low: #3d6b45;
+    --low-soft: #e3efe4;
+    --code-bg: #eef1f5;
+    --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      --bg: #12161d;
+      --surface: #1a1f28;
+      --fg: #e3e7ee;
+      --muted: #9aa4b4;
+      --rule: #2c3442;
+      --accent: #8fb6dd;
+      --accent-soft: #1f2d3d;
+      --high: #f0938c;
+      --high-soft: #3a2020;
+      --med: #e6c070;
+      --med-soft: #352b17;
+      --low: #93c99b;
+      --low-soft: #1d2e20;
+      --code-bg: #222935;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme='dark'] {
+    --bg: #12161d;
+    --surface: #1a1f28;
+    --fg: #e3e7ee;
+    --muted: #9aa4b4;
+    --rule: #2c3442;
+    --accent: #8fb6dd;
+    --accent-soft: #1f2d3d;
+    --high: #f0938c;
+    --high-soft: #3a2020;
+    --med: #e6c070;
+    --med-soft: #352b17;
+    --low: #93c99b;
+    --low-soft: #1d2e20;
+    --code-bg: #222935;
+    color-scheme: dark;
+  }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font: 15px/1.6 var(--font-body);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 40px 80px;
+  }
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+    display: grid;
+    gap: 8px;
+  }
+  header {
+    display: grid;
+    gap: 6px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 12px;
+  }
+  .eyebrow {
+    font: 500 12px/1 var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  h1 {
+    font-size: 30px;
+    line-height: 1.2;
+    margin: 0;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  h2 {
+    font-size: 20px;
+    margin: 32px 0 4px;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  h3 {
+    font-size: 16px;
+    margin: 20px 0 2px;
+    font-weight: 600;
+  }
+  p,
+  li {
+    max-width: 68ch;
+  }
+  p {
+    margin: 6px 0;
+  }
+  ul,
+  ol {
+    margin: 6px 0;
+    padding-left: 22px;
+    display: grid;
+    gap: 4px;
+  }
+  .meta {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  code {
+    font: 13px/1.4 var(--font-mono);
+    background: var(--code-bg);
+    padding: 1px 5px;
+    border-radius: 4px;
+    overflow-wrap: anywhere;
+  }
+  pre {
+    font: 12.5px/1.5 var(--font-mono);
+    background: var(--code-bg);
+    padding: 12px 14px;
+    border-radius: 6px;
+    margin: 0;
+    overflow-x: auto;
+    white-space: pre;
+  }
+  pre code {
+    background: none;
+    padding: 0;
+  }
+  a {
+    color: var(--accent);
+  }
+  a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .scroll {
+    overflow-x: auto;
+    margin: 10px 0;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    background: var(--surface);
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 13.5px;
+  }
+  th,
+  td {
+    text-align: left;
+    vertical-align: top;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--rule);
+  }
+  th {
+    font: 500 11.5px/1.3 var(--font-mono);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: var(--bg);
+  }
+  tr:last-child td {
+    border-bottom: 0;
+  }
+  td code {
+    font-size: 12px;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 10px 0;
+  }
+  .pair > div {
+    min-width: 0;
+    display: grid;
+    gap: 6px;
+    align-content: start;
+  }
+  .pair .label {
+    font: 500 11.5px/1 var(--font-mono);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  @media (max-width: 640px) {
+    .pair {
+      grid-template-columns: 1fr;
+    }
+  }
+  .decision {
+    border-left: 3px solid var(--accent);
+    background: var(--accent-soft);
+    padding: 10px 14px;
+    border-radius: 0 6px 6px 0;
+  }
+  .decision p {
+    margin: 4px 0;
+  }
+  /* New components: diagrams and screenshots. */
+  figure {
+    margin: 12px 0;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  figure svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    color: var(--fg);
+    font-family: var(--font-body);
+  }
+  figure img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 4px;
+  }
+  figcaption {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+  .bx {
+    fill: var(--surface);
+    stroke: currentColor;
+    stroke-opacity: 0.55;
+  }
+  .bx-soft {
+    fill: var(--bg);
+    stroke: currentColor;
+    stroke-opacity: 0.3;
+  }
+  .bx-acc {
+    fill: var(--accent-soft);
+    stroke: var(--accent);
+  }
+  .bx-bad {
+    fill: var(--high-soft);
+    stroke: var(--high);
+  }
+  .t-s {
+    fill: currentColor;
+    font-size: 10.5px;
+    opacity: 0.75;
+  }
+  .t-b {
+    fill: currentColor;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .t-acc {
+    fill: var(--accent);
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .t-bad {
+    fill: var(--high);
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .ln {
+    stroke: currentColor;
+    stroke-opacity: 0.6;
+    fill: none;
+  }
+  .ln-acc {
+    stroke: var(--accent);
+    fill: none;
+    stroke-width: 1.6;
+  }
+  .ah {
+    fill: currentColor;
+    fill-opacity: 0.6;
+  }
+  .ah-acc {
+    fill: var(--accent);
+  }
+</style>
+
+<main>
+  <header>
+    <span class="eyebrow">Setup guide · Environments</span>
+    <h1>Environments: set up and use</h1>
+    <p class="meta">
+      Terminator, branch <code>feat/dev-environments</code> on top of <code>a10a27407</code>. 11
+      December 2026. The design is in
+      <a href="https://claude.ai/artifact/Urbnijx5p6wKJyDNtPqzbd">the design doc</a>.
+    </p>
+  </header>
+
+  <p>
+    An environment runs one worktree's project in its own Linux VM. The agent stays on your Mac and
+    edits the worktree as before. When it needs to run the app or a check, it calls a tool, and the
+    command runs in the VM. Every request the VM sends out goes through a gateway on your Mac. The
+    gateway lets through only the hosts you allow, and it adds your secrets on the way out, so the
+    VM never holds them.
+  </p>
+
+  <figure>
+    <svg
+      viewBox="0 0 720 260"
+      role="img"
+      aria-label="The agent on the Mac calls env tools on Terminator. Terminator runs the command in the worktree's VM. The VM's requests go out through the egress gateway, which allows listed hosts and blocks the rest."
+    >
+      <defs>
+        <marker
+          id="a"
+          viewBox="0 0 10 10"
+          refX="9"
+          refY="5"
+          markerWidth="7"
+          markerHeight="7"
+          orient="auto"
+        >
+          <path d="M0,0 L10,5 L0,10 z" class="ah" />
+        </marker>
+        <marker
+          id="b"
+          viewBox="0 0 10 10"
+          refX="9"
+          refY="5"
+          markerWidth="7"
+          markerHeight="7"
+          orient="auto"
+        >
+          <path d="M0,0 L10,5 L0,10 z" class="ah-acc" />
+        </marker>
+      </defs>
+      <rect x="10" y="10" width="420" height="240" rx="8" class="bx-soft" />
+      <text x="24" y="32" class="t-b">Your Mac</text>
+      <rect x="30" y="50" width="150" height="64" rx="6" class="bx" />
+      <text x="105" y="77" text-anchor="middle" class="t-b">Agent</text>
+      <text x="105" y="96" text-anchor="middle" class="t-s">edits the worktree</text>
+      <rect x="250" y="50" width="160" height="64" rx="6" class="bx-acc" />
+      <text x="330" y="77" text-anchor="middle" class="t-b">Terminator</text>
+      <text x="330" y="96" text-anchor="middle" class="t-s">env_* tools</text>
+      <line x1="180" y1="82" x2="248" y2="82" class="ln-acc" marker-end="url(#b)" />
+      <text x="214" y="74" text-anchor="middle" class="t-acc">env_run</text>
+      <rect x="250" y="160" width="160" height="64" rx="6" class="bx-acc" />
+      <text x="330" y="187" text-anchor="middle" class="t-b">Egress gateway</text>
+      <text x="330" y="206" text-anchor="middle" class="t-s">iron-proxy · allowlist · secrets</text>
+      <rect x="470" y="50" width="230" height="174" rx="8" class="bx" />
+      <text x="485" y="72" class="t-b">Linux VM (Apple container)</text>
+      <text x="485" y="94" class="t-s">worktree mounted at /workspace</text>
+      <text x="485" y="112" class="t-s">app, services, checks</text>
+      <text x="485" y="130" class="t-s">firewall: only the gateway is reachable</text>
+      <line x1="410" y1="82" x2="468" y2="82" class="ln" marker-end="url(#a)" />
+      <text x="439" y="74" text-anchor="middle" class="t-s">runs in</text>
+      <line x1="470" y1="192" x2="412" y2="192" class="ln" marker-end="url(#a)" />
+      <text x="441" y="184" text-anchor="middle" class="t-s">every request</text>
+      <line x1="330" y1="224" x2="330" y2="246" class="ln" />
+      <text x="345" y="244" class="t-acc">allowed hosts: out</text>
+      <text x="160" y="244" class="t-bad">anything else: blocked, and listed</text>
+    </svg>
+    <figcaption>
+      The agent never runs inside the VM. It reaches it through the tools, and the VM reaches the
+      internet only through the gateway.
+    </figcaption>
+  </figure>
+
+  <h2 id="setup">1. Set it up once</h2>
+  <ol>
+    <li>
+      Check the Mac. Environments need Apple silicon and macOS 26 or later. On any other Mac they
+      stay off, and Settings says why.
+    </li>
+    <li>
+      Install Apple's <code>container</code> tool. Download the signed installer from
+      <a href="https://github.com/apple/container/releases">github.com/apple/container/releases</a>
+      and open it.
+    </li>
+    <li>
+      Start its service, which also fetches the Linux kernel the VMs boot:
+      <pre><code>container system start --enable-kernel-install</code></pre>
+      Check it with <code>container system status</code>. It should say <code>status running</code>.
+    </li>
+    <li>
+      Open Terminator. The packaged app ships iron-proxy, so there's nothing else to install. A
+      development build looks for <code>IRON_PROXY_PATH</code>, then <code>iron-proxy</code> on your
+      <code>PATH</code>, then <code>~/.local/bin/iron-proxy</code>.
+      <code>node scripts/fetch-iron-proxy.mjs</code> downloads the pinned build and checks its hash.
+    </li>
+    <li>
+      Turn it on: check <b>Turn on environments</b> in <b>Settings → Terminal → Environments</b>.
+      It's off until you do.
+    </li>
+  </ol>
+
+  <h2 id="settings">2. Choose the limits and the hosts</h2>
+  <p>Open <b>Settings → Terminal</b>. The <b>Environments</b> section is at the end of the page.</p>
+  <div class="pair">
+    <div>
+      <span class="label">Before: end of the Terminal page</span
+      ><img
+        src="screenshots/before-settings-terminal-end.png"
+        alt="The end of the Terminal settings page today, with no Environments section."
+      />
+    </div>
+    <div>
+      <span class="label">After: the new Environments section</span
+      ><img
+        src="screenshots/09b-environments-settings.png"
+        alt="The Environments section: Turn on environments, Max running, CPUs, Memory and Allowed hosts."
+      />
+    </div>
+  </div>
+  <ul>
+    <li>
+      <b>Turn on environments</b> is off until you turn it on. While it's off, the tools refuse with
+      "Environments are turned off in Settings".
+    </li>
+    <li>
+      <b>Max running</b> caps how many VMs run at once (3 by default). A VM keeps the memory it has
+      used until it stops, so a low cap protects your Mac.
+    </li>
+    <li><b>CPUs</b> and <b>Memory (GB)</b> size each VM (2 and 4 by default).</li>
+    <li>
+      <b>Allowed hosts</b> is the allowlist for every environment, one host per line.
+      <code>*</code> matches any subdomain, like <code>*.githubusercontent.com</code>. It starts
+      with the npm, GitHub and PyPI hosts.
+    </li>
+  </ul>
+  <p>Each workspace's settings (<b>Settings → This workspace</b>) add two more things:</p>
+  <ul>
+    <li>
+      <b>Extra allowed hosts</b>: hosts only this workspace's environments may reach, such as
+      <code>api.stripe.com</code>.
+    </li>
+    <li>
+      <b>Secrets the gateway adds</b>: a <b>Secret name</b> like <code>GITHUB_TOKEN</code>, the
+      hosts it's for, and its value. The VM gets a stand-in value in that variable. On a request to
+      one of those hosts, the gateway swaps the real value in. So a script in the VM can use the
+      token but can't read it or send it anywhere else. Terminator keeps the value encrypted with
+      your keychain, and the row shows only <b>Value stored</b> or <b>No value yet</b>. Each
+      workspace keeps its own values, and removing the row deletes the value too.
+    </li>
+  </ul>
+  <h3>Route an MCP server through the gateway</h3>
+  <p>
+    A program in the VM can reach an MCP server through the gateway, which allows only the tools you
+    list and adds the token itself. Settings has no form for routes yet, so ask Claude to call
+    <code>update_workspace_settings</code> with the workspace's <code>environments</code>, routes
+    included:
+  </p>
+  <pre><code>"mcp": [{
+  "name": "github",
+  "host": "github.mcp.local",
+  "upstream": "https://api.githubcopilot.com/mcp",
+  "tools": ["get_issue", "list_pull_requests"],
+  "secret": "GITHUB_TOKEN"
+}]</code></pre>
+  <p>
+    The VM calls <code>https://github.mcp.local/mcp</code>. <code>secret</code> names one of the
+    workspace's secrets, sent as <code>Bearer</code>; leave it <code>null</code> to send none. Send
+    the whole <code>environments</code> object, because the patch replaces it.
+  </p>
+
+  <h2 id="spec">3. Describe the project in devcontainer.json</h2>
+  <p>
+    An environment reads <code>.devcontainer/devcontainer.json</code> in the worktree, the same file
+    VS Code and Codespaces use. Terminator reads these fields and ignores the rest:
+  </p>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Field</th>
+          <th>What the environment does with it</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>image</code> or <code>build</code></td>
+          <td>
+            Pulls the image, or builds the Dockerfile with its <code>context</code> and
+            <code>args</code>.
+          </td>
+        </tr>
+        <tr>
+          <td><code>workspaceFolder</code></td>
+          <td>Where the worktree is mounted in the VM. <code>/workspace</code> by default.</td>
+        </tr>
+        <tr>
+          <td><code>forwardPorts</code></td>
+          <td>The ports your app listens on. The first one becomes the preview address.</td>
+        </tr>
+        <tr>
+          <td><code>containerEnv</code></td>
+          <td>Variables set for every command in the VM.</td>
+        </tr>
+        <tr>
+          <td><code>postCreateCommand</code></td>
+          <td>Runs once, after the gateway is up, so installs go through the allowlist.</td>
+        </tr>
+        <tr>
+          <td><code>mounts</code></td>
+          <td>Named volumes only. Any other mount type is refused.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Here's a Node project that serves on port 3000:</p>
+  <pre><code>{
+  "name": "storefront",
+  "image": "node:24-bookworm",
+  "workspaceFolder": "/workspace",
+  "forwardPorts": [3000],
+  // Linux node_modules stay in the VM, not in your Mac's folder.
+  "mounts": ["source=storefront-node-modules,target=/workspace/node_modules,type=volume"],
+  "postCreateCommand": "npm ci"
+}</code></pre>
+  <div class="decision">
+    <p>
+      <b>Put build output on a volume.</b> The worktree is shared with your Mac. Without the volume,
+      <code>npm ci</code> in the VM writes Linux binaries into your Mac's <code>node_modules</code>,
+      and the app breaks on the Mac.
+    </p>
+    <p>
+      <b>Install <code>nftables</code> in the image.</b> The VM closes its own egress with an
+      <code>nft</code> rule. Without it, the environment falls back to proxy settings only, and the
+      card warns about it.
+    </p>
+  </div>
+  <p>
+    This repository has its own example. <code>.devcontainer/</code> builds Ubuntu with Node,
+    Playwright and <code>xvfb</code>, and runs the Electron e2e suite the way CI does.
+  </p>
+
+  <h2 id="use">4. Use it</h2>
+  <p>
+    When you cut a worktree whose project has a <code>devcontainer.json</code>, a notification asks
+    <b>Start an environment?</b>. Press <b>Start environment</b>, or leave it. Nothing starts on its
+    own, because each VM holds memory.
+  </p>
+  <h3>From the agent</h3>
+  <p>
+    Claude Code sessions get the tools through the Terminator MCP server, with no setup. Each tool
+    works on the worktree the session runs in.
+  </p>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Tool</th>
+          <th>What it does</th>
+          <th>Asks first</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>env_up</code></td>
+          <td>Starts the environment from the worktree's <code>.devcontainer</code>.</td>
+          <td>No</td>
+        </tr>
+        <tr>
+          <td><code>env_run</code></td>
+          <td>
+            Runs a shell command in the VM. Gives back the exit code, the end of the output, and the
+            hosts blocked meanwhile.
+          </td>
+          <td>No</td>
+        </tr>
+        <tr>
+          <td><code>env_status</code></td>
+          <td>Says whether it's up, its address, its egress mode and its blocked count.</td>
+          <td>No</td>
+        </tr>
+        <tr>
+          <td><code>env_logs</code></td>
+          <td>
+            Reads the end of what ran in it: <code>postCreateCommand</code> and each
+            <code>env_run</code>, with their output.
+          </td>
+          <td>No</td>
+        </tr>
+        <tr>
+          <td><code>env_egress</code></td>
+          <td>Lists the gateway's decisions, the blocked ones by default.</td>
+          <td>No</td>
+        </tr>
+        <tr>
+          <td><code>env_open</code></td>
+          <td>Gives the preview's address on your Mac. It doesn't open a browser.</td>
+          <td>No</td>
+        </tr>
+        <tr>
+          <td><code>env_reset</code></td>
+          <td>Stops the VM and starts it fresh.</td>
+          <td>Yes</td>
+        </tr>
+        <tr>
+          <td><code>env_allow_host</code></td>
+          <td>Adds a host to this workspace's allowlist.</td>
+          <td>Yes</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <figure>
+    <svg
+      viewBox="0 0 720 250"
+      role="img"
+      aria-label="Sequence of env_run: the agent calls env_run, Terminator runs the command in the VM, the VM's request to a host not on the allowlist is blocked by the gateway, and env_run answers with the exit code and the blocked host."
+    >
+      <defs>
+        <marker
+          id="c"
+          viewBox="0 0 10 10"
+          refX="9"
+          refY="5"
+          markerWidth="7"
+          markerHeight="7"
+          orient="auto"
+        >
+          <path d="M0,0 L10,5 L0,10 z" class="ah" />
+        </marker>
+      </defs>
+      <text x="80" y="22" text-anchor="middle" class="t-b">Agent</text>
+      <text x="260" y="22" text-anchor="middle" class="t-b">Terminator</text>
+      <text x="450" y="22" text-anchor="middle" class="t-b">VM</text>
+      <text x="630" y="22" text-anchor="middle" class="t-b">Gateway</text>
+      <line x1="80" y1="32" x2="80" y2="240" class="ln" stroke-dasharray="3 4" />
+      <line x1="260" y1="32" x2="260" y2="240" class="ln" stroke-dasharray="3 4" />
+      <line x1="450" y1="32" x2="450" y2="240" class="ln" stroke-dasharray="3 4" />
+      <line x1="630" y1="32" x2="630" y2="240" class="ln" stroke-dasharray="3 4" />
+      <line x1="80" y1="60" x2="258" y2="60" class="ln" marker-end="url(#c)" />
+      <text x="170" y="53" text-anchor="middle" class="t-s">env_run "npm test"</text>
+      <line x1="260" y1="95" x2="448" y2="95" class="ln" marker-end="url(#c)" />
+      <text x="355" y="88" text-anchor="middle" class="t-s">runs in /workspace</text>
+      <line x1="450" y1="130" x2="628" y2="130" class="ln" marker-end="url(#c)" />
+      <text x="540" y="123" text-anchor="middle" class="t-s">GET api.stripe.com</text>
+      <text x="640" y="150" class="t-bad">not allowed: 403</text>
+      <line x1="450" y1="175" x2="262" y2="175" class="ln" marker-end="url(#c)" />
+      <text x="355" y="168" text-anchor="middle" class="t-s">exit 1, output</text>
+      <line x1="260" y1="215" x2="82" y2="215" class="ln" marker-end="url(#c)" />
+      <text x="170" y="208" text-anchor="middle" class="t-acc">
+        exit 1 · blocked: api.stripe.com
+      </text>
+    </svg>
+    <figcaption>
+      A failed check comes back with the hosts the gateway refused, so the agent can tell "my code
+      is wrong" from "the VM couldn't reach a service".
+    </figcaption>
+  </figure>
+
+  <h3>From a shell</h3>
+  <p><code>termctl</code> runs the same tools. Run it inside the worktree:</p>
+  <pre><code>termctl env status
+termctl env run --command "npm test"
+termctl env egress</code></pre>
+
+  <h3>In the app</h3>
+  <p>
+    A thread's Inbox card shows a line while its worktree's environment runs. It says
+    <b>Environment up</b> with the preview address, or <b>Environment starting</b>, or
+    <b>Environment failed</b> with the reason. A count like <b>1 blocked</b> shows refused requests.
+  </p>
+  <div class="pair">
+    <div>
+      <span class="label">Before: an Inbox card</span
+      ><img
+        src="screenshots/before-inbox-card.png"
+        alt="An Inbox card today, with no environment line."
+      />
+    </div>
+    <div>
+      <span class="label">After: with the environment line</span
+      ><img
+        src="screenshots/11f-inbox-environment-line.png"
+        alt="An Inbox card with the line Environment up, the preview address and 1 blocked."
+      />
+    </div>
+  </div>
+  <p>Press the line to open the environment panel. It's a new screen.</p>
+  <figure>
+    <img
+      src="screenshots/11g-environment-panel.png"
+      alt="The environment panel: ports, the log, and the blocked host with Allow for this workspace."
+    />
+    <figcaption>
+      The panel lists the <b>Ports</b>, the <b>Log</b> and what was <b>Blocked</b>. Each blocked
+      host has <b>Allow for this workspace</b>. <b>Reset</b> asks first, because anything in the VM
+      outside the worktree and its volumes is lost.
+    </figcaption>
+  </figure>
+  <p>
+    Quick Actions has <b>Open preview</b>, <b>Environment logs</b> and <b>Reset environment</b> for
+    the focused worktree. A quick action's command can use <code>{env}</code> for the preview
+    address, like <code>open {env}/admin</code>.
+  </p>
+
+  <h3>With Foundry and scheduled runs</h3>
+  <ul>
+    <li>
+      A Foundry lane whose worktree has a <code>.devcontainer</code> runs its checks in the lane's
+      environment. A failed check's brief lists the hosts that were blocked, as the likely cause.
+    </li>
+    <li>A scheduled run brings its worktree's environment up before the agent starts.</li>
+    <li>If an environment can't start, the lane or the run goes on, on the Mac, as before.</li>
+    <li>Removing a worktree stops its environment first. Quitting Terminator stops them all.</li>
+  </ul>
+
+  <h2 id="trouble">5. When something is off</h2>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>You see</th>
+          <th>Why</th>
+          <th>Do this</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>"The container tool is not installed."</td>
+          <td>Apple's <code>container</code> isn't on the Mac.</td>
+          <td>Install it (step 1).</td>
+        </tr>
+        <tr>
+          <td>"The container service is not running."</td>
+          <td>The service stopped, for example after a restart.</td>
+          <td><code>container system start</code></td>
+        </tr>
+        <tr>
+          <td>"Environments need macOS 26 or later."</td>
+          <td>Apple container needs macOS 26 on Apple silicon.</td>
+          <td>Update macOS, or work without environments.</td>
+        </tr>
+        <tr>
+          <td>"3 environments are running; stop one first"</td>
+          <td>You're at <b>Max running</b>.</td>
+          <td>Stop one you're done with, or raise the cap.</td>
+        </tr>
+        <tr>
+          <td>A warning icon: <b>Egress is proxy-only</b></td>
+          <td>
+            The image has no <code>nft</code>, so only proxy settings hold egress. A program that
+            ignores them can go around the gateway.
+          </td>
+          <td>Add <code>nftables</code> to the image.</td>
+        </tr>
+        <tr>
+          <td>A check fails and the card says <b>1 blocked</b></td>
+          <td>The command needed a host that isn't allowed.</td>
+          <td>Open the panel. Press <b>Allow for this workspace</b> if you trust the host.</td>
+        </tr>
+        <tr>
+          <td>"postCreateCommand failed (exit 1)"</td>
+          <td>Your setup command failed in the VM. The end of its output follows.</td>
+          <td>Fix the command, often a host missing from the allowlist, then reset.</td>
+        </tr>
+        <tr>
+          <td>The Mac's app breaks after the VM ran an install</td>
+          <td>The install wrote Linux files into the shared worktree.</td>
+          <td>Put that folder on a volume (step 3), then reinstall on the Mac.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="limits">What it doesn't do yet</h2>
+  <ul>
+    <li>
+      The panel doesn't list each service's state or the last check's result yet. Use
+      <code>env_logs</code> and <code>env_run</code> for those.
+    </li>
+    <li>A thread with no open session shows no environment line.</li>
+    <li>Foundry's pictures step still runs on the Mac.</li>
+    <li>Each environment runs on your Mac. A shared pool of remote runners is a later backend.</li>
+  </ul>
+</main>

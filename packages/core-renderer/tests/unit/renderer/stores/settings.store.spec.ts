@@ -1,3 +1,4 @@
+import { EnvironmentsSettingsSchema } from '../../../../../core-shared/src/schemas/environment.schema'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // Must mock window.electronAPI before importing the store
@@ -63,6 +64,7 @@ const DEFAULT_SETTINGS: GlobalSettings = {
   notifications: { defaultTargets: ['system', 'center', 'toast'], overrides: {} },
   quickActions: { pins: [], usage: [], directUse: [], custom: [] },
   agents: { default: 'claude', custom: [] },
+  environments: EnvironmentsSettingsSchema.parse({}),
 }
 
 function resetStore() {

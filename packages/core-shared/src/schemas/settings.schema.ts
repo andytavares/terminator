@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { defaultGlobalSettings } from '../settings-defaults'
+import { EnvironmentsSettingsSchema, WorkspaceEnvironmentsSchema } from './environment.schema'
 
 /** System follows the OS colour scheme; dark and light stay fixed. */
 const ThemeSchema = z.enum(['system', 'dark', 'light'])
@@ -118,6 +119,7 @@ export const GlobalSettingsSchema = z.object({
     .default({ defaultTargets: ['system', 'center', 'toast'], overrides: {} }),
   quickActions: QuickActionsSettingsSchema,
   agents: AgentsSettingsSchema,
+  environments: EnvironmentsSettingsSchema,
 })
 
 export const WorkspaceSettingsSchema = z.object({
@@ -151,6 +153,7 @@ export const WorkspaceSettingsSchema = z.object({
     .optional()
     .default({}),
   extensions: z.record(z.string(), z.record(z.string(), z.unknown())).default({}),
+  environments: WorkspaceEnvironmentsSchema.optional(),
 })
 
 export const DEFAULT_GLOBAL_SETTINGS = defaultGlobalSettings(process.env.SHELL || '/bin/zsh')

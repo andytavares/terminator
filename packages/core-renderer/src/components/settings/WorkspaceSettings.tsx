@@ -2,6 +2,7 @@ import React, { useEffect } from 'react'
 import { useSettingsStore } from '../../stores/settings.store'
 import { useWorkspaceStore } from '../../stores/workspace.store'
 import { QuickActionsSettings } from './QuickActionsSettings'
+import { WorkspaceEnvironmentsSettings } from './WorkspaceEnvironmentsSettings'
 import '@terminator/extension-ui/settings-fields.css'
 import './SettingsPanel.css'
 import { ThemeChoices } from './ThemeChoices'
@@ -42,6 +43,7 @@ export function WorkspaceSettings({ workspaceId }: Props): React.JSX.Element {
       </div>
       <WorkspaceExtensionSettings workspaceId={workspaceId} />
       <QuickActionsSettings scope="workspace" workspaceId={workspaceId} />
+      <WorkspaceEnvironmentsSettings workspaceId={workspaceId} />
     </>
   )
 }

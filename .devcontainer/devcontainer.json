@@ -1,0 +1,13 @@
+// The Environment for the Electron e2e suite, set up as CI's e2e job does (.github/workflows/ci.yml).
+{
+  "name": "terminator-e2e",
+  "build": { "dockerfile": "Dockerfile", "context": ".." },
+  "workspaceFolder": "/workspace",
+  // The Mac mounts the worktree, so its node_modules holds macOS binaries.
+  // A named volume over node_modules gives the VM its own Linux install. Apple container supports volumes.
+  "mounts": ["source=terminator-e2e-node-modules,target=/workspace/node_modules,type=volume"],
+  "containerEnv": { "E2E_ELECTRON_ARGS": "--no-sandbox" },
+  // Run the suite with env_run or `termctl env run`:
+  // xvfb-run -a --server-args='-screen 0 1920x1080x24' npx playwright test --grep-invert @mac --workers=2
+  "postCreateCommand": "npm ci && npm run build && npm run pretest:e2e"
+}

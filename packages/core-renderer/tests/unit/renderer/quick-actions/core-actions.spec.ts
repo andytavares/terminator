@@ -20,6 +20,7 @@ function makeDeps(overrides: Partial<CoreActionDeps> = {}): CoreActionDeps {
     canGoForward: true,
     hasClosedTab: true,
     canReportBug: true,
+    hasEnvironment: true,
     ...coreActionHandlers(),
     ...overrides,
   }
@@ -68,6 +69,9 @@ function coreActionHandlers() {
     onOpenSettings: vi.fn(),
     onToggleLog: vi.fn(),
     onReportBug: vi.fn(),
+    onOpenPreview: vi.fn(),
+    onEnvironmentLogs: vi.fn(),
+    onResetEnvironment: vi.fn(),
   }
 }
 
@@ -108,6 +112,8 @@ describe('buildCoreActions — never omits an action for lack of context — it 
   })
 })
 
+const NO_ENVIRONMENT = 'This worktree has no running environment'
+
 describe('buildCoreActions — an action without its context is disabled with the reason', () => {
   it.each([
     ['core.clear', { hasTerminalFocused: false }, 'No terminal focused'],
@@ -128,6 +134,21 @@ describe('buildCoreActions — an action without its context is disabled with th
     ['core.go-forward', {}, undefined],
     ['core.reopen-closed-tab', { hasClosedTab: false }, 'No closed tab to reopen'],
     ['core.reopen-closed-tab', {}, undefined],
+  ] as [string, Partial<CoreActionDeps>, string | undefined][])(
+    '%s with %o has disabledReason %s',
+    (id, deps, reason) => {
+      const action = buildCoreActions(makeDeps(deps)).find((a) => a.id === id)!
+      expect(action.disabledReason).toBe(reason)
+    }
+  )
+})
+
+describe('buildCoreActions — the environment actions', () => {
+  it.each([
+    ['core.open-preview', { hasEnvironment: false }, NO_ENVIRONMENT],
+    ['core.environment-logs', { hasEnvironment: false }, NO_ENVIRONMENT],
+    ['core.reset-environment', { hasEnvironment: false }, NO_ENVIRONMENT],
+    ['core.open-preview', {}, undefined],
   ] as [string, Partial<CoreActionDeps>, string | undefined][])(
     '%s with %o has disabledReason %s',
     (id, deps, reason) => {
@@ -237,6 +258,9 @@ const HANDLED_BY: [string, keyof CoreActionDeps, unknown[]][] = [
   ['core.toggle-sidebar-inbox', 'onToggleSidebarMode', []],
   ['core.open-settings', 'onOpenSettings', []],
   ['core.toggle-log', 'onToggleLog', []],
+  ['core.open-preview', 'onOpenPreview', []],
+  ['core.environment-logs', 'onEnvironmentLogs', []],
+  ['core.reset-environment', 'onResetEnvironment', []],
 ]
 
 describe('buildCoreActions — every action runs its own handler', () => {
@@ -335,6 +359,9 @@ const DESTRUCTIVE_BY_ID: Record<string, boolean> = {
   'core.open-settings': false,
   'core.toggle-log': false,
   'core.report-bug': false,
+  'core.open-preview': false,
+  'core.environment-logs': false,
+  'core.reset-environment': true,
   'session:s1': false,
   'core.switch-workspace-ws-1': false,
 }

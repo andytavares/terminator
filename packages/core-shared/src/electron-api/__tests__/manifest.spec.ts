@@ -42,6 +42,11 @@ const EXPECTED_REMOTE_CHANNELS = [
   'bug-report:status',
   'bug-report:details',
   'bug-report:submit-uploaded',
+  // Which environments run, and their state (ADR 167).
+  'environments:availability',
+  'environments:list',
+  'environments:status',
+  'environments:changed',
   'terminal:create',
   'terminal:attach',
   'terminal:close',

@@ -46,6 +46,8 @@ let detachedAsks: number
 let updateListeners: Array<(update: AgentUpdate) => void>
 let detachedUpdates: number
 let answers: Array<{ sessionId: string; requestId: string; optionId: string | null }>
+/** What the core answers on each channel an environment is asked through. */
+let coreAnswers: Record<string, unknown>
 
 function exitWith(exit: { exitCode: number | null }): void {
   nextExit = exit
@@ -98,6 +100,9 @@ function runnerCoreApi(): ExtensionAPI {
       },
     }),
     agents: fakeAgents(),
+    ipc: partialFake<ExtensionAPI['ipc']>({
+      invokeChannel: async (channel: string) => coreAnswers[channel],
+    }),
     pty: partialFake<ExtensionAPI['pty']>({
       closeTerminalTab: (terminal) => void closed.push(terminal),
       runInTerminal: (input) => {
@@ -173,6 +178,7 @@ beforeEach(() => {
   updateListeners = []
   detachedUpdates = 0
   answers = []
+  coreAnswers = {}
 })
 
 afterEach(() => {
@@ -232,7 +238,7 @@ describe('the supervised runner over ACP', () => {
     return () => vi.unstubAllEnvs()
   })
   describe('starting a run', startingARunTests)
-  describe('the options Claude gets', claudeOptionsTests)
+  describe('the options Claude gets', () => (claudeOptionsTests(), mcpServerTests()))
   describe('the settings Claude gets', claudeSettingsTests)
   describe('mode and resume', modeAndResumeTests)
   describe('tracking the run', () => (trackingTests(), heldCallsTests()))
@@ -277,6 +283,21 @@ function startingARunTests() {
       tab: { projectId: 'project-1', title: 'Builder' },
     })
     expect(agentStarts[0].resume).toBeUndefined()
+  })
+}
+
+function mcpServerTests() {
+  it('gives Claude the MCP servers the run was started with', async () => {
+    const servers = {
+      terminator: { type: 'stdio' as const, command: '/app', args: ['/relay.cjs'], env: {} },
+    }
+    await runner().start({ ...start, mcpServers: servers })
+    expect(claudeOptions().mcpServers).toEqual(servers)
+  })
+
+  it('gives Claude no MCP servers when the run has none', async () => {
+    await runner().start(start)
+    expect(claudeOptions()).not.toHaveProperty('mcpServers')
   })
 }
 
@@ -972,6 +993,50 @@ function supervisedRunnerExitStatusesTests() {
     projectId = 'project-1'
     terminalId = null
     await expect(runner().runCommand(command)).resolves.toBeNull()
+  })
+}
+
+const inEnvironment = { ...command, logPath: '' }
+
+describe('running a command in the lane’s environment', () => {
+  beforeEach(() => {
+    inEnvironment.logPath = join(dir, 'logs', 'lint.log')
+    coreAnswers['environments:status'] = { data: { state: 'up', reason: null } }
+    coreAnswers['environments:run'] = {
+      data: { exitCode: 3, timedOut: false, output: 'lint failed', blocked: ['cdn.example.org'] },
+    }
+  })
+
+  describe('with a running environment', environmentUpTests)
+  describe('without one', environmentAbsentTests)
+})
+
+function environmentUpTests() {
+  it('resolves the exit code of the run, opens no tab, and logs its output', async () => {
+    await expect(runner().runCommand(inEnvironment)).resolves.toBe(3)
+    expect(ran).toEqual([])
+    const log = readFileSync(inEnvironment.logPath, 'utf8')
+    expect(log).toContain('lint failed')
+    expect(log).toContain('cdn.example.org')
+  })
+
+  // The pictures step leaves its images in a folder on the host, which the VM cannot reach.
+  it('runs in a tab on the host when the command needs variables from the host', async () => {
+    exitWith({ exitCode: 0 })
+    await runner().runCommand({ ...inEnvironment, env: { FOUNDRY_PICTURES: '/pictures' } })
+    expect(ran).toHaveLength(1)
+  })
+}
+
+function environmentAbsentTests() {
+  it.each([
+    ['is down', { data: { state: 'down', reason: null } }],
+    ['does not exist', { data: null }],
+  ])('runs in a tab on the host when the environment %s', async (_case, status) => {
+    coreAnswers['environments:status'] = status
+    exitWith({ exitCode: 0 })
+    await expect(runner().runCommand(inEnvironment)).resolves.toBe(0)
+    expect(ran).toHaveLength(1)
   })
 }
 
