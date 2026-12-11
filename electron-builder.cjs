@@ -42,8 +42,12 @@ module.exports = {
       filter: extensionRuntimeModules(__dirname, EXTENSION_EXTERNALS).map((name) => `${name}/**/*`),
     },
   ],
-  // termctl, which the launcher in userData runs from process.resourcesPath.
-  extraResources: [{ from: 'apps/termctl/dist/termctl.mjs', to: 'termctl/termctl.mjs' }],
+  // termctl, which the launcher in userData runs from process.resourcesPath, and iron-proxy,
+  // the Environments' egress gateway (scripts/fetch-iron-proxy.mjs downloads it).
+  extraResources: [
+    { from: 'apps/termctl/dist/termctl.mjs', to: 'termctl/termctl.mjs' },
+    { from: 'vendor/iron-proxy/iron-proxy', to: 'iron-proxy/iron-proxy' },
+  ],
   asarUnpack: [
     // The adapter runs as a child process, which cannot read from inside app.asar.
     '**/node_modules/@agentclientprotocol/**',

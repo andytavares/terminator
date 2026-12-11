@@ -1,8 +1,10 @@
-import type { EnvSpec, EgressMode } from '../../../../core-shared/src/schemas/environment.schema.js'
+import type {
+  EnvBackend,
+  EnvSpec,
+  EgressMode,
+} from '../../../../core-shared/src/schemas/environment.schema.js'
 
 // The one seam between the Environment service and the tool that runs the VM.
-
-export type RuntimeId = 'apple-container' | 'compose'
 
 export type Availability = { ok: true } | { ok: false; reason: string }
 
@@ -10,8 +12,6 @@ export type Availability = { ok: true } | { ok: false; reason: string }
 export interface EgressBinding {
   /** The host's address on the VM network. The gateway listens there. */
   gatewayIp: string
-  /** `http://<gatewayIp>:<port>`, set as HTTP_PROXY and HTTPS_PROXY. */
-  proxyUrl: string
   proxyPort: number
   /** Variables with proxy tokens. Never real secrets. */
   env: Record<string, string>
@@ -54,7 +54,7 @@ export interface ExecOptions {
 }
 
 export interface EnvRuntime {
-  readonly id: RuntimeId
+  readonly id: EnvBackend
   available(): Promise<Availability>
   up(request: UpRequest): Promise<EnvHandle>
   /** Drops all egress but the proxy port. Proxy-only when the image has no nft. */
