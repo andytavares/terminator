@@ -41,19 +41,19 @@
     "remark-gfm": "4.0.1"
   },
   "peerDependencies": {
-    "lucide-react": "1.74.0",
+    "lucide-react": "1.81.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zustand": "5.1.0"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
-    "@storybook/addon-vitest": "10.6.7",
-    "@storybook/react-vite": "10.6.7",
+    "@storybook/addon-vitest": "10.6.9",
+    "@storybook/react-vite": "10.6.9",
     "@terminator/test-support": "1.0.0",
-    "@vitest/browser-playwright": "5.1.0",
+    "@vitest/browser-playwright": "5.1.2",
     "playwright": "1.65.1",
-    "storybook": "10.6.7"
+    "storybook": "10.6.9"
   },
   "license": "MIT"
 }
