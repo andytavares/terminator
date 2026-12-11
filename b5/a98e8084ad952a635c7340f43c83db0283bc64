@@ -1,0 +1,49 @@
+packages/extension-ui/src/desk.css
+  s_9a7e231ca2f3f5::t_3ee5ad5e14c8da 196-197,214-217
+  s_9a7e231ca2f3f5::t_1d645125eee7e3 198-199
+  s_9a7e231ca2f3f5::t_7d3653f47ebcfe 218
+tests/e2e/home-drawer-close.spec.ts
+  s_9a7e231ca2f3f5::t_1b0c9020c66608 1-58,60,62-70
+  s_9a7e231ca2f3f5::t_8689b3992d2666 59,61
+packages/extension-ui/src/Drawer.tsx
+  s_9a7e231ca2f3f5::t_3ee5ad5e14c8da 2-3,12,32-39
+packages/core-renderer/src/components/integrations/IssueDetails.css
+  s_9a7e231ca2f3f5::t_1d645125eee7e3 8-9
+packages/extension-ui/tests/unit/desk.spec.tsx
+  s_9a7e231ca2f3f5::t_8497c18711b4d3 182-206,216-225
+  s_9a7e231ca2f3f5::t_60215956f41985 181
+packages/core-renderer/src/components/usage/UsageDrawer.tsx
+  s_9a7e231ca2f3f5::t_1d645125eee7e3 2,135,138-139
+docs/user-guide/USER-GUIDE.md
+  s_9a7e231ca2f3f5::t_a3e03885c53e49 449,737
+packages/core-renderer/src/components/home/ThreadDrawer.css
+  s_9a7e231ca2f3f5::t_1d645125eee7e3 8
+packages/core-renderer/src/components/home/ThreadDrawer.tsx
+  s_9a7e231ca2f3f5::t_1d645125eee7e3 3
+extensions/foundry/src/components/foundry.css
+  s_9a7e231ca2f3f5::t_1d645125eee7e3 4145
+packages/core-renderer/src/components/integrations/IssueDetails.tsx
+  s_9a7e231ca2f3f5::t_1d645125eee7e3 3,99
+extensions/foundry/src/components/PlanReader.tsx
+  s_9a7e231ca2f3f5::t_1d645125eee7e3 4
+packages/core-renderer/src/components/usage/UsageScreen.css
+  s_9a7e231ca2f3f5::t_1d645125eee7e3 111-112
+packages/extension-ui/stories/Drawer.stories.tsx
+  s_9a7e231ca2f3f5::t_7ac79dee1248cc 3,46-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b5a98e8084ad952a635c7340f43c83db0283bc64",
+  "prompts": {},
+  "sessions": {
+    "s_9a7e231ca2f3f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5504b4ec-de92-443f-8f6a-bfddc4e4488c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
