@@ -28,6 +28,17 @@ describe('commandName: the rule and the overrides', () => {
   })
 })
 
+describe('commandName: the environment tools', () => {
+  it.each([
+    ['env_status', 'status'],
+    ['env_run', 'run'],
+    ['env_logs', 'logs'],
+    ['env_egress', 'egress'],
+  ])('puts %s under the env group, so the verb is not read as a noun', (tool, verb) => {
+    expect(commandName(tool)).toEqual({ group: 'env', verb })
+  })
+})
+
 describe('commandName: raw names and uniqueness', () => {
   it('keeps the raw name of a one-word tool the table does not know', () => {
     expect(commandName('ping')).toEqual({ group: 'ping', verb: null })
