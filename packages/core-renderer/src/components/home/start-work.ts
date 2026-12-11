@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { create } from 'zustand'
-import { useWorkspaceStore } from '../../stores/workspace.store'
+import { folderOfProject, useWorkspaceStore } from '../../stores/workspace.store'
 import { useSessionStore } from '../../stores/session.store'
 import { useIntegrationsStore } from '../../stores/integrations.store'
 import { useSessionRecordsStore } from '../../stores/session-records.store'
@@ -383,6 +383,18 @@ export async function openWorkspaceTerminal(workspace: Workspace): Promise<Outco
   return sessionId === null ? 'The terminal could not be opened.' : null
 }
 
+/** The folder a project works in: its own worktree, else its workspace folder. */
+/** A scheduled run brings its folder's environment up first. A problem never stops the run:
+ * main records it on the environment, and the run goes on on the Mac. */
+async function prepareEnvironment(request: WorkRequest, projectId: string): Promise<void> {
+  const worktree =
+    request.unattended === undefined
+      ? undefined
+      : folderOfProject(useWorkspaceStore.getState(), projectId)
+  if (worktree === undefined) return
+  await window.electronAPI.environments?.prepare({ worktree }).catch(() => null)
+}
+
 /** Does the work. Null when it started; otherwise what to tell the person, in plain words. */
 export async function startWork(request: WorkRequest): Promise<Outcome> {
   const option = useExtensionRegistry.getState().startWorkOptions.get(request.runAs)
@@ -391,6 +403,7 @@ export async function startWork(request: WorkRequest): Promise<Outcome> {
   if (command instanceof Error) return command.message
   const projectId = await projectFor(request)
   if (projectId instanceof Error) return projectId.message
+  await prepareEnvironment(request, projectId)
   const sessionId =
     request.runAs === 'agent'
       ? await startAgentInBranch({

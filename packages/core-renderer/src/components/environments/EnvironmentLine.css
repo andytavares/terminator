@@ -1,0 +1,49 @@
+/* Under the card's open button and its end cell, across the full width of the card. */
+.inbox-card:has(.inbox-card__env) {
+  flex-wrap: wrap;
+}
+
+.inbox-card__env {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 8px 6px 28px;
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-xs);
+}
+
+.inbox-card__env-state {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.inbox-card__env-state:hover {
+  color: var(--tm-text-primary);
+}
+
+.inbox-card__env-url {
+  overflow: hidden;
+  color: var(--tm-accent);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inbox-card__env-blocked {
+  color: var(--tm-warning);
+}
+
+.inbox-card__env-warning {
+  display: inline-flex;
+  color: var(--tm-warning);
+}
+
+.inbox-card__env-warning svg {
+  width: 11px;
+  height: 11px;
+}

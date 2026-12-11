@@ -22,6 +22,7 @@ beforeEach(() => {
   installElectronApi({
     settings: { updateGlobal: vi.fn() },
     agents: { known: async () => ({ data: [] }) },
+    environments: { availability: async () => ({ data: { ok: true } }) },
   })
 })
 

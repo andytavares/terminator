@@ -36,6 +36,10 @@ beforeEach(() => {
   mockUpdateGlobal.mockResolvedValue({ settings: globalSettings })
   resetStore(useSettingsStore, { globalSettings, workspaceSettings: new Map() })
   installElectronApi({
+    environments: {
+      availability: async () => ({ data: { ok: true as const } }),
+      secretNames: async () => ({ data: [] }),
+    },
     settings: { updateGlobal: mockUpdateGlobal },
     agents: { known: async () => ({ data: [] }) },
   })

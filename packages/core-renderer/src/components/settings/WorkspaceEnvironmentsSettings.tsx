@@ -1,0 +1,159 @@
+import React, { useEffect, useState } from 'react'
+import { X } from 'lucide-react'
+import { Button } from '@terminator/extension-ui'
+import { useSettingsStore } from '../../stores/settings.store'
+import { AllowlistField } from './EnvironmentsSettings'
+import type {
+  EgressSecret,
+  WorkspaceEnvironments,
+} from '../../../../core-shared/src/schemas/environment.schema'
+import './SettingsPanel.css'
+
+const NO_RULES: WorkspaceEnvironments = { allowlist: [], secrets: [], mcp: [] }
+const SECRET_NAME = /^[A-Z][A-Z0-9_]*$/
+
+/** The names that have a value kept in main. The values themselves never come here. */
+function useStoredSecretNames(refreshOn: unknown): string[] {
+  const [names, setNames] = useState<string[]>([])
+  useEffect(() => {
+    let cancelled = false
+    void window.electronAPI.environments
+      .secretNames()
+      .then((result) => {
+        if (!cancelled && 'data' in result) setNames(result.data)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [refreshOn])
+  return names
+}
+
+/** This workspace's rules, and a save that changes some and keeps the rest. */
+function useWorkspaceRules(workspaceId: string) {
+  const rules = useSettingsStore((s) => s.workspaceSettings.get(workspaceId)?.environments)
+  const update = useSettingsStore((s) => s.updateWorkspaceEnvironments)
+  const current = rules ?? NO_RULES
+  const save = (next: Partial<WorkspaceEnvironments>): Promise<void> =>
+    update(workspaceId, { ...current, ...next })
+  return { current, save }
+}
+
+export function WorkspaceEnvironmentsSettings({
+  workspaceId,
+}: {
+  workspaceId: string
+}): React.JSX.Element {
+  const { current, save } = useWorkspaceRules(workspaceId)
+  const [saved, setSaved] = useState(0)
+  const stored = useStoredSecretNames(saved)
+  const addSecrets = async (secrets: EgressSecret[]): Promise<void> => {
+    await save({ secrets })
+    setSaved((n) => n + 1)
+  }
+  return (
+    <div className="settings-section">
+      <h3 className="settings-section__title">Environments</h3>
+      <AllowlistField
+        label="Extra allowed hosts"
+        hosts={current.allowlist}
+        onSave={(allowlist) => void save({ allowlist })}
+      />
+      <SecretList
+        secrets={current.secrets}
+        stored={stored}
+        onChange={(s) => save({ secrets: s })}
+      />
+      <SecretForm secrets={current.secrets} onAdded={addSecrets} />
+    </div>
+  )
+}
+
+interface SecretListProps {
+  secrets: EgressSecret[]
+  stored: string[]
+  onChange: (secrets: EgressSecret[]) => Promise<void>
+}
+
+function SecretList({ secrets, stored, onChange }: SecretListProps): React.JSX.Element {
+  return (
+    <div className="settings-section__field">
+      <label className="settings-section__label">Secrets the gateway adds</label>
+      {secrets.length === 0 && <span className="settings-section__hint">None yet.</span>}
+      {secrets.map((secret) => (
+        <div key={secret.name} className="settings-section__field">
+          <span>{secret.name}</span>
+          <span className="settings-section__hint">{secret.hosts.join(', ')}</span>
+          <span className="settings-section__hint">
+            {stored.includes(secret.name) ? 'Value stored' : 'No value yet'}
+          </span>
+          <button
+            type="button"
+            className="settings-section__btn-link"
+            aria-label={`Remove ${secret.name}`}
+            onClick={() => void onChange(secrets.filter((s) => s.name !== secret.name))}
+          >
+            <X size={12} />
+          </button>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+interface Draft {
+  name: string
+  hosts: string
+  value: string
+}
+
+const EMPTY_DRAFT: Draft = { name: '', hosts: '', value: '' }
+
+const hostsOf = (text: string): string[] => text.split(/[\s,]+/).filter(Boolean)
+
+const canAdd = (d: Draft): boolean =>
+  SECRET_NAME.test(d.name) && hostsOf(d.hosts).length > 0 && d.value.length > 0
+
+/** Keeps the value in main and returns the mapping to save, or the reason it failed. */
+async function storeSecret(draft: Draft): Promise<EgressSecret | string> {
+  const result = await window.electronAPI.environments.setSecret({
+    name: draft.name,
+    value: draft.value,
+  })
+  if ('error' in result) return result.message
+  return { name: draft.name, hosts: hostsOf(draft.hosts) }
+}
+
+interface SecretFormProps {
+  secrets: EgressSecret[]
+  onAdded: (secrets: EgressSecret[]) => Promise<void>
+}
+
+function SecretForm({ secrets, onAdded }: SecretFormProps): React.JSX.Element {
+  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
+  const [error, setError] = useState<string | null>(null)
+  const field = (key: keyof Draft) => ({
+    value: draft[key],
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
+      setDraft({ ...draft, [key]: e.target.value }),
+  })
+  const addSecret = async (): Promise<void> => {
+    const stored = await storeSecret(draft)
+    if (typeof stored === 'string') return setError(stored)
+    await onAdded([...secrets.filter((s) => s.name !== stored.name), stored])
+    setDraft(EMPTY_DRAFT)
+    setError(null)
+  }
+  return (
+    <div className="settings-section__field">
+      <input aria-label="Secret name" placeholder="GITHUB_TOKEN" {...field('name')} />
+      <input aria-label="Secret hosts" placeholder="api.github.com" {...field('hosts')} />
+      <input aria-label="Secret value" type="password" autoComplete="off" {...field('value')} />
+      <Button disabled={!canAdd(draft)} onClick={() => void addSecret()}>
+        Add secret
+      </Button>
+      {error && <span className="settings-section__hint">{error}</span>}
+    </div>
+  )
+}

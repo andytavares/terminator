@@ -7,6 +7,7 @@ import { useSessionRecordsStore } from '../stores/session-records.store'
 import { useTaskStore } from '../stores/task.store'
 import { useExtensionCommandsStore } from '../stores/extension-commands.store'
 import { useHomeFeedStore } from '../stores/home-feed.store'
+import { useEnvironmentsStore } from '../stores/environments.store'
 import { useMetricsStore } from '../stores/metrics.store'
 import { useActiveScope } from '../quick-actions/use-active-scope'
 import { useBranchSync } from '../hooks/useBranchSync'
@@ -24,6 +25,14 @@ function useHomeFeed(): void {
   }, [])
 }
 
+/** The environments, read now and kept current for the Inbox lines. */
+function useEnvironments(): void {
+  useEffect(() => {
+    void useEnvironmentsStore.getState().load()
+    return useEnvironmentsStore.getState().subscribe()
+  }, [])
+}
+
 /** Tasks, read once and then kept current by main's task:changed. */
 function useTasks(): void {
   useEffect(() => {
@@ -31,6 +40,14 @@ function useTasks(): void {
     void tasks.load()
     return tasks.subscribe()
   }, [])
+}
+
+/** The feeds the Inbox and Home read: tasks, Home, environments and scheduled runs. */
+function useWorkFeeds(): void {
+  useTasks()
+  useHomeFeed()
+  useEnvironments()
+  useScheduledRuns()
 }
 
 /** Workspaces, settings, session records and extension commands, read from main. */
@@ -48,9 +65,7 @@ export function useInitialLoad(): void {
     return records.subscribe()
   }, [])
 
-  useTasks()
-  useHomeFeed()
-  useScheduledRuns()
+  useWorkFeeds()
 
   // Read before the first ⌘P, so the keys typed straight after it find them,
   // and again whenever a backend registers or drops a command.

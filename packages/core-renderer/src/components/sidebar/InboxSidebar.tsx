@@ -37,6 +37,7 @@ import {
   type InboxFilter,
   type InboxSections,
 } from './inbox'
+import { EnvironmentLineView, useThreadEnvironment } from '../environments/EnvironmentLine'
 import { InboxWorkspaces } from './InboxWorkspaces'
 import type { SidebarDialog } from './SidebarDialogs'
 import { AskActions, AskBody, answeredOnHome, visibleChoices } from './InboxAskCard'
@@ -453,6 +454,7 @@ function InboxCard({ thread, now, marks, settled = false }: CardProps): React.JS
   const line = terminalLineOf(thread)
   const pinned = thread.key in marks.pinned
   const current = useShownHere(thread)
+  const environment = useThreadEnvironment(thread)
   return (
     <li
       className={cardClass({ pinned, held, ask: false, current })}
@@ -466,6 +468,7 @@ function InboxCard({ thread, now, marks, settled = false }: CardProps): React.JS
         <CardAge thread={thread} now={now} pinned={pinned} />
         <CardActions thread={thread} now={now} pinned={pinned} settled={settled} />
       </div>
+      {environment && <EnvironmentLineView env={environment} />}
     </li>
   )
 }

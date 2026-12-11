@@ -15,6 +15,10 @@ import { startChat } from '../terminal/chat'
 import { useTaskSwitcher } from '../components/task-switcher/task-switcher.store'
 import { useDeskSelection } from '../components/home/desk-selection'
 import { useSessionRecordsStore } from '../stores/session-records.store'
+import { useRunningEnvironment } from './use-running-environment'
+import { openLinkExternally } from '../components/home/thread-actions'
+import { useEnvironmentsStore } from '../stores/environments.store'
+import type { Environment } from '../../../core-shared/src/schemas/environment.schema'
 import { buildCoreActions, type CoreSessionSummary } from './core-actions'
 import type { QuickActionTarget } from './use-active-scope'
 import type { CoreActionDeps } from './core-actions'
@@ -103,6 +107,8 @@ interface CoreContext {
   issue: { url: string } | null
   shell: ShellCommands
   terminals: ReturnType<typeof useTerminalSession>
+  /** The worktree on screen's environment while it is up. */
+  environment: Environment | null
 }
 
 type Handlers<Keys extends keyof CoreActionDeps> = Pick<CoreActionDeps, Keys>
@@ -243,6 +249,19 @@ function issueHandlers(c: CoreContext): Handlers<'onLinkIssue' | 'onCopyIssueKey
   }
 }
 
+function environmentHandlers(
+  c: CoreContext
+): Handlers<'hasEnvironment' | 'onOpenPreview' | 'onEnvironmentLogs' | 'onResetEnvironment'> {
+  const worktree = c.environment?.worktree
+  return {
+    hasEnvironment: c.environment !== null,
+    onOpenPreview: () => c.environment?.url && openLinkExternally(c.environment.url),
+    onEnvironmentLogs: () => worktree && useEnvironmentsStore.getState().openPanel(worktree),
+    // Opens the panel, whose Reset asks before it acts.
+    onResetEnvironment: () => worktree && useEnvironmentsStore.getState().openPanel(worktree),
+  }
+}
+
 function shellHandlers(
   shell: ShellCommands
 ): Handlers<'onOverview' | 'onUsage' | 'onToggleSidebar' | 'onOpenSettings' | 'onToggleLog'> {
@@ -287,6 +306,7 @@ function coreActionDeps(
     ...sessionHandlers(c),
     ...workspaceHandlers(c),
     ...issueHandlers(c),
+    ...environmentHandlers(c),
     ...shellHandlers(c.shell),
     onToggleSidebarMode: toggleSidebarMode,
     onStartWork: () => useStartWorkStore.getState().openLauncher(),
@@ -295,6 +315,13 @@ function coreActionDeps(
     canReportBug: window.electronAPI.bugReport?.capture !== undefined,
     onReportBug: () => openBugReport(),
   }
+}
+
+/** The focused session's issue, and the environment of the worktree on screen. */
+function useFocusedFacts(focusedSessionId: string | null) {
+  const issue = useFocusedIssue(focusedSessionId)
+  const environment = useRunningEnvironment()
+  return useMemo(() => ({ ...issue, environment }), [issue, environment])
 }
 
 /** The focus, the stores' state and the shell the core actions read, as one value. */
@@ -309,18 +336,18 @@ function useCoreContext(target: QuickActionTarget, shell: ShellCommands): CoreCo
   )
   const sessions = useSessionStore((s) => s.sessions)
   const terminals = useTerminalSession()
-  const focusedIssue = useFocusedIssue(focusedSessionId)
+  const focusedFacts = useFocusedFacts(focusedSessionId)
   return useMemo(
     () => ({
       projectId,
       focusedSessionId,
       ...workspaceFocus,
       sessions,
-      ...focusedIssue,
+      ...focusedFacts,
       shell,
       terminals,
     }),
-    [projectId, focusedSessionId, workspaceFocus, sessions, focusedIssue, shell, terminals]
+    [projectId, focusedSessionId, workspaceFocus, sessions, focusedFacts, shell, terminals]
   )
 }
 

@@ -355,3 +355,15 @@ if (typeof window !== 'undefined' && window.electronAPI?.project?.onRemoved) {
     useWorkspaceStore.setState((s) => withProjectRemoved(s, id))
   })
 }
+
+/** The folder a project runs in: its worktree, or its workspace's folder on the main checkout. */
+export function folderOfProject(
+  state: Pick<WorkspaceState, 'projectsByWorkspaceId' | 'workspaces'>,
+  projectId: string
+): string | undefined {
+  const project = [...state.projectsByWorkspaceId.values()].flat().find((p) => p.id === projectId)
+  if (project === undefined) return undefined
+  return (
+    project.worktreePath ?? state.workspaces.find((w) => w.id === project.workspaceId)?.folderPath
+  )
+}
