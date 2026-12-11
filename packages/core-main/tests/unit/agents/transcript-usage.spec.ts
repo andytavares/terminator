@@ -120,3 +120,91 @@ it('waits for a line still being written and ignores lines that are not JSON', a
 it('rejects when the file is missing', async () => {
   await expect(readTranscriptUsage(path.join(dir, 'gone.jsonl'))).rejects.toThrow()
 })
+
+const PAGE_URL = 'https://claude.ai/artifact/YJeSCmFWK1GJC8X9ZXUpVf'
+const PR_URL = 'https://github.com/andytavares/terminator/pull/479'
+
+function toolUseLine(id: string, name: string, input: Record<string, unknown>): string {
+  const content = [{ type: 'tool_use', id, name, input }]
+  return JSON.stringify({ type: 'assistant', message: { id: `msg-${id}`, content } }) + '\n'
+}
+
+function toolResultLine(id: string, content: unknown): string {
+  const blocks = [{ type: 'tool_result', tool_use_id: id, content }]
+  return JSON.stringify({ type: 'user', message: { content: blocks } }) + '\n'
+}
+
+function transcriptOf(...lines: string[]): string {
+  const file = path.join(dir, 'outputs.jsonl')
+  fs.writeFileSync(file, lines.join(''))
+  return file
+}
+
+it('reads a page an Artifact call published, named after its file', async () => {
+  const file = transcriptOf(
+    toolUseLine('t1', 'Artifact', { file_path: '/tmp/work/release-plan.html' }),
+    toolResultLine('t1', `Published /tmp/work/release-plan.html at ${PAGE_URL} (Version 1)`)
+  )
+  expect((await readTranscriptUsage(file)).outputs).toEqual([
+    { kind: 'page', label: 'release-plan', url: PAGE_URL },
+  ])
+})
+
+it('names a published index page after its folder, reading a result of text parts', async () => {
+  const file = transcriptOf(
+    toolUseLine('t1', 'Artifact', {}),
+    toolResultLine('t1', [
+      { type: 'text', text: 'Uploading 1 file.' },
+      { type: 'text', text: `Published /tmp/work/onboarding/index.html at ${PAGE_URL}.` },
+    ])
+  )
+  expect((await readTranscriptUsage(file)).outputs).toEqual([
+    { kind: 'page', label: 'onboarding', url: PAGE_URL },
+  ])
+})
+
+it('reads a pull request that gh pr create opened, named after its repository', async () => {
+  const file = transcriptOf(
+    toolUseLine('t1', 'Bash', {
+      command: 'git push -u origin HEAD && gh pr create --draft --fill',
+    }),
+    toolResultLine('t1', `Creating draft pull request\n${PR_URL}\n`)
+  )
+  expect((await readTranscriptUsage(file)).outputs).toEqual([
+    { kind: 'pull-request', label: 'terminator#479', url: PR_URL },
+  ])
+})
+
+it('ignores a pull request link that another command printed', async () => {
+  const file = transcriptOf(
+    toolUseLine('t1', 'Bash', { command: 'gh pr view --json url' }),
+    toolResultLine('t1', `{"url":"${PR_URL}"}`),
+    toolUseLine('t2', 'Read', { file_path: '/tmp/notes.md' }),
+    toolResultLine('t2', `Published /tmp/notes.md at ${PAGE_URL}`)
+  )
+  expect((await readTranscriptUsage(file)).outputs).toEqual([])
+})
+
+it('keeps each link once, in the order it was first made', async () => {
+  const file = transcriptOf(
+    toolUseLine('t1', 'Artifact', {}),
+    toolResultLine('t1', `Published /tmp/work/release-plan.html at ${PAGE_URL}`),
+    toolUseLine('t2', 'Bash', { command: 'gh pr create --fill' }),
+    toolResultLine('t2', PR_URL),
+    toolUseLine('t3', 'Artifact', {}),
+    toolResultLine('t3', `Published /tmp/work/release-plan-v2.html at ${PAGE_URL}`)
+  )
+  expect((await readTranscriptUsage(file)).outputs.map((output) => output.label)).toEqual([
+    'release-plan',
+    'terminator#479',
+  ])
+})
+
+it('pairs a tool result appended after an earlier read with the call that read saw', async () => {
+  const file = transcriptOf(toolUseLine('t1', 'Bash', { command: 'gh pr create --fill' }))
+  expect((await readTranscriptUsage(file)).outputs).toEqual([])
+  fs.appendFileSync(file, toolResultLine('t1', PR_URL))
+  expect((await readTranscriptUsage(file)).outputs).toEqual([
+    { kind: 'pull-request', label: 'terminator#479', url: PR_URL },
+  ])
+})

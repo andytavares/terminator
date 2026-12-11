@@ -1,4 +1,6 @@
 import * as fs from 'node:fs'
+import * as path from 'node:path'
+import type { AgentOutput } from '../../../core-shared/src/types/index.js'
 import {
   addTokens,
   emptyTokens,
@@ -12,6 +14,10 @@ import {
 const PROMPT_MAX_CHARS = 200
 const TEXT_MAX_CHARS = 600
 const KEPT_TEXTS = 5
+// Any line of an Artifact result; a sentence's closing punctuation is not part of the link.
+const PUBLISHED_LINE = /^Published (\S.*?) at (https?:\/\/\S+?)[.,;:]?(?:\s|$)/m
+const PULL_REQUEST_URL = /https:\/\/github\.com\/[^/\s]+\/([^/\s]+)\/pull\/(\d+)/
+const OPENS_PULL_REQUEST = /\bgh\s+pr\s+create\b/
 
 export interface TranscriptUsage {
   byModel: Record<string, TokenCounts>
@@ -19,10 +25,14 @@ export interface TranscriptUsage {
   lastAssistantTexts: string[]
   firstTimestamp: string | null
   lastTimestamp: string | null
+  /** The pages and pull requests the agent made, oldest first, each link once. */
+  outputs: AgentOutput[]
 }
 
 interface ParseState extends TranscriptUsage {
   seenMessageIds: Set<string>
+  /** The tool calls whose result may name an output, by tool_use id, until that result comes. */
+  pendingCalls: Map<string, AgentOutput['kind']>
 }
 
 interface CacheEntry {
@@ -41,13 +51,25 @@ export function forgetTranscriptCache(): void {
   cache.clear()
 }
 
+type MessageContent = string | ContentBlock[]
+
+interface ContentBlock {
+  type?: string
+  text?: string
+  id?: string
+  name?: string
+  input?: { command?: unknown }
+  tool_use_id?: string
+  content?: MessageContent
+}
+
 interface TranscriptLine {
   type?: string
   timestamp?: string
   message?: {
     id?: string
     model?: string
-    content?: string | { type?: string; text?: string }[]
+    content?: MessageContent
     usage?: Record<string, number | undefined>
   }
 }
@@ -59,11 +81,13 @@ function emptyState(): ParseState {
     lastAssistantTexts: [],
     firstTimestamp: null,
     lastTimestamp: null,
+    outputs: [],
     seenMessageIds: new Set(),
+    pendingCalls: new Map(),
   }
 }
 
-function messageText(content: NonNullable<TranscriptLine['message']>['content']): string {
+function messageText(content: MessageContent | undefined): string {
   if (typeof content === 'string') return content.trim()
   return (content ?? [])
     .filter((block) => block.type === 'text' && block.text)
@@ -112,14 +136,61 @@ function noteAssistantText(state: ParseState, text: string): void {
   state.lastAssistantTexts = kept.slice(-KEPT_TEXTS)
 }
 
+function outputKindOf(call: ContentBlock): AgentOutput['kind'] | null {
+  if (call.name === 'Artifact') return 'page'
+  const command = call.input?.command
+  const opensPullRequest = typeof command === 'string' && OPENS_PULL_REQUEST.test(command)
+  return call.name === 'Bash' && opensPullRequest ? 'pull-request' : null
+}
+
+/** The file's name, or its folder's when the file is the folder's `index` page. */
+function pageLabel(publishedPath: string): string {
+  const name = path.basename(publishedPath, path.extname(publishedPath))
+  return name === 'index' ? path.basename(path.dirname(publishedPath)) : name
+}
+
+function outputIn(kind: AgentOutput['kind'], resultText: string): AgentOutput | null {
+  if (kind === 'page') {
+    const published = PUBLISHED_LINE.exec(resultText)
+    return published && { kind, label: pageLabel(published[1]), url: published[2] }
+  }
+  const pullRequest = PULL_REQUEST_URL.exec(resultText)
+  return pullRequest && { kind, label: `${pullRequest[1]}#${pullRequest[2]}`, url: pullRequest[0] }
+}
+
+function blocksOf(content: MessageContent | undefined): ContentBlock[] {
+  return Array.isArray(content) ? content : []
+}
+
+function noteToolCalls(state: ParseState, content: MessageContent | undefined): void {
+  for (const block of blocksOf(content)) {
+    const kind = block.type === 'tool_use' && block.id ? outputKindOf(block) : null
+    if (kind) state.pendingCalls.set(block.id!, kind)
+  }
+}
+
+function noteToolResults(state: ParseState, content: MessageContent | undefined): void {
+  for (const block of blocksOf(content)) {
+    const kind = block.type === 'tool_result' && state.pendingCalls.get(block.tool_use_id ?? '')
+    if (!kind) continue
+    state.pendingCalls.delete(block.tool_use_id!)
+    const output = outputIn(kind, messageText(block.content))
+    if (output && !state.outputs.some((made) => made.url === output.url)) state.outputs.push(output)
+  }
+}
+
 function applyLine(state: ParseState, line: TranscriptLine): void {
   const { message } = line
   if (!message || (line.type !== 'assistant' && line.type !== 'user')) return
   noteTimestamp(state, line.timestamp)
   const text = messageText(message.content)
-  if (line.type === 'user') return noteUserPrompt(state, text)
+  if (line.type === 'user') {
+    noteToolResults(state, message.content)
+    return noteUserPrompt(state, text)
+  }
   countUsage(state, message)
   noteAssistantText(state, text)
+  noteToolCalls(state, message.content)
 }
 
 function applyText(state: ParseState, text: string): void {
@@ -142,8 +213,8 @@ async function readByteRange(file: string, start: number, end: number): Promise<
 }
 
 function snapshot(state: ParseState): TranscriptUsage {
-  const { seenMessageIds: _seen, ...result } = state
-  return { ...result, byModel: structuredClone(result.byModel) }
+  const { seenMessageIds: _seen, pendingCalls: _pending, ...result } = state
+  return { ...result, byModel: structuredClone(result.byModel), outputs: [...result.outputs] }
 }
 
 async function readFromCache(file: string): Promise<TranscriptUsage> {
@@ -168,7 +239,7 @@ async function readFromCache(file: string): Promise<TranscriptUsage> {
 /** The last read queued for each file: a read starts only once the one before it has stored its state. */
 const queued = new Map<string, Promise<unknown>>()
 
-/** Token usage by model plus the opening prompt and latest assistant words of a transcript. */
+/** Token usage by model, the opening prompt and latest assistant words, and the outputs of a transcript. */
 export function readTranscriptUsage(file: string): Promise<TranscriptUsage> {
   const read = (queued.get(file) ?? Promise.resolve()).then(() => readFromCache(file))
   const settled = read.catch(() => undefined)

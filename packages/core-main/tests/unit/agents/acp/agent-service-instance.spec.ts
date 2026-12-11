@@ -15,6 +15,7 @@ vi.mock('../../../../src/agents/acp/agent-connection', () => ({ createConnector:
 vi.mock('../../../../src/agents/acp/agent-registry', () => ({ listAgents: vi.fn() }))
 vi.mock('../../../../src/agents/acp/record-agent-tab', () => ({ recordAgentTab: vi.fn() }))
 vi.mock('../../../../src/agents/acp/agent-service', () => ({ createAgentService: vi.fn() }))
+vi.mock('../../../../src/agents/agent-outputs', () => ({ recordAgentOutputs: vi.fn() }))
 vi.mock('../../../../src/sessions/session-record-store', () => ({
   listRecords: () => [],
   onRecordChange: (handler: typeof recordChanged) => {
@@ -26,6 +27,7 @@ vi.mock('../../../../src/sessions/session-record-store', () => ({
 import { startAgentService } from '../../../../src/agents/acp/agent-service-instance'
 import { createAgentService } from '../../../../src/agents/acp/agent-service'
 import { createAgentLog } from '../../../../src/agents/acp/agent-log'
+import { recordAgentOutputs } from '../../../../src/agents/agent-outputs'
 
 const logDirectory = (): string => join(userData, 'agent-log')
 
@@ -50,5 +52,11 @@ describe('the agent service of the app', () => {
   it('reads the model list in the system temp folder, not the app data', () => {
     startAgentService(() => {})
     expect(vi.mocked(createAgentService).mock.calls[0][0].scratchDirectory).toBe(temp)
+  })
+
+  it('reads what the agent made onto its record when a turn ends', () => {
+    startAgentService(() => {})
+    vi.mocked(createAgentService).mock.calls[0][0].onTurnEnd?.('s1')
+    expect(recordAgentOutputs).toHaveBeenCalledWith('s1')
   })
 })

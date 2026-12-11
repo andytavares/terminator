@@ -3,6 +3,7 @@ import * as path from 'node:path'
 import { app } from 'electron'
 import type {
   AgentConversation,
+  AgentOutput,
   SessionRecord,
   SessionSnapshot,
   WorkItemRef,
@@ -152,6 +153,21 @@ function linkOf(value: unknown): WorkItemRef | null {
   return { tracker: link.tracker, key: link.key }
 }
 
+function isOutput(value: unknown): value is AgentOutput {
+  if (typeof value !== 'object' || value === null) return false
+  const o = value as Partial<AgentOutput>
+  const kindKnown = o.kind === 'page' || o.kind === 'pull-request'
+  return kindKnown && typeof o.label === 'string' && typeof o.url === 'string'
+}
+
+/** The stored outputs that are whole; none leaves the field out. */
+function outputsOf(value: unknown): Pick<SessionRecord, 'outputs'> {
+  const outputs = (Array.isArray(value) ? value : []).filter(isOutput)
+  return outputs.length > 0
+    ? { outputs: outputs.map(({ kind, label, url }) => ({ kind, label, url })) }
+    : {}
+}
+
 /** The stored entries, or none when the file is missing, unreadable or not a list. */
 async function readStoredEntries(): Promise<unknown[]> {
   try {
@@ -180,6 +196,7 @@ function parseStoredRecord(entry: unknown): SessionRecord | null {
     description: stringOrNull(r.description),
     link: linkOf(r.link),
     agent: agentOf(r.agent),
+    ...outputsOf(r.outputs),
     startedAt: r.startedAt,
     updatedAt: r.updatedAt,
     ...(typeof r.closedAt === 'string' ? { closedAt: r.closedAt } : {}),
@@ -245,7 +262,12 @@ async function write(session: SessionSnapshot, patch: RecordPatch): Promise<Sess
 
   const record: SessionRecord | null = empty
     ? null
-    : { ...session, ...fields, updatedAt: new Date().toISOString() }
+    : {
+        ...session,
+        ...fields,
+        ...outputsOf(existing?.outputs),
+        updatedAt: new Date().toISOString(),
+      }
   if (record === null) records.delete(session.sessionId)
   else records.set(session.sessionId, record)
   await persist()
@@ -289,6 +311,24 @@ export async function setAgent(
   return write(session, { agent })
 }
 
+const sameOutputs = (kept: AgentOutput[], read: AgentOutput[]): boolean =>
+  kept.length === read.length &&
+  kept.every(({ kind, label, url }, i) => {
+    const other = read[i]
+    return kind === other.kind && label === other.label && url === other.url
+  })
+
+/** Record what a session's agent made. Only an open record takes outputs, and only a changed
+ * list is written, since every turn end reads it again. */
+export async function setOutputs(sessionId: string, outputs: AgentOutput[]): Promise<void> {
+  const existing = records.get(sessionId)
+  if (existing === undefined || existing.closedAt !== undefined) return
+  if (sameOutputs(existing.outputs ?? [], outputs)) return
+  records.set(sessionId, { ...existing, outputs, updatedAt: new Date().toISOString() })
+  await persist()
+  announce(sessionId)
+}
+
 /**
  * Move one session's context onto another, in a single write.
  *
@@ -309,6 +349,7 @@ export async function transfer(
     description: existing.description,
     link: existing.link,
     agent: existing.agent,
+    ...outputsOf(existing.outputs),
     updatedAt: new Date().toISOString(),
   }
   records.set(session.sessionId, record)

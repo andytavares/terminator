@@ -10,6 +10,9 @@ const SIGNALS = {
   runningFrom: null,
 } as const
 
+/** What a session with no record of its own adds: no agent and nothing it made. */
+const NO_RECORD = { agent: null, resumable: false, outputs: [] }
+
 /** A session's facts with every field present, for the pure layer's specs to vary one at a time. */
 export function fact(patch: Partial<SessionFacts> = {}): SessionFacts {
   const sessionId = patch.sessionId ?? 's1'
@@ -34,8 +37,7 @@ export function fact(patch: Partial<SessionFacts> = {}): SessionFacts {
     startedAt: '2026-09-15T10:00:00.000Z',
     closedAt: null,
     ...SIGNALS,
-    agent: null,
-    resumable: false,
+    ...NO_RECORD,
     snapshot: snapshotOf(sessionId),
     ...patch,
   }

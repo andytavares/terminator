@@ -8,6 +8,7 @@ import { listAgents } from './agent-registry.js'
 import { recordAgentTab } from './record-agent-tab.js'
 import { listRecords, onRecordChange } from '../../sessions/session-record-store.js'
 import { createAgentService, type AgentService } from './agent-service.js'
+import { recordAgentOutputs } from '../agent-outputs.js'
 
 let service: AgentService | undefined
 
@@ -34,6 +35,7 @@ export function startAgentService(
     recordTab: (session) => recordAgentTab(session, () => new Date().toISOString()),
     now: Date.now,
     conversations: () => listRecords().flatMap((record) => (record.agent ? [record.agent] : [])),
+    onTurnEnd: (sessionId) => void recordAgentOutputs(sessionId),
   })
   return service
 }

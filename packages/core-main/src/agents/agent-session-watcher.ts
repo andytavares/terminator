@@ -4,6 +4,7 @@ import type { AgentConversation, SessionSnapshot } from '../../../core-shared/sr
 import { parseHookReport } from '../../../core-shared/src/agent-sessions/report.js'
 import { listRecords, setAgent } from '../sessions/session-record-store.js'
 import { reportDirectory } from './claude-hook.js'
+import { recordAgentOutputs } from './agent-outputs.js'
 import { makeLogger } from '../logger.js'
 
 // Folding what the capture hook writes into the session records.
@@ -66,7 +67,10 @@ function consume(file: string, options: WatcherOptions): void {
     const snapshot = report && options.snapshotFor(report.terminal)
     if (report && snapshot) {
       const conversation = conversationOf(report, null)
-      void setAgent(snapshot, conversation).then(() => addBranch(snapshot, conversation, options))
+      void setAgent(snapshot, conversation).then(() => {
+        void recordAgentOutputs(snapshot.sessionId)
+        return addBranch(snapshot, conversation, options)
+      })
     }
   } catch {
     // Not a report, or unreadable: nothing to record.

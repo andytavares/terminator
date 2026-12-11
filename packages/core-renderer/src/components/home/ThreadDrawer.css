@@ -5,6 +5,7 @@
 }
 .desk-dr-h__top {
   display: flex;
+  padding-right: var(--tmui-drawer-close-room);
   align-items: center;
   gap: 8px;
   color: var(--tm-text-secondary);
@@ -16,9 +17,6 @@
 }
 .desk-dr-h__branch {
   font-family: var(--tm-font-mono);
-}
-.desk-dr-h__esc {
-  margin-left: auto;
 }
 .desk-dr-h h4 {
   margin: 6px 0 0;
@@ -37,6 +35,26 @@
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 10px;
+}
+.desk-dr-h__outputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+.desk-dr-h__outputs-title {
+  color: var(--tm-text-secondary);
+  font-size: var(--tm-font-size-sm);
+  font-weight: 600;
+}
+.desk-pr__head {
+  margin: 6px 0 4px;
+  font-weight: 600;
+}
+.desk-dr-h__outputs-empty,
+.task-output__detail {
+  color: var(--tm-text-muted);
 }
 
 .desk-pipe {

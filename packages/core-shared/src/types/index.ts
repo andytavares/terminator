@@ -330,6 +330,14 @@ export interface AgentQuestionsAsk {
 /** The answer to a questions ask: each field's value by its key. */
 export type AgentQuestionsContent = Record<string, string | string[]>
 
+/** Something an agent made and handed back as a link: a page its Artifact tool published, or a
+ * pull request its `gh pr create` opened. Read from the agent's transcript. */
+export interface AgentOutput {
+  kind: 'page' | 'pull-request'
+  label: string
+  url: string
+}
+
 /**
  * The retained context of one session: the operator's description of it, its
  * own work item link, and the agent conversation that ran in it. Exists while
@@ -339,6 +347,8 @@ export interface SessionRecord extends SessionSnapshot {
   description: string | null
   link: WorkItemRef | null
   agent: AgentConversation | null
+  /** What the agent made, oldest first; absent on a record from before outputs were read. */
+  outputs?: AgentOutput[]
   updatedAt: string
   closedAt?: string
 }

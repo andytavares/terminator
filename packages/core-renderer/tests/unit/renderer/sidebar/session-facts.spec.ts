@@ -452,3 +452,23 @@ describe("buildSessionFacts — prefers a closed session's agent branch to the r
     expect(build(null).branch).toBe('main')
   })
 })
+
+describe('buildSessionFacts — carries what the agent made from the record', () => {
+  const outputs = [
+    { kind: 'page' as const, label: 'plan.html', url: 'https://claude.ai/artifact/plan' },
+    { kind: 'pull-request' as const, label: 'api#48', url: 'https://github.com/o/api/pull/48' },
+  ]
+
+  it.each([
+    ['an open', { sessions: [session], records: [record({ outputs })] }],
+    ['a closed', { records: [record({ outputs, closedAt: '2026-09-15T11:00:00.000Z' })] }],
+  ])("carries %s session's pages and pull requests", (_kind, input) => {
+    const [facts] = buildSessionFacts({ ...empty, ...input })
+    expect(facts.outputs).toEqual(outputs)
+  })
+
+  it('has no outputs for a record that recorded none', () => {
+    const [facts] = buildSessionFacts({ ...empty, sessions: [session], records: [record()] })
+    expect(facts.outputs).toEqual([])
+  })
+})

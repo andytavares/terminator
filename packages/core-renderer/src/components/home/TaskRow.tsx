@@ -1,5 +1,7 @@
 import React, { useState } from 'react'
-import { Star } from 'lucide-react'
+import { Link, Star } from 'lucide-react'
+import { Button } from '@terminator/extension-ui'
+import { plural } from '@terminator/extension-sdk/plain'
 import { compactAge } from './thread-format'
 import { useDeskSelection } from './desk-selection'
 import { InFlightMenu, useWorkMenu, type WorkMenuState } from './InFlightMenu'
@@ -7,6 +9,7 @@ import { RenameField } from './InFlightRow'
 import { StateGlyph } from './StateGlyph'
 import { canStoreTask, renameThread, toggleFocus } from './task-actions'
 import { useMergeDrop } from './thread-drag'
+import { useTaskOutputs } from './ThreadLinks'
 import { laneLabels } from '../../sidebar/lane-labels'
 import type { ThreadLane } from './lane-details'
 import type { WorkThread } from '../../home/work-threads'
@@ -52,6 +55,27 @@ function FocusStar({ thread }: { thread: WorkThread }): React.JSX.Element | null
     >
       <Star aria-hidden="true" fill={thread.focus ? 'currentColor' : 'none'} />
     </button>
+  )
+}
+
+/** How many outputs the task has; pressing it opens the drawer that lists them. */
+function OutputCount({ thread }: { thread: WorkThread }): React.JSX.Element | null {
+  const openThread = useDeskSelection((s) => s.openThread)
+  const count = useTaskOutputs(thread).length
+  if (count === 0) return null
+  return (
+    <Button
+      size="sm"
+      variant="ghost"
+      icon={Link}
+      aria-label={`${count} ${plural(count, 'output')}`}
+      onClick={(event) => {
+        event.stopPropagation()
+        openThread(thread.key)
+      }}
+    >
+      {count}
+    </Button>
   )
 }
 
@@ -111,6 +135,7 @@ function TaskRowCells({ thread, now, controls }: CellsInput): React.JSX.Element 
       </div>
       <div className="task-row__now">{thread.nowLine}</div>
       <div className="task-row__end">
+        <OutputCount thread={thread} />
         <span className="task-row__last">{compactAge(now - thread.lastActivity)}</span>
         <InFlightMenu thread={thread} onStartRename={rename.begin} workMenu={workMenu} />
       </div>

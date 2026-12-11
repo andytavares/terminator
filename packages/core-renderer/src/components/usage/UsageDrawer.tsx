@@ -1,6 +1,5 @@
 import React from 'react'
-import { X } from 'lucide-react'
-import { Drawer, IconButton, RelativeTime } from '@terminator/extension-ui'
+import { Drawer, RelativeTime } from '@terminator/extension-ui'
 import {
   VIA,
   formatActive,
@@ -133,14 +132,11 @@ function InsideRows({ controls }: { controls: readonly StatedRow[] }): React.JSX
 const partName = (source: string, extensions: UsageDrawerProps['extensions']): string =>
   source === 'core' ? 'Core' : (extensions.get(source)?.name ?? source)
 
-function DrawerHead({ title, sub, onClose }: { title: string; sub: string; onClose: () => void }) {
+function DrawerHead({ title, sub }: { title: string; sub: string }) {
   return (
     <header className="usage-drawer__head">
-      <div>
-        <h2 className="usage-drawer__title">{title}</h2>
-        <div className="usage-drawer__sub">{sub}</div>
-      </div>
-      <IconButton icon={X} label="Close" onClick={onClose} />
+      <h2 className="usage-drawer__title">{title}</h2>
+      <div className="usage-drawer__sub">{sub}</div>
     </header>
   )
 }
@@ -155,7 +151,6 @@ export function UsageDrawer(props: UsageDrawerProps): React.JSX.Element {
         <DrawerHead
           title={row.label}
           sub={`${partName(row.source, extensions)} · ${row.kind} · ${row.id}`}
-          onClose={onDismiss}
         />
         <Facts entry={entry} period={period} />
         <Section title="Uses a day">

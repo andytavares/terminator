@@ -148,12 +148,16 @@ describe('AgentView links of its work', () => {
     facts.list = []
   })
 
-  it("shows the work's pull request, so the session links to it", async () => {
+  it("shows the work's outputs as the task drawer's chips", async () => {
     seedDesk()
     facts.list = FACTS.map((f) => (f.sessionId === 'building' ? { ...f, sessionId: 'agent-1' } : f))
     render(<AgentView sessionId="agent-1" />)
     const links = await screen.findByRole('navigation', { name: 'Links of this work' })
-    expect(within(links).getByRole('button', { name: 'Open pull request #275' })).toBeTruthy()
+    expect(
+      within(links)
+        .getAllByRole('button')
+        .map((chip) => chip.textContent)
+    ).toEqual(['#275 r · checks failing', 'Open in Linear'])
   })
 
   it('shows no links row for a session that belongs to no work', () => {

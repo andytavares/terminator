@@ -9,6 +9,7 @@ import {
 } from '../../../core-shared/src/agent-sessions/ask.js'
 import { endTurn, setTurn } from './agent-turns.js'
 import { asksDirectory } from './claude-hook.js'
+import { recordAgentOutputs } from './agent-outputs.js'
 import { probeUntilArmed } from './agent-session-watcher.js'
 import { makeLogger } from '../logger.js'
 
@@ -70,6 +71,7 @@ function applyAskReport(file: string): void {
     if (report === null) return
     const inTurn = turnChangeOf(report)
     if (inTurn !== null) setTurn(report.terminal, inTurn)
+    if (inTurn === false) void recordAgentOutputs(report.terminal)
     const change = askChangeOf(report)
     if (change.kind === 'set') {
       asks.set(report.terminal, change.ask)

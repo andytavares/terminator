@@ -105,6 +105,8 @@ export interface AgentServiceDeps {
   now(): number
   /** The agent conversations the session records hold, for `sessionsIn`. */
   conversations?(): AgentConversation[]
+  /** A turn ended, however it stopped: what the agent made may have changed. */
+  onTurnEnd?(sessionId: string): void
   /** How long an agent may take to open a session before it is killed. Default 60 s. */
   startTimeoutMs?: number
 }
@@ -768,8 +770,9 @@ class AcpAgentService implements AgentService {
     return turn
   }
 
-  /** Idle when the turn ended on its own and no prompt, queued or asked, follows it. */
+  /** Tells onTurnEnd; idle when the turn ended on its own and no prompt, queued or asked, follows it. */
   private turnEnded(session: Session, stopReason: string): void {
+    this.deps.onTurnEnd?.(session.id)
     if (stopReason !== 'end_turn' || session.ended) return
     if (session.queue.length > 0) return this.sendNext(session, stopReason)
     if (session.pending.size === 0) notify(session.idleListeners, undefined)

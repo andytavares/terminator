@@ -1,6 +1,6 @@
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, within } from 'storybook/test'
+import { expect, fn, userEvent, within } from 'storybook/test'
 import { Drawer } from '../src/Drawer'
 import { StageBar } from '../src/StageBar'
 import { inLight } from './in-light'
@@ -43,3 +43,10 @@ export const Default: Story = {
   },
 }
 export const DefaultLight = inLight(Default)
+
+export const CloseButtonDismisses: Story = {
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Close' }))
+    await expect(args.onDismiss).toHaveBeenCalledTimes(1)
+  },
+}
