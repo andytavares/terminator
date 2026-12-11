@@ -32,8 +32,13 @@ const OPTIONS = [
 
 const recordTab = vi.fn()
 
-function serviceWith(connect: AgentServiceDeps['connect'], broadcast = vi.fn()) {
+function serviceWith(
+  connect: AgentServiceDeps['connect'],
+  broadcast = vi.fn(),
+  extra: Partial<AgentServiceDeps> = {}
+) {
   return createAgentService({
+    ...extra,
     startTimeoutMs: 50,
     connect,
     listAgents: () => [{ id: 'claude', label: 'Claude Code' }],
@@ -437,6 +442,18 @@ describe('prompt', () => {
     const { service, agent, sessionId } = await started()
     agent.onPrompt = () => Promise.reject(new Error('boom'))
     expect(await service.prompt(sessionId, 'hello')).toEqual({ stopReason: 'error' })
+  })
+})
+
+describe('the end of a turn', () => {
+  it('tells onTurnEnd which session ended a turn, whatever stopped it', async () => {
+    const onTurnEnd = vi.fn()
+    const { connect, agents } = fakeConnector()
+    const service = serviceWith(connect, vi.fn(), { onTurnEnd })
+    const { sessionId } = await startedOn(service, { cwd: '/work' })
+    agents[0].onPrompt = async () => ({ stopReason: 'cancelled' })
+    await service.prompt(sessionId, 'open the pull request')
+    await eventually(() => expect(onTurnEnd).toHaveBeenCalledWith(sessionId))
   })
 })
 

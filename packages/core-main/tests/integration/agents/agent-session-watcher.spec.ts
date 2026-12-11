@@ -275,3 +275,47 @@ describe('the agent session watcher — the branch the agent works on', () => {
     ])
   })
 })
+
+const PR_URL = 'https://github.com/northwind/northwind-api/pull/88'
+
+/** A transcript in which the agent opened a pull request. */
+function transcriptWithPullRequest(): string {
+  const file = path.join(userData, 'conv-1.jsonl')
+  const call = {
+    type: 'tool_use',
+    id: 't1',
+    name: 'Bash',
+    input: { command: 'gh pr create --fill' },
+  }
+  const result = { type: 'tool_result', tool_use_id: 't1', content: PR_URL }
+  const lines = [
+    { type: 'assistant', message: { id: 'm1', content: [call] } },
+    { type: 'user', message: { content: [result] } },
+  ]
+  fs.writeFileSync(file, lines.map((line) => JSON.stringify(line) + '\n').join(''))
+  return file
+}
+
+describe('the agent session watcher — what the agent made', () => {
+  it('records the outputs its transcript holds once the conversation is recorded', async () => {
+    const mod = await load()
+    stop = mod.startAgentSessionWatcher({ snapshotFor: snapshot })
+    fs.mkdirSync(dir, { recursive: true })
+    const reported = { ...report('sess-1', 'conv-1'), transcriptPath: transcriptWithPullRequest() }
+    fs.writeFileSync(path.join(dir, 'sess-1.json'), JSON.stringify(reported))
+    await eventually(() =>
+      expect(recorded.at(-1)?.outputs).toEqual([
+        { kind: 'pull-request', label: 'northwind-api#88', url: PR_URL },
+      ])
+    )
+  })
+
+  it('records no outputs when the transcript is not there', async () => {
+    const mod = await load()
+    stop = mod.startAgentSessionWatcher({ snapshotFor: snapshot })
+    await write('sess-1', 'conv-1')
+    await folded()
+    await drained()
+    expect(recorded.map((r) => r.outputs)).toEqual([undefined, undefined])
+  })
+})

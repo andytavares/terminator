@@ -663,3 +663,80 @@ describe('session-record-store — the hourly purge', () => {
     expect(announced).toEqual([['s1', null]])
   })
 })
+
+const PAGE = {
+  kind: 'page' as const,
+  label: 'release-plan',
+  url: 'https://claude.ai/artifact/YJeSCmFWK1GJC8X9ZXUpVf',
+}
+const PULL_REQUEST = {
+  kind: 'pull-request' as const,
+  label: 'northwind-api#88',
+  url: 'https://github.com/northwind/northwind-api/pull/88',
+}
+
+describe('session-record-store — what the agent made', () => {
+  it('keeps the outputs across a reload', async () => {
+    const first = await load()
+    await first.setAgent(SNAP, CONVERSATION)
+    await first.setOutputs('s1', [PAGE, PULL_REQUEST])
+    const second = await load()
+    await second.loadRecords()
+    expect(second.listRecords()[0]?.outputs).toEqual([PAGE, PULL_REQUEST])
+  })
+
+  it('announces the record with its new outputs', async () => {
+    const store = await load()
+    await store.setAgent(SNAP, CONVERSATION)
+    const seen: unknown[] = []
+    store.onRecordChange((_id, record) => seen.push(record?.outputs))
+    await store.setOutputs('s1', [PAGE])
+    expect(seen).toEqual([[PAGE]])
+  })
+})
+
+describe('session-record-store — outputs that change nothing', () => {
+  it('neither writes nor announces outputs that did not change', async () => {
+    const store = await load()
+    await store.setAgent(SNAP, CONVERSATION)
+    await store.setOutputs('s1', [PAGE])
+    fs.rmSync(FILE())
+    const seen: unknown[] = []
+    store.onRecordChange((id) => seen.push(id))
+    await store.setOutputs('s1', [{ ...PAGE }])
+    expect(seen).toEqual([])
+    expect(fs.existsSync(FILE())).toBe(false)
+  })
+
+  it('creates no record for outputs of a session that has none', async () => {
+    const store = await load()
+    await store.setOutputs('s1', [PAGE])
+    expect(store.listRecords()).toEqual([])
+  })
+})
+
+describe('session-record-store — outputs beside the other fields', () => {
+  it('keeps the outputs when the description changes', async () => {
+    const store = await load()
+    await store.setAgent(SNAP, CONVERSATION)
+    await store.setOutputs('s1', [PAGE])
+    expect((await store.setDescription(SNAP, 'why'))?.outputs).toEqual([PAGE])
+  })
+
+  it('moves the outputs with the rest on a transfer', async () => {
+    const store = await load()
+    await store.setAgent(SNAP, CONVERSATION)
+    await store.setOutputs('s1', [PULL_REQUEST])
+    await store.markClosed('s1', new Date())
+    expect((await store.transfer('s1', RESUMED))?.outputs).toEqual([PULL_REQUEST])
+  })
+
+  it('drops stored outputs that are not a page or pull request with a label and link', async () => {
+    const stored = { ...SNAP, description: 'kept', link: null, updatedAt: SNAP.startedAt }
+    const bad = [null, { ...PAGE, kind: 'issue' }, { ...PAGE, url: 7 }, { kind: 'page' }]
+    fs.writeFileSync(FILE(), JSON.stringify([{ ...stored, outputs: [...bad, PAGE] }]))
+    const store = await load()
+    await store.loadRecords()
+    expect(store.listRecords()[0]?.outputs).toEqual([PAGE])
+  })
+})

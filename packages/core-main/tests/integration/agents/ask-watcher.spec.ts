@@ -7,6 +7,8 @@ import { eventually } from '../../../../test-support/src/eventually'
 let userData: string
 
 vi.mock('electron', () => ({ app: { getPath: () => userData } }))
+const recordAgentOutputs = vi.hoisted(() => vi.fn(async (_sessionId: string) => undefined))
+vi.mock('../../../src/agents/agent-outputs', () => ({ recordAgentOutputs }))
 
 type Change = [string, { message: string; since: string } | null]
 let changes: Change[]
@@ -164,5 +166,20 @@ describe('the ask watcher — interrupts', () => {
     )
     mod.noteTerminalInput('s1', '\x03')
     expect(mod.currentTurns()).toMatchObject([{ sessionId: 's1', inTurn: false }])
+  })
+})
+
+describe('the ask watcher and what an agent made', () => {
+  it('reads the outputs of the terminal whose agent ended a turn, and no other', async () => {
+    const mod = await load()
+    stop = mod.startAskWatcher()
+    write('s1', {
+      event: 'notification',
+      message: 'Allow Bash?',
+      notificationType: 'permission_prompt',
+    })
+    write('s2', { event: 'stop' })
+    await eventually(() => expect(recordAgentOutputs).toHaveBeenCalledWith('s2'))
+    expect(recordAgentOutputs).not.toHaveBeenCalledWith('s1')
   })
 })
