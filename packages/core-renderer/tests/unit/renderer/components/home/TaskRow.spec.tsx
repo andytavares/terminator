@@ -1,7 +1,9 @@
 import React from 'react'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { TaskRow } from '../../../../../src/components/home/TaskRow'
+import { useDeskSelection } from '../../../../../src/components/home/desk-selection'
 import { useToastStore } from '../../../../../src/stores/toast.store'
 import { SESSION_DRAG_TYPE } from '../../../../../src/components/agent/session-drag'
 import type { WorkThread } from '../../../../../src/home/work-threads'
@@ -76,6 +78,7 @@ beforeEach(() => {
   installElectronApi({ tasks: { merge } })
   useTaskStore.setState({ tasks: [rateTask, webTask] })
   useToastStore.setState({ toasts: [] })
+  useDeskSelection.setState({ openThreadKey: null })
 })
 
 describe('TaskRow — drop one row on another to merge', () => {
@@ -183,5 +186,33 @@ describe('TaskRow — the age and the actions button each have their own space',
     // eslint-disable-next-line testing-library/no-node-access -- sharing one cell is the layout under test; the cell has no role
     expect(age.parentElement!.contains(actions)).toBe(true)
     expect(age.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
+describe('TaskRow — the outputs chip', () => {
+  const links = [
+    { label: 'Open artifact', url: 'https://claude.ai/artifact/plan' },
+    { label: 'Open order', url: 'https://claude.ai/artifact/order' },
+  ]
+
+  it("counts the task's outputs and opens its drawer when pressed", async () => {
+    const user = userEvent.setup()
+    const thread = { ...rowThread('Rate limits', api, rateTask.id), links }
+    render(<TaskRow thread={thread} now={Date.now()} selected={false} />)
+    const chip = screen.getByRole('button', { name: '2 outputs' })
+    expect(chip.textContent).toBe('2')
+    await user.click(chip)
+    expect(useDeskSelection.getState().openThreadKey).toBe(thread.key)
+  })
+
+  it('shows no chip for a task with no outputs', () => {
+    render(
+      <TaskRow
+        thread={rowThread('Rate limits', api, rateTask.id)}
+        now={Date.now()}
+        selected={false}
+      />
+    )
+    expect(screen.queryByRole('button', { name: /outputs?$/ })).toBeNull()
   })
 })

@@ -2,6 +2,7 @@ import { resolveWorkItem, type WorkItem } from './work-item'
 import { BellAndBusySource, inferredAskSignal } from './agent-state'
 import type {
   AgentConversation,
+  AgentOutput,
   AgentState,
   ChoicePrompt,
   IssueLink,
@@ -57,6 +58,8 @@ export interface SessionFacts {
   agent: AgentConversation | null
   /** Whether that conversation can be brought back on this machine right now. */
   resumable: boolean
+  /** The pages and pull requests the agent made, read from its transcript. */
+  outputs: AgentOutput[]
   /** What a write to this session's record carries. */
   snapshot: SessionSnapshot
 }
@@ -84,12 +87,13 @@ const AGENT_TAG = 'agent'
 /** agentState is never stored; every surface derives it from the same signals. */
 const stateSource = new BellAndBusySource()
 
-/** What an open session's record adds: its description and the agent that ran in it. */
+/** What an open session's record adds: its description, the agent that ran in it and what it made. */
 function recordFacts(record: SessionRecordListing | undefined) {
   return {
     description: record?.description ?? null,
     agent: record?.agent ?? null,
     resumable: record?.resumable === true,
+    outputs: record?.outputs ?? [],
   }
 }
 
@@ -203,16 +207,18 @@ const CLOSED = {
 
 function closedFacts(record: SessionRecordListing & { closedAt: string }): SessionFacts {
   const {
-    description,
+    description: _description,
     link,
     agent,
-    resumable,
+    resumable: _resumable,
+    outputs: _outputs,
     updatedAt: _updatedAt,
     closedAt,
     ...snapshot
   } = record
   return {
     ...CLOSED,
+    ...recordFacts(record),
     tags: [],
     sessionId: record.sessionId,
     name: record.tabTitle,
@@ -221,12 +227,9 @@ function closedFacts(record: SessionRecordListing & { closedAt: string }): Sessi
     branch: agent?.branch ?? record.branch,
     shell: record.shell,
     workItem: resolveWorkItem(link, null),
-    description,
     lastActivityAt: Date.parse(closedAt),
     startedAt: record.startedAt,
     closedAt,
-    agent,
-    resumable,
     snapshot,
   }
 }

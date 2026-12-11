@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { ThreadDrawer } from '../../../../src/components/home/ThreadDrawer'
 import { useDeskSelection } from '../../../../src/components/home/desk-selection'
 import { useHomeFeedStore } from '../../../../src/stores/home-feed.store'
+import { useIntegrationsStore } from '../../../../src/stores/integrations.store'
 import { resumableSessionOf } from '../../../../src/components/home/thread-actions'
 import { useParkedThreads } from '../../../../src/components/home/parked-threads'
 import { installElectronApi } from '../../../../../test-support/src/electron-api'
@@ -122,8 +123,8 @@ describe('ThreadDrawer terminal section lifecycle', () => {
   })
 })
 
-describe('ThreadDrawer links', () => {
-  it('shows a button for each link a facet publishes and opens its address', async () => {
+describe('ThreadDrawer outputs', () => {
+  it('shows a chip for each link a facet publishes and opens its address', async () => {
     const user = userEvent.setup()
     const url = 'https://claude.ai/artifact/abc'
     useHomeFeedStore.setState({
@@ -139,8 +140,70 @@ describe('ThreadDrawer links', () => {
     })
     openDrawerFor([fact({ ...OPEN_SESSION })], 'linear:TAV-20')
     render(<ThreadDrawer />)
-    await user.click(screen.getByRole('button', { name: 'Open artifact' }))
+    const outputs = within(screen.getByRole('group', { name: 'Outputs' }))
+    await user.click(outputs.getByRole('button', { name: 'Open artifact' }))
     expect(openExternal).toHaveBeenCalledWith(url)
+  })
+})
+
+describe('ThreadDrawer outputs — every pull request', () => {
+  it('lists every pull request of the task, then its ticket, as chips and in the section', () => {
+    useHomeFeedStore.setState({
+      facets: [
+        ...FACETS,
+        {
+          ...FACETS[0],
+          line: '#465 merged',
+          url: 'https://github.com/o/api/pull/465',
+          checks: [{ name: 'Lint', state: 'passed' }],
+        },
+      ],
+    })
+    openDrawerFor([fact({ ...OPEN_SESSION })], 'linear:TAV-20')
+    render(<ThreadDrawer />)
+    const outputs = within(screen.getByRole('group', { name: 'Outputs' }))
+    expect(screen.getByText('Outputs · 3')).toBeTruthy()
+    expect(outputs.getAllByRole('button').map((chip) => chip.textContent)).toEqual([
+      '#275 r · checks failing',
+      '#465 api · merged',
+      'Open in Linear',
+    ])
+    expect(screen.getByText('PULL REQUESTS · 2')).toBeTruthy()
+    expect(screen.getByText('End-to-end tests')).toBeTruthy()
+    expect(screen.getByText('Lint')).toBeTruthy()
+  })
+})
+
+describe('ThreadDrawer outputs — recorded by an agent', () => {
+  it("shows a session's recorded page and drops a recorded pull request a facet already shows", () => {
+    const outputs = [
+      { kind: 'page' as const, label: 'plan.html', url: 'https://claude.ai/artifact/plan' },
+      { kind: 'pull-request' as const, label: 'r#275', url: 'https://github.com/o/r/pull/275' },
+    ]
+    openDrawerFor([fact({ ...OPEN_SESSION, outputs })], 'linear:TAV-20')
+    render(<ThreadDrawer />)
+    const chips = within(screen.getByRole('group', { name: 'Outputs' })).getAllByRole('button')
+    expect(chips.map((chip) => chip.textContent)).toEqual([
+      '#275 r · checks failing',
+      'plan.html',
+      'Open in Linear',
+    ])
+  })
+})
+
+describe('ThreadDrawer outputs — none', () => {
+  it('says how outputs appear when the task has none', () => {
+    useIntegrationsStore.setState({ issuesByKey: new Map() })
+    useHomeFeedStore.setState({ facets: [] })
+    openDrawerFor(
+      [fact({ ...OPEN_SESSION, state: 'working', lastActivityAt: Date.now() })],
+      'linear:TAV-20'
+    )
+    render(<ThreadDrawer />)
+    expect(screen.getByText('Outputs · 0')).toBeTruthy()
+    expect(
+      screen.getByText("Pull requests and pages this task's agents make show here.")
+    ).toBeTruthy()
   })
 })
 

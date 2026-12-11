@@ -36,6 +36,7 @@ export function fact(patch: Partial<SessionFacts> = {}): SessionFacts {
     ...SIGNALS,
     agent: null,
     resumable: false,
+    outputs: [],
     snapshot: snapshotOf(sessionId),
     ...patch,
   }

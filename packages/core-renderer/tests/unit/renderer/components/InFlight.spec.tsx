@@ -291,7 +291,7 @@ describe('the work-thread drawer — actions', () => {
   })
 
   it.each([
-    ['Open pull request #275', 'https://github.com/o/r/pull/275'],
+    ['#275 r · checks failing', 'https://github.com/o/r/pull/275'],
     ['Open in Linear', 'https://linear.app/t/issue/TAV-20'],
   ])('"%s" opens %s in the browser', async (button, url) => {
     const user = userEvent.setup()

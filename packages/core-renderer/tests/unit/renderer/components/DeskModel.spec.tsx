@@ -10,7 +10,7 @@ import { useWorkMarks } from '../../../../src/home/work-marks'
 import {
   ageInWords,
   compactAge,
-  pullRequestOf,
+  pullRequestsOf,
 } from '../../../../src/components/home/thread-format'
 import { deskGroups } from '../../../../src/components/home/desk-groups'
 import { buildTimeline, timelineTime } from '../../../../src/components/home/thread-timeline'
@@ -134,11 +134,11 @@ describe('thread-format', () => {
     expect([0, 3_600_000, 2 * 86_400_000].map(ageInWords)).toEqual(['1 minute', '1 hour', '2 days'])
   })
 
-  it('reads the pull request number, draft state and checks from its facet', () => {
-    const pr = pullRequestOf(workThreadOf('linear:TAV-20'))
-    expect(pr).toMatchObject({ number: 275, isDraft: false })
-    expect(pr?.checks.map((c) => c.state)).toEqual(['failed', 'passed'])
-    expect(pullRequestOf(workThreadOf('linear:TAV-31'))).toBeNull()
+  it('reads each pull request number, repo, state and checks from its facet', () => {
+    const [pr] = pullRequestsOf(workThreadOf('linear:TAV-20'))
+    expect(pr).toMatchObject({ number: 275, repo: 'r', state: 'checks failing', isDraft: false })
+    expect(pr.checks.map((c) => c.state)).toEqual(['failed', 'passed'])
+    expect(pullRequestsOf(workThreadOf('linear:TAV-31'))).toEqual([])
   })
 })
 

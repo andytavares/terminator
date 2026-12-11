@@ -52,7 +52,8 @@ import { shortDuration } from './duration'
 import { WorkingSign } from './working-sign'
 import './AgentView.css'
 import { useWorkThreads } from '../home/useWorkThreads'
-import { LinkButtons } from '../home/ThreadLinks'
+import { OutputChips, useTaskOutputs } from '../home/ThreadLinks'
+import type { WorkThread } from '../../home/work-threads'
 
 function AskBand({
   ask,
@@ -550,16 +551,20 @@ function BabysitToggle({ sessionId }: { sessionId: string }): React.JSX.Element 
   )
 }
 
-/** The links of the work this session belongs to: its pull request, results and ticket. */
+function WorkOutputs({ thread }: { thread: WorkThread }): React.JSX.Element {
+  return (
+    <nav className="agent-view__links" aria-label="Links of this work">
+      <OutputChips outputs={useTaskOutputs(thread)} />
+    </nav>
+  )
+}
+
+/** The outputs of the work this session belongs to: its pull requests, pages and ticket. */
 function WorkLinks({ sessionId }: { sessionId: string }): React.JSX.Element | null {
   const { allThreads } = useWorkThreads()
   const thread = allThreads.find((t) => t.sessions.some((s) => s.sessionId === sessionId))
   if (!thread) return null
-  return (
-    <nav className="agent-view__links" aria-label="Links of this work">
-      <LinkButtons thread={thread} />
-    </nav>
-  )
+  return <WorkOutputs thread={thread} />
 }
 
 export function AgentView({ sessionId }: { sessionId: string }): React.JSX.Element {

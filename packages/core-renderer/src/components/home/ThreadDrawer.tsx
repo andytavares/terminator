@@ -7,7 +7,7 @@ import { recordUse } from '../../usage/record'
 import { useDeskSelection } from './desk-selection'
 import { useWorkThreads } from './useWorkThreads'
 import { stateCaption } from './thread-format'
-import { LinkButtons } from './ThreadLinks'
+import { OutputChips, useTaskOutputs } from './ThreadLinks'
 import {
   leadSessionOf,
   openNewTerminalOnLane,
@@ -60,7 +60,23 @@ function DrawerActions({ thread }: { thread: WorkThread }): React.JSX.Element {
           {openInApp.label}
         </Button>
       )}
-      <LinkButtons thread={thread} />
+    </div>
+  )
+}
+
+/** Every output of the task, pinned in the header so it never scrolls away. */
+function TaskOutputs({ thread }: { thread: WorkThread }): React.JSX.Element {
+  const outputs = useTaskOutputs(thread)
+  return (
+    <div className="desk-dr-h__outputs" role="group" aria-label="Outputs">
+      <span className="desk-dr-h__outputs-title">{`Outputs · ${outputs.length}`}</span>
+      {outputs.length > 0 ? (
+        <OutputChips outputs={outputs} />
+      ) : (
+        <span className="desk-dr-h__outputs-empty">
+          Pull requests and pages this task&apos;s agents make show here.
+        </span>
+      )}
     </div>
   )
 }
@@ -87,6 +103,7 @@ function ThreadDrawerHeader({ thread }: { thread: WorkThread }): React.JSX.Eleme
       {thread.lanes.length > 0 && <p className="task-summary">{taskSummaryOf(thread)}</p>}
       <p className="task-summary task-summary--counts">{taskCountsOf(thread)}</p>
       <DrawerActions thread={thread} />
+      <TaskOutputs thread={thread} />
     </div>
   )
 }

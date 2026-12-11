@@ -1,33 +1,45 @@
 import React from 'react'
+import { FileText, GitMerge, GitPullRequest, Ticket, type LucideIcon } from 'lucide-react'
 import { Button } from '@terminator/extension-ui'
 import { useIntegrationsStore } from '../../stores/integrations.store'
-import { pullRequestOf } from './thread-format'
+import { taskOutputsOf, type TaskOutput } from './thread-format'
 import { openLinkExternally } from './thread-actions'
 import type { WorkThread } from '../../home/work-threads'
+import './ThreadDrawer.css'
 
-const TRACKER_NAMES: Record<string, string> = { linear: 'Linear' }
+const OUTPUT_ICONS: Record<TaskOutput['kind'], LucideIcon> = {
+  'pull-request': GitPullRequest,
+  'merged-pull-request': GitMerge,
+  page: FileText,
+  ticket: Ticket,
+}
 
-/** The work's pull request, its other results and its ticket, each opened in the browser. */
-export function LinkButtons({ thread }: { thread: WorkThread }): React.JSX.Element {
-  const pr = pullRequestOf(thread)
-  const issue = useIntegrationsStore((s) => s.issuesByKey.get(thread.key))
+/** The task's outputs, its ticket among them once the tracker has it. */
+export function useTaskOutputs(thread: WorkThread): TaskOutput[] {
+  const ticket = useIntegrationsStore((s) => s.issuesByKey.get(thread.key) ?? undefined)
+  return taskOutputsOf(thread, ticket)
+}
+
+/** One chip per output, each opened in the browser. */
+export function OutputChips({ outputs }: { outputs: TaskOutput[] }): React.JSX.Element {
   return (
     <>
-      {pr?.url && (
-        <Button size="sm" onClick={() => openLinkExternally(pr.url as string)}>
-          {`Open pull request #${pr.number}`}
-        </Button>
-      )}
-      {thread.links.map((link) => (
-        <Button key={link.url} size="sm" onClick={() => openLinkExternally(link.url)}>
-          {link.label}
+      {outputs.map((output) => (
+        <Button
+          key={output.url}
+          size="sm"
+          icon={OUTPUT_ICONS[output.kind]}
+          onClick={() => openLinkExternally(output.url)}
+        >
+          {output.label}
+          {output.detail && (
+            <>
+              {' '}
+              <span className="task-output__detail">{output.detail}</span>
+            </>
+          )}
         </Button>
       ))}
-      {issue && (
-        <Button size="sm" variant="ghost" onClick={() => openLinkExternally(issue.url)}>
-          {`Open in ${TRACKER_NAMES[issue.tracker] ?? 'tracker'}`}
-        </Button>
-      )}
     </>
   )
 }

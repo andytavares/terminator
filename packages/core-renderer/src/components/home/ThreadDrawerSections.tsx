@@ -7,7 +7,7 @@ import { useDismissalsStore } from '../../home/dismissals'
 import { ageLabel } from '../../home/desk-order'
 import { useThreadSummary } from './useThreadSummary'
 import { usageLabel, useSessionUsage } from './useSessionUsage'
-import { pullRequestOf } from './thread-format'
+import { pullRequestDetail, pullRequestsOf, type PullRequestSummary } from './thread-format'
 import { leadSessionOf, useSendToAgent } from './thread-actions'
 import { buildTimeline, timelineTime } from './thread-timeline'
 import { planResume } from '../../sidebar/resume'
@@ -188,13 +188,32 @@ function CheckRow({ check, thread }: { check: Check; thread: WorkThread }): JSX.
   )
 }
 
+function pullRequestChecks(pr: PullRequestSummary, thread: WorkThread): JSX.Element[] {
+  return pr.checks.map((check) => (
+    <CheckRow key={`${check.state}:${check.name}`} check={check} thread={thread} />
+  ))
+}
+
 export function PullRequestSection({ thread }: { thread: WorkThread }): JSX.Element | null {
-  const pr = pullRequestOf(thread)
-  if (!pr) return null
+  const prs = pullRequestsOf(thread)
+  if (prs.length === 0) return null
+  if (prs.length === 1) {
+    const [pr] = prs
+    return (
+      <Section title={`PULL REQUEST #${pr.number}${pr.isDraft ? ' · DRAFT' : ''}`}>
+        {pullRequestChecks(pr, thread)}
+      </Section>
+    )
+  }
   return (
-    <Section title={`PULL REQUEST #${pr.number}${pr.isDraft ? ' · DRAFT' : ''}`}>
-      {pr.checks.map((check) => (
-        <CheckRow key={`${check.state}:${check.name}`} check={check} thread={thread} />
+    <Section title={`PULL REQUESTS · ${prs.length}`}>
+      {prs.map((pr) => (
+        <div key={pr.url ?? pr.number} className="desk-pr">
+          <p className="desk-pr__head">
+            {`#${pr.number}`} <span className="task-output__detail">{pullRequestDetail(pr)}</span>
+          </p>
+          {pullRequestChecks(pr, thread)}
+        </div>
       ))}
     </Section>
   )

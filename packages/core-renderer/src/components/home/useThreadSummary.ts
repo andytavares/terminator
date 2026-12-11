@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { WorkThread } from '../../home/work-threads'
 import type { ThreadSummaryInput } from '../../../../core-shared/src/schemas/agent-usage.schema'
-import { pullRequestOf } from './thread-format'
+import { pullRequestsOf } from './thread-format'
 
 export type ThreadSummary =
   { status: 'loading' } | { status: 'ready'; text: string } | { status: 'error' }
@@ -9,7 +9,7 @@ export type ThreadSummary =
 /** What the model is told: the renderer holds each session's latest line and note, not its transcript.
  * @internal */
 export function summaryInputOf(thread: WorkThread): ThreadSummaryInput {
-  const pr = pullRequestOf(thread)
+  const [pr] = pullRequestsOf(thread)
   return {
     title: thread.title,
     ...(thread.ticketKey ? { ticketKey: thread.ticketKey } : {}),
