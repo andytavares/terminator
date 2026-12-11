@@ -100,10 +100,8 @@ function pullRequestOutput(pr: PullRequestSummary): TaskOutput[] {
   ]
 }
 
-/**
- * Every output of a task, one per address: its pull requests, what its agents recorded,
- * the links its facets publish, then its ticket.
- */
+/** Every output of a task, one per address: its pull requests, what its agents recorded, the
+ * links its facets publish, then its ticket. */
 export function taskOutputsOf(
   thread: WorkThread,
   ticket: Pick<IssueSummary, 'tracker' | 'url'> | undefined

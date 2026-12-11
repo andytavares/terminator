@@ -318,12 +318,8 @@ const sameOutputs = (kept: AgentOutput[], read: AgentOutput[]): boolean =>
     return kind === other.kind && label === other.label && url === other.url
   })
 
-/**
- * Record what the agent in a session made, read from its transcript.
- *
- * Outputs belong to a record that is already there and open; they never make one.
- * Writes and announces only when the list changed, since every turn end reads it again.
- */
+/** Record what a session's agent made. Only an open record takes outputs, and only a changed
+ * list is written, since every turn end reads it again. */
 export async function setOutputs(sessionId: string, outputs: AgentOutput[]): Promise<void> {
   const existing = records.get(sessionId)
   if (existing === undefined || existing.closedAt !== undefined) return
