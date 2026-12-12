@@ -85,3 +85,14 @@ test('every field and select on the core screens is one height', async () => {
   const found = [...(await screensOffHeight(page)), ...(await settingsOffHeight(page))]
   expect(found).toEqual([])
 })
+
+// The search box shares a 192px sidebar with the nav: a fixed-width field rule loaded later once
+// pushed it past the sidebar's edge.
+test('the settings search box fits inside the settings sidebar', async () => {
+  const { page } = handle
+  await openSettingsSection(page, 'Appearance')
+  const search = await page.getByRole('searchbox', { name: 'Search settings' }).boundingBox()
+  const sidebar = await page.locator('.settings-panel__sidebar').boundingBox()
+  await closeSettingsPanel(page)
+  expect(search!.x + search!.width).toBeLessThanOrEqual(sidebar!.x + sidebar!.width)
+})

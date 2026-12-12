@@ -516,9 +516,41 @@
   align-self: center;
 }
 
-.settings-panel__search {
+/* Scoped to the sidebar so it beats `.settings-section__input`'s fixed width, which loads later. */
+.settings-panel__sidebar .settings-panel__search {
   margin: 0 8px 12px;
   width: auto;
+}
+
+/* Sections on one page are siblings; a rule above each one after the first keeps them apart. */
+.settings-section + .settings-section {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--tm-border);
+}
+
+/* Search keeps a section whose fields all miss, so its rule would stand alone between results. */
+.settings-search .settings-section + .settings-section {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* A secret's name, hosts, value and Add button share one row. */
+.settings-section__secret-row {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.settings-section__secret-row .settings-section__field {
+  margin-bottom: 0;
+}
+
+.settings-section__secret-row .settings-section__input {
+  width: 100%;
+  min-width: 0;
 }
 
 /* Search shows fields only: section titles, lists and buttons around them stay out. */

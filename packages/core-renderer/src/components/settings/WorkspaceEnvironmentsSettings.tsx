@@ -8,6 +8,7 @@ import type {
   WorkspaceEnvironments,
 } from '../../../../core-shared/src/schemas/environment.schema'
 import './SettingsPanel.css'
+import './QuickActionsSettings.css'
 
 const NO_RULES: WorkspaceEnvironments = { allowlist: [], secrets: [], mcp: [] }
 const SECRET_NAME = /^[A-Z][A-Z0-9_]*$/
@@ -78,27 +79,29 @@ interface SecretListProps {
 
 function SecretList({ secrets, stored, onRemove }: SecretListProps): React.JSX.Element {
   return (
-    <div className="settings-section__field">
-      <label className="settings-section__label">Secrets the gateway adds</label>
-      {secrets.length === 0 && <span className="settings-section__hint">None yet.</span>}
-      {secrets.map((secret) => (
-        <div key={secret.name} className="settings-section__field">
-          <span>{secret.name}</span>
-          <span className="settings-section__hint">{secret.hosts.join(', ')}</span>
-          <span className="settings-section__hint">
-            {stored.includes(secret.name) ? 'Value stored' : 'No value yet'}
-          </span>
-          <button
-            type="button"
-            className="settings-section__btn-link"
-            aria-label={`Remove ${secret.name}`}
-            onClick={() => void onRemove(secret.name)}
-          >
-            <X size={12} />
-          </button>
-        </div>
-      ))}
-    </div>
+    <>
+      <h4 className="settings-section__label">Secrets the gateway adds</h4>
+      {secrets.length === 0 && <p className="settings-section__empty">None yet.</p>}
+      <ul className="qa-settings-list">
+        {secrets.map((secret) => (
+          <li key={secret.name} className="qa-settings-list__row">
+            <span className="qa-settings-list__label">{secret.name}</span>
+            <code className="qa-settings-list__body">{secret.hosts.join(', ')}</code>
+            <span className="settings-section__hint">
+              {stored.includes(secret.name) ? 'Value stored' : 'No value yet'}
+            </span>
+            <button
+              type="button"
+              className="settings-section__btn-link"
+              aria-label={`Remove ${secret.name}`}
+              onClick={() => void onRemove(secret.name)}
+            >
+              <X size={12} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
 
@@ -109,6 +112,13 @@ interface Draft {
 }
 
 const EMPTY_DRAFT: Draft = { name: '', hosts: '', value: '' }
+
+const DRAFT_FIELDS: Array<{ key: keyof Draft; label: string; placeholder: string; type?: string }> =
+  [
+    { key: 'name', label: 'Name', placeholder: 'e.g. GITHUB_TOKEN' },
+    { key: 'hosts', label: 'Hosts', placeholder: 'e.g. api.github.com' },
+    { key: 'value', label: 'Value', placeholder: 'Paste the secret', type: 'password' },
+  ]
 
 const hostsOf = (text: string): string[] => text.split(/[\s,]+/).filter(Boolean)
 
@@ -135,11 +145,6 @@ interface SecretFormProps {
 function SecretForm({ workspaceId, secrets, onAdded }: SecretFormProps): React.JSX.Element {
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
   const [error, setError] = useState<string | null>(null)
-  const field = (key: keyof Draft) => ({
-    value: draft[key],
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
-      setDraft({ ...draft, [key]: e.target.value }),
-  })
   const addSecret = async (): Promise<void> => {
     const stored = await storeSecret(workspaceId, draft)
     if (typeof stored === 'string') return setError(stored)
@@ -148,14 +153,41 @@ function SecretForm({ workspaceId, secrets, onAdded }: SecretFormProps): React.J
     setError(null)
   }
   return (
-    <div className="settings-section__field">
-      <input aria-label="Secret name" placeholder="GITHUB_TOKEN" {...field('name')} />
-      <input aria-label="Secret hosts" placeholder="api.github.com" {...field('hosts')} />
-      <input aria-label="Secret value" type="password" autoComplete="off" {...field('value')} />
-      <Button disabled={!canAdd(draft)} onClick={() => void addSecret()}>
-        Add secret
-      </Button>
-      {error && <span className="settings-section__hint">{error}</span>}
+    <div className="qa-settings-form">
+      <div className="settings-section__secret-row">
+        <SecretDraftFields draft={draft} onChange={setDraft} />
+        <Button disabled={!canAdd(draft)} onClick={() => void addSecret()}>
+          Add secret
+        </Button>
+      </div>
+      <span className="settings-section__hint">Split hosts with commas or spaces.</span>
+      {error && <p className="qa-settings-form__error">{error}</p>}
     </div>
+  )
+}
+
+function SecretDraftFields(props: {
+  draft: Draft
+  onChange: (draft: Draft) => void
+}): React.JSX.Element {
+  return (
+    <>
+      {DRAFT_FIELDS.map(({ key, label, placeholder, type }) => (
+        <div className="settings-section__field" key={key}>
+          <label className="settings-section__label" htmlFor={`secret-${key}`}>
+            {label}
+          </label>
+          <input
+            id={`secret-${key}`}
+            className="settings-section__input"
+            placeholder={placeholder}
+            type={type}
+            autoComplete="off"
+            value={props.draft[key]}
+            onChange={(e) => props.onChange({ ...props.draft, [key]: e.target.value })}
+          />
+        </div>
+      ))}
+    </>
   )
 }

@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react'
+import { Checkbox } from '@terminator/extension-ui'
 import { useSettingsStore } from '../../stores/settings.store'
 import { parsePatterns } from './patterns'
 import type { EnvironmentsSettings as Value } from '../../../../core-shared/src/schemas/environment.schema'
 import './SettingsPanel.css'
 
-/** Why environments cannot run on this machine, in words from main; null when they can. */
-function useUnavailableReason(): string | null {
+/** Why environments cannot run here, in words from main; null when they can or are turned off. */
+function useUnavailableReason(enabled: boolean): string | null {
   const [reason, setReason] = useState<string | null>(null)
   useEffect(() => {
+    if (!enabled) return
     let cancelled = false
     void window.electronAPI.environments
       .availability()
@@ -18,27 +20,29 @@ function useUnavailableReason(): string | null {
     return () => {
       cancelled = true
     }
-  }, [])
-  return reason
+  }, [enabled])
+  return enabled ? reason : null
 }
 
 export function EnvironmentsSettings(): React.JSX.Element | null {
   const settings = useSettingsStore((s) => s.globalSettings?.environments)
   const update = useSettingsStore((s) => s.updateEnvironments)
-  const reason = useUnavailableReason()
+  const reason = useUnavailableReason(settings?.enabled ?? false)
   if (!settings) return null
+  const save = (patch: Partial<Value>): void => void update(patch)
   return (
     <div className="settings-section">
       <h3 className="settings-section__title">Environments</h3>
       <p className="settings-section__hint">
         A Linux VM per worktree runs your code, its services and its checks.
       </p>
+      <EnabledField enabled={settings.enabled} onSave={save} />
       {reason && (
         <p role="status" className="settings-section__hint">
           {reason}
         </p>
       )}
-      <EnvironmentFields settings={settings} save={(patch) => void update(patch)} />
+      <EnvironmentFields settings={settings} save={save} />
     </div>
   )
 }
@@ -51,7 +55,6 @@ interface FieldsProps {
 function EnvironmentFields({ settings, save }: FieldsProps): React.JSX.Element {
   return (
     <>
-      <EnabledField enabled={settings.enabled} onSave={save} />
       <NumberField
         label="Max running"
         field="maxRunning"
@@ -83,10 +86,10 @@ function EnabledField(props: {
   return (
     <div className="settings-section__field">
       <label className="settings-section__label settings-section__label--inline">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={props.enabled}
-          onChange={(e) => props.onSave({ enabled: e.target.checked })}
+          label="Turn on environments"
+          onChange={(enabled) => props.onSave({ enabled })}
         />
         Turn on environments
       </label>

@@ -6,8 +6,8 @@ import { useBreakoutStore } from '../../stores/breakout.store'
 import { breakOut } from '../../terminal/breakout'
 import {
   beginTabDrag,
-  isOverTerminatorWindow,
   useTabDragStore,
+  windowContains,
   type ScreenPoint,
 } from '../../terminal/tab-drag'
 import { useWorkspaceStore } from '../../stores/workspace.store'
@@ -259,7 +259,8 @@ function orderKeepingHidden(all: TerminalSession[], reorderedDrawn: TerminalSess
 }
 
 /** A tab let go on an agent composer attaches its session there; over another tab it takes its
- * place; over no Terminator window, it opens in a window of its own there. */
+ * place; outside the main window, even over another terminal's window, it opens in a window of
+ * its own there. */
 function dropSessionTab(projectId: string, all: TerminalSession[], drawn: TerminalSession[]) {
   return (sessionId: string) =>
     (point: ScreenPoint, overSessionId: string | null, overContextDrop: string | null): void => {
@@ -271,7 +272,7 @@ function dropSessionTab(projectId: string, all: TerminalSession[], drawn: Termin
         return
       }
       if (overSessionId === null) {
-        if (isOverTerminatorWindow(point)) return
+        if (windowContains(window, point)) return
         breakOut(sessionId, point)
         recordUse('core.break-out', 'click', {
           declare: { label: 'Break out to window', kind: 'action', source: 'core' },

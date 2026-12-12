@@ -1,6 +1,5 @@
 import type React from 'react'
 import { create } from 'zustand'
-import { useBreakoutStore } from '../stores/breakout.store'
 
 // A terminal's tab is dragged with the pointer captured, not with HTML drag and drop. The captured
 // pointer reports its release at once, even outside the window; a native drag ends only after
@@ -42,13 +41,6 @@ export function windowContains(win: WindowBounds, point: ScreenPoint): boolean {
     point.y >= win.screenY &&
     point.y < win.screenY + win.outerHeight
   )
-}
-
-/** Whether the point is over the main window or a terminal's own window. Every one of them is a
- * window of this renderer, so their bounds are known here. */
-export function isOverTerminatorWindow(point: ScreenPoint): boolean {
-  const windows = [window, ...useBreakoutStore.getState().windows.values()]
-  return windows.some((win) => windowContains(win, point))
 }
 
 function screenPointOf(event: PointerEvent): ScreenPoint {
