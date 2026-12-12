@@ -171,9 +171,15 @@ test('the log keeps to the latest, stays where the wheel leaves it, and Jump to 
   await expect(jump).toBeHidden()
 })
 
-/** The box's and the marks layer's scroll size and position, which match only if they wrap alike. */
-const scrollOf = (selector: string) =>
-  page.locator(selector).evaluate((el) => ({ height: el.scrollHeight, top: el.scrollTop }))
+/** Whether the marks layer has the box's scroll size and position, read in one frame. */
+const marksMatchBox = () =>
+  page.evaluate(() => {
+    const scroll = (selector: string) => {
+      const el = document.querySelector(selector)!
+      return `${el.scrollHeight}/${el.scrollTop}`
+    }
+    return scroll('.agent-composer__marks') === scroll('.agent-composer__input')
+  })
 
 test('the marks under the draft wrap and scroll with the box', async () => {
   await openView('commands')
@@ -181,16 +187,12 @@ test('the marks under the draft wrap and scroll with the box', async () => {
   const longLine = 'Explain why `useShownInMain` marks no card while a workspace tab is open. '
   await box.fill(`/at:research ${longLine.repeat(4)}\n\`\`\`ts\nconst tabs = useTabs()\n\`\`\`\n`)
   await expect(page.locator('.agent-composer__mark--skill')).toHaveText('/at:research')
-  await expect
-    .poll(() => scrollOf('.agent-composer__marks'))
-    .toEqual(await scrollOf('.agent-composer__input'))
+  await expect.poll(marksMatchBox).toBe(true)
 
   await box.hover()
   await page.mouse.wheel(0, 1000)
-  await expect.poll(async () => (await scrollOf('.agent-composer__input')).top).toBeGreaterThan(0)
-  await expect
-    .poll(() => scrollOf('.agent-composer__marks'))
-    .toEqual(await scrollOf('.agent-composer__input'))
+  await expect.poll(() => box.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+  await expect.poll(marksMatchBox).toBe(true)
 })
 
 test('a prompt and a reply draw their Markdown, and the prompt keeps its line breaks', async () => {
