@@ -133,6 +133,7 @@ beforeEach(() => {
   agents.babysitGet.mockResolvedValue({ data: { on: false, status: null } })
   readiness.mockResolvedValue({ data: { state: 'no-spec', reason: 'No spec' } })
   installElectronApi({ shell, agents: agentsApi, environments: { readiness } })
+  facts.list = []
   useSessionStore.setState(useSessionStore.getInitialState())
   useSessionStore.setState({
     sessions: new Map([
@@ -985,8 +986,31 @@ async function reply(body: string): Promise<HTMLElement> {
   return screen.getByRole('log')
 }
 
+/** Mounts the view as one of the desk's sessions: `building` has a pull request, `asking` has none. */
+async function mountAsDeskSession(deskSessionId: 'building' | 'asking'): Promise<void> {
+  seedDesk()
+  facts.list = FACTS.map((f) =>
+    f.sessionId === deskSessionId ? { ...f, sessionId: 'agent-1' } : f
+  )
+  await mountView()
+}
+
+describe('AgentView Babysit PR without a pull request', () => {
+  it('offers no Babysit PR when the work has no pull request', async () => {
+    await mountAsDeskSession('asking')
+    expect(screen.queryByRole('checkbox', { name: 'Babysit PR' })).toBeNull()
+  })
+
+  it('offers no Babysit PR for a session that belongs to no work', async () => {
+    await mountView()
+    expect(screen.queryByRole('checkbox', { name: 'Babysit PR' })).toBeNull()
+  })
+})
+
+const babysitBox = () => screen.getByRole('checkbox', { name: 'Babysit PR' })
+
 describe('AgentView Babysit PR', () => {
-  const babysitBox = () => screen.getByRole('checkbox', { name: 'Babysit PR' })
+  const mountView = () => mountAsDeskSession('building')
 
   it('sits in the composer and asks main to turn Babysit on when pressed', async () => {
     await mountView()

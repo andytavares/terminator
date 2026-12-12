@@ -84,6 +84,7 @@ import { useSessionFacts } from '../session/useSessionFacts'
 import { resumeSession } from '../../terminal/start-session'
 import './AgentView.css'
 import { useWorkThreads } from '../home/useWorkThreads'
+import { pullRequestsOf } from '../home/thread-format'
 import { OutputChips, useTaskOutputs } from '../home/ThreadLinks'
 import type { WorkThread } from '../../home/work-threads'
 
@@ -1178,9 +1179,18 @@ function AskDock({ sessionId, asks, mayFocus }: AskDockProps) {
 const BABYSIT_TOOLTIP =
   "Keep the agent working until this branch's pull request is green and every review comment is handled. It never merges."
 
-/** The toggle shows main's flag: a press asks main, and the change comes back as a push. */
-function BabysitToggle({ sessionId }: { sessionId: string }): React.JSX.Element {
+/** The work thread this session belongs to, if any. */
+function useWorkThreadOf(sessionId: string): WorkThread | undefined {
+  const { allThreads } = useWorkThreads()
+  return allThreads.find((t) => t.sessions.some((s) => s.sessionId === sessionId))
+}
+
+/** The toggle shows main's flag: a press asks main, and the change comes back as a push.
+ *  Babysit watches a pull request, so it shows only when the work has one. */
+function BabysitToggle({ sessionId }: { sessionId: string }): React.JSX.Element | null {
   const { on, status } = useBabysit(sessionId)
+  const thread = useWorkThreadOf(sessionId)
+  if (!thread || pullRequestsOf(thread).length === 0) return null
   const toggle = (next: boolean) =>
     void window.electronAPI.agents.setBabysit({ sessionId, on: next })
   return (
@@ -1207,8 +1217,7 @@ function WorkOutputs({ thread }: { thread: WorkThread }): React.JSX.Element {
 
 /** The outputs of the work this session belongs to: its pull requests, pages and ticket. */
 function WorkLinks({ sessionId }: { sessionId: string }): React.JSX.Element | null {
-  const { allThreads } = useWorkThreads()
-  const thread = allThreads.find((t) => t.sessions.some((s) => s.sessionId === sessionId))
+  const thread = useWorkThreadOf(sessionId)
   if (!thread) return null
   return <WorkOutputs thread={thread} />
 }
