@@ -1,0 +1,25 @@
+packages/core-main/src/environments/runtime/support.ts
+  s_2244adb4db269a::t_65233d88fe0c39 34
+  s_2244adb4db269a::t_b5e62788a15706 33
+  s_2244adb4db269a::t_9d210436cf90d0 31-32
+packages/core-main/tests/unit/environments/apple-container.spec.ts
+  s_2244adb4db269a::t_4f5f5759d97ac0 224-228,230-231,239
+  s_2244adb4db269a::t_2267c7f8f7bbb5 222-223,229,232-238
+  s_2244adb4db269a::t_392691a5ad09f5 240-241
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "24af80213f69c1ce8579ebdb86914c2ac5d76fe8",
+  "prompts": {},
+  "sessions": {
+    "s_2244adb4db269a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "961bc1e7-f78a-4531-b69b-9ac4759d5e1b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
