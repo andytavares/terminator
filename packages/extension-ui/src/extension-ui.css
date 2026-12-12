@@ -1202,6 +1202,13 @@ dialog.tmui-modal:not(.tmui-drawer) {
   display: block;
 }
 
+/* The code scrolls under its own right margin, so a long line never runs beneath the Copy button. */
+.tmui-code-block > code {
+  display: block;
+  overflow-x: auto;
+  padding-right: calc(var(--tm-control-height-sm) + var(--tm-space-2));
+}
+
 .tmui-code-block__copy {
   position: absolute;
   top: 0;
