@@ -11,10 +11,10 @@ import { folderHolds } from '../../../core-shared/src/folder-holds'
 import type { QuickAction } from '../quick-actions/types'
 import { useSessionStore } from '../stores/session.store'
 import { useSettingsStore } from '../stores/settings.store'
-import { folderOfProject, useWorkspaceStore } from '../stores/workspace.store'
+import { useWorkspaceStore } from '../stores/workspace.store'
 import { useEnvironmentsStore } from '../stores/environments.store'
 import { currentSessionFacts } from '../components/session/useSessionFacts'
-import { environmentRows } from '../components/environments/environment-rows'
+import { environmentRowsOf } from '../components/environments/environment-rows'
 import { globalStartFailure, startWork } from '../components/home/start-work'
 import { startGlobalPrompt } from '../terminal/start-session'
 import { createTerminalSession } from '../terminal/session-controller'
@@ -157,13 +157,9 @@ export async function openTerminal(
 
 /** Every environment with the sessions in its worktree; sessions live only here, in the renderer. */
 function listEnvironments(all: boolean) {
-  const workspace = useWorkspaceStore.getState()
-  return environmentRows({
+  return environmentRowsOf(useWorkspaceStore.getState(), {
     environments: useEnvironmentsStore.getState().environments,
     facts: currentSessionFacts(),
-    folderOf: (projectId) => folderOfProject(workspace, projectId),
-    projects: [...workspace.projectsByWorkspaceId.values()].flat(),
-    workspaces: workspace.workspaces,
     all,
   })
 }

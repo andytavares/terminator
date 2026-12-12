@@ -1,4 +1,5 @@
 import type { SessionFacts } from '../../sidebar/session-facts'
+import { folderOfProject } from '../../stores/workspace.store'
 import type { Environment } from '../../../../core-shared/src/schemas/environment.schema'
 import type { AgentState, Project, Workspace } from '../../../../core-shared/src/types/index'
 
@@ -99,4 +100,17 @@ export function environmentRows(input: EnvironmentRowsInput): EnvironmentRow[] {
   return input.environments
     .filter((e) => input.all === true || e.state !== 'down')
     .map((e) => environmentRowOf(input, e))
+}
+
+/** The rows, with the projects and folders read from the workspace store's state. */
+export function environmentRowsOf(
+  workspace: Parameters<typeof folderOfProject>[0],
+  rest: Pick<EnvironmentRowsInput, 'environments' | 'facts' | 'all'>
+): EnvironmentRow[] {
+  return environmentRows({
+    ...rest,
+    folderOf: (projectId) => folderOfProject(workspace, projectId),
+    projects: [...workspace.projectsByWorkspaceId.values()].flat(),
+    workspaces: workspace.workspaces,
+  })
 }

@@ -3,7 +3,7 @@ import { ExternalLink, Square } from 'lucide-react'
 import { Button, SegmentedControl, StatusDot, type StatusTone } from '@terminator/extension-ui'
 import { useEnvironmentsStore } from '../../stores/environments.store'
 import { useSettingsStore } from '../../stores/settings.store'
-import { folderOfProject, useWorkspaceStore } from '../../stores/workspace.store'
+import { useWorkspaceStore } from '../../stores/workspace.store'
 import { currentSessionFacts, useSessionFacts } from '../session/useSessionFacts'
 import { useNow } from '../session/useNow'
 import { revealSession } from '../../terminal/navigate-to-session'
@@ -13,7 +13,7 @@ import { ageLabel } from '../../home/desk-order'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { StopEnvironmentButton } from './StopEnvironmentButton'
 import {
-  environmentRows,
+  environmentRowsOf,
   type EnvironmentRow,
   type EnvironmentSession,
   type EnvironmentSessionState,
@@ -36,15 +36,7 @@ export function useEnvironmentRows(all: boolean): EnvironmentRow[] {
   const workspaces = useWorkspaceStore((s) => s.workspaces)
   const projectsByWorkspaceId = useWorkspaceStore((s) => s.projectsByWorkspaceId)
   return useMemo(
-    () =>
-      environmentRows({
-        environments,
-        facts,
-        folderOf: (projectId) => folderOfProject({ workspaces, projectsByWorkspaceId }, projectId),
-        projects: [...projectsByWorkspaceId.values()].flat(),
-        workspaces,
-        all,
-      }),
+    () => environmentRowsOf({ workspaces, projectsByWorkspaceId }, { environments, facts, all }),
     [environments, facts, workspaces, projectsByWorkspaceId, all]
   )
 }
