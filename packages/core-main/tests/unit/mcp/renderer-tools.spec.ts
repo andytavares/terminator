@@ -67,6 +67,13 @@ describe('rendererTools — tools/list', () => {
       readOnlyHint: true,
       destructiveHint: false,
     })
+    expect(toolNamed('list_environments').annotations).toEqual({
+      readOnlyHint: true,
+      destructiveHint: false,
+    })
+    expect(toolNamed('list_environments').inputSchema).toMatchObject({
+      properties: { all: { type: 'boolean' } },
+    })
     expect(toolNamed('run_destructive_quick_action')._meta).toEqual({
       'anthropic/requiresUserInteraction': true,
     })

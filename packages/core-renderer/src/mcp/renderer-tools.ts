@@ -10,7 +10,10 @@ import { SCRATCH_PROJECT_ID, type Workspace } from '../../../core-shared/src/typ
 import type { QuickAction } from '../quick-actions/types'
 import { useSessionStore } from '../stores/session.store'
 import { useSettingsStore } from '../stores/settings.store'
-import { useWorkspaceStore } from '../stores/workspace.store'
+import { folderOfProject, useWorkspaceStore } from '../stores/workspace.store'
+import { useEnvironmentsStore } from '../stores/environments.store'
+import { currentSessionFacts } from '../components/session/useSessionFacts'
+import { environmentRows } from '../components/environments/environment-rows'
 import { globalStartFailure, startWork } from '../components/home/start-work'
 import { startGlobalPrompt } from '../terminal/start-session'
 import { createTerminalSession } from '../terminal/session-controller'
@@ -38,6 +41,7 @@ const HANDLERS: ToolHandlers = {
   open_terminal: openTerminal,
   open_in_window: ({ sessionId }) => openInWindow(sessionId),
   list_quick_actions: (_args, actions) => actions.map(describeAction),
+  list_environments: ({ all }) => listEnvironments(all === true),
   run_quick_action: ({ id }, actions) => runQuickAction(actions, id, false),
   run_destructive_quick_action: ({ id }, actions) => runQuickAction(actions, id, true),
   run_extension_command: (args) => runExtensionCommand(args, false),
@@ -149,6 +153,19 @@ async function openTerminal(args: ToolArgs<'open_terminal'>): Promise<{ sessionI
   )
   revealSession(sessionId)
   return { sessionId }
+}
+
+/** Every environment with the sessions in its worktree; sessions live only here, in the renderer. */
+function listEnvironments(all: boolean) {
+  const workspace = useWorkspaceStore.getState()
+  return environmentRows({
+    environments: useEnvironmentsStore.getState().environments,
+    facts: currentSessionFacts(),
+    folderOf: (projectId) => folderOfProject(workspace, projectId),
+    projects: [...workspace.projectsByWorkspaceId.values()].flat(),
+    workspaces: workspace.workspaces,
+    all,
+  })
 }
 
 function describeAction(action: QuickAction) {

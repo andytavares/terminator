@@ -6,6 +6,18 @@ import { useIntegrationsStore } from '../../stores/integrations.store'
 import { buildSessionFacts, type SessionFacts } from '../../sidebar/session-facts'
 import type { Issue, WorkItemRef } from '../../../../core-shared/src/types/index'
 
+/** The same facts as useSessionFacts, read once from the stores, for code outside React. */
+export function currentSessionFacts(): SessionFacts[] {
+  const { workspaces, projectsByWorkspaceId } = useWorkspaceStore.getState()
+  return buildSessionFacts({
+    sessions: [...useSessionStore.getState().sessions.values()],
+    records: [...useSessionRecordsStore.getState().records.values()],
+    projects: [...projectsByWorkspaceId.values()].flat(),
+    workspaces,
+    projectLinks: useIntegrationsStore.getState().links,
+  })
+}
+
 /** Every session Home and the wall draw: the open ones, then the closed ones still kept. */
 export function useSessionFacts(): SessionFacts[] {
   const sessions = useSessionStore((s) => s.sessions)
