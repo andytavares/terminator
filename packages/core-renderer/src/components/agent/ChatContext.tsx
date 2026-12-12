@@ -32,19 +32,6 @@ const MODES = [
 const useChat = (sessionId: string): ChatContext | undefined =>
   useChatContextStore((s) => s.chats.get(sessionId))
 
-/** The question a new chat opens on, while it has not sent its first message. */
-export function ChatGreeting({ sessionId }: { sessionId: string }): React.JSX.Element | null {
-  if (useChat(sessionId) === undefined) return null
-  return (
-    <div className="chat-greeting">
-      <h2 className="chat-greeting__title">What do you want to work on today?</h2>
-      <p className="chat-greeting__line">
-        Talk it through first. Attach a workspace when the agent should work in one.
-      </p>
-    </div>
-  )
-}
-
 const lastSegment = (path: string): string => path.split('/').filter(Boolean).pop() ?? path
 
 function rootName(root: ChatRoot, workspaces: Workspace[]): string {
@@ -94,6 +81,78 @@ async function chooseFolder(sessionId: string): Promise<void> {
   const picked = await window.electronAPI.dialog.openDirectory()
   if ('cancelled' in picked) return
   useChatContextStore.getState().attach(sessionId, { kind: 'folder', path: picked.filePath })
+}
+
+/** The branch the chat will work on: the one named for it, else the workspace's checkout. */
+function rootBranch(root: ChatRoot, chat: ChatContext, projects: Map<string, Project[]>) {
+  if (root.kind === 'folder') return undefined
+  const checkout = projects.get(root.workspaceId)?.find((p) => !p.isWorktree)
+  return chat.branch ?? checkout?.gitBranch
+}
+
+/** "This chat works in api-gateway on rate-limit." for the chat's first root. */
+function WorksIn({ chat, root }: { chat: ChatContext; root: ChatRoot }) {
+  const name = rootName(
+    root,
+    useWorkspaceStore((s) => s.workspaces)
+  )
+  const branch = rootBranch(
+    root,
+    chat,
+    useWorkspaceStore((s) => s.projectsByWorkspaceId)
+  )
+  const where = branch === undefined ? name : `${name} on ${branch}`
+  return (
+    <p className="chat-greeting__line">
+      This chat works in {where}. Its checks and preview can run in an environment.
+    </p>
+  )
+}
+
+/** One click attaches one of the first three workspaces, or a folder from the dialog. */
+function StartingPoints({ sessionId }: { sessionId: string }) {
+  const workspaces = useWorkspaceStore((s) => s.workspaces).slice(0, 3)
+  const attach = (workspaceId: string): void =>
+    useChatContextStore.getState().attach(sessionId, { kind: 'workspace', workspaceId })
+  return (
+    <div className="chat-greeting__starts" role="group" aria-label="Start in">
+      {workspaces.map((workspace) => (
+        <Button key={workspace.id} size="sm" icon={Folder} onClick={() => attach(workspace.id)}>
+          {workspace.name}
+        </Button>
+      ))}
+      <Button
+        size="sm"
+        icon={Plus}
+        className="chat-greeting__other"
+        onClick={() => void chooseFolder(sessionId)}
+      >
+        Other folder…
+      </Button>
+    </div>
+  )
+}
+
+/** The question a new chat opens on, while it has not sent its first message. */
+export function ChatGreeting({ sessionId }: { sessionId: string }): React.JSX.Element | null {
+  const chat = useChat(sessionId)
+  if (chat === undefined) return null
+  const [root] = chat.roots
+  return (
+    <div className="chat-greeting">
+      <h2 className="chat-greeting__title">What do you want to work on?</h2>
+      {root === undefined ? (
+        <>
+          <p className="chat-greeting__line">
+            Pick where the agent works, or just talk it through. You can add a folder later.
+          </p>
+          <StartingPoints sessionId={sessionId} />
+        </>
+      ) : (
+        <WorksIn chat={chat} root={root} />
+      )}
+    </div>
+  )
 }
 
 /** Whether attached repos run on a new branch in a worktree each, or in their own checkout. */

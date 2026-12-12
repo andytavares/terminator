@@ -54,10 +54,10 @@ async function openPicker(): Promise<void> {
 describe('ChatContext — a new chat', () => {
   it('greets and says it works on its own while nothing is attached', () => {
     mountChat()
-    expect(screen.getByRole('heading', { name: 'What do you want to work on today?' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'What do you want to work on?' })).toBeTruthy()
     expect(
       screen.getByText(
-        'Talk it through first. Attach a workspace when the agent should work in one.'
+        'Pick where the agent works, or just talk it through. You can add a folder later.'
       )
     ).toBeTruthy()
     expect(screen.getByText('No folders · works on its own')).toBeTruthy()
@@ -73,6 +73,84 @@ describe('ChatContext — a new chat', () => {
     expect(screen.queryByRole('heading')).toBeNull()
     expect(screen.queryByText('No folders · works on its own')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Add workspace or folder' })).toBeNull()
+  })
+})
+
+const startingPoints = () =>
+  within(screen.getByRole('group', { name: 'Start in' }))
+    .getAllByRole('button')
+    .map((button) => button.textContent)
+
+describe('ChatGreeting — a chat with no folder', () => {
+  beforeEach(() => {
+    resetStore(useWorkspaceStore, {
+      workspaces: [
+        workspaceFixture({ id: 'ws-api', name: 'api-gateway' }),
+        workspaceFixture({ id: 'ws-web', name: 'web-console' }),
+        workspaceFixture({ id: 'ws-term', name: 'terminator' }),
+        workspaceFixture({ id: 'ws-docs', name: 'docs' }),
+      ],
+    })
+  })
+
+  it('offers the first three workspaces and Other folder…', () => {
+    mountChat()
+    expect(startingPoints()).toEqual(['api-gateway', 'web-console', 'terminator', 'Other folder…'])
+  })
+
+  it('attaches a workspace when its chip is clicked', async () => {
+    mountChat()
+    await userEvent.click(screen.getByRole('button', { name: 'web-console' }))
+    expect(chatOf()?.roots).toEqual([{ kind: 'workspace', workspaceId: 'ws-web' }])
+  })
+
+  it('attaches the folder picked from Other folder…', async () => {
+    openDirectory.mockResolvedValue({ filePath: '/Users/me/notes/specs' })
+    mountChat()
+    await userEvent.click(screen.getByRole('button', { name: 'Other folder…' }))
+    expect(chatOf()?.roots).toEqual([{ kind: 'folder', path: '/Users/me/notes/specs' }])
+  })
+})
+
+describe('ChatGreeting — a chat in a workspace', () => {
+  beforeEach(() => {
+    resetStore(useWorkspaceStore, {
+      workspaces: [workspaceFixture({ id: 'ws-api', name: 'api-gateway' })],
+      projectsByWorkspaceId: new Map([
+        [
+          'ws-api',
+          [projectFixture({ id: 'p-api', workspaceId: 'ws-api', gitBranch: 'rate-limit' })],
+        ],
+      ]),
+    })
+  })
+
+  it('says the workspace and branch it works in, and offers no chips', () => {
+    mountChat()
+    act(() =>
+      useChatContextStore.getState().attach('chat-1', { kind: 'workspace', workspaceId: 'ws-api' })
+    )
+    expect(screen.getByRole('heading', { name: 'What do you want to work on?' })).toBeTruthy()
+    expect(
+      screen.getByText(
+        'This chat works in api-gateway on rate-limit. Its checks and preview can run in an environment.'
+      )
+    ).toBeTruthy()
+    expect(screen.queryByRole('group', { name: 'Start in' })).toBeNull()
+  })
+})
+
+describe('ChatGreeting — a chat in a plain folder', () => {
+  it('names a plain folder by its last segment, with no branch', () => {
+    mountChat()
+    act(() =>
+      useChatContextStore.getState().attach('chat-1', { kind: 'folder', path: '/Users/me/specs' })
+    )
+    expect(
+      screen.getByText(
+        'This chat works in specs. Its checks and preview can run in an environment.'
+      )
+    ).toBeTruthy()
   })
 })
 
