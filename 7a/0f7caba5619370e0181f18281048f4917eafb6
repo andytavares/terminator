@@ -1,0 +1,36 @@
+packages/core-renderer/tests/unit/renderer/agent/composer-marks.spec.ts
+  s_3b9780b895b41d::t_67f6d0a9de9930 33-41
+packages/core-renderer/src/components/agent/find.tsx
+  s_3b9780b895b41d::t_dc24d78cd85a9d 134,137-138
+  s_3b9780b895b41d::t_0dd8ad0ba37d7b 25,32,41,48-54,90-93
+  s_3b9780b895b41d::t_a16af65b96ca29 42
+  s_3b9780b895b41d::t_0cd4e3e288a328 30,62
+  s_3b9780b895b41d::t_2942ba4b164b79 24,26-29,31,33-35,37,40,43-47,55,57,59,63-68,76-86,94,96-97,101-103
+  s_3b9780b895b41d::t_9a599242e268a4 181
+  s_3b9780b895b41d::t_d6e97708177d72 87,104
+packages/core-renderer/src/components/agent/composer-marks.ts
+  s_3b9780b895b41d::t_393ca7b6cb4d01 124-131
+tests/e2e/agent-view.spec.ts
+  s_3b9780b895b41d::t_ae5d48488098ae 195-214
+packages/core-renderer/src/components/agent/AgentView.css
+  s_3b9780b895b41d::t_1168cd604dbfab 198-202
+packages/core-renderer/tests/unit/renderer/agent/AgentView.spec.tsx
+  s_3b9780b895b41d::t_970b477bd45fc1 1051-1075,1077-1114
+  s_3b9780b895b41d::t_8629e3bd8587f8 1076
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7a0f7caba5619370e0181f18281048f4917eafb6",
+  "prompts": {},
+  "sessions": {
+    "s_3b9780b895b41d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "213b4d03-12b6-4d5a-9bae-e94cc555879c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
