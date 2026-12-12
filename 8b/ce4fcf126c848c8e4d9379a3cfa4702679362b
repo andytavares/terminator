@@ -1,0 +1,33 @@
+packages/core-renderer/tests/unit/renderer/components/StartWork.spec.tsx
+  s_adf6b743aec6a6::t_0af37093bba348 287-296
+  s_adf6b743aec6a6::t_571431138c5d54 297
+packages/core-renderer/tests/unit/renderer/components/ScratchSection.spec.tsx
+  s_adf6b743aec6a6::t_05cd3ba9f4a693 1-41
+  s_adf6b743aec6a6::t_647c74db95e2a5 42-48
+packages/core-renderer/src/components/home/StartWork.tsx
+  s_adf6b743aec6a6::t_05b408df144ac3 43,101,120,516
+packages/core-renderer/src/components/home/start-work-model.ts
+  s_adf6b743aec6a6::t_69c62373326844 25-30,36,41
+packages/core-renderer/src/components/sidebar/BranchRow.css
+  s_adf6b743aec6a6::t_80db583beaaf39 268-304
+packages/core-renderer/src/components/sidebar/BranchRow.tsx
+  s_adf6b743aec6a6::t_9f12f746eb2ca3 2,73-74,133,148,153-167
+packages/core-renderer/src/components/sidebar/ScratchSection.tsx
+  s_adf6b743aec6a6::t_08cee73418e8ad 40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8bce4fcf126c848c8e4d9379a3cfa4702679362b",
+  "prompts": {},
+  "sessions": {
+    "s_adf6b743aec6a6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "573330e2-3291-4f76-85c7-59013ac3692a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
