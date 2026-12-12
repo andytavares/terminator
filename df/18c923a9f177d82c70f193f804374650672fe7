@@ -1,0 +1,42 @@
+packages/core-renderer/tests/unit/renderer/components/environments/EnvironmentPanel.spec.tsx
+  s_2244adb4db269a::t_0a1f36b2be076e 22
+  s_2244adb4db269a::t_c3752245d12469 132-147
+  s_2244adb4db269a::t_fd05e7e3959225 57,59
+docs/user-guide/USER-GUIDE.md
+  s_2244adb4db269a::t_790c70a71ab4fe 765
+  s_2244adb4db269a::t_dc882b05c6ee78 773,781
+packages/core-renderer/src/components/settings/EnvironmentsSettings.tsx
+  s_2244adb4db269a::t_e8e6d40f2e3744 52,57-61,66,73-78,83-86
+  s_2244adb4db269a::t_7c1af4ccf1a801 62-65,67-72,79-82
+  s_2244adb4db269a::t_b39480076eb547 4-6,8-11
+  s_2244adb4db269a::t_4ff922a967da99 87
+packages/core-renderer/src/components/environments/use-worktree-name.ts
+  s_2244adb4db269a::t_2f86d39712f911 1-8
+packages/core-renderer/src/components/environments/EnvironmentPanel.tsx
+  s_2244adb4db269a::t_505f403633dbf1 118
+  s_2244adb4db269a::t_12f014eb1c67a1 8-9
+packages/core-renderer/src/components/environments/StopEnvironmentButton.tsx
+  s_2244adb4db269a::t_5ef29ea3febd02 1-29
+packages/core-renderer/tests/unit/renderer/components/EnvironmentsSettings.spec.tsx
+  s_2244adb4db269a::t_f16e86c6079242 141-143,152
+  s_2244adb4db269a::t_7c1af4ccf1a801 126-130
+  s_2244adb4db269a::t_19b49fa29287a1 136-140,151
+  s_2244adb4db269a::t_2d91af11f6dcaa 6-7,13-14,22-36,67,70,76,111-125,131-135,144-150
+  s_2244adb4db269a::t_832e0310a38d78 153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "df18c923a9f177d82c70f193f804374650672fe7",
+  "prompts": {},
+  "sessions": {
+    "s_2244adb4db269a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "961bc1e7-f78a-4531-b69b-9ac4759d5e1b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
