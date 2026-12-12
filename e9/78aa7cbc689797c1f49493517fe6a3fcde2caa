@@ -1,0 +1,59 @@
+packages/core-renderer/tests/unit/renderer/components/environments/EnvironmentsScreen.spec.tsx
+  s_eee02508bc2657::t_623b3620f2017f 160
+packages/core-main/src/handoffs/handoff-place.ts
+  s_eee02508bc2657::t_f4366dde2e10d7 3-19
+  s_eee02508bc2657::t_5ad206df9ee991 1-2
+packages/core-main/src/index.ts
+  s_eee02508bc2657::t_98d0edc7167407 68
+  s_eee02508bc2657::t_44d5b08a07b1f5 440,442-446
+packages/core-renderer/src/components/handoffs/HandoffsScreen.tsx
+  s_eee02508bc2657::t_170f64df918c82 1,101-103
+packages/core-renderer/src/stores/handoffs.store.ts
+  s_eee02508bc2657::t_170f64df918c82 13
+packages/core-shared/src/schemas/handoff.schema.ts
+  s_eee02508bc2657::t_8605171a1607cf 27-28
+packages/core-shared/tests/unit/shared/schemas/handoff.schema.spec.ts
+  s_eee02508bc2657::t_890f4dd2429759 62-66
+packages/core-main/src/mcp/handoff-tools.ts
+  s_eee02508bc2657::t_1291f9a7e43f45 74,80
+packages/core-renderer/tests/unit/renderer/shell/core-tabs.spec.tsx
+  s_eee02508bc2657::t_45df59817e08a2 106,113
+packages/core-main/src/environments/environment-service.ts
+  s_eee02508bc2657::t_e6b9e5278d1319 264-265
+  s_eee02508bc2657::t_6fe36ab3e900dc 11,101
+packages/core-shared/src/folder-holds.ts
+  s_eee02508bc2657::t_5ad206df9ee991 1-3
+packages/core-renderer/src/mcp/renderer-tools.ts
+  s_eee02508bc2657::t_98d0edc7167407 10
+packages/core-main/tests/unit/mcp/handoff-tools.spec.ts
+  s_eee02508bc2657::t_4f1a1b6f1496a8 113-120
+packages/core-renderer/src/components/environments/EnvironmentsScreen.tsx
+  s_eee02508bc2657::t_8be0a134540383 23
+  s_eee02508bc2657::t_6fe36ab3e900dc 81-82,93
+packages/core-shared/src/schemas/environment.schema.ts
+  s_eee02508bc2657::t_6fe36ab3e900dc 173-176
+packages/core-renderer/tests/unit/renderer/components/handoffs/HandoffsScreen.spec.tsx
+  s_eee02508bc2657::t_f718b63212f61f 85-104
+packages/core-main/tests/unit/environments/environment-service.spec.ts
+  s_eee02508bc2657::t_6d157115fa5ec4 464-471
+packages/core-renderer/src/shell/core-tabs.tsx
+  s_eee02508bc2657::t_8be0a134540383 8,100
+packages/core-main/tests/unit/handoffs/handoff-place.spec.ts
+  s_eee02508bc2657::t_acac87d0cea477 1-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e978aa7cbc689797c1f49493517fe6a3fcde2caa",
+  "prompts": {},
+  "sessions": {
+    "s_eee02508bc2657": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cc877d54-8642-4b8a-9db6-42e9f767bea4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
