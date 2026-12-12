@@ -265,3 +265,40 @@ button.branch-row__issue {
   color: inherit;
   cursor: pointer;
 }
+
+/* An agent chat's glyph, sized to sit in the state column it replaces. */
+.branch-row__agent {
+  width: 12px;
+  height: 12px;
+  color: var(--tm-text-secondary);
+}
+
+/* An agent chat's state in words, drawn as the agent tab draws it: no pill,
+   the word coloured for its state and the icon taking it through currentColor. */
+.branch-row__state {
+  flex: 0 0 auto;
+  display: flex;
+  padding-left: 8px;
+}
+
+.branch-row__state .state-chip {
+  height: auto;
+  gap: 4px;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--tm-text-muted);
+}
+
+.branch-row__state .state-chip--working {
+  color: var(--tm-agent);
+}
+
+.branch-row__state .state-chip--awaiting-input {
+  color: var(--tm-warning);
+}
+
+.branch-row__state .state-chip__icon svg {
+  width: 11px;
+  height: 11px;
+}

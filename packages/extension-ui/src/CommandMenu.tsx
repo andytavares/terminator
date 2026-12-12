@@ -6,6 +6,8 @@ export interface CommandMenuOption {
   id: string
   name: string
   description: string
+  /** What the command takes, such as "brief or path"; shown only in the `line` layout. */
+  hint?: string
 }
 
 export interface CommandMenuProps {
@@ -19,6 +21,8 @@ export interface CommandMenuProps {
   /** The index of the option the text field's `aria-activedescendant` points at. */
   highlight: number
   onPick: (index: number) => void
+  /** `line`: one line per command, with its input hint at the end, and no caption. */
+  layout?: 'stacked' | 'line'
 }
 
 function MarkedName({ name, match }: { name: string; match: string }): React.JSX.Element {
@@ -49,6 +53,9 @@ function Options(props: CommandMenuProps): React.JSX.Element {
         >
           <MarkedName name={option.name} match={match} />
           <span className="tmui-command-menu__description">{option.description}</span>
+          {props.layout === 'line' && option.hint && (
+            <em className="tmui-command-menu__hint">{option.hint}</em>
+          )}
         </li>
       ))}
     </ul>
@@ -75,11 +82,14 @@ function CommandMenuHints(): React.JSX.Element {
  * the highlight, so this list never takes focus. The parent positions it. */
 export function CommandMenu(props: CommandMenuProps): React.JSX.Element | null {
   if (props.options.length === 0) return null
+  const line = props.layout === 'line'
   return (
-    <div className="tmui-command-menu">
-      <div className="tmui-command-menu__caption" aria-hidden="true">
-        {props.label}
-      </div>
+    <div className={line ? 'tmui-command-menu tmui-command-menu--line' : 'tmui-command-menu'}>
+      {!line && (
+        <div className="tmui-command-menu__caption" aria-hidden="true">
+          {props.label}
+        </div>
+      )}
       <Options {...props} />
       <CommandMenuHints />
     </div>

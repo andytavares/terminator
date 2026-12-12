@@ -874,6 +874,22 @@ describe('the sent message', () => {
   })
 })
 
+describe('a sent message with images', () => {
+  it('keeps its images in the history, in order, after the text', async () => {
+    const { service, sessionId } = await started()
+    const pictures = [
+      { mimeType: 'image/png', data: 'AA==' },
+      { mimeType: 'image/jpeg', data: 'BB==' },
+    ]
+    await service.prompt(sessionId, 'look', pictures)
+    expect(userMessages(service, sessionId)).toEqual([
+      sent('look'),
+      { sessionUpdate: 'user_message_chunk', content: { type: 'image', ...pictures[0] } },
+      { sessionUpdate: 'user_message_chunk', content: { type: 'image', ...pictures[1] } },
+    ])
+  })
+})
+
 describe('a steer that joins the running turn', () => {
   it('is published as the operator sent it', async () => {
     const { service, agent, sessionId } = await started()

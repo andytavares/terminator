@@ -48,5 +48,23 @@ export const SecondHighlighted: Story = {
   },
 }
 
+export const Line: Story = {
+  args: {
+    layout: 'line',
+    match: '',
+    options: [
+      {
+        id: 'cmd-research',
+        name: 'at:research',
+        description: 'Turn a brief into a design document',
+        hint: 'brief or path',
+      },
+      { id: 'cmd-compact', name: 'compact', description: 'Clear history but keep a summary' },
+    ],
+  },
+  decorators: [(Story) => <div style={{ width: 720 }}>{Story()}</div>],
+}
+
 export const DefaultLight = inLight(Default)
 export const SecondHighlightedLight = inLight(SecondHighlighted)
+export const LineLight = inLight(Line)

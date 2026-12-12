@@ -4,7 +4,8 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TerminalRow } from '../../../../src/components/sidebar/TerminalRow'
 import { useBreakoutStore } from '../../../../src/stores/breakout.store'
-import { resetStore } from '../../../../../test-support/src/renderer-stores'
+import { useSessionStore } from '../../../../src/stores/session.store'
+import { resetStore, terminalSessionOf } from '../../../../../test-support/src/renderer-stores'
 import { SESSION_DRAG_TYPE } from '../../../../src/components/agent/session-drag'
 import type { BranchTerminal } from '../../../../src/sidebar/branch-rows'
 
@@ -32,7 +33,10 @@ const renderRow = (patch: Partial<BranchTerminal> = {}, props: Record<string, un
 /** The row itself, a button that holds its own Close button. */
 const row = () => screen.getByRole('button', { name: (name) => !name.startsWith('Close ') })
 
-beforeEach(() => resetStore(useBreakoutStore))
+beforeEach(() => {
+  resetStore(useBreakoutStore)
+  resetStore(useSessionStore)
+})
 
 describe('TerminalRow', () => {
   it('names the terminal', () => {
@@ -183,5 +187,33 @@ describe('TerminalRow — dragging it out', () => {
     expect(row().classList.contains('terminal-row--dragging')).toBe(true)
     fireEvent.dragEnd(row())
     expect(row().classList.contains('terminal-row--dragging')).toBe(false)
+  })
+})
+
+describe('TerminalRow — an agent tab says its state in words', () => {
+  /** Session ses-1 in the session list, drawn as an agent transcript or a shell. */
+  const sessionIs = (surface: 'agent' | 'terminal'): void => {
+    const session = terminalSessionOf({ id: 'ses-1', projectId: 'p-1', surface })
+    useSessionStore.setState({ sessions: new Map([['ses-1', session]]) })
+  }
+
+  it.each([
+    ['working', 'Running'],
+    ['idle', 'Idle'],
+    ['awaiting-input', 'Needs you'],
+    ['exited', 'Exited'],
+  ] as const)('shows %s as the word %s beside its icon', (state, word) => {
+    sessionIs('agent')
+    renderRow({ state })
+    const chip = screen.getByRole('img', { name: word })
+    expect(chip.textContent).toBe(word)
+    // eslint-disable-next-line testing-library/no-node-access -- the glyph is an aria-hidden SVG with no role, name or test id
+    expect(chip.querySelector(`svg[data-state="${state}"]`)).not.toBeNull()
+  })
+
+  it('keeps a shell terminal to the compact chip, with no word', () => {
+    sessionIs('terminal')
+    renderRow({ state: 'working' })
+    expect(screen.getByRole('img', { name: 'Running' }).textContent).toBe('')
   })
 })

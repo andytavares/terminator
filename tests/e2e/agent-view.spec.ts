@@ -59,10 +59,10 @@ async function openView(scenario: 'questions' | 'commands' | 'reply' | 'long'): 
 
 const sentToMain = () => page.evaluate(() => window.__SENT__)
 
-test('the wheel reaches the last of many questions, and Submit sends its answer', async () => {
+test('the wheel reaches the last of many questions, and Send answers sends its answer', async () => {
   await openView('questions')
-  const redis = page.getByRole('button', { name: 'Redis' })
-  const submit = page.getByRole('button', { name: 'Submit' })
+  const redis = page.getByRole('radio', { name: 'Redis' })
+  const submit = page.getByRole('button', { name: /^Send answers/ })
   await expect(redis).toHaveCount(10)
   // Attached first: `not.toBeInViewport` also passes for a button that is not drawn yet.
   await expect(submit).toBeAttached()
@@ -121,7 +121,7 @@ test('copy takes the selected reply text after the next tool call starts', async
       rawInput: { file_path: '/r/queue.ts' },
     })
   )
-  await expect(page.getByRole('group', { name: /1 tool$/ })).toBeAttached()
+  await expect(page.getByRole('group', { name: /^1 step/ })).toBeAttached()
   // The app's Edit menu Copy runs the browser's copy command, as this does.
   const copied = await page.evaluate(() => {
     let text: string | null = null

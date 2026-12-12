@@ -106,3 +106,86 @@ describe('ToolCard folded, when the call fails', () => {
     expect(screen.getByText('Error: boom')).toBeTruthy()
   })
 })
+
+function classNamesOf(root: Element): string[] {
+  return [root, ...root.querySelectorAll('*')].map((element) => element.getAttribute('class') ?? '')
+}
+
+describe('ToolCard card density', () => {
+  it('keeps the card markup when no density is given', () => {
+    render(<ToolCard icon={<Terminal />} title="Ran" detail="npm test" status="completed" />)
+    expect(classNamesOf(screen.getByRole('group', { name: 'Ran npm test' }))).toEqual([
+      'tmui-tool-card',
+      'tmui-tool-card__header',
+      'lucide lucide-terminal',
+      '',
+      '',
+      'tmui-tool-card__title',
+      'tmui-tool-card__detail',
+      'tmui-chip tmui-chip--neutral',
+      'lucide lucide-check',
+      '',
+    ])
+  })
+})
+
+describe('ToolCard row density', () => {
+  it('marks a done step with a check named Done, and no status chip', () => {
+    render(<ToolCard density="row" title="Read" detail="src/server.ts" status="completed" />)
+    expect(screen.getByRole('img', { name: 'Done' })).toBeTruthy()
+    expect(screen.queryByText('Done')).toBeNull()
+  })
+
+  it.each([
+    ['in_progress', 'now'],
+    ['pending', 'waiting for you'],
+    ['failed', 'failed'],
+    ['cancelled', 'cancelled'],
+  ] as const)('marks a %s step with the words "%s"', (status, text) => {
+    render(<ToolCard density="row" title="Ran" detail="npm run build" status={status} />)
+    expect(screen.getByText(text)).toBeTruthy()
+  })
+})
+
+describe('ToolCard row density, its result', () => {
+  it('says the result of a done step in words beside its check', () => {
+    render(
+      <ToolCard density="row" title="Ran" detail="npm test" status="completed" result="2 passed" />
+    )
+    expect(screen.getByText('2 passed')).toBeTruthy()
+  })
+
+  it('keeps the words of a step that has not finished', () => {
+    render(
+      <ToolCard density="row" title="Ran" detail="npm test" status="failed" result="2 passed" />
+    )
+    expect(screen.queryByText('2 passed')).toBeNull()
+    expect(screen.getByText('failed')).toBeTruthy()
+  })
+})
+
+describe('ToolCard row density, its line and output', () => {
+  it('shows its verb and detail in a group named by both', () => {
+    render(<ToolCard density="row" title="Edited" detail="src/server.ts" status="completed" />)
+    const row = screen.getByRole('group', { name: 'Edited src/server.ts' })
+    expect(row.className).toBe('tmui-tool-card tmui-tool-card--row')
+    expect(row.textContent).toBe('Editedsrc/server.ts')
+  })
+
+  it('opens its output below the row when a folded row is pressed', async () => {
+    const user = userEvent.setup()
+    render(
+      <ToolCard
+        density="row"
+        title="Ran"
+        detail="npm test"
+        status="completed"
+        preview="2 passed"
+        folded
+      />
+    )
+    expect(screen.queryByText('2 passed')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Ran npm test, Done' }))
+    expect(screen.getByText('2 passed')).toBeTruthy()
+  })
+})

@@ -31,6 +31,9 @@ function lifecycleChannels(service: EnvironmentService): ChannelSpec[] {
     dataRow('environments:availability', noPayload, () => service.availability()),
     dataRow('environments:list', noPayload, () => service.list()),
     dataRow('environments:status', WorktreeInputSchema, ({ worktree }) => service.status(worktree)),
+    dataRow('environments:readiness', WorktreeInputSchema, ({ worktree }) =>
+      service.readiness(worktree)
+    ),
     dataRow('environments:up', WorktreeInputSchema, ({ worktree }) => service.up(worktree)),
     dataRow('environments:down', WorktreeInputSchema, ({ worktree }) => service.down(worktree)),
     dataRow('environments:reset', WorktreeInputSchema, ({ worktree }) => service.reset(worktree)),

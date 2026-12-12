@@ -1,7 +1,7 @@
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, within } from 'storybook/test'
-import { FileText, Search, Terminal } from 'lucide-react'
+import { FilePlus, FileText, Search, SquarePen, Terminal } from 'lucide-react'
 import { Chip } from '../src/Chip'
 import { ToolCard } from '../src/ToolCard'
 import { inLight } from './in-light'
@@ -103,3 +103,44 @@ export const LongDetail: Story = {
   },
 }
 export const LongDetailLight = inLight(LongDetail)
+
+const steps: React.ComponentProps<typeof ToolCard>[] = [
+  { icon: <Search />, title: 'Searched', detail: '"middleware" in src', status: 'completed' },
+  {
+    icon: <FilePlus />,
+    title: 'Created',
+    detail: 'src/middleware/rate-limit.ts',
+    status: 'completed',
+  },
+  {
+    icon: <SquarePen />,
+    title: 'Writing',
+    detail: 'src/middleware/rate-limit.ts',
+    status: 'in_progress',
+  },
+  {
+    icon: <Terminal />,
+    title: 'Run',
+    detail: 'npm install rate-limiter-flexible',
+    status: 'pending',
+  },
+  {
+    icon: <Terminal />,
+    title: 'Ran',
+    detail: 'npm run build',
+    status: 'failed',
+    preview: 'npm ERR! missing script: build',
+  },
+  { icon: <Terminal />, title: 'Ran', detail: 'npm test -- rate-limit', status: 'cancelled' },
+]
+
+export const Row: Story = {
+  render: () => (
+    <div style={{ display: 'grid', gap: 2 }}>
+      {steps.map((step, index) => (
+        <ToolCard key={index} density="row" {...step} />
+      ))}
+    </div>
+  ),
+}
+export const RowLight = inLight(Row)

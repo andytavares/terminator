@@ -84,6 +84,42 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* An agent tab's chat glyph, the same size as the window icon in the same column. */
+.terminal-row__agent {
+  width: 12px;
+  height: 12px;
+  color: var(--tm-text-secondary);
+}
+
+/* An agent tab's state in words: no pill, the word coloured for its state and
+   the icon taking the word's colour through currentColor. */
+.terminal-row__state {
+  flex: 0 0 auto;
+  display: flex;
+}
+
+.terminal-row__state .state-chip {
+  height: auto;
+  gap: 4px;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--tm-text-muted);
+}
+
+.terminal-row__state .state-chip--working {
+  color: var(--tm-agent);
+}
+
+.terminal-row__state .state-chip--awaiting-input {
+  color: var(--tm-warning);
+}
+
+.terminal-row__state .state-chip__icon svg {
+  width: 11px;
+  height: 11px;
+}
+
 /* Held at low opacity rather than hidden: a terminal you cannot see how to
    close is one you have to learn a shortcut to escape. */
 .terminal-row__close {

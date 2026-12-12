@@ -56,11 +56,48 @@
   box-shadow: var(--tm-shadow-overlay);
 }
 
-.agent-view__exited {
-  margin: 0;
-  padding: var(--tm-space-2) var(--tm-space-4);
-  background: var(--tm-warning-dim);
-  color: var(--tm-text-primary);
+.agent-exit,
+.agent-composer {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--agent-column) + 2 * var(--tm-space-4));
+  margin-inline: auto;
+  padding: var(--tm-space-2) var(--tm-space-4) var(--tm-space-3);
+}
+
+.agent-exit__card {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-3);
+  padding: var(--tm-space-3) var(--tm-space-4);
+  background: var(--tm-bg-card);
+  border: 1px solid var(--tm-border-strong);
+  border-radius: var(--tm-radius-lg);
+}
+
+.agent-exit__card > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--tm-text-muted);
+}
+
+.agent-exit__text {
+  display: flex;
+  flex-direction: column;
+}
+
+.agent-exit__text small {
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-sm);
+}
+
+.agent-exit__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  margin-left: auto;
 }
 
 .agent-babysit {
@@ -82,89 +119,81 @@
   color: var(--tm-text-muted);
 }
 
-/* A person's answer blocks the agent, so it sits above everything else. */
-/* Many questions scroll here, so the transcript and the composer stay in view. */
-.agent-view__asks {
+/* The asks sit between the transcript and the composer, where the reader already looks.
+ * Many questions scroll here, so the transcript and the composer stay in view. */
+.agent-view__dock {
   flex: 0 1 auto;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--agent-column) + 2 * var(--tm-space-4));
   min-height: 0;
   max-height: 60%;
+  margin-inline: auto;
+  padding: var(--tm-space-2) var(--tm-space-4) 0;
   overflow-y: auto;
 }
 
 .agent-ask {
   flex-shrink: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--tm-space-3);
+  display: grid;
+  gap: var(--tm-space-2);
   padding: var(--tm-space-3) var(--tm-space-4);
-  background: var(--tm-warning-dim);
-  border-bottom: 1px solid var(--tm-border-strong);
+  background: var(--tm-bg-elevated);
+  border: 1px solid var(--tm-warning);
+  border-radius: var(--tm-radius-md);
+  box-shadow: var(--tm-shadow-overlay);
 }
 
-.agent-ask__what {
+.agent-ask:focus-visible {
+  outline: 2px solid var(--tm-warning);
+  outline-offset: 2px;
+}
+
+.agent-ask__title {
   display: flex;
-  flex-direction: column;
-  gap: var(--tm-space-1);
-  min-width: 0;
+  align-items: center;
+  gap: var(--tm-space-2);
+  font-weight: 500;
+}
+
+.agent-ask__title svg {
+  width: 14px;
+  height: 14px;
+  color: var(--tm-warning);
 }
 
 .agent-ask__detail {
-  font-family: var(--tm-font-mono);
-  color: var(--tm-text-secondary);
+  margin: 0;
+  padding: var(--tm-space-2) var(--tm-space-3);
+  background: var(--tm-bg-surface);
+  border-radius: var(--tm-radius-sm);
+  font: var(--tm-font-size-sm) / 1.5 var(--tm-font-mono);
+  color: var(--tm-text-primary);
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.agent-ask__why {
+  margin: 0;
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-text-muted);
 }
 
 .agent-ask__options {
   display: flex;
-  gap: var(--tm-space-2);
-}
-
-.agent-ask--questions {
-  flex-direction: column;
-  align-items: stretch;
-}
-
-.agent-ask__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--tm-space-1);
-}
-
-.agent-ask__title {
-  color: var(--tm-text-secondary);
-}
-
-/* Two columns: the choices share one width, so their hints start at one edge. */
-.agent-ask__choices {
-  display: grid;
-  grid-template-columns: fit-content(40%) 1fr;
-  align-items: baseline;
-  gap: var(--tm-space-2) var(--tm-space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.agent-ask__choices li {
-  display: contents;
-}
-
-.agent-ask__choices .tmui-button {
-  justify-content: center;
-  padding-block: var(--tm-space-1);
-  text-align: center;
-}
-
-.agent-ask__choice {
-  display: flex;
   align-items: center;
   gap: var(--tm-space-2);
 }
 
-.agent-ask__hint {
-  color: var(--tm-text-secondary);
+.agent-ask__options kbd {
+  margin-left: var(--tm-space-1);
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-font-size-xs);
+  opacity: 0.7;
+}
+
+.agent-ask__end {
+  margin-left: auto;
 }
 
 .agent-message {
@@ -172,23 +201,6 @@
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-/* Floats above the message's top-right corner, so it covers no text and moves none of it. */
-.agent-message__source {
-  position: absolute;
-  top: calc(-1 * var(--tm-space-3));
-  right: 0;
-  z-index: 1;
-  background: var(--tm-bg-elevated);
-  border: 1px solid var(--tm-border);
-  opacity: 0;
-}
-
-.agent-message:hover > .agent-message__source,
-.agent-message:focus-within > .agent-message__source,
-.agent-message__source[aria-pressed='true'] {
-  opacity: 1;
 }
 
 .agent-markdown {
@@ -227,11 +239,6 @@
   color: var(--tm-danger);
 }
 
-.agent-message--thought {
-  color: var(--tm-text-muted);
-  font-style: italic;
-}
-
 /* The sent prompt is a bubble on the right, its chips under it. */
 .agent-prompt {
   display: flex;
@@ -259,7 +266,75 @@
   padding-block: var(--tm-space-2);
 }
 
-/* One row per turn for the work between the prompt and the final reply. */
+/* The rail: its colour says the turn's state; a done turn keeps the plain border. */
+.agent-turn__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-3);
+  padding-left: var(--tm-space-3);
+  border-left: 2px solid var(--agent-rail, var(--tm-border));
+}
+
+.agent-turn__body[data-state='running'] {
+  --agent-rail: var(--tm-agent);
+}
+
+.agent-turn__body[data-state='needs-you'] {
+  --agent-rail: var(--tm-state-attention);
+}
+
+.agent-turn__body[data-state='failed'] {
+  --agent-rail: var(--tm-state-blocking);
+}
+
+.agent-turn__state {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  min-width: 0;
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-sm);
+}
+
+/* The icon takes the word's colour through currentColor. */
+.agent-turn__word {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  font-weight: 500;
+  color: var(--agent-rail, var(--tm-text-primary));
+}
+
+.agent-turn__body[data-state='done'] .agent-turn__word {
+  color: var(--tm-state-ready);
+}
+
+.agent-turn__word svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.agent-turn__now {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--tm-text-secondary);
+}
+
+.agent-turn__clock {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.agent-turn__actions {
+  display: flex;
+  gap: var(--tm-space-1);
+  margin-left: auto;
+}
+
+/* One fold line per run of steps between the prompt and the final reply. */
 .agent-work__summary {
   display: flex;
   align-items: center;
@@ -267,6 +342,7 @@
   width: fit-content;
   color: var(--tm-text-muted);
   font-size: var(--tm-font-size-sm);
+  list-style: none;
   cursor: pointer;
 }
 
@@ -279,17 +355,27 @@
   height: 12px;
 }
 
+.agent-work[open] .agent-work__chevron {
+  rotate: 90deg;
+}
+
+.agent-work__summary::-webkit-details-marker {
+  display: none;
+}
+
 .agent-work__steps {
   display: flex;
   flex-direction: column;
-  gap: var(--tm-space-2);
+  gap: 2px;
   margin-top: var(--tm-space-2);
-  padding-left: var(--tm-space-3);
-  border-left: 1px solid var(--tm-border);
 }
 
-.agent-work__steps .agent-message {
+.agent-thought {
+  margin: 0;
   color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .agent-tool-items {
@@ -306,26 +392,60 @@
 }
 
 .agent-plan {
-  margin: 0;
-  padding-left: var(--tm-space-5);
-  color: var(--tm-text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-1);
+  padding: var(--tm-space-2) var(--tm-space-3);
+  background: var(--tm-overlay-subtle);
+  border-radius: var(--tm-radius-md);
 }
 
-.agent-plan__item--completed {
-  text-decoration: line-through;
+.agent-plan__head {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-sm);
+}
+
+.agent-plan__items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agent-plan__item {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
   color: var(--tm-text-muted);
 }
 
+.agent-plan__item svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.agent-plan__item--in_progress {
+  color: var(--tm-text-primary);
+}
+
+.agent-plan__item--in_progress svg {
+  color: var(--tm-agent);
+}
+
+.agent-plan__item--completed svg {
+  color: var(--tm-success);
+}
+
 .agent-composer {
-  flex-shrink: 0;
   display: flex;
   align-items: flex-end;
   gap: var(--tm-space-2);
-  box-sizing: border-box;
-  width: 100%;
-  max-width: calc(var(--agent-column) + 2 * var(--tm-space-4));
-  margin-inline: auto;
-  padding: var(--tm-space-2) var(--tm-space-4) var(--tm-space-3);
 }
 
 .agent-comment__input,
@@ -461,11 +581,6 @@
   align-items: stretch;
 }
 
-.agent-composer--drop {
-  outline: 2px dashed var(--tm-accent);
-  outline-offset: -2px;
-}
-
 .agent-composer__drop {
   position: absolute;
   inset: 0;
@@ -477,11 +592,6 @@
   background: var(--tm-accent-dim);
   color: var(--tm-text-primary);
   pointer-events: none;
-}
-
-.agent-composer__drop svg {
-  width: 16px;
-  height: 16px;
 }
 
 .agent-composer__drop-text {
@@ -563,35 +673,30 @@
 }
 
 .agent-composer__hint,
-.agent-composer__problem,
 .agent-queue__title {
   margin: 0;
   font-size: var(--tm-font-size-xs);
   color: var(--tm-text-muted);
 }
 
-.agent-composer__problem {
-  color: var(--tm-danger);
-}
-
 .agent-queue ul,
 .agent-attachments,
-.agent-changes ul {
+.agent-changes__files,
+.agent-sent-images {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .agent-queue__item,
-.agent-attachment,
-.agent-changes__file {
+.agent-attachment {
   display: flex;
   align-items: center;
   gap: var(--tm-space-2);
 }
 
 .agent-queue__text,
-.agent-changes__path {
+.agent-changes__names {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -605,48 +710,65 @@
   gap: var(--tm-space-2);
 }
 
-.agent-attachment__thumb {
-  width: 32px;
-  height: 32px;
-  object-fit: cover;
-  border-radius: var(--tm-radius-sm);
-}
-
-.agent-attachment__size {
-  color: var(--tm-text-muted);
-  font-size: var(--tm-font-size-xs);
-}
-
+/* Folded to one line; opened, a row per file, each unfolding to its diffs. */
 .agent-changes {
   display: flex;
   flex-direction: column;
-  gap: var(--tm-space-2);
-  padding: var(--tm-space-2) var(--tm-space-3);
-  background: var(--tm-bg-card);
   border: 1px solid var(--tm-border);
-  border-radius: var(--tm-radius-sm);
+  border-radius: var(--tm-radius-md);
+  overflow: hidden;
 }
 
 .agent-changes__head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--tm-space-2);
-  margin: 0;
+  padding: var(--tm-space-1) var(--tm-space-2) var(--tm-space-1) var(--tm-space-3);
+  background: var(--tm-bg-card);
+}
+
+.agent-changes__fold {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--tm-space-2);
+  min-width: 0;
+  padding: var(--tm-space-1) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.agent-changes__chevron,
+.agent-diff__chevron,
+.agent-changes__more svg {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+}
+
+.agent-changes__fold[aria-expanded='true'] .agent-changes__chevron,
+.agent-diff[open] .agent-diff__chevron {
+  rotate: 90deg;
 }
 
 .agent-changes__count {
   font-weight: 500;
 }
 
-.agent-changes__diffs > summary {
-  width: fit-content;
-  color: var(--tm-text-secondary);
-  font-size: var(--tm-font-size-sm);
-  cursor: pointer;
+.agent-changes__added,
+.agent-changes__removed {
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-font-size-xs);
 }
 
-.agent-changes__diffs[open] > summary {
-  margin-bottom: var(--tm-space-2);
+.agent-changes__names {
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-muted);
 }
 
 .agent-changes__added {
@@ -657,16 +779,127 @@
   color: var(--tm-danger);
 }
 
+.agent-changes__files > li,
+.agent-changes__more {
+  border-top: 1px solid var(--tm-border);
+}
+
 .agent-diff summary {
   display: flex;
   align-items: center;
   gap: var(--tm-space-2);
+  min-height: 32px;
+  padding: 0 var(--tm-space-3);
+  list-style: none;
   cursor: pointer;
+}
+
+.agent-diff summary::-webkit-details-marker {
+  display: none;
 }
 
 .agent-diff__path {
   font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-sm);
+}
+
+.agent-diff__new {
+  padding: 0 var(--tm-space-1);
+  border: 1px solid currentColor;
+  border-radius: var(--tm-radius-xs);
+  color: var(--tm-success);
+  font-size: var(--tm-font-size-xs);
+}
+
+.agent-diff summary .agent-changes__added {
+  margin-left: auto;
+}
+
+.agent-changes__more {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  min-height: 32px;
+  padding: 0 var(--tm-space-3);
+  border-inline: 0;
+  border-bottom: 0;
+  background: none;
+  color: var(--tm-accent-text);
+  font: inherit;
+  font-size: var(--tm-font-size-xs);
+  cursor: pointer;
+}
+
+/* The images a sent message carried, above its bubble. */
+.agent-sent-images {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--tm-space-2);
+}
+
+.agent-sent-images button {
+  display: block;
+  padding: 0;
+  border: 1px solid var(--tm-border-strong);
+  border-radius: var(--tm-radius-md);
+  background: none;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.agent-sent-images img {
+  display: block;
+  width: 120px;
+  height: 84px;
+  object-fit: cover;
+  object-position: top left;
+}
+
+/* A sent image full size, over a dimmed window. */
+.agent-image-viewer {
+  width: 100%;
+  height: 100%;
+}
+
+.agent-image-viewer__frame {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  gap: var(--tm-space-3);
+  height: 100%;
+  padding: var(--tm-space-3) var(--tm-space-4);
+  box-sizing: border-box;
+}
+
+.agent-image-viewer__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  justify-self: stretch;
+  color: var(--tm-text-secondary);
+  font-size: var(--tm-font-size-xs);
+}
+
+.agent-image-viewer__bar > span {
+  margin-right: auto;
+}
+
+.agent-image-viewer__image {
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: var(--tm-radius-md);
+}
+
+.agent-image-viewer__keys {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  margin: 0;
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-xs);
 }
 
 .agent-find {
@@ -779,4 +1012,155 @@
 
 .agent-view__links:empty {
   display: none;
+}
+
+/* An environment step: a ToolCard row's look, with a VM tag, its output and blocked hosts. */
+.agent-env-step__row {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  height: 24px;
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-text-muted);
+  list-style: none;
+  cursor: pointer;
+}
+
+.agent-env-step__row::-webkit-details-marker {
+  display: none;
+}
+
+.agent-env-step__row > svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.agent-env-step__verb {
+  color: var(--tm-text-secondary);
+}
+
+.agent-env-step__subject {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  font-family: var(--tm-font-mono);
+}
+
+.agent-env-step__tag {
+  flex: none;
+  padding: 0 var(--tm-space-1);
+  border: 1px solid var(--tm-agent);
+  border-radius: var(--tm-radius-xs);
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-agent);
+}
+
+.agent-env-step__mark {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-1);
+  flex: none;
+}
+
+.agent-env-step__mark > svg {
+  width: 14px;
+  height: 14px;
+}
+
+.agent-env-step[data-state='failed'] :is(.agent-env-step__verb, .agent-env-step__mark) {
+  color: var(--tm-danger);
+}
+
+.agent-env-step[data-state='waiting'] :is(.agent-env-step__verb, .agent-env-step__mark) {
+  color: var(--tm-warning);
+}
+
+.agent-env-step__out {
+  margin: 2px 0 6px 22px;
+  padding: var(--tm-space-2) var(--tm-space-3);
+  background: var(--tm-bg-surface);
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-radius-sm);
+  font: var(--tm-font-size-sm) / 1.5 var(--tm-font-mono);
+  color: var(--tm-text-secondary);
+  white-space: pre-wrap;
+}
+
+.agent-env-step__blocked {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  margin: -2px 0 var(--tm-space-1) 22px;
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-warning);
+}
+
+.agent-env-step__blocked > svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* An offer the turn ends with, such as setting up an environment. */
+.agent-offer {
+  display: grid;
+  justify-items: start;
+  gap: var(--tm-space-2);
+  padding: var(--tm-space-3) var(--tm-space-4);
+  border: 1px dashed var(--tm-border-strong);
+  border-radius: var(--tm-radius-md);
+}
+
+.agent-offer__title {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  font-weight: 500;
+}
+
+.agent-offer__title svg {
+  width: 14px;
+  height: 14px;
+}
+
+.agent-offer > span {
+  display: flex;
+  gap: var(--tm-space-2);
+}
+
+.agent-offer p {
+  margin: 0;
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-text-muted);
+}
+
+.agent-diff__reads {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tm-space-1) var(--tm-space-3);
+  padding: var(--tm-space-2) var(--tm-space-3);
+  border-top: 1px solid var(--tm-border);
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-muted);
+}
+
+.agent-diff__reads ul {
+  display: contents;
+  list-style: none;
+}
+
+.agent-diff__reads li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tm-space-1);
+  font-family: var(--tm-font-mono);
+}
+
+.agent-diff__reads svg {
+  width: 12px;
+  height: 12px;
+  color: var(--tm-success);
 }

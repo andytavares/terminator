@@ -1,10 +1,12 @@
 import React, { useState } from 'react'
-import { Button, Checkbox } from '@terminator/extension-ui'
+import { MessageSquare } from 'lucide-react'
+import { Button, Kbd } from '@terminator/extension-ui'
 import type {
   AgentQuestionField,
   AgentQuestionsAsk,
   AgentQuestionsContent,
 } from '../../../../core-shared/src/types/index'
+import './QuestionsBand.css'
 
 type Value = string | string[]
 
@@ -14,22 +16,47 @@ interface FieldProps {
   onChange: (value: Value) => void
 }
 
+interface ChoiceCardProps {
+  field: AgentQuestionField
+  choice: AgentQuestionField['choices'][number]
+  picked: boolean
+  onPick: (on: boolean) => void
+}
+
+/** A choice as a card: the native radio or checkbox, its title and its hint. */
+function ChoiceCard({ field, choice, picked, onPick }: ChoiceCardProps): React.JSX.Element {
+  return (
+    <label className={`questions-band__choice${picked ? ' questions-band__choice--picked' : ''}`}>
+      <span className="questions-band__choice-title">
+        <input
+          type={field.input === 'one' ? 'radio' : 'checkbox'}
+          name={field.key}
+          value={choice.value}
+          checked={picked}
+          onChange={(event) => onPick(event.target.checked)}
+        />
+        {choice.title}
+      </span>
+      {choice.description && (
+        <span className="questions-band__choice-hint">{choice.description}</span>
+      )}
+    </label>
+  )
+}
+
 function OneChoice({ field, value, onChange }: FieldProps): React.JSX.Element {
   return (
-    <ul className="agent-ask__choices">
+    <div className="questions-band__choices">
       {field.choices.map((choice) => (
-        <li key={choice.value}>
-          <Button
-            variant={value === choice.value ? 'primary' : 'secondary'}
-            aria-pressed={value === choice.value}
-            onClick={() => onChange(value === choice.value ? '' : choice.value)}
-          >
-            {choice.title}
-          </Button>
-          {choice.description && <span className="agent-ask__hint">{choice.description}</span>}
-        </li>
+        <ChoiceCard
+          key={choice.value}
+          field={field}
+          choice={choice}
+          picked={value === choice.value}
+          onPick={() => onChange(choice.value)}
+        />
       ))}
-    </ul>
+    </div>
   )
 }
 
@@ -38,21 +65,17 @@ function ManyChoices({ field, value, onChange }: FieldProps): React.JSX.Element 
   const toggle = (choice: string, on: boolean): void =>
     onChange(on ? [...picked, choice] : picked.filter((item) => item !== choice))
   return (
-    <ul className="agent-ask__choices">
+    <div className="questions-band__choices">
       {field.choices.map((choice) => (
-        <li key={choice.value}>
-          <label className="agent-ask__choice">
-            <Checkbox
-              checked={picked.includes(choice.value)}
-              label={choice.title}
-              onChange={(on) => toggle(choice.value, on)}
-            />
-            {choice.title}
-          </label>
-          {choice.description && <span className="agent-ask__hint">{choice.description}</span>}
-        </li>
+        <ChoiceCard
+          key={choice.value}
+          field={field}
+          choice={choice}
+          picked={picked.includes(choice.value)}
+          onPick={(on) => toggle(choice.value, on)}
+        />
       ))}
-    </ul>
+    </div>
   )
 }
 
@@ -76,8 +99,13 @@ function QuestionField(props: FieldProps): React.JSX.Element {
   const { field } = props
   const asked = field.input !== 'text'
   return (
-    <div className="agent-ask__field">
-      {asked && field.title && <span className="agent-ask__title">{field.title}</span>}
+    <div className="questions-band__field">
+      {asked && field.title && (
+        <span className="questions-band__label">
+          {field.title}
+          {field.input === 'many' && <small>Pick any</small>}
+        </span>
+      )}
       {asked && field.description && <span>{field.description}</span>}
       <FieldInput {...props} />
     </div>
@@ -93,18 +121,64 @@ function contentOf(values: Record<string, Value>): AgentQuestionsContent {
   )
 }
 
-/** An agent's questions: Submit sends the answers, Skip declines them. */
-export function QuestionsBand({
+function QuestionsHeader({
   ask,
-  onAnswer,
+  answered,
 }: {
   ask: AgentQuestionsAsk
-  onAnswer: (content: AgentQuestionsContent | null) => void
+  answered: number
 }): React.JSX.Element {
-  const [values, setValues] = useState<Record<string, Value>>({})
   return (
-    <div role="group" aria-label={ask.message} className="agent-ask agent-ask--questions">
+    <div className="questions-band__header">
+      <MessageSquare aria-hidden />
       <strong>{ask.message}</strong>
+      <span className="questions-band__count">
+        {answered} of {ask.fields.length} answered
+      </span>
+    </div>
+  )
+}
+
+function QuestionsActions({
+  onSend,
+  onSkip,
+}: {
+  onSend: () => void
+  onSkip: () => void
+}): React.JSX.Element {
+  return (
+    <div className="questions-band__actions">
+      <Button variant="primary" onClick={onSend}>
+        Send answers <Kbd>⌘↵</Kbd>
+      </Button>
+      <Button variant="ghost" className="questions-band__skip" onClick={onSkip}>
+        Skip
+      </Button>
+    </div>
+  )
+}
+
+interface QuestionsBandProps {
+  ask: AgentQuestionsAsk
+  onAnswer: (content: AgentQuestionsContent | null) => void
+}
+
+/** An agent's questions: Send answers (or Cmd+Enter) sends them, Skip declines them. */
+export function QuestionsBand({ ask, onAnswer }: QuestionsBandProps): React.JSX.Element {
+  const [values, setValues] = useState<Record<string, Value>>({})
+  const answered = Object.keys(contentOf(values)).length
+  const send = (): void => onAnswer(contentOf(values))
+  const onKeyDown = (event: React.KeyboardEvent): void => {
+    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) send()
+  }
+  return (
+    <div
+      role="group"
+      aria-label={ask.message}
+      className="agent-ask agent-ask--questions"
+      onKeyDown={onKeyDown}
+    >
+      <QuestionsHeader ask={ask} answered={answered} />
       {ask.fields.map((field) => (
         <QuestionField
           key={field.key}
@@ -113,12 +187,7 @@ export function QuestionsBand({
           onChange={(value) => setValues((current) => ({ ...current, [field.key]: value }))}
         />
       ))}
-      <div className="agent-ask__options">
-        <Button variant="primary" onClick={() => onAnswer(contentOf(values))}>
-          Submit
-        </Button>
-        <Button onClick={() => onAnswer(null)}>Skip</Button>
-      </div>
+      <QuestionsActions onSend={send} onSkip={() => onAnswer(null)} />
     </div>
   )
 }

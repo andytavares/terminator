@@ -15,6 +15,7 @@ import {
   projectForBranch,
 } from '../components/home/start-work'
 import { checkRepos } from '../components/home/across-repos'
+import { splitAttachedContext } from '../components/agent/attached-context'
 import { promptBranch } from '../../../core-shared/src/home/branch-name'
 import { SCRATCH_PROJECT_ID, type Workspace } from '../../../core-shared/src/types/index'
 import type { QueuedMessage } from '../../../core-shared/src/schemas/agents.schema'
@@ -69,6 +70,11 @@ function forgetWhenClosed(sessionId: string): void {
   })
 }
 
+/** What a chat or task is named once its first message is known: the first line of what was
+ *  typed, without the context attached after it; still Chat when only context was sent. */
+const firstLineTitle = (text: string): string =>
+  splitAttachedContext(text).text.trim().split('\n')[0].slice(0, TASK_TITLE_LENGTH) || TITLE
+
 function sendPrompt(sessionId: string, text: string, images?: ChatImage[]): void {
   void window.electronAPI.agents.prompt({ sessionId, text, images })
 }
@@ -89,6 +95,7 @@ export async function sendFirstMessage(
     return problem
   }
   sendPrompt(sessionId, text, images)
+  useSessionStore.getState().renameSession(sessionId, firstLineTitle(text))
   useChatContextStore.getState().forget(sessionId)
   return null
 }
@@ -159,14 +166,17 @@ async function placeRoots(
   return placed
 }
 
-/** An agent tab in the first folder, working in the others beside it. */
-async function startInFolders([first, ...rest]: Placed[]): Promise<AgentStarted | string> {
+/** An agent tab named `title` in the first folder, working in the others beside it. */
+async function startInFolders(
+  [first, ...rest]: Placed[],
+  title: string
+): Promise<AgentStarted | string> {
   let reason = NOT_STARTED
   const started = await startAgentTab({
     cwd: first.folder,
     ...(rest.length === 0 ? {} : { additionalDirectories: rest.map((p) => p.folder) }),
     projectId: first.projectId,
-    title: TITLE,
+    title,
     onStartFailed: (why) => {
       reason = why
     },
@@ -176,7 +186,7 @@ async function startInFolders([first, ...rest]: Placed[]): Promise<AgentStarted 
 
 /** One task holding a lane per workspace, as Start work → Across repos records it. */
 async function recordTask(text: string, workspaces: Workspace[], branch: string): Promise<void> {
-  const title = text.trim().split('\n')[0].slice(0, TASK_TITLE_LENGTH)
+  const title = firstLineTitle(text)
   const lanes = workspaces.map((w) => ({ repoRoot: w.folderPath, branch }))
   await useTaskStore.getState().create({ title, lanes })
 }
@@ -198,7 +208,7 @@ async function moveChat(sessionId: string, chat: ChatContext, message: FirstMess
     useChatContextStore.getState().setLeftover(sessionId, placed.leftover)
   }
   if (placed instanceof Error) return placed.message
-  const started = await startInFolders(placed)
+  const started = await startInFolders(placed, firstLineTitle(message.text))
   if (typeof started === 'string') return started
   sendPrompt(started.sessionId, message.text, message.images)
   revealSession(started.sessionId)

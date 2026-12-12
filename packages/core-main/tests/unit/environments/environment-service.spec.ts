@@ -323,6 +323,54 @@ describe('up when off', () => {
   })
 })
 
+describe('readiness', () => {
+  it('is ready for a worktree with a spec, and starts nothing', async () => {
+    expect(await rig.service.readiness(WORKTREE)).toEqual({ state: 'ready', reason: null })
+    expect(rig.calls).toEqual([])
+    expect(await rig.service.status(WORKTREE)).toBeNull()
+  })
+})
+
+describe('readiness refusals', () => {
+  it('is off with the Settings reason when environments are turned off', async () => {
+    rig.settings = EnvironmentsSettingsSchema.parse({ enabled: false })
+    expect(await rig.service.readiness(WORKTREE)).toEqual({
+      state: 'off',
+      reason: 'Environments are turned off in Settings',
+    })
+  })
+
+  it('is unavailable with the runtime reason when the backend is unavailable', async () => {
+    rig.runtime.availability = { ok: false, reason: 'The container service is not running.' }
+    expect(await rig.service.readiness(WORKTREE)).toEqual({
+      state: 'unavailable',
+      reason: 'The container service is not running.',
+    })
+  })
+
+  it('is no-spec for a worktree with no devcontainer', async () => {
+    expect(await rig.service.readiness(OTHER)).toEqual({
+      state: 'no-spec',
+      reason: 'No .devcontainer/devcontainer.json in this worktree',
+    })
+  })
+})
+
+describe('readiness when full', () => {
+  it('is full when maxRunning environments are running, and starts nothing', async () => {
+    rig.settings = EnvironmentsSettingsSchema.parse({ enabled: true, maxRunning: 1 })
+    rig.specs.set(OTHER, spec)
+    await rig.service.up(OTHER)
+    rig.calls.length = 0
+    expect(await rig.service.readiness(WORKTREE)).toEqual({
+      state: 'full',
+      reason: '1 environments are running; stop one first',
+    })
+    expect(rig.calls).toEqual([])
+    expect(await rig.service.status(WORKTREE)).toBeNull()
+  })
+})
+
 describe('down and reset', () => {
   it('stops the VM and the gateway and records state down', async () => {
     await rig.service.up(WORKTREE)

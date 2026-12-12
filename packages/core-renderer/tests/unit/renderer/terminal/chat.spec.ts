@@ -12,6 +12,7 @@ vi.mock('../../../../src/components/sidebar/create-project', async (importOrigin
 }))
 
 import { startChat, sendFirstMessage } from '../../../../src/terminal/chat'
+import { promptWithContext } from '../../../../src/components/agent/attached-context'
 import { useChatContextStore, type ChatRoot } from '../../../../src/stores/chat-context.store'
 import { useWorkspaceStore } from '../../../../src/stores/workspace.store'
 import { useSessionStore } from '../../../../src/stores/session.store'
@@ -160,6 +161,36 @@ describe('sendFirstMessage — no folders attached', () => {
   })
 })
 
+describe('sendFirstMessage — names the chat for its first message', () => {
+  /** The chat tab chat-1 in the session list, still named Chat. */
+  const chatTab = (): void => {
+    chatWith([])
+    const tab = terminalSessionOf({ id: 'chat-1', projectId: SCRATCH_PROJECT_ID, tabTitle: 'Chat' })
+    useSessionStore.setState({ sessions: new Map([['chat-1', tab]]) })
+  }
+  const chatTitle = () => useSessionStore.getState().sessions.get('chat-1')?.tabTitle
+
+  it('takes the first line of the message as the tab title', async () => {
+    chatTab()
+    await sendFirstMessage('chat-1', '  Add a per-client rate limit\nto the gateway')
+    expect(chatTitle()).toBe('Add a per-client rate limit')
+  })
+
+  it('names the chat for the typed text, not the context attached after it', async () => {
+    chatTab()
+    const citation = { entryIndex: 0, quote: 'a monad', comment: 'Explain this' }
+    const text = promptWithContext('', { sessions: [], citations: [citation] })
+    await sendFirstMessage('chat-1', text)
+    expect(chatTitle()).toBe('Chat')
+  })
+
+  it('cuts a long first line to 80 characters', async () => {
+    chatTab()
+    await sendFirstMessage('chat-1', 'x'.repeat(81))
+    expect(chatTitle()).toBe('x'.repeat(80))
+  })
+})
+
 describe('sendFirstMessage — two workspaces on one new branch', () => {
   it('makes a worktree in each, starts in the first with the second beside it, and prompts', async () => {
     chatWith([apiRoot, webRoot])
@@ -171,7 +202,7 @@ describe('sendFirstMessage — two workspaces on one new branch', () => {
     expect(agents.start).toHaveBeenCalledWith({
       cwd: '/repos/api/.worktrees/feat/rate-limits',
       additionalDirectories: ['/repos/web/.worktrees/feat/rate-limits'],
-      tab: { projectId: 'wt-ws-api', title: 'Chat' },
+      tab: { projectId: 'wt-ws-api', title: 'Add rate limits' },
     })
     expect(agents.prompt).toHaveBeenCalledWith({ sessionId: 'agent-2', text: 'Add rate limits' })
     expect(reveal).toHaveBeenCalledWith('agent-2')
@@ -308,7 +339,7 @@ describe('sendFirstMessage — the repos’ own checkouts', () => {
     expect(agents.start).toHaveBeenCalledWith({
       cwd: '/repos/api',
       additionalDirectories: ['/repos/web'],
-      tab: { projectId: 'main-ws-api', title: 'Chat' },
+      tab: { projectId: 'main-ws-api', title: 'Explain the auth flow' },
     })
     expect(createFromDraft).not.toHaveBeenCalled()
     expect(useTaskStore.getState().tasks).toEqual([])
@@ -321,7 +352,7 @@ describe('sendFirstMessage — a plain folder first', () => {
     expect(await sendFirstMessage('chat-1', 'Tidy these notes')).toBeNull()
     expect(agents.start).toHaveBeenCalledWith({
       cwd: '/Users/me/notes',
-      tab: { projectId: SCRATCH_PROJECT_ID, title: 'Chat' },
+      tab: { projectId: SCRATCH_PROJECT_ID, title: 'Tidy these notes' },
     })
     expect(closeSession).toHaveBeenCalledWith('chat-1')
   })

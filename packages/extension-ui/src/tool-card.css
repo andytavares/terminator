@@ -74,3 +74,61 @@
   padding: 0 var(--tm-space-2) var(--tm-space-1);
   background: var(--tm-bg-input);
 }
+
+/* density="row": one quiet step line, its output indented below it. */
+.tmui-tool-card--row {
+  border: none;
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+}
+.tmui-tool-card--row .tmui-tool-card__header {
+  height: 24px;
+  padding: 0;
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-sm);
+}
+.tmui-tool-card--row .tmui-tool-card__title {
+  font-weight: 400;
+  color: var(--tm-text-secondary);
+}
+.tmui-tool-card--row .tmui-tool-card__detail {
+  flex: 0 1 auto;
+  color: var(--tm-text-muted);
+}
+.tmui-tool-card__mark {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-1);
+  flex: none;
+}
+.tmui-tool-card__mark > svg {
+  width: 14px;
+  height: 14px;
+}
+.tmui-tool-card__mark--in_progress {
+  color: var(--tm-agent);
+}
+.tmui-tool-card__mark--pending,
+.tmui-tool-card--row:has(.tmui-tool-card__mark--pending) .tmui-tool-card__title {
+  color: var(--tm-warning);
+}
+.tmui-tool-card__mark--failed,
+.tmui-tool-card--row:has(.tmui-tool-card__mark--failed) .tmui-tool-card__title {
+  color: var(--tm-danger);
+}
+.tmui-tool-card--row .tmui-tool-card__body {
+  margin: 2px 0 6px 22px;
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-radius-sm);
+  background: var(--tm-bg-surface);
+  color: var(--tm-text-secondary);
+}
+.tmui-tool-card--row .tmui-tool-card__toggle {
+  margin-left: 22px;
+  background: none;
+}
+.tmui-tool-card--row:has(.tmui-tool-card__mark--in_progress) .tmui-tool-card__title {
+  color: var(--tm-text-primary);
+}

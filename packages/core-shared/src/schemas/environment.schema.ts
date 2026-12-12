@@ -109,6 +109,12 @@ export const EnvSetSecretInputSchema = EnvSecretNameInputSchema.extend({
 })
 
 /** A command's result, cut to a tail the model can read. */
+/** Whether a worktree's environment could start now, and why not. */
+export interface EnvironmentReadiness {
+  state: 'off' | 'unavailable' | 'no-spec' | 'full' | 'ready'
+  reason: string | null
+}
+
 export interface EnvRunResult {
   exitCode: number
   timedOut: boolean

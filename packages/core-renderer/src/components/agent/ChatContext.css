@@ -1,19 +1,32 @@
 .chat-greeting {
+  display: grid;
+  gap: var(--tm-space-3);
   margin-top: auto;
   padding: var(--tm-space-6) var(--tm-space-4) var(--tm-space-4);
-  text-align: center;
+  text-align: left;
 }
 
 .chat-greeting__title {
   margin: 0;
   font-size: var(--tm-font-size-2xl);
+  font-weight: 500;
   color: var(--tm-text-primary);
 }
 
 .chat-greeting__line {
-  margin: var(--tm-space-2) 0 0;
+  margin: 0;
   font-size: var(--tm-font-size-sm);
   color: var(--tm-text-muted);
+}
+
+.chat-greeting__starts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tm-space-2);
+}
+
+.chat-greeting__other {
+  border-style: dashed;
 }
 
 .chat-context {
@@ -28,6 +41,11 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.chat-context__label {
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-muted);
 }
 
 .chat-context__alone {

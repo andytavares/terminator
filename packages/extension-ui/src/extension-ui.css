@@ -573,6 +573,41 @@ dialog.tmui-modal:not(.tmui-drawer) {
   font-size: var(--tm-font-size-xs);
 }
 
+:where(.tmui-command-menu--line) {
+  right: 0;
+  left: 0;
+}
+
+:where(.tmui-command-menu--line .tmui-command-menu__option) {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--tm-space-3, 12px);
+  height: 32px;
+  padding: 0 10px;
+}
+
+:where(.tmui-command-menu--line .tmui-command-menu__name) {
+  flex: none;
+  min-width: 120px;
+  color: var(--tm-text-primary);
+}
+
+:where(.tmui-command-menu--line .tmui-command-menu__description) {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--tm-text-muted);
+  font-size: inherit;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+:where(.tmui-command-menu__hint) {
+  flex: none;
+  margin-left: auto;
+  color: var(--tm-text-faint);
+  font-size: var(--tm-font-size-xs);
+}
+
 .tmui-toast__action {
   flex: 0 0 auto;
   padding: 2px 8px;

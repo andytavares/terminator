@@ -1,0 +1,84 @@
+/* Above the composer's text, inside its field. */
+.agent-env-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-radius-lg);
+  background: var(--tm-bg-card);
+  color: var(--tm-text-secondary);
+  font-size: var(--tm-font-size-sm);
+}
+
+.agent-env-line__icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--tm-text-muted);
+}
+
+.agent-env-line__dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tm-text-muted);
+}
+
+.agent-env-line--up .agent-env-line__dot {
+  background: var(--tm-success);
+}
+
+.agent-env-line--starting .agent-env-line__dot {
+  background: var(--tm-agent);
+  box-shadow: 0 0 0 3px var(--tm-agent-dim);
+}
+
+.agent-env-line--failed .agent-env-line__dot {
+  background: var(--tm-danger);
+}
+
+.agent-env-line__title {
+  flex: none;
+  color: var(--tm-text-primary);
+  font-weight: 500;
+}
+
+.agent-env-line__url {
+  overflow: hidden;
+  color: var(--tm-accent-text);
+  font-family: var(--tm-font-mono);
+  text-decoration: underline;
+  text-overflow: ellipsis;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.agent-env-line__warning {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: var(--tm-warning);
+}
+
+.agent-env-line__warning svg {
+  width: 12px;
+  height: 12px;
+}
+
+.agent-env-line__why {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--tm-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-env-line__go {
+  flex: none;
+  margin-left: auto;
+}

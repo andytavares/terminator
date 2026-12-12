@@ -56,11 +56,18 @@ function EnvironmentLineView({ env }: { env: Environment }): React.JSX.Element |
   )
 }
 
-function EnvironmentLink({ url }: { url: string }): React.JSX.Element {
+/** An environment's preview address, opened in the browser rather than in the app. */
+export function EnvironmentLink({
+  url,
+  className = 'inbox-card__env-url',
+}: {
+  url: string
+  className?: string
+}): React.JSX.Element {
   return (
     <a
       href={url}
-      className="inbox-card__env-url"
+      className={className}
       onClick={(event) => {
         event.preventDefault()
         openLinkExternally(url)

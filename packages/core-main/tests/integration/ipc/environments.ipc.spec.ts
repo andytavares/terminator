@@ -34,6 +34,7 @@ const service = {
   availability: vi.fn(),
   list: vi.fn(),
   status: vi.fn(),
+  readiness: vi.fn(),
   up: vi.fn(),
   down: vi.fn(),
   remove: vi.fn(),
@@ -73,6 +74,7 @@ describe('environment channels', () => {
         'environments:logs',
         'environments:mcp-relay',
         'environments:prepare',
+        'environments:readiness',
         'environments:reset',
         'environments:run',
         'environments:delete-secret',
@@ -213,6 +215,17 @@ describe('environments:prepare', () => {
     expect(await call('environments:prepare', { worktree: '/no/such/folder' })).toEqual({
       data: { problem: null },
     })
+    expect(service.up).not.toHaveBeenCalled()
+  })
+})
+
+describe('environments:readiness', () => {
+  it('answers the readiness of the worktree in a data envelope, and starts nothing', async () => {
+    service.readiness.mockResolvedValue({ state: 'no-spec', reason: 'No devcontainer' })
+    expect(await call('environments:readiness', { worktree: WORKTREE })).toEqual({
+      data: { state: 'no-spec', reason: 'No devcontainer' },
+    })
+    expect(service.readiness).toHaveBeenCalledWith(WORKTREE)
     expect(service.up).not.toHaveBeenCalled()
   })
 })
