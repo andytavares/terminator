@@ -1,8 +1,8 @@
-import React, { useLayoutEffect, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useState } from 'react'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { IconButton } from '@terminator/extension-ui'
 import { recordUse } from '../../usage/record'
-import type { Transcript, TranscriptEntry } from './fold-updates'
+import type { TranscriptEntry } from './fold-updates'
 import { splitAttachedContext } from './attached-context'
 
 export interface FindState {
@@ -68,21 +68,36 @@ export interface FindMarking {
   onCount: (total: number) => void
 }
 
-/** Marks the query's matches in the log once it has drawn `transcript`, reports how many there
- *  are, and scrolls the current one into view. */
+/** Counts each change to the log's DOM while `watching`: a streamed chunk, a code block's late
+ *  colours or a source toggle replaces text nodes, and a range on a removed node marks nothing. */
+function useLogRedraws(log: React.RefObject<HTMLElement | null>, watching: boolean): number {
+  const [redraws, setRedraws] = useState(0)
+  useEffect(() => {
+    if (!watching || !log.current) return
+    const observer = new MutationObserver(() => setRedraws((count) => count + 1))
+    observer.observe(log.current, { childList: true, subtree: true, characterData: true })
+    return () => observer.disconnect()
+  }, [log, watching])
+  return redraws
+}
+
+/** Marks the query's matches in the log and reports how many there are, again after each redraw.
+ *  Only a new query or a move scrolls, so a streaming reply doesn't pull the view back. */
 export function useFindMarks(
   log: React.RefObject<HTMLElement | null>,
-  transcript: Transcript,
   { find, onCount }: FindMarking
 ): void {
   const { query, current } = find
+  const redraws = useLogRedraws(log, query !== '')
   useLayoutEffect(() => {
     const ranges = log.current && query ? matchRanges(log.current, query) : []
     onCount(ranges.length)
-    const range = ranges[current]
+    return markMatches(ranges, ranges[current])
+  }, [log, query, current, onCount, redraws])
+  useLayoutEffect(() => {
+    const range = log.current && query ? matchRanges(log.current, query)[current] : undefined
     range?.startContainer.parentElement?.scrollIntoView?.({ block: 'center' })
-    return markMatches(ranges, range)
-  }, [log, transcript, query, current, onCount])
+  }, [log, query, current])
 }
 
 export interface FindControls {

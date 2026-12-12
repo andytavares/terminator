@@ -1030,6 +1030,24 @@ describe('AgentView find closes', () => {
   })
 })
 
+describe('AgentView find after the log redraws', () => {
+  it('marks the text that shows after a message switches to its source', async () => {
+    const highlights = installHighlights()
+    const user = await openFind()
+    await user.type(find(), 'alpha')
+    const [replySource] = within(screen.getByRole('log')).getAllByRole('button', {
+      name: 'Show Markdown source',
+    })
+    await user.click(replySource)
+    const marked = [
+      ...rangesOf(highlights, 'agent-find-current'),
+      ...rangesOf(highlights, 'agent-find'),
+    ]
+    expect(marked.map(String)).toEqual(['Alpha', 'alpha', 'alpha', 'ALPHA'])
+    expect(marked.every((range) => range.startContainer.isConnected)).toBe(true)
+  })
+})
+
 describe('AgentView find over rendered replies', () => {
   it('keeps a reply rendered as Markdown while find has a query', async () => {
     const user = userEvent.setup()

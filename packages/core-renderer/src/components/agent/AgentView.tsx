@@ -451,7 +451,7 @@ interface TranscriptLogProps {
 
 function TranscriptLog(props: TranscriptLogProps): React.JSX.Element {
   const { transcript, log } = props
-  useFindMarks(log, transcript, { find: props.marks.find, onCount: props.onMatchCount })
+  useFindMarks(log, { find: props.marks.find, onCount: props.onMatchCount })
   const latest = useAtLatest(log)
   const marks = {
     ...props.marks,
