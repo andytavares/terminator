@@ -86,6 +86,19 @@ describe('startMcpServer — through the real relay', () => {
     expect(tools[2].annotations).toEqual({ destructiveHint: false })
   })
 
+  it('hands its instructions to the client', async () => {
+    await server.close()
+    server = await startMcpServer({
+      socketPath,
+      providers: [provider],
+      version: '1.2.3',
+      instructions: 'File each step for the person with create_handoff.',
+    })
+    expect((await connectClient()).getInstructions()).toBe(
+      'File each step for the person with create_handoff.'
+    )
+  })
+
   it('runs a tool with the caller the relay announced', async () => {
     const result = await (
       await connectClient()
