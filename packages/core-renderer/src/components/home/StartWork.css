@@ -249,6 +249,29 @@
   white-space: nowrap;
 }
 
+.start-work__folded dd small {
+  display: block;
+  overflow: hidden;
+  color: var(--tm-text-muted);
+  text-overflow: ellipsis;
+}
+
+.start-work__empty {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 6px;
+  padding: 16px 20px;
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-sm);
+}
+
+.start-work__empty b {
+  color: var(--tm-text-primary);
+  font-size: var(--tm-font-size-md);
+  font-weight: 500;
+}
+
 .start-work__footer {
   display: flex;
   align-items: center;

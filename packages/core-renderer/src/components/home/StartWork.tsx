@@ -512,6 +512,9 @@ function TicketRows({ view, actions, selectedIndex }: Launcher): React.JSX.Eleme
   return (
     <>
       <TicketGroups {...{ view, actions, selectedIndex }} />
+      {typed === '' && view.groups.length === 0 && (
+        <NoTickets onWritePrompt={() => actions.setTab('prompt')} />
+      )}
       {typed !== '' && view.groups.length === 0 && (
         <WriteAsPrompt onClick={() => actions.setTab('prompt')} />
       )}
@@ -523,6 +526,21 @@ function TicketRows({ view, actions, selectedIndex }: Launcher): React.JSX.Eleme
         />
       )}
     </>
+  )
+}
+
+function NoTickets({ onWritePrompt }: { onWritePrompt: () => void }): React.JSX.Element {
+  return (
+    <div className="start-work__empty">
+      <b>No tickets assigned to you</b>
+      <span>
+        Type a prompt above to start without one, or connect a tracker in Settings, under
+        Integrations.
+      </span>
+      <Button size="sm" onClick={onWritePrompt}>
+        Write a prompt instead
+      </Button>
+    </div>
   )
 }
 
@@ -625,8 +643,16 @@ function whereOf(view: Launcher['view']): string {
 /** The run-as panel folded to how and where it runs; either Change opens every choice. */
 function RunAsSummary({ view, actions }: PartProps): React.JSX.Element {
   const choice = view.runAsOptions.find((option) => option.value === view.runAs)
+  const runsAs = choice?.summary ? (
+    <>
+      {choice.summary.name}
+      <small>{choice.summary.detail}</small>
+    </>
+  ) : (
+    (choice?.label ?? view.runAs)
+  )
   const lines = [
-    { label: 'Runs as', value: choice?.label ?? view.runAs, change: 'Change how it runs' },
+    { label: 'Runs as', value: runsAs, change: 'Change how it runs' },
     { label: 'Where', value: whereOf(view), change: 'Change where it runs' },
   ]
   return (

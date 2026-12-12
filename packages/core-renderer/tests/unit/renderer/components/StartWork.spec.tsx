@@ -269,6 +269,29 @@ describe('StartWork — my tickets', () => {
   })
 })
 
+describe('StartWork — my tickets, none assigned', () => {
+  beforeEach(() => {
+    useIntegrationsStore.setState({ listMine: vi.fn(async () => ({ issues: [], failures: [] })) })
+  })
+
+  it('says no tickets are assigned and how to start without one', async () => {
+    render(<StartWork onClose={vi.fn()} />)
+    expect(await screen.findByText('No tickets assigned to you')).toBeTruthy()
+    expect(
+      screen.getByText(
+        'Type a prompt above to start without one, or connect a tracker in Settings, under Integrations.'
+      )
+    ).toBeTruthy()
+  })
+
+  it('opens the Prompt tab from Write a prompt instead', async () => {
+    const user = userEvent.setup()
+    render(<StartWork onClose={vi.fn()} />)
+    await user.click(await screen.findByRole('button', { name: 'Write a prompt instead' }))
+    expect(screen.getByRole('tab', { name: 'Prompt' }).getAttribute('aria-selected')).toBe('true')
+  })
+})
+
 describe('StartWork — opening and closing', () => {
   it('puts the cursor in the search box when it opens', async () => {
     await open()
@@ -313,7 +336,8 @@ describe('StartWork — run it as, collapsed', () => {
   it('opens as a summary of how and where it runs, each with a Change button', async () => {
     await open()
     const summary = screen.getByRole('group', { name: 'How it runs' })
-    expect(within(summary).getByText('Claude Code in an agent tab')).toBeTruthy()
+    expect(within(summary).getByText('Claude Code')).toBeTruthy()
+    expect(within(summary).getByText('in an agent tab')).toBeTruthy()
     expect(
       await within(summary).findByText('terminator · tav-33-retry · .worktrees/tav-33-retry')
     ).toBeTruthy()
@@ -347,7 +371,8 @@ describe('StartWork — run it as, remembered', () => {
     localStorage.setItem('terminator.start-work.run-as', JSON.stringify('x:new-order'))
     await open()
     const summary = screen.getByRole('group', { name: 'How it runs' })
-    expect(within(summary).getByText('Claude Code in an agent tab')).toBeTruthy()
+    expect(within(summary).getByText('Claude Code')).toBeTruthy()
+    expect(within(summary).getByText('in an agent tab')).toBeTruthy()
   })
 })
 
