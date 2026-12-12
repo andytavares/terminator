@@ -1,0 +1,21 @@
+tests/e2e/agent-chat.spec.ts
+  s_adf6b743aec6a6::t_8dc38d7585b4d2 11,78
+tests/e2e/agent-view.spec.ts
+  s_adf6b743aec6a6::t_fd48ef78d0cf87 62,64-65,124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b5ba8e4d44f80e6711baa2e0462b2ea08c02b1a9",
+  "prompts": {},
+  "sessions": {
+    "s_adf6b743aec6a6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "573330e2-3291-4f76-85c7-59013ac3692a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
