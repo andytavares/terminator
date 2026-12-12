@@ -1048,6 +1048,70 @@ describe('AgentView find after the log redraws', () => {
   })
 })
 
+/** Opens find from the prompt box of the `nth` view on screen and types `query`. */
+async function findIn(nth: number, query: string) {
+  const user = userEvent.setup()
+  await user.click(screen.getAllByLabelText('Message the agent')[nth])
+  await user.keyboard('{Meta>}f{/Meta}')
+  await user.type(screen.getAllByLabelText('Find in the transcript')[nth], query)
+  return user
+}
+
+async function findInReply(markdown: string, query: string) {
+  const highlights = installHighlights()
+  agents.history.mockResolvedValue(replyOf([text('agent_message_chunk', markdown)]))
+  await mountView()
+  const user = await findIn(0, query)
+  return { highlights, user }
+}
+
+describe('AgentView find text that formatting splits', () => {
+  it('marks a match after a letter whose lower case is longer', async () => {
+    const { highlights } = await findInReply('İstanbul alpha', 'alpha')
+    expect(screen.getByText('1 of 1')).toBeTruthy()
+    expect(rangesOf(highlights, 'agent-find-current').map(String)).toEqual(['alpha'])
+  })
+
+  it('finds a word split by bold, and words split across paragraphs', async () => {
+    const { highlights, user } = await findInReply('**al**pha\n\none two\n\nthree', 'alpha')
+    expect(rangesOf(highlights, 'agent-find-current').map(String)).toEqual(['alpha'])
+    await user.clear(find())
+    await user.type(find(), 'two three')
+    expect(screen.getByText('1 of 1')).toBeTruthy()
+  })
+})
+
+describe('AgentView find when the count changes', () => {
+  it('keeps the current match within the count when a redraw drops matches', async () => {
+    const { highlights, user } = await findInReply('x \\*\\* y **bold**', 'zz')
+    const [source] = within(screen.getByRole('log')).getAllByRole('button', {
+      name: 'Show Markdown source',
+    })
+    await user.click(source)
+    await user.clear(find())
+    await user.type(find(), '**')
+    await user.keyboard('{Enter}')
+    expect(screen.getByText('2 of 2')).toBeTruthy()
+    await user.click(source)
+    expect(screen.getByText('1 of 1')).toBeTruthy()
+    expect(rangesOf(highlights, 'agent-find-current').map(String)).toEqual(['**'])
+  })
+})
+
+describe('AgentView find in two views', () => {
+  it('keeps one view marked while the other finds and closes', async () => {
+    const highlights = installHighlights()
+    agents.history.mockResolvedValue(replyOf([text('agent_message_chunk', 'alpha beta')]))
+    await mountView()
+    await mountView()
+    await findIn(0, 'alpha')
+    const user = await findIn(1, 'beta')
+    expect(rangesOf(highlights, 'agent-find-current').map(String)).toEqual(['alpha', 'beta'])
+    await user.keyboard('{Escape}')
+    expect(rangesOf(highlights, 'agent-find-current').map(String)).toEqual(['alpha'])
+  })
+})
+
 describe('AgentView find over rendered replies', () => {
   it('keeps a reply rendered as Markdown while find has a query', async () => {
     const user = userEvent.setup()

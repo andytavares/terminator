@@ -21,31 +21,51 @@ export const shownText = (entry: MessageEntry): string =>
 const outsideButtons: NodeFilter = (node) =>
   node.parentElement?.closest('button') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
 
-function rangesIn(node: Text, needle: string): Range[] {
-  const ranges: Range[] = []
-  const haystack = node.data.toLowerCase()
-  for (
-    let at = haystack.indexOf(needle);
-    at !== -1;
-    at = haystack.indexOf(needle, at + needle.length)
-  ) {
-    const range = document.createRange()
-    range.setStart(node, at)
-    range.setEnd(node, at + needle.length)
-    ranges.push(range)
-  }
-  return ranges
+/** A message's text nodes, each with where its text starts in the message's joined text. */
+interface RenderedText {
+  text: string
+  nodes: { node: Text; start: number }[]
 }
 
+function renderedTextOf(message: Element): RenderedText {
+  const walker = document.createTreeWalker(message, NodeFilter.SHOW_TEXT, outsideButtons)
+  const joined: RenderedText = { text: '', nodes: [] }
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    joined.nodes.push({ node: node as Text, start: joined.text.length })
+    joined.text += (node as Text).data
+  }
+  return joined
+}
+
+/** The text node and offset of `at`; `end` takes the node a match ends in, not the next one. */
+function pointAt({ nodes }: RenderedText, at: number, end: boolean): [Text, number] {
+  const holder = nodes.filter(({ start }) => (end ? start < at : start <= at)).pop() ?? nodes[0]
+  return [holder.node, at - holder.start]
+}
+
+// Whitespace in the query matches any whitespace, so a quote copied across paragraphs is found.
+const patternOf = (query: string): RegExp =>
+  new RegExp(
+    query
+      .trim()
+      .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      .replace(/\s+/g, '\\s*'),
+    'gi'
+  )
+
 /** Each case-insensitive match of the query in the messages' rendered text, in document order.
- *  A match never spans text nodes, so text split by formatting (`**al**pha`) is not found. */
+ *  A match may cross formatting, like `**al**pha`, but never runs from one message into the next. */
 function matchRanges(log: HTMLElement, query: string): Range[] {
-  const needle = query.toLowerCase()
+  if (query.trim() === '') return []
   const ranges: Range[] = []
   for (const message of log.querySelectorAll('.agent-message')) {
-    const walker = document.createTreeWalker(message, NodeFilter.SHOW_TEXT, outsideButtons)
-    for (let node = walker.nextNode(); node; node = walker.nextNode())
-      ranges.push(...rangesIn(node as Text, needle))
+    const joined = renderedTextOf(message)
+    for (const match of joined.text.matchAll(patternOf(query))) {
+      const range = document.createRange()
+      range.setStart(...pointAt(joined, match.index, false))
+      range.setEnd(...pointAt(joined, match.index + match[0].length, true))
+      ranges.push(range)
+    }
   }
   return ranges
 }
@@ -53,15 +73,34 @@ function matchRanges(log: HTMLElement, query: string): Range[] {
 // A runtime without the CSS Custom Highlight API still counts and scrolls, unmarked.
 const canHighlight = (): boolean => typeof CSS !== 'undefined' && 'highlights' in CSS
 
-function markMatches(ranges: Range[], current: Range | undefined): () => void {
-  if (!canHighlight() || ranges.length === 0) return () => undefined
-  CSS.highlights.set('agent-find', new Highlight(...ranges.filter((range) => range !== current)))
-  if (current) CSS.highlights.set('agent-find-current', new Highlight(current))
+/** Adds `ranges` to the named highlight. Every agent view on screen shares it, so each one takes
+ *  back only its own ranges. */
+function addRanges(name: string, ranges: Range[]): () => void {
+  const highlight = CSS.highlights.get(name) ?? new Highlight()
+  CSS.highlights.set(name, highlight)
+  for (const range of ranges) highlight.add(range)
   return () => {
-    CSS.highlights.delete('agent-find')
-    CSS.highlights.delete('agent-find-current')
+    for (const range of ranges) highlight.delete(range)
+    if (highlight.size === 0) CSS.highlights.delete(name)
   }
 }
+
+function markMatches(ranges: Range[], current: Range | undefined): () => void {
+  if (!canHighlight() || ranges.length === 0) return () => undefined
+  const others = addRanges(
+    'agent-find',
+    ranges.filter((range) => range !== current)
+  )
+  const own = addRanges('agent-find-current', current ? [current] : [])
+  return () => {
+    others()
+    own()
+  }
+}
+
+/** The current match's index once a redraw may have dropped matches under it. */
+const withinCount = (current: number, total: number): number =>
+  Math.max(0, Math.min(current, total - 1))
 
 export interface FindMarking {
   find: FindState
@@ -92,10 +131,11 @@ export function useFindMarks(
   useLayoutEffect(() => {
     const ranges = log.current && query ? matchRanges(log.current, query) : []
     onCount(ranges.length)
-    return markMatches(ranges, ranges[current])
+    return markMatches(ranges, ranges[withinCount(current, ranges.length)])
   }, [log, query, current, onCount, redraws])
   useLayoutEffect(() => {
-    const range = log.current && query ? matchRanges(log.current, query)[current] : undefined
+    const ranges = log.current && query ? matchRanges(log.current, query) : []
+    const range = ranges[withinCount(current, ranges.length)]
     range?.startContainer.parentElement?.scrollIntoView?.({ block: 'center' })
   }, [log, query, current])
 }
@@ -138,7 +178,7 @@ function onFindKey(e: React.KeyboardEvent, { move, close }: FindControls): void 
 
 export function FindBar(props: { find: FindState; controls: FindControls }): React.JSX.Element {
   const { find, controls } = props
-  const position = controls.total === 0 ? 0 : find.current + 1
+  const position = controls.total === 0 ? 0 : withinCount(find.current, controls.total) + 1
   return (
     <div className="agent-find" role="search">
       <input

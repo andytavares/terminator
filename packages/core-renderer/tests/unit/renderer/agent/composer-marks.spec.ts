@@ -30,6 +30,15 @@ describe('composerMarks — skills', () => {
     ['/unknown the inbox', [['plain', '/unknown the inbox']]],
     ['/at:researcher', [['plain', '/at:researcher']]],
     ['Run /compact later', [['plain', 'Run /compact later']]],
+    [
+      '/compact - keep # this\n- item',
+      [
+        ['skill', '/compact'],
+        ['plain', ' - keep # this\n'],
+        ['syntax', '- '],
+        ['plain', 'item'],
+      ],
+    ],
   ])('marks a skill only when a known one starts the draft: %j', (draft, marks) => {
     expect(marksOf(draft)).toEqual(marks)
   })

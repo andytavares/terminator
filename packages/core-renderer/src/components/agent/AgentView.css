@@ -195,6 +195,11 @@
   white-space: normal;
 }
 
+/* A person breaks a prompt's lines with Shift+Enter and means them, though Markdown joins them. */
+.agent-message--user .agent-markdown p {
+  white-space: pre-wrap;
+}
+
 /* A drawn diagram sits in the code block's pre; it needs no code chrome. */
 .agent-markdown pre:has(> .agent-mermaid) {
   padding: 0;

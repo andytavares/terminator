@@ -121,6 +121,12 @@ function joined(segments: ComposerSegment[]): ComposerSegment[] {
 export function composerMarks(draft: string, commands: AgentCommand[]): ComposerSegment[] {
   const skill = leadingSkill(draft, commands)
   if (skill === null) return joined(lineSegments(draft))
-  const rest = lineSegments(draft.slice(skill.length))
-  return joined([{ kind: 'skill', text: skill }, ...rest])
+  // The rest of the skill's line is its input, not a line start, so it gets no heading or list marker.
+  const rest = draft.slice(skill.length)
+  const lineEnd = rest.indexOf('\n') + 1 || rest.length
+  return joined([
+    { kind: 'skill', text: skill },
+    ...inlineSegments(rest.slice(0, lineEnd), 'plain'),
+    ...lineSegments(rest.slice(lineEnd)),
+  ])
 }
