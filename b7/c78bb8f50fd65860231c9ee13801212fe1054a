@@ -1,0 +1,38 @@
+packages/core-renderer/src/components/agent/find.tsx
+  s_3b9780b895b41d::t_fd72b1e3154792 66-72,75-76,85
+  s_3b9780b895b41d::t_c4baa7687a4c8b 1,21-26,32-62,64-65,73-74,77-84,91,98-99,101,105
+  s_3b9780b895b41d::t_07ab1f8818559d 27-31
+docs/user-guide/USER-GUIDE.md
+  s_3b9780b895b41d::t_8557b177b8ef6a 599
+  s_3b9780b895b41d::t_d8a4cd2c85bcb1 581
+packages/core-renderer/tests/unit/renderer/agent/AgentView.spec.tsx
+  s_3b9780b895b41d::t_d74e64bb85474c 961-968
+  s_3b9780b895b41d::t_39de29d8f0d767 942-943,947-950,958-960,969-979,982,990-999,1004-1008,1010-1011,1013,1015-1016,1018,1020,1022-1030,1032,1034-1111
+  s_3b9780b895b41d::t_8eb966a848640e 854,859
+  s_3b9780b895b41d::t_8db5e7620ac413 1000-1003,1009,1012,1014,1017,1019,1021
+  s_3b9780b895b41d::t_37599cdd0ded43 1031,1033
+packages/core-renderer/src/components/agent/AgentView.css
+  s_3b9780b895b41d::t_24618958a4899f 171,177-193,686-687,690-691
+packages/core-renderer/src/components/agent/AgentView.tsx
+  s_3b9780b895b41d::t_04d6e0e0e2fc62 1,4,17-25,50,58,220-222,254-271,276-278,447,449,454,585
+  s_3b9780b895b41d::t_37599cdd0ded43 470-472
+  s_3b9780b895b41d::t_8db5e7620ac413 590,598
+packages/core-renderer/src/components/agent/AgentMarkdown.tsx
+  s_3b9780b895b41d::t_a754bf5d200760 2,93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b7c78bb8f50fd65860231c9ee13801212fe1054a",
+  "prompts": {},
+  "sessions": {
+    "s_3b9780b895b41d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "213b4d03-12b6-4d5a-9bae-e94cc555879c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
