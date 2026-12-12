@@ -12,6 +12,7 @@ vi.mock('../../../../src/components/sidebar/create-project', async (importOrigin
 }))
 
 import { startChat, sendFirstMessage } from '../../../../src/terminal/chat'
+import { promptWithContext } from '../../../../src/components/agent/attached-context'
 import { useChatContextStore, type ChatRoot } from '../../../../src/stores/chat-context.store'
 import { useWorkspaceStore } from '../../../../src/stores/workspace.store'
 import { useSessionStore } from '../../../../src/stores/session.store'
@@ -173,6 +174,14 @@ describe('sendFirstMessage — names the chat for its first message', () => {
     chatTab()
     await sendFirstMessage('chat-1', '  Add a per-client rate limit\nto the gateway')
     expect(chatTitle()).toBe('Add a per-client rate limit')
+  })
+
+  it('names the chat for the typed text, not the context attached after it', async () => {
+    chatTab()
+    const citation = { entryIndex: 0, quote: 'a monad', comment: 'Explain this' }
+    const text = promptWithContext('', { sessions: [], citations: [citation] })
+    await sendFirstMessage('chat-1', text)
+    expect(chatTitle()).toBe('Chat')
   })
 
   it('cuts a long first line to 80 characters', async () => {

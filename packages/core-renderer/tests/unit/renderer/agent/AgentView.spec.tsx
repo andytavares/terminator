@@ -1827,6 +1827,14 @@ describe('AgentView ask dock and the box', () => {
     expect(agents.answer).not.toHaveBeenCalled()
   })
 
+  it('leaves focus in another pane when an ask arrives', async () => {
+    render(<input aria-label="Shell pane" />)
+    await mountView()
+    screen.getByLabelText('Shell pane').focus()
+    act(() => permissions.deliver({ sessionId: 'agent-1', ask: commandAsk }))
+    expect(screen.getByLabelText('Shell pane').matches(':focus')).toBe(true)
+  })
+
   it('leaves focus in a box that holds text when an ask arrives', async () => {
     const user = userEvent.setup()
     await mountView()

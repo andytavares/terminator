@@ -15,6 +15,7 @@ import {
   projectForBranch,
 } from '../components/home/start-work'
 import { checkRepos } from '../components/home/across-repos'
+import { splitAttachedContext } from '../components/agent/attached-context'
 import { promptBranch } from '../../../core-shared/src/home/branch-name'
 import { SCRATCH_PROJECT_ID, type Workspace } from '../../../core-shared/src/types/index'
 import type { QueuedMessage } from '../../../core-shared/src/schemas/agents.schema'
@@ -69,9 +70,10 @@ function forgetWhenClosed(sessionId: string): void {
   })
 }
 
-/** What a chat or task is named once its first message is known: that message's first line. */
+/** What a chat or task is named once its first message is known: the first line of what was
+ *  typed, without the context attached after it; still Chat when only context was sent. */
 const firstLineTitle = (text: string): string =>
-  text.trim().split('\n')[0].slice(0, TASK_TITLE_LENGTH)
+  splitAttachedContext(text).text.trim().split('\n')[0].slice(0, TASK_TITLE_LENGTH) || TITLE
 
 function sendPrompt(sessionId: string, text: string, images?: ChatImage[]): void {
   void window.electronAPI.agents.prompt({ sessionId, text, images })

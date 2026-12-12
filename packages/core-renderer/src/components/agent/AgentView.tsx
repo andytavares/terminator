@@ -1323,28 +1323,44 @@ function useWorktree(sessionId: string): string | null {
   )
 }
 
-/** The composer's draft, for what fills it and for an ask that may take focus from it. */
-function useComposerHandle() {
+/** The view, its log, and the composer's draft, for what fills it and for an ask that may take
+ *  focus from it. An ask takes focus only from this view, never from another pane or a draft. */
+function useViewHandles() {
   const composer = useRef<ComposerHandle>(null)
+  const view = useRef<HTMLElement>(null)
+  const log = useRef<HTMLDivElement>(null)
   const onFill = (text: string): void => composer.current?.fill(text)
-  const mayFocus = (): boolean => composer.current?.isEmpty() ?? true
-  return { composer, onFill, mayFocus }
+  const mayFocus = (): boolean => {
+    const active = document.activeElement
+    const elsewhere = active !== null && active !== document.body && !view.current?.contains(active)
+    return !elsewhere && (composer.current?.isEmpty() ?? true)
+  }
+  return { composer, view, log, onFill, mayFocus }
+}
+
+/** Whether the tab's agent runs a turn, and the folder and worktree it works in. */
+function useTabPlace(sessionId: string) {
+  const running = useSessionStore((s) => s.sessions.get(sessionId)?.agentTurn === true)
+  const cwd = useSessionStore((s) => s.sessions.get(sessionId)?.cwd ?? '')
+  return { running, cwd, worktree: useWorktree(sessionId) }
 }
 
 export function AgentView({ sessionId }: { sessionId: string }): React.JSX.Element {
   const { transcript, asks, exited } = useAgentTranscript(sessionId)
-  const running = useSessionStore((s) => s.sessions.get(sessionId)?.agentTurn === true)
-  const cwd = useSessionStore((s) => s.sessions.get(sessionId)?.cwd ?? '')
-  const worktree = useWorktree(sessionId)
+  const { running, cwd, worktree } = useTabPlace(sessionId)
   const controls = useFind()
   useEffect(() => recordUse('core.agent.view', 'shown'), [sessionId])
-  const log = useRef<HTMLDivElement>(null)
-  const { composer, onFill, mayFocus } = useComposerHandle()
+  const { composer, view, log, onFill, mayFocus } = useViewHandles()
   const onShowSource = showSourceWith(controls)
   const marks = { find: controls.find ?? noFind, onShowSource }
   const transcriptProps = { transcript, running, asks, cwd, worktree, log, marks, onFill }
   return (
-    <section className="agent-view" aria-label="Agent session" onKeyDown={openFindOnKey(controls)}>
+    <section
+      ref={view}
+      className="agent-view"
+      aria-label="Agent session"
+      onKeyDown={openFindOnKey(controls)}
+    >
       {controls.find && <FindBar find={controls.find} controls={controls} />}
       <WorkLinks sessionId={sessionId} />
       <ChatFolders sessionId={sessionId} />
