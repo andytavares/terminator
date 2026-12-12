@@ -260,6 +260,12 @@ export function toolStatus(status: string | null): ToolStatus {
   return status !== null && TOOL_STATUSES.includes(status) ? (status as ToolStatus) : 'pending'
 }
 
+/** "12 passed": the last pass count a test runner printed, if the output holds one. */
+export function testResultOf(output: string): string | undefined {
+  const counts = output.match(/\b\d+ passed\b/g) ?? []
+  return counts[counts.length - 1]
+}
+
 /** A tool call's one-line label, so a command or path never prints twice. */
 export function toolLabel(tool: ToolEntry, cwd: string): { title: string; detail: string | null } {
   const repeats = tool.detail === tool.title

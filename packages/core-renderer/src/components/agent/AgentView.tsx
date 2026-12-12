@@ -8,6 +8,7 @@ import {
   Circle,
   CircleAlert,
   CircleDot,
+  CircleSlash,
   CircleStop,
   CircleX,
   Code,
@@ -41,10 +42,12 @@ import {
   inputSummary,
   relativeTo,
   splitTurns,
+  testResultOf,
   toolLabel,
   toolStatus,
   turnState,
   type EnvironmentStep,
+  type ToolStatus,
   type TranscriptEntry,
   type Turn,
   type TurnState,
@@ -327,15 +330,29 @@ interface StepPlace {
   /** The tab's worktree, whose environment an environment step ran in. */
   worktree: string | null
   waitingOn: string | null
+  /** The step's run of steps is the last of a turn that still runs. */
+  live: boolean
 }
+
+/** Claude sends each step as pending until it reports progress, so only the step an ask waits
+ *  on reads as pending; an unfinished step runs while its turn runs, and was cancelled after. */
+function shownStatus(tool: ToolEntry, at: StepPlace): ToolStatus {
+  if (tool.toolCallId === at.waitingOn) return 'pending'
+  const status = toolStatus(tool.status)
+  if (status !== 'pending' && status !== 'in_progress') return status
+  return at.live ? 'in_progress' : 'cancelled'
+}
+
+const textOf = (tool: ToolEntry): string =>
+  tool.output.flatMap((out) => (out.kind === 'text' ? [out.text] : [])).join('\n')
 
 /** One quiet line per tool call, which unfolds to its output. */
 function ToolStep({ tool, at }: { tool: ToolEntry; at: StepPlace }): React.JSX.Element {
   const environment = environmentStep(tool)
-  const waiting = tool.toolCallId === at.waitingOn
+  const status = shownStatus(tool, at)
   if (environment) {
     const noSpec = isNoSpecStart(tool)
-    return <EnvironmentStepRow {...{ step: environment, waiting, noSpec }} worktree={at.worktree} />
+    return <EnvironmentStepRow {...{ step: environment, status, noSpec }} worktree={at.worktree} />
   }
   const Icon = KIND_ICON[tool.toolKind ?? ''] ?? Wrench
   const { title, detail } = toolLabel(tool, at.cwd)
@@ -344,7 +361,8 @@ function ToolStep({ tool, at }: { tool: ToolEntry; at: StepPlace }): React.JSX.E
       icon={<Icon />}
       title={title}
       detail={detail}
-      status={waiting ? 'pending' : toolStatus(tool.status)}
+      status={status}
+      result={testResultOf(textOf(tool))}
       folded
       density="row"
       {...toolOutput(tool)}
@@ -373,40 +391,64 @@ function failureWord(step: EnvironmentStep, noSpec: boolean): string {
 
 interface EnvironmentStepRowProps {
   step: EnvironmentStep
-  waiting: boolean
+  status: ToolStatus
   worktree: string | null
   /** A start that found no devcontainer.json. */
   noSpec: boolean
 }
 
-function EnvironmentMark({ step, waiting, noSpec }: Omit<EnvironmentStepRowProps, 'worktree'>) {
-  if (waiting) return <>waiting for you</>
-  if (!step.failed) return <Check role="img" aria-label="Done" />
+type EnvironmentState = 'waiting' | 'running' | 'cancelled' | 'failed' | 'done'
+
+function environmentState(step: EnvironmentStep, status: ToolStatus): EnvironmentState {
+  if (status === 'pending') return 'waiting'
+  if (step.failed) return 'failed'
+  if (status === 'in_progress') return 'running'
+  return status === 'cancelled' ? 'cancelled' : 'done'
+}
+
+interface EnvironmentMarkProps {
+  step: EnvironmentStep
+  state: EnvironmentState
+  noSpec: boolean
+}
+
+function EnvironmentMark({ step, state, noSpec }: EnvironmentMarkProps): React.JSX.Element {
+  const result = testResultOf(step.output ?? '')
+  if (state === 'waiting') return <>waiting for you</>
+  if (state === 'done' && !result) return <Check role="img" aria-label="Done" />
+  const [Icon, words] = {
+    running: [LoaderCircle, 'now'],
+    cancelled: [CircleSlash, 'cancelled'],
+    done: [Check, result],
+    failed: [X, failureWord(step, noSpec)],
+  }[state] as [LucideIcon, string]
   return (
     <>
-      <X aria-hidden="true" />
-      {failureWord(step, noSpec)}
+      <Icon aria-hidden="true" className={state === 'running' ? 'tmui-spin' : undefined} />
+      {words}
     </>
   )
 }
 
-/** A step that ran in the worktree's VM: its verb, a VM tag, the end of its output, and the
- *  hosts the gateway blocked meanwhile. */
-function EnvironmentStepRow({ step, waiting, worktree, noSpec }: EnvironmentStepRowProps) {
+/** A step that ran in the worktree's VM: its verb, a VM tag and its mark, folding the end of its
+ *  output until pressed or failed; then the hosts the gateway blocked meanwhile. */
+function EnvironmentStepRow({ step, status, worktree, noSpec }: EnvironmentStepRowProps) {
   const label = step.subject === null ? step.verb : `${step.verb} ${step.subject}`
-  const state = waiting ? 'waiting' : step.failed ? 'failed' : 'done'
+  const state = environmentState(step, status)
   return (
     <div className="agent-env-step" data-state={state}>
-      <div role="group" aria-label={label} className="agent-env-step__row">
-        <Box aria-hidden="true" />
-        <span className="agent-env-step__verb">{step.verb}</span>
-        {step.subject && <code className="agent-env-step__subject">{step.subject}</code>}
-        <span className="agent-env-step__tag">VM</span>
-        <span className="agent-env-step__mark">
-          <EnvironmentMark step={step} waiting={waiting} noSpec={noSpec} />
-        </span>
-      </div>
-      {step.output && <pre className="agent-env-step__out">{tailOf(step.output)}</pre>}
+      <details aria-label={label} open={state === 'failed'}>
+        <summary className="agent-env-step__row">
+          <Box aria-hidden="true" />
+          <span className="agent-env-step__verb">{step.verb}</span>
+          {step.subject && <code className="agent-env-step__subject">{step.subject}</code>}
+          <span className="agent-env-step__tag">VM</span>
+          <span className="agent-env-step__mark">
+            <EnvironmentMark step={step} state={state} noSpec={noSpec} />
+          </span>
+        </summary>
+        {step.output && <pre className="agent-env-step__out">{tailOf(step.output)}</pre>}
+      </details>
       {step.blocked.length > 0 && <BlockedLine hosts={step.blocked} worktree={worktree} />}
     </div>
   )
@@ -456,11 +498,11 @@ function firstPaths(paths: string[]): string {
 
 const SHOWN_FILES = 8
 
-/** Whether the card is open, shows every file, and has opened every diff. */
+/** Whether the card is open and shows every file, and how often Open all diffs was pressed. */
 interface ChangesFold {
   open: boolean
   allFiles: boolean
-  allDiffs: boolean
+  openAllPresses: number
 }
 
 interface ChangesHeadProps {
@@ -489,7 +531,9 @@ function ChangesHead({ turn, cwd, fold, onFold }: ChangesHeadProps): React.JSX.E
       <Button
         variant="ghost"
         size="sm"
-        onClick={() => onFold({ open: true, allFiles: true, allDiffs: true })}
+        onClick={() =>
+          onFold({ open: true, allFiles: true, openAllPresses: fold.openAllPresses + 1 })
+        }
       >
         Open all diffs
       </Button>
@@ -500,7 +544,11 @@ function ChangesHead({ turn, cwd, fold, onFold }: ChangesHeadProps): React.JSX.E
 /** The files a turn changed, folded to one line; opened, a row per file with its own diff.
  *  Its fold lives in the turn, so new updates never reset it. */
 function ChangesCard({ turn, cwd }: { turn: Turn; cwd: string }): React.JSX.Element {
-  const [fold, setFold] = useState<ChangesFold>({ open: false, allFiles: false, allDiffs: false })
+  const [fold, setFold] = useState<ChangesFold>({
+    open: false,
+    allFiles: false,
+    openAllPresses: 0,
+  })
   return (
     <div role="group" aria-label="Changed in this turn" className="agent-changes">
       <ChangesHead turn={turn} cwd={cwd} fold={fold} onFold={setFold} />
@@ -530,12 +578,13 @@ function ChangedFiles({ turn, cwd, fold, onShowAll }: ChangedFilesProps): React.
     <>
       <ul className="agent-changes__files" aria-label="Changed files">
         {files.map((file) => (
-          <li key={file.path}>
+          // A new key per press remounts each row open, so a row folded by hand opens again.
+          <li key={`${file.path}:${fold.openAllPresses}`}>
             <FileChange
               file={file}
               diffs={diffs.filter((diff) => diff.path === file.path)}
               cwd={cwd}
-              open={fold.allDiffs}
+              open={fold.openAllPresses > 0}
             />
           </li>
         ))}
@@ -711,7 +760,7 @@ interface WorkRowProps {
   live: boolean
   /** The turn's last run of steps, once the turn has ended. */
   endsTurn: boolean
-  at: StepPlace
+  at: Omit<StepPlace, 'live'>
   marks: TranscriptMarks
 }
 
@@ -731,8 +780,11 @@ const countOpenWhileLive =
 function WorkRow(props: WorkRowProps): React.JSX.Element {
   const { steps } = props.part
   const tools = steps.filter(isTool)
+  const last = tools[tools.length - 1]
   const stoppedOnFailure =
-    props.endsTurn && toolStatus(tools[tools.length - 1]?.status ?? null) === 'failed'
+    props.endsTurn &&
+    last !== undefined &&
+    (toolStatus(last.status) === 'failed' || environmentStep(last)?.failed === true)
   const label = props.live ? foldLabel(props.part, null) : foldLabel(props.part, props.workedMs)
   const asked = tools.some((tool) => tool.toolCallId === props.at.waitingOn)
   const open = stoppedOnFailure || asked || props.marks.find.query !== ''
@@ -747,7 +799,7 @@ function WorkRow(props: WorkRowProps): React.JSX.Element {
         <ChevronRight aria-hidden="true" className="agent-work__chevron" />
         <span>{label}</span>
       </summary>
-      <WorkSteps steps={steps} at={props.at} />
+      <WorkSteps steps={steps} at={{ ...props.at, live: props.live }} />
     </details>
   )
 }

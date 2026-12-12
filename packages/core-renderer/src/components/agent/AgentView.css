@@ -1022,6 +1022,12 @@
   height: 24px;
   font-size: var(--tm-font-size-sm);
   color: var(--tm-text-muted);
+  list-style: none;
+  cursor: pointer;
+}
+
+.agent-env-step__row::-webkit-details-marker {
+  display: none;
 }
 
 .agent-env-step__row > svg {

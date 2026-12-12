@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  testResultOf,
   emptyTranscript,
   environmentStep,
   foldUpdates,
@@ -562,5 +563,19 @@ describe('environmentStep — errors and other tools', () => {
 
   it('is null for a tool that is not an environment tool', () => {
     expect(environmentStep(envTool('workspace_list', '[]'))).toBeNull()
+  })
+})
+
+describe('testResultOf', () => {
+  it.each([
+    ['vitest', ' Test Files  1 passed (1)\n      Tests  12 passed (12)', '12 passed'],
+    ['pytest', '===== 2 passed in 0.12s =====', '2 passed'],
+    ['playwright', '  3 passed (4.1s)', '3 passed'],
+  ])('reads the last pass count %s prints', (_runner, output, result) => {
+    expect(testResultOf(output)).toBe(result)
+  })
+
+  it('is undefined for output with no pass count', () => {
+    expect(testResultOf('Compiled in 2.1s')).toBeUndefined()
   })
 })

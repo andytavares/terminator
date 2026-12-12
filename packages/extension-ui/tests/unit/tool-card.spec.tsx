@@ -147,6 +147,23 @@ describe('ToolCard row density', () => {
   })
 })
 
+describe('ToolCard row density, its result', () => {
+  it('says the result of a done step in words beside its check', () => {
+    render(
+      <ToolCard density="row" title="Ran" detail="npm test" status="completed" result="2 passed" />
+    )
+    expect(screen.getByText('2 passed')).toBeTruthy()
+  })
+
+  it('keeps the words of a step that has not finished', () => {
+    render(
+      <ToolCard density="row" title="Ran" detail="npm test" status="failed" result="2 passed" />
+    )
+    expect(screen.queryByText('2 passed')).toBeNull()
+    expect(screen.getByText('failed')).toBeTruthy()
+  })
+})
+
 describe('ToolCard row density, its line and output', () => {
   it('shows its verb and detail in a group named by both', () => {
     render(<ToolCard density="row" title="Edited" detail="src/server.ts" status="completed" />)

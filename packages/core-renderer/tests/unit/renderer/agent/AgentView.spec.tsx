@@ -704,6 +704,39 @@ describe('AgentView failed turn', () => {
   })
 })
 
+const testRun = (output: string): AgentUpdate => ({
+  sessionUpdate: 'tool_call',
+  toolCallId: 'test-run',
+  title: 'npm test',
+  kind: 'execute',
+  status: 'completed',
+  content: [{ type: 'content', content: { type: 'text', text: output } }],
+})
+
+describe('AgentView step marks', () => {
+  it('marks a step the agent has not reported on as running while the turn runs', async () => {
+    useSessionStore.getState().setAgentTurn('agent-1', true)
+    agents.history.mockResolvedValue(runningTurn('pending'))
+    await mountView()
+    expect(within(workRow('1 step')).getByText('now')).toBeTruthy()
+    expect(screen.queryByText('waiting for you')).toBeNull()
+  })
+
+  it('marks a step the turn ended without as cancelled', async () => {
+    agents.history.mockResolvedValue(workedTurn('completed', 'pending'))
+    await mountView()
+    expect(within(workRow('1 step · 2s')).getByText('cancelled')).toBeTruthy()
+  })
+
+  it("says a test run's result beside its check", async () => {
+    agents.history.mockResolvedValue(
+      replyOf([text('user_message_chunk', 'Test it'), testRun('Tests  2 passed (2)')])
+    )
+    await mountView()
+    expect(screen.getByText('2 passed')).toBeTruthy()
+  })
+})
+
 /** A live edit of `path` from "old" to `newText`, delivered as the update at `position`. */
 const deliverEdit = (position: number, path: string, newText: string): void =>
   updates.deliver({
@@ -798,6 +831,23 @@ describe('AgentView changed in this turn, many files', () => {
     await openChanges()
     act(() => deliverEdit(2, '/r/b.ts', 'new'))
     expect(changedRows()).toEqual(['a.ts', 'b.ts'])
+  })
+})
+
+describe('AgentView changed in this turn, Open all diffs again', () => {
+  it('opens a diff folded by hand again from a second Open all diffs', async () => {
+    await mountView()
+    deliverEdits(2)
+    const openAll = () => userEvent.click(screen.getByRole('button', { name: 'Open all diffs' }))
+    await openAll()
+    const first = (): HTMLDetailsElement =>
+      within(screen.getByRole('list', { name: 'Changed files' })).getAllByRole<HTMLDetailsElement>(
+        'group'
+      )[0]
+    await userEvent.click(within(first()).getByText('f1.ts'))
+    expect(first().open).toBe(false)
+    await openAll()
+    expect(first().open).toBe(true)
   })
 })
 
@@ -1961,6 +2011,57 @@ describe('AgentView environment steps', () => {
     await mountView()
     await userEvent.click(screen.getByRole('button', { name: 'Show in panel' }))
     expect(useEnvironmentsStore.getState().panelWorktree).toBe('/wt/limits')
+  })
+})
+
+const runStep = (): HTMLDetailsElement =>
+  screen.getByRole('group', { name: 'Ran in environment npm test' })
+
+const passedRun = envResult({
+  exitCode: 0,
+  timedOut: false,
+  output: 'Tests  2 passed (2)',
+  blocked: [],
+})
+
+describe('AgentView environment step states', () => {
+  it('marks a run that is still going as running, not done', async () => {
+    useSessionStore.getState().setAgentTurn('agent-1', true)
+    agents.history.mockResolvedValue(
+      replyOf([
+        text('user_message_chunk', 'Test it'),
+        envCall('env_run', { status: 'in_progress', rawInput: { command: 'npm test' } }),
+      ])
+    )
+    await mountView()
+    expect(within(runStep()).getByText('now')).toBeTruthy()
+    expect(within(runStep()).queryByRole('img', { name: 'Done' })).toBeNull()
+  })
+
+  it("keeps a passing run's output folded, and says its result", async () => {
+    agents.history.mockResolvedValue(
+      replyOf([
+        text('user_message_chunk', 'Test it'),
+        envCall('env_run', { rawInput: { command: 'npm test' }, content: [passedRun] }),
+      ])
+    )
+    await mountView()
+    expect(runStep().open).toBe(false)
+    expect(within(runStep()).getByText('2 passed')).toBeTruthy()
+  })
+})
+
+describe('AgentView environment step that failed', () => {
+  it('opens the turn row and the step when the run exited non-zero', async () => {
+    agents.history.mockResolvedValue(
+      replyOf([text('user_message_chunk', 'Run the e2e suite'), failedRun])
+    )
+    await mountView()
+    expect(workRow('1 step · 1 in the environment · 0s').open).toBe(true)
+    expect(
+      screen.getByRole<HTMLDetailsElement>('group', { name: 'Ran in environment npm run test:e2e' })
+        .open
+    ).toBe(true)
   })
 })
 

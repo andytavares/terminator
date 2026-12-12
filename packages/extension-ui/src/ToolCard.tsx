@@ -21,6 +21,8 @@ export interface ToolCardProps {
   folded?: boolean
   /** `row`: a quiet 24px line with a status mark in place of the card and its chip. */
   density?: 'card' | 'row'
+  /** A done row's result in words, such as "2 passed", shown with its check. */
+  result?: string
 }
 
 const COLLAPSED_LINES = 3
@@ -89,7 +91,7 @@ function ToolCardHeader(
       {props.icon}
       <span className="tmui-tool-card__title">{props.title}</span>
       <span className="tmui-tool-card__detail">{props.detail}</span>
-      <ToolCardState status={props.status} row={props.density === 'row'} />
+      <ToolCardState status={props.status} row={props.density === 'row'} result={props.result} />
     </>
   )
   if (!props.onToggle) return <div className="tmui-tool-card__header">{content}</div>
@@ -107,14 +109,26 @@ function ToolCardHeader(
 }
 
 /** The state at the end of the header: a chip on a card, a quiet mark on a row. */
-function ToolCardState(props: { status: ToolCardStatus; row: boolean }): React.JSX.Element {
+function ToolCardState(props: {
+  status: ToolCardStatus
+  row: boolean
+  result?: string
+}): React.JSX.Element {
   if (!props.row) {
     const chip = STATUS_CHIP[props.status]
     return <Chip icon={chip.icon}>{chip.text}</Chip>
   }
+  const result = props.status === 'completed' && props.result
   return (
     <span className={`tmui-tool-card__mark tmui-tool-card__mark--${props.status}`}>
-      {STATUS_MARK[props.status]}
+      {result ? (
+        <>
+          <Check aria-hidden="true" />
+          {result}
+        </>
+      ) : (
+        STATUS_MARK[props.status]
+      )}
     </span>
   )
 }
