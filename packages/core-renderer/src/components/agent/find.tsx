@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { IconButton } from '@terminator/extension-ui'
 import { recordUse } from '../../usage/record'
@@ -102,11 +102,6 @@ function markMatches(ranges: Range[], current: Range | undefined): () => void {
 const withinCount = (current: number, total: number): number =>
   Math.max(0, Math.min(current, total - 1))
 
-export interface FindMarking {
-  find: FindState
-  onCount: (total: number) => void
-}
-
 /** Counts each change to the log's DOM while `watching`: a streamed chunk, a code block's late
  *  colours or a source toggle replaces text nodes, and a range on a removed node marks nothing. */
 function useLogRedraws(log: React.RefObject<HTMLElement | null>, watching: boolean): number {
@@ -124,20 +119,20 @@ function useLogRedraws(log: React.RefObject<HTMLElement | null>, watching: boole
  *  Only a new query or a move scrolls, so a streaming reply doesn't pull the view back. */
 export function useFindMarks(
   log: React.RefObject<HTMLElement | null>,
-  { find, onCount }: FindMarking
+  { query, current }: FindState,
+  onCount: (total: number) => void
 ): void {
-  const { query, current } = find
   const redraws = useLogRedraws(log, query !== '')
+  const currentRange = useRef<Range | undefined>(undefined)
   useLayoutEffect(() => {
     const ranges = log.current && query ? matchRanges(log.current, query) : []
     onCount(ranges.length)
-    return markMatches(ranges, ranges[withinCount(current, ranges.length)])
+    currentRange.current = ranges[withinCount(current, ranges.length)]
+    return markMatches(ranges, currentRange.current)
   }, [log, query, current, onCount, redraws])
   useLayoutEffect(() => {
-    const ranges = log.current && query ? matchRanges(log.current, query) : []
-    const range = ranges[withinCount(current, ranges.length)]
-    range?.startContainer.parentElement?.scrollIntoView?.({ block: 'center' })
-  }, [log, query, current])
+    currentRange.current?.startContainer.parentElement?.scrollIntoView?.({ block: 'center' })
+  }, [query, current])
 }
 
 export interface FindControls {
