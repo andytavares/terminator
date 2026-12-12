@@ -3,6 +3,7 @@ import {
   Box,
   Brain,
   Check,
+  ChevronDown,
   ChevronRight,
   Circle,
   CircleAlert,
@@ -72,6 +73,7 @@ import {
 import { QuestionsBand } from './QuestionsBand'
 import { ChatFolders, ChatGreeting } from './ChatContext'
 import { AgentMarkdown } from './AgentMarkdown'
+import { SentImages } from './SentImages'
 import { openLinkExternally } from '../home/thread-actions'
 import { recordUse } from '../../usage/record'
 import { shortDuration } from './duration'
@@ -99,19 +101,20 @@ interface AskWords {
   allow: string | null
 }
 
-const ALLOW_HOST_WHY =
-  "Every environment of this workspace can send requests there from now on. This always asks, because it widens what the VMs can send out. You can remove it in the workspace's settings, under Extra allowed hosts."
+const allowHostWhy = (workspace: string | null): string =>
+  `Every environment of ${workspace ?? 'this workspace'} can send requests there from now on. This always asks, because it widens what the VMs can send out. You can remove it in the workspace's settings, under Extra allowed hosts.`
 
 const RESET_WHY =
   'The VM stops and starts again from .devcontainer. Files in the worktree and in volumes stay. Anything else inside the VM is lost.'
 
-/** What an ask opens, in plain words; the two environment tools that always ask get their own. */
-function askWords(ask: AgentPermissionAsk): AskWords {
+/** What an ask opens, in plain words; the two environment tools that always ask get their own.
+ *  `workspace` names the tab's workspace, null when it has none. */
+function askWords(ask: AgentPermissionAsk, workspace: string | null): AskWords {
   const detail = inputSummary(ask.rawInput)
   const tool = environmentToolOf(ask.title)
   if (tool === 'env_allow_host') {
     const title = "Let this workspace's environments reach a new host?"
-    return { title, detail, why: ALLOW_HOST_WHY, allow: detail && `Allow ${detail}` }
+    return { title, detail, why: allowHostWhy(workspace), allow: detail && `Allow ${detail}` }
   }
   if (tool === 'env_reset')
     return { title: 'Reset the environment?', detail: null, why: RESET_WHY, allow: 'Reset' }
@@ -144,6 +147,8 @@ interface AskBandProps {
   onAnswer: (optionId: string) => void
   /** Whether the band may take focus as it arrives: never from a box that holds text. */
   mayFocus: () => boolean
+  /** The name of the tab's workspace, null when it has none. */
+  workspace: string | null
 }
 
 /** Focuses the element once, as it arrives, when `mayFocus` allows. */
@@ -170,8 +175,8 @@ function AskText({ words }: { words: AskWords }): React.JSX.Element {
   )
 }
 
-function AskBand({ ask, onAnswer, mayFocus }: AskBandProps) {
-  const words = askWords(ask)
+function AskBand({ ask, onAnswer, mayFocus, workspace }: AskBandProps) {
+  const words = askWords(ask, workspace)
   const keys = askKeys(ask)
   const band = useFocusOnArrival(mayFocus)
   return (
@@ -225,22 +230,42 @@ function AskButton({ option, keys, words, onAnswer }: AskButtonProps): React.JSX
 
 type DiffEntry = Extract<ToolEntry['output'][number], { kind: 'diff' }>
 
-/** One file's change, named by its path for assistive tech as the summary shows it.
- *  An edit starts open; a new file starts folded, because every line of it is added. */
-function DiffOutput({ diff, cwd }: { diff: DiffEntry; cwd: string }): React.JSX.Element {
-  const path = relativeTo(cwd, diff.path)
-  const lines = diffLinesOf(diff)
-  const isNewFile = diff.oldText === null
+/** "+3 −2"; nothing removed shows no removed count. */
+function LineCounts({ added, removed }: { added: number; removed: number }): React.JSX.Element {
+  return (
+    <>
+      <span className="agent-changes__added">{`+${added}`}</span>
+      {removed > 0 && <span className="agent-changes__removed">{`−${removed}`}</span>}
+    </>
+  )
+}
+
+interface FileChangeProps {
+  file: Turn['changes'][number]
+  /** Each edit the turn made to the file, in the order they ran. */
+  diffs: DiffEntry[]
+  cwd: string
+  open: boolean
+}
+
+/** One file's row, named by its path for assistive tech, which unfolds to its diffs. `open` only
+ *  changes with Open all diffs, so a toggle sticks. */
+function FileChange({ file, diffs, cwd, open }: FileChangeProps): React.JSX.Element {
+  const path = relativeTo(cwd, file.path)
+  const isNewFile = diffs[0]?.oldText === null
   const Icon = isNewFile ? FilePlus : Pencil
   return (
-    <details className="agent-diff" aria-label={path} open={!isNewFile}>
+    <details className="agent-diff" aria-label={path} open={open}>
       <summary>
+        <ChevronRight aria-hidden="true" className="agent-diff__chevron" />
         <Icon size={12} aria-hidden="true" />
         <span className="agent-diff__path">{path}</span>
-        <span className="agent-changes__added">{`+${lines.filter((line) => line.type === 'add').length}`}</span>
-        <span className="agent-changes__removed">{`−${lines.filter((line) => line.type === 'remove').length}`}</span>
+        {isNewFile && <span className="agent-diff__new">New</span>}
+        <LineCounts added={file.added} removed={file.removed} />
       </summary>
-      <DiffSurface hunks={[{ header: '', lines }]} density="compact" />
+      {diffs.map((diff, i) => (
+        <DiffSurface key={i} hunks={[{ header: '', lines: diffLinesOf(diff) }]} density="compact" />
+      ))}
     </details>
   )
 }
@@ -307,8 +332,10 @@ interface StepPlace {
 function ToolStep({ tool, at }: { tool: ToolEntry; at: StepPlace }): React.JSX.Element {
   const environment = environmentStep(tool)
   const waiting = tool.toolCallId === at.waitingOn
-  if (environment)
-    return <EnvironmentStepRow step={environment} waiting={waiting} worktree={at.worktree} />
+  if (environment) {
+    const noSpec = isNoSpecStart(tool)
+    return <EnvironmentStepRow {...{ step: environment, waiting, noSpec }} worktree={at.worktree} />
+  }
   const Icon = KIND_ICON[tool.toolKind ?? ''] ?? Wrench
   const { title, detail } = toolLabel(tool, at.cwd)
   return (
@@ -329,26 +356,42 @@ const TAIL_LINES = 20
 /** The last lines of what a step printed. */
 const tailOf = (text: string): string => text.trim().split('\n').slice(-TAIL_LINES).join('\n')
 
-function EnvironmentMark({ failed, waiting }: { failed: boolean; waiting: boolean }) {
-  if (waiting) return <>waiting for you</>
-  if (!failed) return <Check role="img" aria-label="Done" />
-  return (
-    <>
-      <X aria-hidden="true" />
-      failed
-    </>
-  )
+// core-main's environment service answers this when the worktree has no devcontainer.json.
+const NO_SPEC = 'No .devcontainer/devcontainer.json'
+
+/** A start of the environment that found no spec to start it from. */
+const isNoSpecStart = (tool: ToolEntry): boolean =>
+  environmentToolOf(tool.title) === 'env_up' &&
+  environmentStep(tool)?.output?.includes(NO_SPEC) === true
+
+/** Why a step failed in a word or two: "no spec", "exit 1", or plain "failed". */
+function failureWord(step: EnvironmentStep, noSpec: boolean): string {
+  if (noSpec) return 'no spec'
+  return step.exitCode ? `exit ${step.exitCode}` : 'failed'
 }
 
 interface EnvironmentStepRowProps {
   step: EnvironmentStep
   waiting: boolean
   worktree: string | null
+  /** A start that found no devcontainer.json. */
+  noSpec: boolean
+}
+
+function EnvironmentMark({ step, waiting, noSpec }: Omit<EnvironmentStepRowProps, 'worktree'>) {
+  if (waiting) return <>waiting for you</>
+  if (!step.failed) return <Check role="img" aria-label="Done" />
+  return (
+    <>
+      <X aria-hidden="true" />
+      {failureWord(step, noSpec)}
+    </>
+  )
 }
 
 /** A step that ran in the worktree's VM: its verb, a VM tag, the end of its output, and the
  *  hosts the gateway blocked meanwhile. */
-function EnvironmentStepRow({ step, waiting, worktree }: EnvironmentStepRowProps) {
+function EnvironmentStepRow({ step, waiting, worktree, noSpec }: EnvironmentStepRowProps) {
   const label = step.subject === null ? step.verb : `${step.verb} ${step.subject}`
   const state = waiting ? 'waiting' : step.failed ? 'failed' : 'done'
   return (
@@ -359,7 +402,7 @@ function EnvironmentStepRow({ step, waiting, worktree }: EnvironmentStepRowProps
         {step.subject && <code className="agent-env-step__subject">{step.subject}</code>}
         <span className="agent-env-step__tag">VM</span>
         <span className="agent-env-step__mark">
-          <EnvironmentMark failed={step.failed} waiting={waiting} />
+          <EnvironmentMark step={step} waiting={waiting} noSpec={noSpec} />
         </span>
       </div>
       {step.output && <pre className="agent-env-step__out">{tailOf(step.output)}</pre>}
@@ -391,41 +434,118 @@ const diffsOf = (turn: Turn): DiffEntry[] =>
     entry.kind === 'tool' ? entry.output.filter((out): out is DiffEntry => out.kind === 'diff') : []
   )
 
-/** "2 changed files +3 −2": how much the turn changed. */
-function ChangesHead({ turn }: { turn: Turn }): React.JSX.Element {
+/** "22 files changed +184 −3": how much the turn changed. */
+function ChangesTotals({ turn }: { turn: Turn }): React.JSX.Element {
   const files = turn.changes.length
   const added = turn.changes.reduce((sum, file) => sum + file.added, 0)
   const removed = turn.changes.reduce((sum, file) => sum + file.removed, 0)
   return (
-    <p className="agent-changes__head">
-      <span className="agent-changes__count">{`${files} changed ${plural(files, 'file')}`}</span>
-      <span className="agent-changes__added">{`+${added}`}</span>
-      <span className="agent-changes__removed">{`−${removed}`}</span>
-    </p>
+    <>
+      <span className="agent-changes__count">{`${files} ${plural(files, 'file')} changed`}</span>
+      <LineCounts added={added} removed={removed} />
+    </>
   )
 }
 
-/** The files a turn changed, one row each, and its diffs behind Show diff. */
+/** "src/a.ts, src/b.ts and 20 more": the first two paths, for the folded card. */
+function firstPaths(paths: string[]): string {
+  const named = paths.slice(0, 2).join(', ')
+  return paths.length > 2 ? `${named} and ${paths.length - 2} more` : named
+}
+
+const SHOWN_FILES = 8
+
+/** Whether the card is open, shows every file, and has opened every diff. */
+interface ChangesFold {
+  open: boolean
+  allFiles: boolean
+  allDiffs: boolean
+}
+
+interface ChangesHeadProps {
+  turn: Turn
+  cwd: string
+  fold: ChangesFold
+  onFold: (fold: ChangesFold) => void
+}
+
+/** The card's one line: its fold toggle with the totals and, folded, the first paths; then
+ *  Open all diffs. */
+function ChangesHead({ turn, cwd, fold, onFold }: ChangesHeadProps): React.JSX.Element {
+  const paths = turn.changes.map((file) => relativeTo(cwd, file.path))
+  return (
+    <div className="agent-changes__head">
+      <button
+        type="button"
+        className="agent-changes__fold"
+        aria-expanded={fold.open}
+        onClick={() => onFold({ ...fold, open: !fold.open })}
+      >
+        <ChevronRight aria-hidden="true" className="agent-changes__chevron" />
+        <ChangesTotals turn={turn} />
+        {!fold.open && <span className="agent-changes__names">{firstPaths(paths)}</span>}
+      </button>
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => onFold({ open: true, allFiles: true, allDiffs: true })}
+      >
+        Open all diffs
+      </Button>
+    </div>
+  )
+}
+
+/** The files a turn changed, folded to one line; opened, a row per file with its own diff.
+ *  Its fold lives in the turn, so new updates never reset it. */
 function ChangesCard({ turn, cwd }: { turn: Turn; cwd: string }): React.JSX.Element {
+  const [fold, setFold] = useState<ChangesFold>({ open: false, allFiles: false, allDiffs: false })
   return (
     <div role="group" aria-label="Changed in this turn" className="agent-changes">
-      <ChangesHead turn={turn} />
-      <ul>
-        {turn.changes.map((file) => (
-          <li key={file.path} className="agent-changes__file">
-            <span className="agent-changes__path">{relativeTo(cwd, file.path)}</span>
-            <span className="agent-changes__added">{`+${file.added}`}</span>
-            <span className="agent-changes__removed">{`−${file.removed}`}</span>
+      <ChangesHead turn={turn} cwd={cwd} fold={fold} onFold={setFold} />
+      {fold.open && (
+        <ChangedFiles
+          {...{ turn, cwd, fold }}
+          onShowAll={() => setFold({ ...fold, allFiles: true })}
+        />
+      )}
+    </div>
+  )
+}
+
+interface ChangedFilesProps {
+  turn: Turn
+  cwd: string
+  fold: ChangesFold
+  onShowAll: () => void
+}
+
+/** Up to eight file rows, then a button for the rest. */
+function ChangedFiles({ turn, cwd, fold, onShowAll }: ChangedFilesProps): React.JSX.Element {
+  const files = fold.allFiles ? turn.changes : turn.changes.slice(0, SHOWN_FILES)
+  const hidden = turn.changes.length - files.length
+  const diffs = diffsOf(turn)
+  return (
+    <>
+      <ul className="agent-changes__files" aria-label="Changed files">
+        {files.map((file) => (
+          <li key={file.path}>
+            <FileChange
+              file={file}
+              diffs={diffs.filter((diff) => diff.path === file.path)}
+              cwd={cwd}
+              open={fold.allDiffs}
+            />
           </li>
         ))}
       </ul>
-      <details className="agent-changes__diffs" aria-label="Diffs in this turn">
-        <summary>Show diff</summary>
-        {diffsOf(turn).map((diff, i) => (
-          <DiffOutput key={i} diff={diff} cwd={cwd} />
-        ))}
-      </details>
-    </div>
+      {hidden > 0 && (
+        <button type="button" className="agent-changes__more" onClick={onShowAll}>
+          <ChevronDown aria-hidden="true" />
+          {`Show ${hidden} more ${plural(hidden, 'file')}`}
+        </button>
+      )}
+    </>
   )
 }
 
@@ -503,6 +623,7 @@ function Message({ entry, marks, source }: MessageProps) {
   if (entry.role !== 'user') return bubble
   return (
     <>
+      {entry.images && <SentImages images={entry.images} />}
       {bubble}
       <SentContext message={entry} marks={marks} />
     </>
@@ -566,12 +687,15 @@ function workedMsOf(part: WorkPart, next: TurnPart | undefined) {
   return endedAt - part.startedAt
 }
 
-/** "6 steps · thought for 9s · 1m 3s"; a running row has no time worked yet. */
+/** "6 steps · 2 in the environment · thought for 9s · 1m 3s"; a running row has no time worked
+ *  yet. */
 function foldLabel(part: WorkPart, workedMs: number | null): string {
-  const tools = part.steps.filter(isTool).length
-  const thought = part.steps.length > tools
+  const tools = part.steps.filter(isTool)
+  const inEnvironment = tools.filter((tool) => environmentStep(tool) !== null).length
+  const thought = part.steps.length > tools.length
   return [
-    tools > 0 ? `${tools} ${plural(tools, 'step')}` : null,
+    tools.length > 0 ? `${tools.length} ${plural(tools.length, 'step')}` : null,
+    inEnvironment > 0 ? `${inEnvironment} in the environment` : null,
     thought ? `thought for ${shortDuration(part.thoughtMs)}` : null,
     workedMs === null ? null : shortDuration(workedMs),
   ]
@@ -821,16 +945,11 @@ function NeedsYouLine({
   )
 }
 
-// core-main's environment service answers this when the worktree has no devcontainer.json.
-const NO_SPEC = 'No .devcontainer/devcontainer.json'
-
 /** Whether the turn tried to start an environment and found no spec to start it from. */
-const foundNoSpec = (turn: Turn): boolean =>
-  toolsOf(turn).some(
-    (tool) =>
-      environmentToolOf(tool.title) === 'env_up' &&
-      environmentStep(tool)?.output?.includes(NO_SPEC) === true
-  )
+const foundNoSpec = (turn: Turn): boolean => toolsOf(turn).some(isNoSpecStart)
+
+const SETUP_GUIDE =
+  'https://github.com/andytavares/terminator/blob/main/docs/user-guide/USER-GUIDE.md#environments'
 
 /** After a start that found no spec: what an environment is, and the prompt that sets one up. */
 function SetupOffer({ onFill }: { onFill: (text: string) => void }): React.JSX.Element {
@@ -849,6 +968,9 @@ function SetupOffer({ onFill }: { onFill: (text: string) => void }): React.JSX.E
       <span>
         <Button variant="primary" onClick={() => onFill(environmentSetupPrompt())}>
           Set up an environment
+        </Button>
+        <Button variant="ghost" onClick={() => openLinkExternally(SETUP_GUIDE)}>
+          Read the setup guide
         </Button>
       </span>
     </div>
@@ -1011,10 +1133,20 @@ interface AskDockProps {
   mayFocus: () => boolean
 }
 
+/** The name of the workspace of the tab's project; null when the project is in none. */
+function useWorkspaceName(sessionId: string): string | null {
+  const projectId = useSessionStore((s) => s.sessions.get(sessionId)?.projectId ?? null)
+  return useWorkspaceStore((s) => {
+    const project = [...s.projectsByWorkspaceId.values()].flat().find((p) => p.id === projectId)
+    return s.workspaces.find((w) => w.id === project?.workspaceId)?.name ?? null
+  })
+}
+
 /** Each open ask, as a permission band or a questions card, docked above the composer and
  *  answered in main. */
 function AskDock({ sessionId, asks, mayFocus }: AskDockProps) {
   const { agents } = window.electronAPI
+  const workspace = useWorkspaceName(sessionId)
   if (asks.length === 0) return null
   return (
     <div className="agent-view__dock">
@@ -1032,6 +1164,7 @@ function AskDock({ sessionId, asks, mayFocus }: AskDockProps) {
             key={ask.requestId}
             ask={ask}
             mayFocus={mayFocus}
+            workspace={workspace}
             onAnswer={(optionId) =>
               void agents.answer({ sessionId, requestId: ask.requestId, optionId })
             }

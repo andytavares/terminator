@@ -428,13 +428,15 @@ describe('environmentStep — env_run exit', () => {
       verb: 'Ran in environment',
       subject: 'npm test',
       failed: false,
+      exitCode: 0,
       output: 'ok',
       blocked: [],
     })
   })
 
-  it('reads a run that exits 1 as failed, though the tool call completed', () => {
-    expect(environmentStep(envTool('env_run', runResult({ exitCode: 1 })))?.failed).toBe(true)
+  it('reads a run that exits 1 as failed with exit code 1, though the tool call completed', () => {
+    const run = environmentStep(envTool('env_run', runResult({ exitCode: 1 })))
+    expect(run).toMatchObject({ failed: true, exitCode: 1 })
   })
 
   it('reads a run that timed out as failed', () => {
@@ -464,6 +466,7 @@ describe('environmentStep — env_run result', () => {
     expect(environmentStep(run)).toMatchObject({
       verb: 'Ran in environment',
       failed: true,
+      exitCode: null,
       output: null,
       blocked: [],
     })
@@ -513,7 +516,12 @@ describe('environmentStep — verbs and subjects', () => {
   it.each(ENVIRONMENT_STEPS)(
     'reads $name with $text as "$verb"',
     ({ name, text, verb, subject }) => {
-      expect(environmentStep(envTool(name, text))).toMatchObject({ verb, subject, failed: false })
+      expect(environmentStep(envTool(name, text))).toMatchObject({
+        verb,
+        subject,
+        failed: false,
+        exitCode: null,
+      })
     }
   )
 })

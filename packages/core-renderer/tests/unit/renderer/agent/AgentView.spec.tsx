@@ -247,6 +247,10 @@ describe('AgentView transcript, whichever of a push and the history arrives firs
   })
 })
 
+/** Unfolds the turn's changes card to its file rows. */
+const openChanges = (): Promise<void> =>
+  userEvent.click(screen.getByRole('button', { name: /files? changed/ }))
+
 describe('AgentView diff header', () => {
   it('heads an edit diff with its path and its added and removed line counts', async () => {
     await mountView()
@@ -258,6 +262,7 @@ describe('AgentView diff header', () => {
         at: 0,
       })
     )
+    await openChanges()
     const diff = within(screen.getByRole('group', { name: 'src/a.ts' }))
     expect(diff.getByText('src/a.ts')).toBeTruthy()
     expect(diff.getByText('+1')).toBeTruthy()
@@ -269,6 +274,7 @@ describe('AgentView diff header', () => {
     act(() =>
       updates.deliver({ sessionId: 'agent-1', update: editOf(null, 'a\nb'), position: 1, at: 0 })
     )
+    await openChanges()
     const diff = screen.getByRole('group', { name: 'src/a.ts' }) as HTMLDetailsElement
     expect(diff.open).toBe(false)
     expect(within(diff).getByText('+2')).toBeTruthy()
@@ -711,30 +717,86 @@ const deliverEdit = (position: number, path: string, newText: string): void =>
     at: 0,
   })
 
-describe('AgentView changed in this turn', () => {
-  it('heads the card with the file count and line totals, then a row per file', async () => {
+/** A changes card's file rows, by their paths. */
+const changedRows = (): string[] =>
+  within(screen.getByRole('list', { name: 'Changed files' }))
+    .getAllByRole('group')
+    .map((row) => row.getAttribute('aria-label') ?? '')
+
+/** Edits of /r/f1.ts to /r/f<count>.ts, one update each. */
+const deliverEdits = (count: number): void =>
+  act(() => {
+    for (let i = 1; i <= count; i++) deliverEdit(i, `/r/f${i}.ts`, 'new')
+  })
+
+describe('AgentView changed in this turn, folded', () => {
+  it('folds to one line: the file count, the line totals and the first two paths', async () => {
+    await mountView()
+    act(() => {
+      deliverEdit(1, '/r/a.ts', 'b\nc')
+      deliverEdit(2, '/r/b.ts', 'd')
+      deliverEdit(3, '/r/c.ts', 'e')
+    })
+    const card = within(screen.getByRole('group', { name: 'Changed in this turn' }))
+    const fold = card.getByRole('button', { name: /3 files changed/ })
+    expect(fold.getAttribute('aria-expanded')).toBe('false')
+    expect(fold.textContent).toBe('3 files changed+4−3a.ts, b.ts and 1 more')
+    expect(card.queryByRole('list')).toBeNull()
+  })
+
+  it('shows no removed total when the turn removed no lines', async () => {
+    await mountView()
+    act(() =>
+      updates.deliver({ sessionId: 'agent-1', update: editOf(null, 'a\nb'), position: 1, at: 0 })
+    )
+    const fold = screen.getByRole('button', { name: /1 file changed/ })
+    expect(fold.textContent).toBe('1 file changed+2src/a.ts')
+  })
+})
+
+describe('AgentView changed in this turn, opened', () => {
+  it('opens to a row per file, each with its own folded diff, and none in the edit step', async () => {
     await mountView()
     act(() => {
       deliverEdit(1, '/r/a.ts', 'b\nc')
       deliverEdit(2, '/r/b.ts', 'd')
     })
-    const card = within(screen.getByRole('group', { name: 'Changed in this turn' }))
-    expect(card.getByText('2 changed files')).toBeTruthy()
-    expect(card.getByText('+3')).toBeTruthy()
-    expect(card.getByText('−2')).toBeTruthy()
-    const rows = within(card.getByRole('list')).getAllByRole('listitem')
-    expect(rows.map((row) => row.textContent)).toEqual(['a.ts+2−1', 'b.ts+1−1'])
+    await openChanges()
+    expect(changedRows()).toEqual(['a.ts', 'b.ts'])
+    const row = screen.getByRole<HTMLDetailsElement>('group', { name: 'a.ts' })
+    expect(row.open).toBe(false)
+    expect(within(row).getByText('+2')).toBeTruthy()
+    await userEvent.click(screen.getAllByRole('button', { name: /Edit file/ })[0])
+    expect(screen.getAllByRole('group', { name: 'a.ts' })).toHaveLength(1)
+  })
+})
+
+describe('AgentView changed in this turn, many files', () => {
+  it('shows up to 8 files, then the rest behind Show more files', async () => {
+    await mountView()
+    deliverEdits(10)
+    await openChanges()
+    expect(changedRows()).toHaveLength(8)
+    await userEvent.click(screen.getByRole('button', { name: 'Show 2 more files' }))
+    expect(changedRows()).toHaveLength(10)
   })
 
-  it('holds the diff under a closed Show diff, and not in the edit step', async () => {
+  it('opens every file and its diff from Open all diffs', async () => {
+    await mountView()
+    deliverEdits(9)
+    await userEvent.click(screen.getByRole('button', { name: 'Open all diffs' }))
+    const rows = within(
+      screen.getByRole('list', { name: 'Changed files' })
+    ).getAllByRole<HTMLDetailsElement>('group')
+    expect(rows.map((row) => row.open)).toEqual(Array(9).fill(true))
+  })
+
+  it('stays open as more updates arrive', async () => {
     await mountView()
     act(() => deliverEdit(1, '/r/a.ts', 'new'))
-    const card = within(screen.getByRole('group', { name: 'Changed in this turn' }))
-    const showDiff = card.getByRole<HTMLDetailsElement>('group', { name: 'Diffs in this turn' })
-    expect(showDiff.open).toBe(false)
-    expect(within(showDiff).getByRole('group', { name: 'a.ts' })).toBeTruthy()
-    await userEvent.click(screen.getByRole('button', { name: /Edit file/ }))
-    expect(screen.getAllByRole('group', { name: 'a.ts' })).toHaveLength(1)
+    await openChanges()
+    act(() => deliverEdit(2, '/r/b.ts', 'new'))
+    expect(changedRows()).toEqual(['a.ts', 'b.ts'])
   })
 })
 
@@ -1329,6 +1391,81 @@ describe('AgentView images', () => {
 })
 
 const screenshot = { mimeType: 'image/png', data: btoa('x') }
+
+const sentImage = (data: string): AgentUpdate => ({
+  sessionUpdate: 'user_message_chunk',
+  content: { type: 'image', mimeType: 'image/png', data: btoa(data) },
+})
+
+/** A sent message that carried two screenshots. */
+const sentWithImages = replyOf([
+  text('user_message_chunk', 'Match these mockups'),
+  sentImage('first'),
+  sentImage('second'),
+])
+
+const viewer = (): HTMLElement => screen.getByRole('dialog', { name: 'Sent image' })
+const shownImage = (): string | null => within(viewer()).getByRole('img').getAttribute('src')
+
+describe('AgentView sent images', () => {
+  it('shows the images sent with a message as thumbnails above its bubble', async () => {
+    agents.history.mockResolvedValue(sentWithImages)
+    await mountView()
+    const thumbs = screen.getByRole('list', { name: 'Images sent with this message' })
+    expect(
+      within(thumbs)
+        .getAllByRole('img')
+        .map((img) => img.getAttribute('src'))
+    ).toEqual([`data:image/png;base64,${btoa('first')}`, `data:image/png;base64,${btoa('second')}`])
+  })
+
+  it('opens a thumbnail full size, and the arrow keys move to the next image', async () => {
+    const user = userEvent.setup()
+    agents.history.mockResolvedValue(sentWithImages)
+    await mountView()
+    await user.click(screen.getByRole('button', { name: 'Open image 1 of 2' }))
+    expect(within(viewer()).getByText('Image 1 of 2 · sent with your message')).toBeTruthy()
+    expect(shownImage()).toBe(`data:image/png;base64,${btoa('first')}`)
+    expect(within(viewer()).getByRole('button', { name: 'Copy image' }).matches(':focus')).toBe(
+      true
+    )
+    await user.keyboard('{ArrowRight}')
+    expect(shownImage()).toBe(`data:image/png;base64,${btoa('second')}`)
+    await user.keyboard('{ArrowLeft}')
+    expect(shownImage()).toBe(`data:image/png;base64,${btoa('first')}`)
+  })
+})
+
+describe('AgentView sent image viewer', () => {
+  it('closes the full-size image on Esc', async () => {
+    const user = userEvent.setup()
+    agents.history.mockResolvedValue(sentWithImages)
+    await mountView()
+    await user.click(screen.getByRole('button', { name: 'Open image 2 of 2' }))
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Sent image' })).toBeNull()
+  })
+
+  it('copies the shown image to the clipboard as a PNG', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'ClipboardItem',
+      class {
+        constructor(readonly items: Record<string, Blob>) {}
+        get types() {
+          return Object.keys(this.items)
+        }
+        getType = async (type: string) => this.items[type]
+      }
+    )
+    agents.history.mockResolvedValue(sentWithImages)
+    await mountView()
+    await user.click(screen.getByRole('button', { name: 'Open image 2 of 2' }))
+    await user.click(within(viewer()).getByRole('button', { name: 'Copy image' }))
+    const [item] = await navigator.clipboard.read()
+    expect(await (await item.getType('image/png')).text()).toBe('second')
+  })
+})
 const attachShot = async (): Promise<void> => {
   const file = new File(['x'], 'shot.png', { type: 'image/png' })
   await userEvent.setup().upload(screen.getByLabelText('Attach an image'), file)
@@ -1702,6 +1839,33 @@ describe('AgentView environment allow-host ask', () => {
   })
 })
 
+describe('AgentView environment allow-host ask in a workspace', () => {
+  beforeEach(() =>
+    resetStore(useWorkspaceStore, {
+      workspaces: [workspaceFixture({ id: 'ws-1', name: 'api-gateway' })],
+      projectsByWorkspaceId: new Map([
+        ['ws-1', [projectFixture({ id: 'p1', workspaceId: 'ws-1' })]],
+      ]),
+    })
+  )
+  afterEach(() => resetStore(useWorkspaceStore))
+
+  it('names the workspace whose environments may reach the host', async () => {
+    agents.openAsks.mockResolvedValue({ data: [allowHostAsk] })
+    await mountView()
+    expect(
+      screen.getByText(/^Every environment of api-gateway can send requests there/)
+    ).toBeTruthy()
+  })
+
+  it('says "this workspace" for a tab whose project is in no workspace', async () => {
+    resetStore(useWorkspaceStore)
+    agents.openAsks.mockResolvedValue({ data: [allowHostAsk] })
+    await mountView()
+    expect(screen.getByText(/^Every environment of this workspace can send/)).toBeTruthy()
+  })
+})
+
 describe('AgentView environment reset ask', () => {
   it('asks to reset the environment, saying what survives', async () => {
     const user = userEvent.setup()
@@ -1737,6 +1901,16 @@ const seedWorktree = (): void =>
     ]),
   })
 
+describe('AgentView environment steps on the fold line', () => {
+  it('counts the steps that ran in the environment', async () => {
+    agents.history.mockResolvedValue(
+      replyOf([text('user_message_chunk', 'Run the e2e suite'), readCall('a'), failedRun])
+    )
+    await mountView()
+    expect(workRow('2 steps · 1 in the environment · 0s')).toBeTruthy()
+  })
+})
+
 describe('AgentView environment steps', () => {
   beforeEach(seedWorktree)
   afterEach(() => {
@@ -1751,7 +1925,7 @@ describe('AgentView environment steps', () => {
     await mountView()
     const step = within(screen.getByRole('group', { name: 'Ran in environment npm run test:e2e' }))
     expect(step.getByText('VM')).toBeTruthy()
-    expect(step.getByText('failed')).toBeTruthy()
+    expect(step.getByText('exit 1')).toBeTruthy()
     expect(screen.getByText(/ECONNREFUSED cdn\.playwright\.dev:443/)).toBeTruthy()
     expect(screen.getByText(/The gateway blocked/).textContent).toContain('cdn.playwright.dev')
   })
@@ -1788,6 +1962,28 @@ describe('AgentView environment setup offer', () => {
     await userEvent.click(offer.getByRole('button', { name: 'Set up an environment' }))
     expect(box().value).toBe(environmentSetupPrompt())
     expect(agents.prompt).not.toHaveBeenCalled()
+  })
+})
+
+describe('AgentView environment setup offer and failed start', () => {
+  it('opens the setup guide in the browser from Read the setup guide', async () => {
+    agents.history.mockResolvedValue(
+      replyOf([text('user_message_chunk', 'Start the environment'), noSpecStart])
+    )
+    await mountView()
+    await userEvent.click(screen.getByRole('button', { name: 'Read the setup guide' }))
+    expect(shell.openExternal).toHaveBeenCalledWith(
+      'https://github.com/andytavares/terminator/blob/main/docs/user-guide/USER-GUIDE.md#environments'
+    )
+  })
+
+  it('marks the failed start "no spec"', async () => {
+    agents.history.mockResolvedValue(
+      replyOf([text('user_message_chunk', 'Start the environment'), noSpecStart])
+    )
+    await mountView()
+    const step = within(screen.getByRole('group', { name: 'Start environment' }))
+    expect(step.getByText('no spec')).toBeTruthy()
   })
 })
 

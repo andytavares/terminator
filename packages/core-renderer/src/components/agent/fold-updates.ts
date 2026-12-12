@@ -22,7 +22,7 @@ export type ToolEntry = {
 }
 
 /** An image as the person sent it, base64 in `data`. */
-interface SentImage {
+export interface SentImage {
   mimeType: string
   data: string
 }
@@ -378,6 +378,8 @@ export interface EnvironmentStep {
   subject: string | null
   /** A failed call, or a run that exited non-zero or timed out though the call completed. */
   failed: boolean
+  /** What an env_run's command exited with; null for any other step. */
+  exitCode: number | null
   output: string | null
   blocked: string[]
 }
@@ -413,14 +415,15 @@ const isRunResult = (json: unknown): json is EnvRunResult =>
   Array.isArray(json.blocked)
 
 function runStep(tool: ToolEntry, json: unknown): Omit<EnvironmentStep, 'verb'> {
-  const run = isRunResult(json) ? json : null
+  const callFailed = toolStatus(tool.status) === 'failed'
+  if (!isRunResult(json))
+    return { subject: tool.detail, failed: callFailed, exitCode: null, output: null, blocked: [] }
   return {
     subject: tool.detail,
-    failed:
-      toolStatus(tool.status) === 'failed' ||
-      (run !== null && (run.exitCode !== 0 || run.timedOut)),
-    output: run?.output ?? null,
-    blocked: run?.blocked ?? [],
+    failed: callFailed || json.exitCode !== 0 || json.timedOut,
+    exitCode: json.exitCode,
+    output: json.output,
+    blocked: json.blocked,
   }
 }
 
@@ -461,6 +464,7 @@ export function environmentStep(tool: ToolEntry): EnvironmentStep | null {
     verb,
     subject: subjectOf(name, tool, json),
     failed,
+    exitCode: null,
     output: failed ? text : logs,
     blocked: name === 'env_egress' ? blockedHosts(json) : [],
   }
