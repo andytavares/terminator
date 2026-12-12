@@ -682,7 +682,9 @@ The Terminator MCP server lets a Claude Code session on this Mac use Terminator.
 
 Examples of what Claude can do:
 
-- Show an alert in **Needs you** and send a notification: `alert`.
+- Show an alert in **Needs you** and send a notification: `alert`. An alert with buttons needs a message, so a button never comes without its steps.
+- Hand you a step it can't do itself, such as merging a pull request: `create_handoff`. See [Handoffs](#handoffs).
+- List and stop environments in any worktree: `list_environments`, `stop_environment`, `stop_all_environments`.
 - Start work on a prompt, as **Start work** does: `start_work`.
 - Open a terminal tab in a folder, and run a command in it: `open_terminal`.
 - Show a session, or move it into its own window: `open_session`, `open_in_window`.
@@ -693,7 +695,7 @@ Examples of what Claude can do:
 - Show the Terminator window: `show_window`.
 - Move the session into Terminator: `move_session_here` (see below).
 
-**Calls that close or delete something, run code, or approve something always ask you first**, also with the allow rule in place. These are `close_terminal`, `close_all_terminals`, `close_agent`, `delete_workspace`, `delete_project`, `delete_task`, `delete_schedule`, `remove_task_lane`, `remove_worktree`, `remove_leftover_worktree`, `git_checkout`, `uninstall_extension`, `forget_session_record`, `install_update`, `env_reset` and `env_allow_host`. These also ask: `open_terminal` (it can run a command), `open_path` (it can open an app or script), `install_extension`, `create_schedule` and `update_schedule` (a scheduled run's prompt runs later in auto mode, with nobody there), and `answer_agent`, `run_home_feed_action` and `trigger_notification_action` (they can approve a held permission or restart Terminator). A quick action or an extension command that closes or deletes something runs only through `run_destructive_quick_action` or `run_destructive_extension_command`, and these ask too. The plain tools refuse it. In a scheduled run, these calls ask in **Needs you**.
+**Calls that close or delete something, run code, or approve something always ask you first**, also with the allow rule in place. These are `close_terminal`, `close_all_terminals`, `close_agent`, `delete_workspace`, `delete_project`, `delete_task`, `delete_schedule`, `remove_task_lane`, `remove_worktree`, `remove_leftover_worktree`, `git_checkout`, `uninstall_extension`, `forget_session_record`, `install_update`, `env_reset`, `env_allow_host`, `stop_environment` and `stop_all_environments`. These also ask: `open_terminal` (it can run a command), `open_path` (it can open an app or script), `install_extension`, `create_schedule` and `update_schedule` (a scheduled run's prompt runs later in auto mode, with nobody there), and `answer_agent`, `run_home_feed_action` and `trigger_notification_action` (they can approve a held permission or restart Terminator). A quick action or an extension command that closes or deletes something runs only through `run_destructive_quick_action` or `run_destructive_extension_command`, and these ask too. The plain tools refuse it. In a scheduled run, these calls ask in **Needs you**.
 
 #### Moving a Claude session to Terminator
 
@@ -711,6 +713,18 @@ A Move takes a Claude Code session from another app into a Terminator terminal t
 - **Terminator was not running when the session started.** The server shows as failed in that session. Open Terminator, then run `/mcp` in the session to reconnect.
 - **The server is disconnected.** Open **Settings → Integrations → Claude Code** and press **Connect**. Then start a new session, or run `/mcp`.
 - **Claude Code is unavailable.** The row says why. Install Claude Code, then press **Connect**.
+
+### Handoffs
+
+A handoff is a step an agent needs you to do outside its terminal. Think of merging a pull request, running a command or installing a tool. The agent files it with `create_handoff`. It stays until you mark it done, across restarts.
+
+Each handoff says why it matters and lists its steps. A step says where to do it and gives the exact command, with **Copy**. It says what you should see, and what to do if you see something else. The handoff ends with how you know it's done. The tool refuses a command step with no folder, so a handoff can't just say "run the command".
+
+**Where you see them.** The **Handoffs** tab in the app band lists every open handoff, in the order to do them. A handoff that waits on another says **After:** and names it. Each one shows the session it came from and that session's state. The session shows a bar above its terminal with its own open handoffs. Its Inbox card says how many it has. Home lists them in a **Handoffs** section. A new handoff also sends a notification.
+
+**Acting on one.** **Open session** shows the session that asked. When that session has closed, **Resume session** opens it again by running `claude --resume` in its folder. This works even after the session's record is gone. **Mark done** moves the handoff to **Done**, where **Reopen** brings it back. An agent can mark its own handoff done once it has checked the result. The row then says **Done, checked by the agent**. Done handoffs are deleted after 30 days. When a session with open handoffs starts again, its agent is told about them.
+
+From a shell, `termctl handoff list` lists them, and `termctl handoff complete --id <id>` marks one done. Never put a secret in a handoff, because it's stored as plain text.
 
 ### Picking a Claude Code conversation back up
 
@@ -762,7 +776,7 @@ An environment runs one worktree's project in its own Linux VM, so an agent can 
 - **Max running**: how many environments may run at once (3 by default). Each VM holds its memory until it stops, so keep this low.
 - **CPUs** and **Memory (GB)**: what each VM gets (2 and 4 by default).
 - **Allowed hosts**: hosts every environment may reach, one per line. `*` matches any subdomain, as in `*.githubusercontent.com`. The npm, GitHub and PyPI hosts are there to start with.
-- **Running environments**: every environment that isn't down, with its branch and state. Each row has **Stop**, which asks **Stop this environment?** first and frees its place under **Max running**.
+- **Running environments**: every environment that isn't down, with its branch, workspace, state and session count. Each row has **Stop**, which asks **Stop this environment?** first and frees its place under **Max running**. **Open Environments** opens the Environments tab.
 
 Each workspace's own settings add **Extra allowed hosts** and **Secrets the gateway adds**. A secret has a **Secret name** (like `GITHUB_TOKEN`), the hosts it's for, and a value. The VM only ever sees a stand-in. The gateway swaps in the real value on requests to those hosts, so a script in the VM can't read or leak it. The row says **Value stored** or **No value yet**.
 
@@ -772,13 +786,15 @@ Each workspace's own settings add **Extra allowed hosts** and **Secrets the gate
 
 While an environment runs, its thread's Inbox card shows **Environment up** with the preview address, or **Environment starting** or **Environment failed** with the reason. Press the line to open the environment panel. The panel shows its **Ports**, a **Log** of what ran in it, and what was **Blocked**. Each blocked host has **Allow for this workspace**. **Reset** asks **Reset this environment?** first, because anything in the VM that isn't in the worktree or a volume is lost. **Stop** asks **Stop this environment?** and then stops the VM. Quick Actions has **Open preview**, **Environment logs** and **Reset environment**, and a quick action's command can use `{env}` for the preview address.
 
+**See every environment.** The **Environments** tab in the app band lists each environment that isn't down. A row shows its branch, workspace, state, preview address, blocked requests and size. Under it are the sessions working in that worktree, with their state. Click a session to open it, or to resume it once it has closed. **Panel** opens the environment panel, and **Stop** stops the VM. **Stop all** asks once, then stops every environment. **All** also shows the stopped ones. The tab is hidden while environments are turned off. From a shell, `termctl environment list` prints the same rows. `termctl environment stop --worktree <path>` stops one after asking.
+
 A scheduled run started as an agent brings its worktree's environment up first, when the worktree has a `.devcontainer`. Foundry lanes run their checks in the lane's environment, and a failed check's brief lists the hosts that were blocked. If an environment can't start, the run or lane goes on, on the Mac.
 
 **When something is off.**
 
 - **Egress is proxy-only.** The VM couldn't load its firewall rules, so only proxy settings hold egress. A program that ignores them can go around the gateway. Use an image that has `nftables`.
 - **A request failed, and the panel lists its host under Blocked.** The host isn't on any allowlist. Press **Allow for this workspace**, or leave it blocked.
-- **"3 environments are running; stop one first."** You're at **Max running**. Stop one from its panel or from **Running environments** in Settings, or raise the cap.
+- **"3 environments are running; stop one first."** You're at **Max running**. Stop one from the **Environments** tab, its panel or **Running environments** in Settings, or raise the cap.
 - **"The container service is not running."** Run `container system start`.
 - An environment stops when Terminator quits. Removing its worktree also deletes its volumes and built image.
 

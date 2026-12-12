@@ -1,14 +1,13 @@
 import React, { useEffect, useState } from 'react'
-import { Checkbox } from '@terminator/extension-ui'
+import { Button, Checkbox } from '@terminator/extension-ui'
 import { useSettingsStore } from '../../stores/settings.store'
-import { useEnvironmentsStore } from '../../stores/environments.store'
+import { useSettingsPanel } from '../../stores/settings-panel.store'
+import { useExtensionRegistry } from '../../extensions/registry'
 import { StopEnvironmentButton } from '../environments/StopEnvironmentButton'
-import { useWorktreeName } from '../environments/use-worktree-name'
+import { useEnvironmentRows } from '../environments/EnvironmentsScreen'
+import type { EnvironmentRow } from '../environments/environment-rows'
 import { parsePatterns } from './patterns'
-import type {
-  Environment,
-  EnvironmentsSettings as Value,
-} from '../../../../core-shared/src/schemas/environment.schema'
+import type { EnvironmentsSettings as Value } from '../../../../core-shared/src/schemas/environment.schema'
 import './SettingsPanel.css'
 
 /** Why environments cannot run here, in words from main; null when they can or are turned off. */
@@ -56,31 +55,42 @@ export function EnvironmentsSettings(): React.JSX.Element | null {
 
 /** Every environment that holds a place under Max running, each with a way to stop it. */
 function RunningEnvironments(): React.JSX.Element {
-  const environments = useEnvironmentsStore((s) => s.environments)
-  const running = environments.filter((e) => e.state !== 'down')
+  const rows = useEnvironmentRows(false)
   return (
     <>
       <h4 className="settings-section__label">Running environments</h4>
-      {running.length === 0 && (
-        <p className="settings-section__empty">No environment is running.</p>
-      )}
+      {rows.length === 0 && <p className="settings-section__empty">No environment is running.</p>}
       <ul aria-label="Running environments" className="qa-settings-list">
-        {running.map((env) => (
-          <RunningEnvironment key={env.worktree} env={env} />
+        {rows.map((row) => (
+          <RunningEnvironment key={row.worktree} row={row} />
         ))}
       </ul>
+      <Button variant="ghost" onClick={openEnvironmentsScreen}>
+        Open Environments
+      </Button>
     </>
   )
 }
 
-function RunningEnvironment({ env }: { env: Environment }): React.JSX.Element {
-  const name = useWorktreeName(env.worktree)
+function openEnvironmentsScreen(): void {
+  useSettingsPanel.getState().close()
+  useExtensionRegistry.getState().setActiveGlobalTab('core.environments')
+}
+
+function RunningEnvironment({ row }: { row: EnvironmentRow }): React.JSX.Element {
+  const count = row.sessions.length
+  const parts = [
+    row.branch,
+    row.workspaceName,
+    row.state,
+    `${count} ${count === 1 ? 'session' : 'sessions'}`,
+  ]
   return (
     <li className="qa-settings-list__row">
-      <span className="qa-settings-list__label" title={env.worktree}>
-        {`${name} · ${env.state}`}
+      <span className="qa-settings-list__label" title={row.worktree}>
+        {parts.filter((part) => part !== null).join(' · ')}
       </span>
-      <StopEnvironmentButton worktree={env.worktree} />
+      <StopEnvironmentButton worktree={row.worktree} />
     </li>
   )
 }

@@ -5,12 +5,20 @@ import userEvent from '@testing-library/user-event'
 import { useSettingsStore } from '../../../../src/stores/settings.store'
 import { useEnvironmentsStore } from '../../../../src/stores/environments.store'
 import { useWorkspaceStore } from '../../../../src/stores/workspace.store'
+import { useSessionStore } from '../../../../src/stores/session.store'
+import { useSettingsPanel } from '../../../../src/stores/settings-panel.store'
+import { useExtensionRegistry } from '../../../../src/extensions/registry'
 import { EnvironmentsSettings } from '../../../../src/components/settings/EnvironmentsSettings'
 import { WorkspaceEnvironmentsSettings } from '../../../../src/components/settings/WorkspaceEnvironmentsSettings'
-import { resetStore } from '../../../../../test-support/src/renderer-stores'
+import {
+  projectFixture,
+  resetStore,
+  terminalSessionOf,
+  workspaceFixture,
+} from '../../../../../test-support/src/renderer-stores'
 import { installElectronApi } from '../../../../../test-support/src/electron-api'
 import { DEFAULT_GLOBAL_SETTINGS } from '../../../../../core-shared/src/schemas/settings.schema'
-import type { Project, WorkspaceSettings } from '../../../../../core-shared/src/types'
+import type { WorkspaceSettings } from '../../../../../core-shared/src/types'
 import type { Environment } from '../../../../../core-shared/src/schemas/environment.schema'
 
 const updateGlobal = vi.fn()
@@ -74,6 +82,10 @@ beforeEach(() => {
     workspaceSettings: new Map([['ws-1', stored]]),
   })
   resetStore(useEnvironmentsStore, { environments: [] })
+  resetStore(useSessionStore)
+  resetStore(useSettingsPanel)
+  useWorkspaceStore.setState({ workspaces: [], projectsByWorkspaceId: new Map() })
+  useExtensionRegistry.setState({ activeGlobalTabId: null })
 })
 
 describe('EnvironmentsSettings — global', () => {
@@ -108,12 +120,25 @@ describe('EnvironmentsSettings — global', () => {
   })
 })
 
+function openOneSessionInCoupon(): void {
+  const project = projectFixture({
+    id: 'p1',
+    workspaceId: 'ws-1',
+    worktreePath: '/wt/coupon',
+    gitBranch: 'feat/coupon',
+  })
+  useWorkspaceStore.setState({
+    workspaces: [workspaceFixture({ id: 'ws-1', name: 'storefront' })],
+    projectsByWorkspaceId: new Map([['ws-1', [project]]]),
+  })
+  useSessionStore.setState({
+    sessions: new Map([['s1', terminalSessionOf({ id: 's1', projectId: 'p1' })]]),
+  })
+}
+
 describe('EnvironmentsSettings — running environments', () => {
-  it('lists each environment that is not down, by branch and state', () => {
-    const project = { id: 'p1', worktreePath: '/wt/coupon', gitBranch: 'feat/coupon' }
-    useWorkspaceStore.setState({
-      projectsByWorkspaceId: new Map([['ws-1', [project as unknown as Project]]]),
-    })
+  it('lists each environment that is not down, by branch, workspace, state and session count', () => {
+    openOneSessionInCoupon()
     resetStore(useEnvironmentsStore, {
       environments: [
         environment('/wt/coupon', 'up'),
@@ -128,9 +153,19 @@ describe('EnvironmentsSettings — running environments', () => {
         .getAllByRole('listitem')
         .map((item) => item.textContent)
     ).toEqual([
-      expect.stringContaining('feat/coupon · up'),
-      expect.stringContaining('partmgr · failed'),
+      expect.stringContaining('feat/coupon · storefront · up · 1 session'),
+      expect.stringContaining('partmgr · failed · 0 sessions'),
     ])
+  })
+})
+
+describe('EnvironmentsSettings — the Environments link and the empty list', () => {
+  it('opens the Environments screen from the link and closes Settings', async () => {
+    useSettingsPanel.getState().open('terminal')
+    render(<EnvironmentsSettings />)
+    await userEvent.click(screen.getByRole('button', { name: 'Open Environments' }))
+    expect(useExtensionRegistry.getState().activeGlobalTabId).toBe('core.environments')
+    expect(useSettingsPanel.getState().section).toBeNull()
   })
 
   it('says so when no environment is running', () => {
