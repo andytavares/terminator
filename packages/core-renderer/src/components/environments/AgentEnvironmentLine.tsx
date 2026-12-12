@@ -5,8 +5,8 @@ import { environmentForWorktree, useEnvironmentsStore } from '../../stores/envir
 import { useSettingsPanel } from '../../stores/settings-panel.store'
 import { useSessionStore } from '../../stores/session.store'
 import { useExtensionRegistry } from '../../extensions/registry'
-import { openLinkExternally } from '../home/thread-actions'
 import { environmentLineOf } from './environment-line'
+import { EnvironmentLink } from './EnvironmentLine'
 import type {
   Environment,
   EnvironmentReadiness,
@@ -61,7 +61,7 @@ function LineShell({
   )
 }
 
-function toneOf(env: Environment): Tone {
+function lineTone(env: Environment): Tone {
   if (env.state === 'up' || env.state === 'starting' || env.state === 'failed') return env.state
   return 'idle'
 }
@@ -70,14 +70,14 @@ function RunningLine({ env }: { env: Environment }): React.JSX.Element | null {
   const line = environmentLineOf(env)
   if (line === null) return null
   const failed = env.state === 'failed'
-  const openPanel = () => useEnvironmentsStore.getState().openPanel(env.worktree)
+  const showPanel = () => useEnvironmentsStore.getState().openPanel(env.worktree)
   return (
     <LineShell
-      tone={toneOf(env)}
+      tone={lineTone(env)}
       title={failed ? 'Environment failed' : line.text}
-      action={{ label: env.state === 'up' ? 'Open panel' : 'Show log', run: openPanel }}
+      action={{ label: env.state === 'up' ? 'Open panel' : 'Show log', run: showPanel }}
     >
-      {line.url && <EnvironmentLink url={line.url} />}
+      {line.url && <EnvironmentLink url={line.url} className="agent-env-line__url" />}
       {line.blocked > 0 && (
         <span className="agent-env-line__warning">
           <Shield aria-hidden="true" />
@@ -92,21 +92,6 @@ function RunningLine({ env }: { env: Environment }): React.JSX.Element | null {
       )}
       {failed && env.reason && <span className="agent-env-line__why">{env.reason}</span>}
     </LineShell>
-  )
-}
-
-function EnvironmentLink({ url }: { url: string }): React.JSX.Element {
-  return (
-    <a
-      href={url}
-      className="agent-env-line__url"
-      onClick={(event) => {
-        event.preventDefault()
-        openLinkExternally(url)
-      }}
-    >
-      {url}
-    </a>
   )
 }
 
@@ -160,12 +145,12 @@ function IdleLine({
 
 /** Shown from the press of Start environment until the store reports the environment. */
 function StartingLine({ worktree }: { worktree: string }): React.JSX.Element {
-  const openPanel = () => useEnvironmentsStore.getState().openPanel(worktree)
+  const showPanel = () => useEnvironmentsStore.getState().openPanel(worktree)
   return (
     <LineShell
       tone="starting"
       title="Environment starting"
-      action={{ label: 'Show log', run: openPanel }}
+      action={{ label: 'Show log', run: showPanel }}
     />
   )
 }

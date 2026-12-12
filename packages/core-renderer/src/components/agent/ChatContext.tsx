@@ -112,12 +112,17 @@ function WorksIn({ chat, root }: { chat: ChatContext; root: ChatRoot }) {
 /** One click attaches one of the first three workspaces, or a folder from the dialog. */
 function StartingPoints({ sessionId }: { sessionId: string }) {
   const workspaces = useWorkspaceStore((s) => s.workspaces).slice(0, 3)
-  const attach = (workspaceId: string): void =>
+  const attachWorkspace = (workspaceId: string): void =>
     useChatContextStore.getState().attach(sessionId, { kind: 'workspace', workspaceId })
   return (
     <div className="chat-greeting__starts" role="group" aria-label="Start in">
       {workspaces.map((workspace) => (
-        <Button key={workspace.id} size="sm" icon={Folder} onClick={() => attach(workspace.id)}>
+        <Button
+          key={workspace.id}
+          size="sm"
+          icon={Folder}
+          onClick={() => attachWorkspace(workspace.id)}
+        >
           {workspace.name}
         </Button>
       ))}

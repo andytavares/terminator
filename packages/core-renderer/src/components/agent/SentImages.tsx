@@ -58,10 +58,10 @@ interface ViewerProps {
 /** One sent image full size; ← and → move between the message's images. */
 function SentImageViewer({ images, start, onClose }: ViewerProps): React.JSX.Element {
   const [shown, setShown] = useState(start)
-  const move = (by: number): void => setShown((i) => (i + by + images.length) % images.length)
+  const showBy = (by: number): void => setShown((i) => (i + by + images.length) % images.length)
   const onKeyDown = (e: React.KeyboardEvent): void => {
-    if (e.key === 'ArrowRight') move(1)
-    if (e.key === 'ArrowLeft') move(-1)
+    if (e.key === 'ArrowRight') showBy(1)
+    if (e.key === 'ArrowLeft') showBy(-1)
   }
   return (
     <ModalShell label="Sent image" className="agent-image-viewer" onDismiss={onClose}>

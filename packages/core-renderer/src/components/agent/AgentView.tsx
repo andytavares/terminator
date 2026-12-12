@@ -407,7 +407,7 @@ function ToolStep({ tool, at }: { tool: ToolEntry; at: StepPlace }): React.JSX.E
 const TAIL_LINES = 20
 
 /** The last lines of what a step printed. */
-const tailOf = (text: string): string => text.trim().split('\n').slice(-TAIL_LINES).join('\n')
+const outputTail = (text: string): string => text.trim().split('\n').slice(-TAIL_LINES).join('\n')
 
 // core-main's environment service answers this when the worktree has no devcontainer.json.
 const NO_SPEC = 'No .devcontainer/devcontainer.json'
@@ -481,7 +481,7 @@ function EnvironmentStepRow({ step, status, worktree, noSpec }: EnvironmentStepR
             <EnvironmentMark step={step} state={state} noSpec={noSpec} />
           </span>
         </summary>
-        {step.output && <pre className="agent-env-step__out">{tailOf(step.output)}</pre>}
+        {step.output && <pre className="agent-env-step__out">{outputTail(step.output)}</pre>}
       </details>
       {step.blocked.length > 0 && <BlockedLine hosts={step.blocked} worktree={worktree} />}
     </div>
@@ -968,7 +968,7 @@ function DoneLine({ turn, source, onSource }: DoneLineProps): React.JSX.Element 
 /** A prompt naming the failed step, with the end of what it printed. */
 function fixPrompt(tool: ToolEntry, cwd: string): string {
   const printed = tool.output.flatMap((out) => (out.kind === 'text' ? [out.text] : []))
-  const tail = tailOf(printed.join('\n'))
+  const tail = outputTail(printed.join('\n'))
   const asked = `${stepName(tool, cwd)} failed. Find the cause and fix it.`
   return tail === '' ? asked : `${asked}\n\n${tail}`
 }
