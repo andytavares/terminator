@@ -7,10 +7,16 @@ import { shortDuration } from './duration'
 const QUIET_MS = 60_000
 const REFRESH_MS = 5_000
 
+interface WorkingSignProps {
+  updatedAt: number | null
+  /** An ask is open: the agent waits on a person, which is not silence. */
+  asking: boolean
+}
+
 /** Turns while updates keep arriving; after a quiet minute, says how long it has been quiet. */
-export function WorkingSign({ updatedAt }: { updatedAt: number | null }): React.JSX.Element {
+export function WorkingSign({ updatedAt, asking }: WorkingSignProps): React.JSX.Element {
   const now = useNow(REFRESH_MS)
-  const quietMs = updatedAt === null ? 0 : now - updatedAt
+  const quietMs = updatedAt === null || asking ? 0 : now - updatedAt
   if (quietMs < QUIET_MS)
     return (
       <LoaderCircle role="img" aria-label="Still working" className="tmui-spin agent-work__sign" />

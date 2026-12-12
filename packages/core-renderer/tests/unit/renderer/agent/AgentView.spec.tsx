@@ -16,6 +16,7 @@ import { installElectronApi, pushedEvent } from '../../../../../test-support/src
 const replyOf = (data: AgentUpdate[]) => ({ data, at: data.map(() => 0) })
 import { terminalSessionOf } from '../../../../../test-support/src/renderer-stores'
 import { FACTS, seedDesk } from '../home/desk-world'
+import { fact } from '../sidebar/fixtures/facts'
 
 const ask: AgentPermissionAsk = {
   sessionId: 'agent-1',
@@ -139,6 +140,12 @@ vi.mock('../../../../src/usage/record', () => ({ recordUse }))
 const mermaid = vi.hoisted(() => ({ initialize: vi.fn(), render: vi.fn() }))
 vi.mock('mermaid', () => ({ default: mermaid }))
 
+const resumeSession = vi.hoisted(() => vi.fn(async () => undefined))
+vi.mock('../../../../src/terminal/start-session', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  resumeSession,
+}))
+
 const facts = vi.hoisted(() => ({ list: [] as unknown[] }))
 vi.mock('../../../../src/components/session/useSessionFacts', () => ({
   useSessionFacts: () => facts.list,
@@ -216,7 +223,7 @@ describe('AgentView transcript, whichever of a push and the history arrives firs
     agents.history.mockResolvedValue(replyOf([early]))
     await mountView()
     act(() => updates.deliver({ sessionId: 'agent-1', update: early, position: 0, at: 0 }))
-    expect(screen.getByRole('log').textContent).toBe('Hello')
+    expect(within(screen.getByRole('log')).getByText('Hello')).toBeTruthy()
   })
 
   it('draws an update that arrives before a history that lacks it', async () => {
@@ -226,7 +233,7 @@ describe('AgentView transcript, whichever of a push and the history arrives firs
     const later = text('agent_message_chunk', ' there')
     act(() => updates.deliver({ sessionId: 'agent-1', update: later, position: 1, at: 0 }))
     await act(async () => answer(replyOf([text('agent_message_chunk', 'Hello')])))
-    expect(screen.getByRole('log').textContent).toBe('Hello there')
+    expect(within(screen.getByRole('log')).getByText('Hello there')).toBeTruthy()
   })
 })
 
@@ -312,7 +319,7 @@ describe('AgentView tool call output', () => {
       })
     )
     const card = screen.getByRole('group', { name: 'Ran npm test' })
-    expect(within(card).getByText('Failed')).toBeTruthy()
+    expect(within(card).getByText('failed')).toBeTruthy()
     expect(within(card).getByText('Error: boom')).toBeTruthy()
     expect(within(card).queryByRole('group')).toBeNull()
   })
@@ -419,14 +426,14 @@ describe('AgentView worked rows', () => {
   it('folds each run of tool calls into its own closed row, with its working time and count', async () => {
     agents.history.mockResolvedValue(workedTurn())
     await mountView()
-    expect(workRow('Worked for 2s · 1 tool').open).toBe(false)
-    expect(workRow('Worked for 1s · 1 tool').open).toBe(false)
+    expect(workRow('1 step · 2s').open).toBe(false)
+    expect(workRow('1 step · 1s').open).toBe(false)
   })
 
   it("keeps every one of the agent's messages in place, outside the rows", async () => {
     agents.history.mockResolvedValue(workedTurn())
     await mountView()
-    for (const label of ['Worked for 2s · 1 tool', 'Worked for 1s · 1 tool']) {
+    for (const label of ['1 step · 2s', '1 step · 1s']) {
       expect(within(workRow(label)).queryByText(/Looking closer|Fixed it/)).toBeNull()
     }
     expect(within(screen.getByRole('log')).getByText('Looking closer')).toBeTruthy()
@@ -438,30 +445,30 @@ describe('AgentView worked rows', () => {
       replyOf([text('user_message_chunk', 'Hi'), text('agent_message_chunk', 'Hello')])
     )
     await mountView()
-    expect(screen.queryByText(/Worked for|tool/)).toBeNull()
+    expect(screen.queryByText(/step/)).toBeNull()
   })
 })
 
 describe('AgentView working rows during a turn', () => {
   beforeEach(() => useSessionStore.getState().setAgentTurn('agent-1', true))
 
-  it('labels the running row as working and keeps it folded', async () => {
+  it('labels the running row with its step count and keeps it folded', async () => {
     agents.history.mockResolvedValue(runningTurn())
     await mountView()
-    expect(workRow('Worked for 2s · 1 tool').open).toBe(false)
-    expect(workRow('Working… · 1 tool').open).toBe(false)
+    expect(workRow('1 step · 2s').open).toBe(false)
+    expect(workRow('1 step').open).toBe(false)
   })
   it('counts opening the working row while the turn runs', async () => {
     agents.history.mockResolvedValue(runningTurn())
     await mountView()
-    await userEvent.click(within(workRow('Working… · 1 tool')).getByText('Working… · 1 tool'))
+    await userEvent.click(within(workRow('1 step')).getByText('1 step'))
     expect(recordUse).toHaveBeenCalledWith('core.agent.work-row.open', 'click', expect.anything())
   })
 
   it('keeps the working row folded after a failed tool call, while the agent can go on', async () => {
     agents.history.mockResolvedValue(runningTurn('failed'))
     await mountView()
-    expect(workRow('Working… · 1 tool').open).toBe(false)
+    expect(workRow('1 step').open).toBe(false)
   })
 })
 
@@ -483,11 +490,11 @@ describe('AgentView working rows as tool calls arrive', () => {
   it('keeps the working row open once clicked, as more tool calls arrive', async () => {
     agents.history.mockResolvedValue(runningTurn())
     await mountView()
-    await userEvent.click(within(workRow('Working… · 1 tool')).getByText('Working… · 1 tool'))
+    await userEvent.click(within(workRow('1 step')).getByText('1 step'))
     act(() =>
       updates.deliver({ sessionId: 'agent-1', update: readCall('c'), position: 4, at: 5_000 })
     )
-    expect(workRow('Working… · 2 tools').open).toBe(true)
+    expect(workRow('2 steps').open).toBe(true)
   })
 })
 
@@ -526,6 +533,19 @@ describe('AgentView working sign', () => {
   })
 })
 
+describe('AgentView working sign while an ask waits', () => {
+  beforeEach(runningTurnAt4s)
+  afterEach(() => vi.useRealTimers())
+
+  it('never says quiet', async () => {
+    agents.openAsks.mockResolvedValue({ data: [ask] })
+    agents.history.mockResolvedValue(runningTurn())
+    await mountView()
+    await act(async () => vi.advanceTimersByTime(120_000))
+    expect(screen.queryByText(/quiet for/)).toBeNull()
+  })
+})
+
 describe('AgentView working sign, start and end of a turn', () => {
   beforeEach(runningTurnAt4s)
   afterEach(() => vi.useRealTimers())
@@ -548,14 +568,14 @@ describe('AgentView worked rows after a turn', () => {
   it('opens the last row of a finished turn whose last tool call failed', async () => {
     agents.history.mockResolvedValue(workedTurn('failed'))
     await mountView()
-    expect(workRow('Worked for 1s · 1 tool').open).toBe(true)
-    expect(workRow('Worked for 2s · 1 tool').open).toBe(false)
+    expect(workRow('1 step · 1s').open).toBe(true)
+    expect(workRow('1 step · 2s').open).toBe(false)
   })
 
   it('keeps a finished turn folded when the agent went on after a failed tool call', async () => {
     agents.history.mockResolvedValue(workedTurn('completed', 'failed'))
     await mountView()
-    expect(workRow('Worked for 2s · 1 tool').open).toBe(false)
+    expect(workRow('1 step · 2s').open).toBe(false)
   })
 
   it('opens the rows while find has a query, so a match inside them can show', async () => {
@@ -565,7 +585,107 @@ describe('AgentView worked rows after a turn', () => {
     await user.click(box())
     await user.keyboard('{Meta>}f{/Meta}')
     await user.type(find(), 'closer')
-    expect(workRow('Worked for 2s · 1 tool').open).toBe(true)
+    expect(workRow('1 step · 2s').open).toBe(true)
+  })
+})
+
+/** A turn that thinks for 2s, reads once and replies: 3s of work in all. */
+const thoughtTurn = {
+  data: [
+    text('user_message_chunk', 'Fix it'),
+    text('agent_thought_chunk', 'Where does the request enter?'),
+    readCall('a'),
+    text('agent_message_chunk', 'Fixed it'),
+  ],
+  at: [1_000, 3_000, 3_500, 4_000],
+}
+
+describe('AgentView fold line', () => {
+  it('counts the steps, the time spent thinking and the time worked', async () => {
+    agents.history.mockResolvedValue(thoughtTurn)
+    await mountView()
+    expect(workRow('1 step · thought for 2s · 3s').open).toBe(false)
+  })
+
+  it('folds a thought into the row, out of the replies', async () => {
+    agents.history.mockResolvedValue(thoughtTurn)
+    await mountView()
+    const row = workRow('1 step · thought for 2s · 3s')
+    expect(within(row).getByText('Where does the request enter?')).toBeTruthy()
+  })
+})
+
+describe('AgentView turn state while the agent runs', () => {
+  beforeEach(() => useSessionStore.getState().setAgentTurn('agent-1', true))
+
+  it('says Running and names the step happening now', async () => {
+    agents.history.mockResolvedValue(runningTurn())
+    await mountView()
+    expect(screen.getByText('Running')).toBeTruthy()
+    expect(screen.getByText('Read b.ts')).toBeTruthy()
+  })
+
+  it('says Needs you, not Running, while an ask waits on one of its steps', async () => {
+    agents.openAsks.mockResolvedValue({ data: [{ ...ask, toolCallId: 'b' }] })
+    agents.history.mockResolvedValue(runningTurn())
+    await mountView()
+    expect(screen.getByText('Needs you')).toBeTruthy()
+    expect(screen.queryByText('Running')).toBeNull()
+  })
+})
+
+describe('AgentView plan in the running turn', () => {
+  beforeEach(() => useSessionStore.getState().setAgentTurn('agent-1', true))
+
+  it('holds the plan as a checklist with how many of its items are done', async () => {
+    const turn = runningTurn()
+    const plan: AgentUpdate = {
+      sessionUpdate: 'plan',
+      entries: [
+        { content: 'Find where requests enter', status: 'completed', priority: 'high' },
+        { content: 'Write the limiter', status: 'in_progress', priority: 'high' },
+      ],
+    }
+    agents.history.mockResolvedValue({ data: [...turn.data, plan], at: [...turn.at, 3_600] })
+    await mountView()
+    const log = within(screen.getByRole('log'))
+    expect(log.getByRole('list', { name: 'Plan' })).toBeTruthy()
+    expect(log.getByText('1 of 2 done')).toBeTruthy()
+  })
+})
+
+describe('AgentView finished turn', () => {
+  it('ends with how long the turn took', async () => {
+    agents.history.mockResolvedValue(workedTurn())
+    await mountView()
+    expect(screen.getByText('Done in 3s')).toBeTruthy()
+  })
+
+  it('copies the reply', async () => {
+    const user = userEvent.setup()
+    agents.history.mockResolvedValue(workedTurn())
+    await mountView()
+    await user.click(screen.getByRole('button', { name: 'Copy' }))
+    expect(await navigator.clipboard.readText()).toBe('Fixed it')
+  })
+})
+
+describe('AgentView failed turn', () => {
+  it('names the failed step and the time worked', async () => {
+    agents.history.mockResolvedValue(workedTurn('failed'))
+    await mountView()
+    expect(screen.getByText('Failed')).toBeTruthy()
+    expect(screen.getByText('Read b.ts failed · 3s')).toBeTruthy()
+  })
+
+  it('asks the agent to fix the failed step', async () => {
+    agents.history.mockResolvedValue(workedTurn('failed'))
+    await mountView()
+    await userEvent.click(screen.getByRole('button', { name: 'Ask the agent to fix it' }))
+    expect(agents.prompt).toHaveBeenCalledWith({
+      sessionId: 'agent-1',
+      text: expect.stringContaining('Read b.ts failed'),
+    })
   })
 })
 
@@ -1015,9 +1135,7 @@ describe('AgentView find after the log redraws', () => {
     const highlights = installHighlights()
     const user = await openFind()
     await user.type(find(), 'alpha')
-    const [replySource] = within(screen.getByRole('log')).getAllByRole('button', {
-      name: 'Show Markdown source',
-    })
+    const replySource = within(screen.getByRole('log')).getByRole('button', { name: 'Markdown' })
     await user.click(replySource)
     const marked = [
       ...rangesOf(highlights, 'agent-find-current'),
@@ -1064,9 +1182,7 @@ describe('AgentView find text that formatting splits', () => {
 describe('AgentView find when the count changes', () => {
   it('keeps the current match within the count when a redraw drops matches', async () => {
     const { highlights, user } = await findInReply('x \\*\\* y **bold**', 'zz')
-    const [source] = within(screen.getByRole('log')).getAllByRole('button', {
-      name: 'Show Markdown source',
-    })
+    const source = within(screen.getByRole('log')).getByRole('button', { name: 'Markdown' })
     await user.click(source)
     await user.clear(find())
     await user.type(find(), '**')
@@ -1106,23 +1222,24 @@ describe('AgentView find over rendered replies', () => {
 })
 
 describe('AgentView Markdown source', () => {
-  it('gives every message, a thought included, its own source toggle', async () => {
+  it('gives each finished turn one source toggle, on its last line', async () => {
     agents.history.mockResolvedValue(
       replyOf([
         text('user_message_chunk', 'Fix it'),
-        text('agent_thought_chunk', 'Thinking'),
         text('agent_message_chunk', 'Done'),
+        text('user_message_chunk', 'Thanks'),
+        text('agent_message_chunk', 'Any time'),
       ])
     )
     await mountView()
     const log = screen.getByRole('log')
-    expect(within(log).getAllByRole('button', { name: 'Show Markdown source' })).toHaveLength(3)
+    expect(within(log).getAllByRole('button', { name: 'Markdown' })).toHaveLength(2)
   })
 
   it('shows one reply as its raw text while its toggle is pressed, and as Markdown again after', async () => {
     const user = userEvent.setup()
     const log = await reply('## Plan\n\n- one')
-    const [, replyToggle] = within(log).getAllByRole('button', { name: 'Show Markdown source' })
+    const replyToggle = within(log).getByRole('button', { name: 'Markdown' })
     await user.click(replyToggle)
     expect(replyToggle.getAttribute('aria-pressed')).toBe('true')
     expect(within(log).getByText('## Plan - one')).toBeTruthy()
@@ -1164,8 +1281,12 @@ const planOf = (content: string): AgentUpdate => ({
 })
 
 describe('AgentView plan', () => {
+  beforeEach(() => useSessionStore.getState().setAgentTurn('agent-1', true))
+
   it('renders inline Markdown in each plan item', async () => {
-    agents.history.mockResolvedValue(replyOf([planOf('Run `npm test`, then **ship**')]))
+    agents.history.mockResolvedValue(
+      replyOf([text('user_message_chunk', 'Ship it'), planOf('Run `npm test`, then **ship**')])
+    )
     await mountView()
     const plan = screen.getByRole('list', { name: 'Plan' })
     expect(within(plan).getByText('npm test').tagName).toBe('CODE')
@@ -1293,12 +1414,64 @@ describe('AgentView image limits', () => {
   })
 })
 
-describe('AgentView turn and exit', () => {
-  it('says the agent exited and disables the box when it ends', async () => {
+describe('AgentView exit card', () => {
+  it('puts a card naming the exit code in the composer’s place', async () => {
     await mountView()
     act(() => ends.deliver({ sessionId: 'agent-1', exitCode: 1 }))
-    expect(screen.getByText(/agent exited/i)).toBeTruthy()
-    expect(box().disabled).toBe(true)
+    expect(screen.getByText('The agent exited with code 1')).toBeTruthy()
+    expect(
+      screen.getByText('Its conversation is saved. Resume picks up where it stopped.')
+    ).toBeTruthy()
+    expect(screen.queryByLabelText('Message the agent')).toBeNull()
+  })
+
+  it('says only that the agent exited when it gave no code', async () => {
+    await mountView()
+    act(() => ends.deliver({ sessionId: 'agent-1', exitCode: null }))
+    expect(screen.getByText('The agent exited')).toBeTruthy()
+  })
+
+  it('copies the transcript', async () => {
+    const user = userEvent.setup()
+    agents.history.mockResolvedValue(workedTurn())
+    await mountView()
+    act(() => ends.deliver({ sessionId: 'agent-1', exitCode: 0 }))
+    await user.click(screen.getByRole('button', { name: 'Copy transcript' }))
+    const copied = await navigator.clipboard.readText()
+    expect(copied).toContain('Fix it')
+    expect(copied).toContain('Fixed it')
+  })
+})
+
+/** This tab's session, stopped with a conversation an agent tab can resume. */
+const exitedClaude = fact({
+  sessionId: 'agent-1',
+  name: 'Claude',
+  state: 'exited',
+  resumable: true,
+  agent: {
+    agentId: 'claude',
+    transport: 'acp',
+    sessionId: 'c-1',
+    transcriptPath: '/t/c-1.jsonl',
+    cwd: '/r',
+    branch: null,
+    capturedAt: '2026-12-12T10:00:00.000Z',
+  },
+})
+
+describe('AgentView exit card Resume', () => {
+  afterEach(() => {
+    facts.list = []
+  })
+
+  it('resumes the conversation', async () => {
+    const user = userEvent.setup()
+    facts.list = [exitedClaude]
+    await mountView()
+    act(() => ends.deliver({ sessionId: 'agent-1', exitCode: 1 }))
+    await user.click(screen.getByRole('button', { name: 'Resume Claude' }))
+    expect(resumeSession).toHaveBeenCalledWith(exitedClaude)
   })
 })
 

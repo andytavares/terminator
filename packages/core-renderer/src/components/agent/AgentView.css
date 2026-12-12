@@ -56,11 +56,48 @@
   box-shadow: var(--tm-shadow-overlay);
 }
 
-.agent-view__exited {
-  margin: 0;
-  padding: var(--tm-space-2) var(--tm-space-4);
-  background: var(--tm-warning-dim);
-  color: var(--tm-text-primary);
+.agent-exit,
+.agent-composer {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--agent-column) + 2 * var(--tm-space-4));
+  margin-inline: auto;
+  padding: var(--tm-space-2) var(--tm-space-4) var(--tm-space-3);
+}
+
+.agent-exit__card {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-3);
+  padding: var(--tm-space-3) var(--tm-space-4);
+  background: var(--tm-bg-card);
+  border: 1px solid var(--tm-border-strong);
+  border-radius: var(--tm-radius-lg);
+}
+
+.agent-exit__card > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--tm-text-muted);
+}
+
+.agent-exit__text {
+  display: flex;
+  flex-direction: column;
+}
+
+.agent-exit__text small {
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-sm);
+}
+
+.agent-exit__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  margin-left: auto;
 }
 
 .agent-babysit {
@@ -126,69 +163,11 @@
   align-items: stretch;
 }
 
-.agent-ask__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--tm-space-1);
-}
-
-.agent-ask__title {
-  color: var(--tm-text-secondary);
-}
-
-/* Two columns: the choices share one width, so their hints start at one edge. */
-.agent-ask__choices {
-  display: grid;
-  grid-template-columns: fit-content(40%) 1fr;
-  align-items: baseline;
-  gap: var(--tm-space-2) var(--tm-space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.agent-ask__choices li {
-  display: contents;
-}
-
-.agent-ask__choices .tmui-button {
-  justify-content: center;
-  padding-block: var(--tm-space-1);
-  text-align: center;
-}
-
-.agent-ask__choice {
-  display: flex;
-  align-items: center;
-  gap: var(--tm-space-2);
-}
-
-.agent-ask__hint {
-  color: var(--tm-text-secondary);
-}
-
 .agent-message {
   position: relative;
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-/* Floats above the message's top-right corner, so it covers no text and moves none of it. */
-.agent-message__source {
-  position: absolute;
-  top: calc(-1 * var(--tm-space-3));
-  right: 0;
-  z-index: 1;
-  background: var(--tm-bg-elevated);
-  border: 1px solid var(--tm-border);
-  opacity: 0;
-}
-
-.agent-message:hover > .agent-message__source,
-.agent-message:focus-within > .agent-message__source,
-.agent-message__source[aria-pressed='true'] {
-  opacity: 1;
 }
 
 .agent-markdown {
@@ -227,11 +206,6 @@
   color: var(--tm-danger);
 }
 
-.agent-message--thought {
-  color: var(--tm-text-muted);
-  font-style: italic;
-}
-
 /* The sent prompt is a bubble on the right, its chips under it. */
 .agent-prompt {
   display: flex;
@@ -259,7 +233,75 @@
   padding-block: var(--tm-space-2);
 }
 
-/* One row per turn for the work between the prompt and the final reply. */
+/* The rail: its colour says the turn's state; a done turn keeps the plain border. */
+.agent-turn__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-3);
+  padding-left: var(--tm-space-3);
+  border-left: 2px solid var(--agent-rail, var(--tm-border));
+}
+
+.agent-turn__body[data-state='running'] {
+  --agent-rail: var(--tm-agent);
+}
+
+.agent-turn__body[data-state='needs-you'] {
+  --agent-rail: var(--tm-state-attention);
+}
+
+.agent-turn__body[data-state='failed'] {
+  --agent-rail: var(--tm-state-blocking);
+}
+
+.agent-turn__state {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  min-width: 0;
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-sm);
+}
+
+/* The icon takes the word's colour through currentColor. */
+.agent-turn__word {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  font-weight: 500;
+  color: var(--agent-rail, var(--tm-text-primary));
+}
+
+.agent-turn__body[data-state='done'] .agent-turn__word {
+  color: var(--tm-state-ready);
+}
+
+.agent-turn__word svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.agent-turn__now {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--tm-text-secondary);
+}
+
+.agent-turn__clock {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.agent-turn__actions {
+  display: flex;
+  gap: var(--tm-space-1);
+  margin-left: auto;
+}
+
+/* One fold line per run of steps between the prompt and the final reply. */
 .agent-work__summary {
   display: flex;
   align-items: center;
@@ -267,6 +309,7 @@
   width: fit-content;
   color: var(--tm-text-muted);
   font-size: var(--tm-font-size-sm);
+  list-style: none;
   cursor: pointer;
 }
 
@@ -279,17 +322,27 @@
   height: 12px;
 }
 
+.agent-work[open] .agent-work__chevron {
+  rotate: 90deg;
+}
+
+.agent-work__summary::-webkit-details-marker {
+  display: none;
+}
+
 .agent-work__steps {
   display: flex;
   flex-direction: column;
-  gap: var(--tm-space-2);
+  gap: 2px;
   margin-top: var(--tm-space-2);
-  padding-left: var(--tm-space-3);
-  border-left: 1px solid var(--tm-border);
 }
 
-.agent-work__steps .agent-message {
+.agent-thought {
+  margin: 0;
   color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .agent-tool-items {
@@ -306,26 +359,60 @@
 }
 
 .agent-plan {
-  margin: 0;
-  padding-left: var(--tm-space-5);
-  color: var(--tm-text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-1);
+  padding: var(--tm-space-2) var(--tm-space-3);
+  background: var(--tm-overlay-subtle);
+  border-radius: var(--tm-radius-md);
 }
 
-.agent-plan__item--completed {
-  text-decoration: line-through;
+.agent-plan__head {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-sm);
+}
+
+.agent-plan__items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agent-plan__item {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
   color: var(--tm-text-muted);
 }
 
+.agent-plan__item svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.agent-plan__item--in_progress {
+  color: var(--tm-text-primary);
+}
+
+.agent-plan__item--in_progress svg {
+  color: var(--tm-agent);
+}
+
+.agent-plan__item--completed svg {
+  color: var(--tm-success);
+}
+
 .agent-composer {
-  flex-shrink: 0;
   display: flex;
   align-items: flex-end;
   gap: var(--tm-space-2);
-  box-sizing: border-box;
-  width: 100%;
-  max-width: calc(var(--agent-column) + 2 * var(--tm-space-4));
-  margin-inline: auto;
-  padding: var(--tm-space-2) var(--tm-space-4) var(--tm-space-3);
 }
 
 .agent-comment__input,
@@ -461,11 +548,6 @@
   align-items: stretch;
 }
 
-.agent-composer--drop {
-  outline: 2px dashed var(--tm-accent);
-  outline-offset: -2px;
-}
-
 .agent-composer__drop {
   position: absolute;
   inset: 0;
@@ -477,11 +559,6 @@
   background: var(--tm-accent-dim);
   color: var(--tm-text-primary);
   pointer-events: none;
-}
-
-.agent-composer__drop svg {
-  width: 16px;
-  height: 16px;
 }
 
 .agent-composer__drop-text {
@@ -563,15 +640,10 @@
 }
 
 .agent-composer__hint,
-.agent-composer__problem,
 .agent-queue__title {
   margin: 0;
   font-size: var(--tm-font-size-xs);
   color: var(--tm-text-muted);
-}
-
-.agent-composer__problem {
-  color: var(--tm-danger);
 }
 
 .agent-queue ul,
@@ -603,18 +675,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--tm-space-2);
-}
-
-.agent-attachment__thumb {
-  width: 32px;
-  height: 32px;
-  object-fit: cover;
-  border-radius: var(--tm-radius-sm);
-}
-
-.agent-attachment__size {
-  color: var(--tm-text-muted);
-  font-size: var(--tm-font-size-xs);
 }
 
 .agent-changes {

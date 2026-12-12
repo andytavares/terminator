@@ -10,7 +10,12 @@ export type AgentAsk = AgentPermissionAsk | AgentQuestionsAsk
 export interface AgentTranscriptState {
   transcript: Transcript
   asks: AgentAsk[]
-  exited: boolean
+  /** How the agent exited; null while it runs. */
+  exited: AgentExit | null
+}
+
+export interface AgentExit {
+  exitCode: number | null
 }
 
 interface Pushed {
@@ -74,10 +79,13 @@ function useOpenAsks(sessionId: string): AgentAsk[] {
   return asks
 }
 
-function useExited(sessionId: string): boolean {
-  const [exited, setExited] = useState(false)
+function useExited(sessionId: string): AgentExit | null {
+  const [exited, setExited] = useState<AgentExit | null>(null)
   useEffect(
-    () => window.electronAPI.agents.onEnd((p) => p.sessionId === sessionId && setExited(true)),
+    () =>
+      window.electronAPI.agents.onEnd(
+        (p) => p.sessionId === sessionId && setExited({ exitCode: p.exitCode })
+      ),
     [sessionId]
   )
   return exited

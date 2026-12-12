@@ -843,9 +843,10 @@ export function Composer(props: ComposerProps): React.JSX.Element {
   const takeFiles = (files: File[]): void => void attachments.add(files)
   const addText = (text: string): void => draft.set(draft.text ? `${draft.text}\n${text}` : text)
   const menu = useSlashMenu(draft.text, props.commands, draft.set)
+  const match = draft.text.slice(1)
   return (
     <ContextDropZone sessionId={sessionId} onText={addText} onFiles={takeFiles}>
-      <CommandMenu label="Skills and commands" match={draft.text.slice(1)} {...menu} />
+      <CommandMenu label="Skills and commands" match={match} layout="line" {...menu} />
       <ComposerField
         {...{ draft, menu, props, chatProblem }}
         images={attachments.images}
