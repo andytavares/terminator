@@ -110,6 +110,7 @@ const find = (): HTMLInputElement => screen.getByLabelText('Find in the transcri
 
 beforeEach(() => {
   vi.clearAllMocks()
+  installHighlights()
   agents.history.mockResolvedValue(replyOf([text('agent_message_chunk', 'Earlier reply')]))
   agents.openAsks.mockResolvedValue({ data: [] })
   agents.answer.mockResolvedValue({ data: true })

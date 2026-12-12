@@ -37,9 +37,10 @@ function renderedTextOf(message: Element): RenderedText {
   return joined
 }
 
-/** The text node and offset of `at`; `end` takes the node a match ends in, not the next one. */
+/** The text node and offset of `at`; `end` takes the node a match ends in, not the next one. A
+ *  match is never empty, so some node always holds it. */
 function pointAt({ nodes }: RenderedText, at: number, end: boolean): [Text, number] {
-  const holder = nodes.filter(({ start }) => (end ? start < at : start <= at)).pop() ?? nodes[0]
+  const holder = nodes.filter(({ start }) => (end ? start < at : start <= at)).pop()!
   return [holder.node, at - holder.start]
 }
 
@@ -70,9 +71,6 @@ function matchRanges(log: HTMLElement, query: string): Range[] {
   return ranges
 }
 
-// A runtime without the CSS Custom Highlight API still counts and scrolls, unmarked.
-const canHighlight = (): boolean => typeof CSS !== 'undefined' && 'highlights' in CSS
-
 /** Adds `ranges` to the named highlight. Every agent view on screen shares it, so each one takes
  *  back only its own ranges. */
 function addRanges(name: string, ranges: Range[]): () => void {
@@ -86,7 +84,7 @@ function addRanges(name: string, ranges: Range[]): () => void {
 }
 
 function markMatches(ranges: Range[], current: Range | undefined): () => void {
-  if (!canHighlight() || ranges.length === 0) return () => undefined
+  if (ranges.length === 0) return () => undefined
   const others = addRanges(
     'agent-find',
     ranges.filter((range) => range !== current)
