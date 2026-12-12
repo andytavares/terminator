@@ -360,11 +360,18 @@ describe('Composer — the Send button', () => {
     expect(box().value).toBe('')
   })
 
-  it('gives way to Steer and Stop while a turn runs', async () => {
+  it('gives way to Stop while a turn runs, which cancels the turn', async () => {
+    const user = userEvent.setup()
     await mountComposer(true)
     expect(screen.queryByRole('button', { name: 'Send' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Steer' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Stop' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Steer' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Stop' }))
+    expect(agents.cancel).toHaveBeenCalledWith({ sessionId: 'agent-1' })
+  })
+
+  it('shows the queue and steer keys inside the field while a turn runs', async () => {
+    await mountComposer(true)
+    expect(within(composer()).getByText('↵ queue · ⌘↵ steer now')).toBeTruthy()
   })
 })
 
@@ -422,13 +429,20 @@ describe('Composer — the queue list', () => {
     expect(screen.getByText('Then lint · 1 attached')).toBeTruthy()
   })
 
-  it('shows a queue set before the tab opened, a message with nothing attached as it is', async () => {
+  it('shows a queue set before the tab opened as numbered rows with their actions', async () => {
     agents.queueGet.mockResolvedValue({ data: [{ text: 'Plain follow-up' }] })
     await mountComposer(true)
-    expect(screen.getByText('1 message sends when this turn ends')).toBeTruthy()
-    expect(screen.getByText('Plain follow-up')).toBeTruthy()
+    const queued = screen.getByRole('list', { name: 'Sends after this turn' })
+    const row = within(queued).getByRole('listitem')
+    expect(within(row).getByText('1')).toBeTruthy()
+    expect(within(row).getByText('Plain follow-up')).toBeTruthy()
+    expect(within(row).getByRole('button', { name: 'Send now Plain follow-up' })).toBeTruthy()
+    expect(within(row).getByRole('button', { name: 'Edit Plain follow-up' })).toBeTruthy()
+    expect(within(row).getByRole('button', { name: 'Remove Plain follow-up' })).toBeTruthy()
   })
+})
 
+describe('Composer — editing a queued message', () => {
   it('puts the text back in the box and the chip back above it on Edit', async () => {
     const user = userEvent.setup()
     await mountComposer(true)
@@ -459,7 +473,9 @@ describe('Composer — sending a queued message now', () => {
       sessionId: 'agent-1',
       messages: [{ text: 'Then lint' }],
     })
-    expect(screen.getByText('1 message sends when this turn ends')).toBeTruthy()
+    expect(
+      within(screen.getByRole('list', { name: 'Sends after this turn' })).getAllByRole('listitem')
+    ).toHaveLength(1)
   })
 })
 
@@ -501,8 +517,134 @@ describe('Composer — images', () => {
     await mountComposer()
     const png = new File(['x'], 'shot.png', { type: 'image/png' })
     fireEvent.drop(box(), { dataTransfer: { types: ['Files'], files: [png] } })
-    expect(await screen.findByText('shot.png')).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Remove shot.png' })).toBeTruthy()
     expect(attached()).toBe(noAttachedContext)
+  })
+})
+
+const twoKilobytes = (name: string): File =>
+  new File(['x'.repeat(2048)], name, { type: 'image/png' })
+
+describe('Composer — image tiles', () => {
+  it('shows each image as a removable tile named in its tooltip, and the count and size in the bar', async () => {
+    await mountComposer()
+    const files = [twoKilobytes('shot.png'), twoKilobytes('mock.png')]
+    fireEvent.drop(box(), { dataTransfer: { types: ['Files'], files } })
+    expect(await screen.findByRole('button', { name: 'Remove mock.png' })).toBeTruthy()
+    expect(screen.getByTitle('shot.png · 2 KB')).toBeTruthy()
+    expect(screen.getByText('2 images · 4 KB')).toBeTruthy()
+  })
+
+  it('takes a tile away with its remove button', async () => {
+    const user = userEvent.setup()
+    await mountComposer()
+    fireEvent.drop(box(), { dataTransfer: { types: ['Files'], files: [twoKilobytes('shot.png')] } })
+    await user.click(await screen.findByRole('button', { name: 'Remove shot.png' }))
+    expect(screen.queryByTitle('shot.png · 2 KB')).toBeNull()
+    expect(screen.queryByText('1 image · 2 KB')).toBeNull()
+  })
+})
+
+describe('Composer — a file it cannot attach', () => {
+  it('says the file is not an image, and the line goes on Dismiss', async () => {
+    const user = userEvent.setup({ applyAccept: false })
+    await mountComposer()
+    const pdf = new File(['%PDF'], 'design-notes.pdf', { type: 'application/pdf' })
+    await user.upload(screen.getByLabelText('Attach an image'), pdf)
+    expect(screen.getByRole('alert').textContent).toBe(
+      "design-notes.pdf isn't an image. Attach a PNG, JPEG, GIF or WebP."
+    )
+    await user.click(screen.getByRole('button', { name: 'Dismiss' }))
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('says an image over 5 MB is too large', async () => {
+    const user = userEvent.setup()
+    await mountComposer()
+    const big = new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'huge.png', { type: 'image/png' })
+    await user.upload(screen.getByLabelText('Attach an image'), big)
+    expect(screen.getByRole('alert').textContent).toBe('huge.png is larger than 5 MB.')
+  })
+})
+
+const imageDrag = (count: number) => ({
+  types: ['Files'],
+  items: Array.from({ length: count }, () => ({ kind: 'file', type: 'image/png' })),
+  files: [],
+})
+
+describe('Composer — dragging images over it', () => {
+  it('offers to attach how many images are held, and what it takes', async () => {
+    await mountComposer()
+    fireEvent.dragOver(composer(), { dataTransfer: imageDrag(2) })
+    expect(screen.getByText('Drop to attach 2 images')).toBeTruthy()
+    expect(screen.getByText('PNG, JPEG, GIF or WebP, up to 5 MB each')).toBeTruthy()
+    fireEvent.dragLeave(composer(), { relatedTarget: document.body })
+    expect(screen.queryByText('Drop to attach 2 images')).toBeNull()
+  })
+
+  it('names a single image in the singular', async () => {
+    await mountComposer()
+    fireEvent.dragOver(composer(), { dataTransfer: imageDrag(1) })
+    expect(screen.getByText('Drop to attach 1 image')).toBeTruthy()
+  })
+
+  it('attaches the images dropped anywhere on the composer, once', async () => {
+    await mountComposer()
+    const files = [twoKilobytes('shot.png')]
+    fireEvent.dragOver(composer(), { dataTransfer: imageDrag(1) })
+    fireEvent.drop(composer(), { dataTransfer: { types: ['Files'], files } })
+    expect(await screen.findByText('1 image · 2 KB')).toBeTruthy()
+    expect(screen.queryByText('Drop to attach 1 image')).toBeNull()
+  })
+})
+
+describe('Composer — what the agent view passes in', () => {
+  it('shows the context it is given inside the composer', async () => {
+    render(
+      <Composer
+        sessionId="agent-1"
+        disabled={false}
+        running={false}
+        onShowSource={onShowSource}
+        commands={[]}
+        context={<span>Environment ready</span>}
+      />
+    )
+    await act(async () => {})
+    expect(within(composer()).getByText('Environment ready')).toBeTruthy()
+  })
+})
+
+describe('Composer — placeholder and usage', () => {
+  it('uses the placeholder it is given', async () => {
+    render(
+      <Composer
+        sessionId="agent-1"
+        disabled={false}
+        running={false}
+        onShowSource={onShowSource}
+        commands={[]}
+        placeholder="Or tell the agent what to do instead"
+      />
+    )
+    await act(async () => {})
+    expect(box().placeholder).toBe('Or tell the agent what to do instead')
+  })
+
+  it('shows the context used and the cost', async () => {
+    render(
+      <Composer
+        sessionId="agent-1"
+        disabled={false}
+        running={false}
+        onShowSource={onShowSource}
+        commands={[]}
+        usage={{ used: 23, size: 100, cost: { amount: 0.42, currency: 'USD' } }}
+      />
+    )
+    await act(async () => {})
+    expect(within(composer()).getByText('23% context · $0.42')).toBeTruthy()
   })
 })
 

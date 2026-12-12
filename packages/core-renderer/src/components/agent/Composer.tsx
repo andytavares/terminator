@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
 import {
   ArrowUp,
-  CornerDownLeft,
+  CircleAlert,
+  Image as ImageIcon,
   MessagesSquare,
   Paperclip,
   Pencil,
@@ -39,6 +40,7 @@ import { useChatContextStore } from '../../stores/chat-context.store'
 import { sendFirstMessage } from '../../terminal/chat'
 import { readBase64 } from '../../../../core-shared/src/read-base64'
 import type { QueuedMessage } from '../../../../core-shared/src/schemas/agents.schema'
+import './Composer.css'
 
 type PromptImage = NonNullable<QueuedMessage['images']>[number]
 
@@ -55,7 +57,8 @@ interface Attachment {
 
 /** Why a file cannot go to the agent, in plain words; null when it can. */
 function imageProblem(file: File): string | null {
-  if (!IMAGE_TYPES.includes(file.type)) return `${file.name} is not a PNG, JPEG, GIF or WebP image.`
+  if (!IMAGE_TYPES.includes(file.type))
+    return `${file.name} isn't an image. Attach a PNG, JPEG, GIF or WebP.`
   if (file.size > MAX_IMAGE_BYTES) return `${file.name} is larger than 5 MB.`
   return null
 }
@@ -90,7 +93,8 @@ function useAttachments() {
   const restore = (queued: PromptImage[]): void =>
     setImages((current) => [...current, ...restored(queued, current.length)])
   const sent = (): PromptImage[] => images.map(({ mimeType, data }) => ({ mimeType, data }))
-  return { images, problem, add, remove, restore, sent, clear: () => setImages([]) }
+  const dismiss = (): void => setProblem(null)
+  return { images, problem, add, remove, restore, sent, dismiss, clear: () => setImages([]) }
 }
 
 const withImages = (images: PromptImage[]): { images?: PromptImage[] } =>
@@ -132,6 +136,7 @@ function QueueItem(props: { message: QueuedMessage; index: number; actions: Queu
   const { text } = splitAttachedContext(message.text)
   return (
     <li className="agent-queue__item">
+      <span className="agent-queue__number">{index + 1}</span>
       <span className="agent-queue__text">{queuedLabel(message)}</span>
       <IconButton icon={Send} label={`Send now ${text}`} onClick={() => actions.onSendNow(index)} />
       <IconButton icon={Pencil} label={`Edit ${text}`} onClick={() => actions.onEdit(index)} />
@@ -142,14 +147,14 @@ function QueueItem(props: { message: QueuedMessage; index: number; actions: Queu
 
 function QueueList(props: { messages: QueuedMessage[] } & QueueActions): React.JSX.Element | null {
   const { messages } = props
+  const titleId = useId()
   if (messages.length === 0) return null
-  const many = messages.length !== 1
   return (
     <div className="agent-queue">
-      <p className="agent-queue__title">
-        {`${messages.length} message${many ? 's' : ''} send${many ? '' : 's'} when this turn ends`}
+      <p id={titleId} className="agent-queue__title">
+        Sends after this turn
       </p>
-      <ul>
+      <ul aria-labelledby={titleId}>
         {messages.map((message, i) => (
           <QueueItem key={i} message={message} index={i} actions={props} />
         ))}
@@ -265,32 +270,52 @@ function ContextChips(props: { sessionId: string; onShowSource: (quote: string) 
   )
 }
 
-function Attachments(props: { attachments: AttachmentState; children: React.ReactNode }) {
-  const { images, problem, remove } = props.attachments
+const kilobytes = (bytes: number): string => `${Math.ceil(bytes / 1024)} KB`
+
+/** Why the last file could not be attached, until it is dismissed. */
+function AttachProblem(props: { attachments: AttachmentState }) {
+  const { problem, dismiss } = props.attachments
+  if (problem === null) return null
   return (
-    <>
-      {problem && (
-        <p role="alert" className="agent-composer__problem">
-          {problem}
-        </p>
-      )}
-      <ul className="agent-attachments">
-        {images.map((image, i) => (
-          <li key={i} className="agent-attachment">
-            <img
-              alt=""
-              className="agent-attachment__thumb"
-              src={`data:${image.mimeType};base64,${image.data}`}
-            />
-            <span className="agent-attachment__name">{image.name}</span>
-            <span className="agent-attachment__size">{Math.ceil(image.size / 1024)} KB</span>
-            <IconButton icon={X} label={`Remove ${image.name}`} onClick={() => remove(i)} />
-          </li>
-        ))}
-        {props.children}
-      </ul>
-    </>
+    <div className="agent-composer__problem">
+      <CircleAlert aria-hidden />
+      <p role="alert">{problem}</p>
+      <IconButton icon={X} size="sm" label="Dismiss" onClick={dismiss} />
+    </div>
   )
+}
+
+/** The attached images as tiles, then the attached sessions and citations. */
+function Attachments(props: { attachments: AttachmentState; children: React.ReactNode }) {
+  const { images, remove } = props.attachments
+  return (
+    <ul className="agent-attachments">
+      {images.map((image, i) => (
+        <li key={i} className="agent-attachment" title={`${image.name} · ${kilobytes(image.size)}`}>
+          <img
+            alt={image.name}
+            className="agent-attachment__thumb"
+            src={`data:${image.mimeType};base64,${image.data}`}
+          />
+          <IconButton
+            icon={X}
+            size="sm"
+            className="agent-attachment__remove"
+            label={`Remove ${image.name}`}
+            onClick={() => remove(i)}
+          />
+        </li>
+      ))}
+      {props.children}
+    </ul>
+  )
+}
+
+/** How many images are attached and their size together, as the bar shows it. */
+function imagesSummary(images: Attachment[]): string | null {
+  if (images.length === 0) return null
+  const bytes = images.reduce((sum, image) => sum + image.size, 0)
+  return `${images.length} image${images.length === 1 ? '' : 's'} · ${kilobytes(bytes)}`
 }
 
 interface ComposerProps {
@@ -304,25 +329,41 @@ interface ComposerProps {
   commands: AgentCommand[]
   /** Controls for this session, shown in the row under the text box after attach. */
   actions?: React.ReactNode
+  /** A line about where the agent runs, at the top of the field. */
+  context?: React.ReactNode
+  placeholder?: string
 }
 
+const contextPercent = ({ used, size }: Usage): number =>
+  size > 0 ? Math.round((used / size) * 100) : 0
+
 /** Context used as a percentage, and the cost when the agent reports one. */
-function contextLabel({ used, size, cost }: Usage): string {
-  const percent = size > 0 ? Math.round((used / size) * 100) : 0
+function contextLabel(usage: Usage): string {
+  const { cost } = usage
   const spent = cost
     ? ` · ${cost.currency === 'USD' ? '$' : `${cost.currency} `}${cost.amount.toFixed(2)}`
     : ''
-  return `${percent}% of context${spent}`
+  return `${contextPercent(usage)}% context${spent}`
 }
 
-/** Under the field: what a picked command takes, and the keys while a turn runs. */
-function ComposerFooter(props: { running: boolean; commandHint: string | null }) {
-  const { running, commandHint } = props
-  if (!running && commandHint === null) return null
+function UsageMeter(props: { usage: Usage }) {
+  const width = `${Math.min(contextPercent(props.usage), 100)}%`
+  return (
+    <span className="agent-composer__usage">
+      <span className="agent-composer__meter" aria-hidden>
+        <span className="agent-composer__meter-fill" style={{ width }} />
+      </span>
+      {contextLabel(props.usage)}
+    </span>
+  )
+}
+
+/** Under the field: what a picked command takes. */
+function ComposerFooter(props: { commandHint: string | null }) {
+  if (props.commandHint === null) return null
   return (
     <div className="agent-composer__footer">
-      {commandHint !== null && <p className="agent-composer__hint">{commandHint}</p>}
-      {running && <p className="agent-composer__hint">↵ queue · ⌘↵ steer now</p>}
+      <p className="agent-composer__hint">{props.commandHint}</p>
     </div>
   )
 }
@@ -457,19 +498,6 @@ function AttachButton(props: { disabled: boolean; onFiles: (files: File[]) => vo
   )
 }
 
-function TurnButtons(props: { onSteer: () => void; onStop: () => void }) {
-  return (
-    <>
-      <Button icon={CornerDownLeft} onClick={props.onSteer}>
-        Steer
-      </Button>
-      <Button icon={Square} onClick={props.onStop}>
-        Stop
-      </Button>
-    </>
-  )
-}
-
 /** Enter sends and Shift+Enter stays a newline; Cmd or Ctrl asks to steer. */
 function submitOnEnter(e: React.KeyboardEvent, submit: (steer: boolean) => void): void {
   if (e.key !== 'Enter' || e.shiftKey) return
@@ -489,16 +517,10 @@ const comboboxOf = (menu: SlashMenu) =>
     'aria-activedescendant': menu.open ? menu.options[menu.highlight].id : undefined,
   }) as const
 
-/** Images dropped on the box are attached; a dragged session or citation is left to the drop zone. */
-function dropImages(e: React.DragEvent, onFiles: (files: File[]) => void): void {
-  if (isContextDrag(e)) return
-  e.preventDefault()
-  onFiles(imagesOf(e.dataTransfer.files))
-}
-
 type ComposerInputProps = {
   draft: Draft
   disabled: boolean
+  placeholder?: string
   menu: SlashMenu
   onSubmit: (steer: boolean) => void
   onFiles: (files: File[]) => void
@@ -511,15 +533,13 @@ function ComposerInput(props: ComposerInputProps & { onScroll: (scrollTop: numbe
       aria-label="Message the agent"
       {...comboboxOf(menu)}
       className="agent-composer__input"
-      placeholder="Ask anything. Type / for skills and commands"
+      placeholder={props.placeholder ?? 'Ask anything. Type / for skills and commands'}
       rows={2}
       value={props.draft.text}
       disabled={props.disabled}
       onChange={(e) => props.draft.set(e.target.value)}
       onKeyDown={(e) => menu.onKeyDown(e) || submitOnEnter(e, props.onSubmit)}
       onPaste={(e) => onFiles(imagesOf(e.clipboardData.files))}
-      onDrop={(e) => dropImages(e, onFiles)}
-      onDragOver={(e) => !isContextDrag(e) && e.preventDefault()}
       onScroll={(e) => props.onScroll(e.currentTarget.scrollTop)}
     />
   )
@@ -624,26 +644,82 @@ function DropHint(props: { sessionId: string; thread: WorkThread | null }) {
   )
 }
 
+const isFileDrag = (e: React.DragEvent): boolean =>
+  e.dataTransfer.types.includes('Files') && !isContextDrag(e)
+
+/** Image files a drag holds; their names and sizes are hidden until the drop. */
+const heldImageCount = (transfer: DataTransfer): number =>
+  Array.from(transfer.items ?? []).filter(
+    (item) => item.kind === 'file' && item.type.startsWith('image/')
+  ).length
+
+/** Image files dropped anywhere on the composer are attached. */
+function useImageDrop(onFiles: (files: File[]) => void) {
+  const [held, setHeld] = useState(0)
+  const handlers = {
+    onDragOver: (e: React.DragEvent) => {
+      if (!isFileDrag(e)) return
+      e.preventDefault()
+      setHeld(heldImageCount(e.dataTransfer))
+    },
+    onDragLeave: (e: React.DragEvent) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHeld(0)
+    },
+    onDrop: (e: React.DragEvent) => {
+      if (!isFileDrag(e)) return
+      e.preventDefault()
+      setHeld(0)
+      onFiles(imagesOf(e.dataTransfer.files))
+    },
+  }
+  return { held, handlers }
+}
+
+const both =
+  (first: (e: React.DragEvent) => void, second: (e: React.DragEvent) => void) =>
+  (e: React.DragEvent): void => {
+    first(e)
+    second(e)
+  }
+
+function ImageDropHint(props: { count: number }) {
+  return (
+    <span className="agent-composer__drop-text">
+      <span>{`Drop to attach ${props.count} image${props.count === 1 ? '' : 's'}`}</span>
+      <span className="agent-composer__drop-sessions">PNG, JPEG, GIF or WebP, up to 5 MB each</span>
+    </span>
+  )
+}
+
 interface DropZoneProps {
   sessionId: string
   onText: (text: string) => void
+  onFiles: (files: File[]) => void
   children: React.ReactNode
 }
 
 function ContextDropZone(props: DropZoneProps) {
-  const { dropping, held, handlers } = useContextDrop(props.sessionId, props.onText)
+  const context = useContextDrop(props.sessionId, props.onText)
+  const images = useImageDrop(props.onFiles)
+  const dropping = context.dropping || images.held > 0
   return (
     <div
       className={`agent-composer${dropping ? ' agent-composer--drop' : ''}`}
       role="group"
       aria-label="Message composer"
       data-context-drop={props.sessionId}
-      {...handlers}
+      onDragOver={both(context.handlers.onDragOver, images.handlers.onDragOver)}
+      onDragLeave={both(context.handlers.onDragLeave, images.handlers.onDragLeave)}
+      onDrop={both(context.handlers.onDrop, images.handlers.onDrop)}
     >
       {dropping && (
         <div className="agent-composer__drop">
-          <MessagesSquare aria-hidden />
-          <DropHint sessionId={props.sessionId} thread={held} />
+          {context.dropping ? <MessagesSquare aria-hidden /> : <ImageIcon aria-hidden />}
+          {context.dropping ? (
+            <DropHint sessionId={props.sessionId} thread={context.held} />
+          ) : (
+            <ImageDropHint count={images.held} />
+          )}
         </div>
       )}
       {props.children}
@@ -677,7 +753,7 @@ function useSendRequests(sessionId: string, submit: (steer: boolean) => void, di
 const hasDraft = (draft: Draft): boolean =>
   draft.text.trim() !== '' || hasAttachedContext(draft.attached)
 
-/** Send while idle; Steer and Stop while a turn runs. */
+/** Send while idle; Stop while a turn runs, when Cmd+Enter steers. */
 function SendButtons(field: {
   draft: Draft
   props: ComposerProps
@@ -687,9 +763,11 @@ function SendButtons(field: {
   const { sessionId, disabled, running } = field.props
   if (running && !disabled)
     return (
-      <TurnButtons
-        onSteer={() => onSubmit(true)}
-        onStop={() => void window.electronAPI.agents.cancel({ sessionId })}
+      <IconButton
+        icon={Square}
+        label="Stop"
+        className="agent-composer__stop"
+        onClick={() => void window.electronAPI.agents.cancel({ sessionId })}
       />
     )
   return (
@@ -703,39 +781,61 @@ function SendButtons(field: {
   )
 }
 
-/** A new chat's context row, the text box, then a row with attach, the session's actions, usage and the send buttons. */
-function ComposerField(field: {
+interface FieldProps {
   draft: Draft
   menu: SlashMenu
   props: ComposerProps
   chatProblem: string | null
+  images: Attachment[]
   onSubmit: (steer: boolean) => void
   onFiles: (files: File[]) => void
-}) {
-  const { draft, menu, onSubmit, onFiles, props } = field
-  const { disabled, usage } = props
+  /** The queue, the attach problem and the attached items, above the text. */
+  children: React.ReactNode
+}
+
+/** Under the text: attach, the keys or the images, the session's actions, usage and send. */
+function ComposerBar(field: FieldProps) {
+  const { draft, onSubmit, onFiles, props } = field
+  const { disabled, usage, running } = props
+  const summary = imagesSummary(field.images)
   return (
-    <div className="agent-composer__field">
-      <ChatContextRow
-        sessionId={props.sessionId}
-        problem={field.chatProblem}
-        onRetry={() => onSubmit(false)}
-      />
-      <ComposerText {...{ draft, disabled, menu, onSubmit, onFiles }} commands={props.commands} />
-      <div className="agent-composer__row">
-        <AttachButton disabled={disabled} onFiles={onFiles} />
-        {props.actions}
-        <div className="agent-composer__end">
-          {usage && <span className="agent-composer__usage">{contextLabel(usage)}</span>}
-          <SendButtons draft={draft} props={props} onSubmit={onSubmit} />
-        </div>
+    <div className="agent-composer__row">
+      <AttachButton disabled={disabled} onFiles={onFiles} />
+      {running && <span className="agent-composer__hint">↵ queue · ⌘↵ steer now</span>}
+      {summary && <span className="agent-composer__hint">{summary}</span>}
+      {props.actions}
+      <div className="agent-composer__end">
+        {usage && <UsageMeter usage={usage} />}
+        <SendButtons draft={draft} props={props} onSubmit={onSubmit} />
       </div>
     </div>
   )
 }
 
+/** The context line, a new chat's context row, what waits above the text, the text box, then the bar. */
+function ComposerField(field: FieldProps) {
+  const { draft, menu, onSubmit, onFiles, props } = field
+  const { disabled, placeholder } = props
+  return (
+    <div className="agent-composer__field">
+      {props.context}
+      <ChatContextRow
+        sessionId={props.sessionId}
+        problem={field.chatProblem}
+        onRetry={() => onSubmit(false)}
+      />
+      {field.children}
+      <ComposerText
+        {...{ draft, disabled, placeholder, menu, onSubmit, onFiles }}
+        commands={props.commands}
+      />
+      <ComposerBar {...field} />
+    </div>
+  )
+}
+
 export function Composer(props: ComposerProps): React.JSX.Element {
-  const { sessionId, disabled, running } = props
+  const { sessionId, disabled } = props
   const draft = useDraft(sessionId)
   const attachments = useAttachments()
   const { queue, chatProblem, sendNow, submit, remove, edit } = useSender(props, attachments, draft)
@@ -744,18 +844,21 @@ export function Composer(props: ComposerProps): React.JSX.Element {
   const addText = (text: string): void => draft.set(draft.text ? `${draft.text}\n${text}` : text)
   const menu = useSlashMenu(draft.text, props.commands, draft.set)
   return (
-    <ContextDropZone sessionId={sessionId} onText={addText}>
-      <QueueList messages={queue} onSendNow={sendNow} onEdit={edit} onRemove={remove} />
-      <Attachments attachments={attachments}>
-        <ContextChips sessionId={sessionId} onShowSource={props.onShowSource} />
-      </Attachments>
+    <ContextDropZone sessionId={sessionId} onText={addText} onFiles={takeFiles}>
       <CommandMenu label="Skills and commands" match={draft.text.slice(1)} {...menu} />
       <ComposerField
         {...{ draft, menu, props, chatProblem }}
+        images={attachments.images}
         onSubmit={submit}
         onFiles={takeFiles}
-      />
-      <ComposerFooter running={running} commandHint={commandHint(draft.text, props.commands)} />
+      >
+        <QueueList messages={queue} onSendNow={sendNow} onEdit={edit} onRemove={remove} />
+        <AttachProblem attachments={attachments} />
+        <Attachments attachments={attachments}>
+          <ContextChips sessionId={sessionId} onShowSource={props.onShowSource} />
+        </Attachments>
+      </ComposerField>
+      <ComposerFooter commandHint={commandHint(draft.text, props.commands)} />
     </ContextDropZone>
   )
 }

@@ -1,0 +1,172 @@
+/* The queue, the attach problem and the tiles sit inside the field, above the text. */
+.agent-composer__field .agent-queue {
+  display: grid;
+  gap: var(--tm-space-1);
+  padding: var(--tm-space-2) var(--tm-space-3) 0;
+}
+
+.agent-composer__field .agent-queue ul {
+  display: grid;
+  gap: var(--tm-space-1);
+}
+
+.agent-queue__title {
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-muted);
+}
+
+.agent-queue__item {
+  height: var(--tm-control-height);
+  padding: 0 var(--tm-space-2);
+  background: var(--tm-overlay);
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-radius-md);
+}
+
+.agent-queue__number {
+  font: var(--tm-font-size-xs) var(--tm-font-mono);
+  color: var(--tm-text-muted);
+}
+
+.agent-queue__item .tmui-icon-button {
+  color: var(--tm-text-muted);
+}
+
+/* Overrides the plain red text in AgentView.css: a dismissable line with an alert icon. */
+.agent-composer__problem {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  margin: var(--tm-space-2) var(--tm-space-3) 0;
+  padding: var(--tm-space-1) var(--tm-space-2);
+  border-radius: var(--tm-radius-md);
+  background: var(--tm-danger-dim);
+  color: var(--tm-danger);
+  font-size: var(--tm-font-size-xs);
+}
+
+.agent-composer__problem p {
+  margin: 0;
+  flex: 1;
+}
+
+.agent-composer__problem > svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.agent-composer__problem .tmui-icon-button {
+  color: var(--tm-text-secondary);
+}
+
+.agent-composer__field .agent-attachments {
+  padding: var(--tm-space-3) var(--tm-space-3) 0;
+}
+
+.agent-composer__field .agent-attachments:empty {
+  display: none;
+}
+
+.agent-composer__field .agent-attachment {
+  position: relative;
+}
+
+/* Overrides the 32px thumbnail in AgentView.css. */
+.agent-composer__field .agent-attachment__thumb {
+  width: 72px;
+  height: 56px;
+  object-fit: cover;
+  object-position: top left;
+  border: 1px solid var(--tm-border-strong);
+  border-radius: var(--tm-radius-md);
+}
+
+.agent-attachment__remove.tmui-icon-button {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 18px;
+  height: 18px;
+  min-width: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--tm-bg-elevated);
+  border: 1px solid var(--tm-border-strong);
+  color: var(--tm-text-secondary);
+}
+
+.agent-attachment__remove.tmui-icon-button svg {
+  width: 10px;
+  height: 10px;
+}
+
+.agent-composer__row .agent-composer__hint {
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-muted);
+}
+
+.agent-composer__usage {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+}
+
+.agent-composer__meter {
+  width: 28px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--tm-bg-card-hover);
+  overflow: hidden;
+}
+
+.agent-composer__meter-fill {
+  display: block;
+  height: 100%;
+  background: var(--tm-text-secondary);
+}
+
+.agent-composer__stop.tmui-icon-button {
+  border-radius: 50%;
+  background: var(--tm-text-primary);
+  color: var(--tm-bg-base);
+}
+
+.agent-composer__stop.tmui-icon-button svg {
+  width: 10px;
+  height: 10px;
+  fill: currentColor;
+}
+
+/* The drag outline and cover sit on the field, not the whole composer (overrides AgentView.css). */
+.agent-composer--drop {
+  outline: none;
+}
+
+.agent-composer--drop .agent-composer__field {
+  outline: 2px dashed var(--tm-accent-text);
+  outline-offset: 2px;
+}
+
+.agent-composer__drop {
+  inset: var(--tm-space-2) var(--tm-space-4) var(--tm-space-3);
+  flex-direction: column;
+  gap: var(--tm-space-1);
+  border-radius: var(--tm-radius-lg);
+  background: var(--tm-scrim);
+  font-weight: 500;
+}
+
+.agent-composer__drop svg {
+  width: 22px;
+  height: 22px;
+  color: var(--tm-accent-text);
+}
+
+.agent-composer__drop-text {
+  align-items: center;
+}
+
+.agent-composer__drop-sessions {
+  font-weight: 400;
+}

@@ -627,8 +627,8 @@ describe('AgentView usage', () => {
       })
     )
     const composer = screen.getByRole('group', { name: 'Message composer' })
-    expect(within(composer).getByText('25% of context · $0.50')).toBeTruthy()
-    expect(screen.getAllByText(/25% of context/)).toHaveLength(1)
+    expect(within(composer).getByText('25% context · $0.50')).toBeTruthy()
+    expect(screen.getAllByText(/25% context/)).toHaveLength(1)
   })
 })
 
@@ -755,14 +755,6 @@ describe('AgentView follow-up queue and steer', () => {
     expect(agents.prompt).not.toHaveBeenCalled()
     expect(recordUse).toHaveBeenCalledWith('core.agent.steer', 'shortcut')
   })
-
-  it('steers from the Steer button', async () => {
-    const user = userEvent.setup()
-    await mountView()
-    await user.type(box(), 'Use vitest')
-    await user.click(screen.getByRole('button', { name: 'Steer' }))
-    expect(agents.steer).toHaveBeenCalledWith({ sessionId: 'agent-1', text: 'Use vitest' })
-  })
 })
 
 describe('AgentView queue list', () => {
@@ -772,7 +764,7 @@ describe('AgentView queue list', () => {
     const user = userEvent.setup()
     await mountView()
     act(() => queues.deliver(queueOf('one', 'two')))
-    expect(screen.getByText('2 messages send when this turn ends')).toBeTruthy()
+    expect(screen.getByRole('list', { name: 'Sends after this turn' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Edit one' }))
     expect(box().value).toBe('one')
     expect(agents.queueSet).toHaveBeenLastCalledWith(queueOf('two'))
@@ -1195,7 +1187,7 @@ describe('AgentView images', () => {
     const user = userEvent.setup()
     await mountView()
     await attach(png('shot.png'))
-    expect(await screen.findByText('shot.png')).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Remove shot.png' })).toBeTruthy()
     await user.type(box(), 'Look')
     await user.keyboard('{Enter}')
     expect(agents.prompt).toHaveBeenCalledWith({
@@ -1203,7 +1195,7 @@ describe('AgentView images', () => {
       text: 'Look',
       images: [{ mimeType: 'image/png', data: btoa('x') }],
     })
-    expect(screen.queryByText('shot.png')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Remove shot.png' })).toBeNull()
   })
 })
 
@@ -1211,7 +1203,7 @@ const screenshot = { mimeType: 'image/png', data: btoa('x') }
 const attachShot = async (): Promise<void> => {
   const file = new File(['x'], 'shot.png', { type: 'image/png' })
   await userEvent.setup().upload(screen.getByLabelText('Attach an image'), file)
-  expect(await screen.findByText('shot.png')).toBeTruthy()
+  expect(await screen.findByRole('button', { name: 'Remove shot.png' })).toBeTruthy()
 }
 
 describe('AgentView queued image', () => {
@@ -1227,7 +1219,7 @@ describe('AgentView queued image', () => {
       sessionId: 'agent-1',
       messages: [{ text: 'Fix this UI', images: [screenshot] }],
     })
-    expect(screen.queryByText('shot.png')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Remove shot.png' })).toBeNull()
   })
 })
 
@@ -1239,13 +1231,13 @@ describe('AgentView steered image', () => {
     await mountView()
     await attachShot()
     await user.type(box(), 'Fix this UI')
-    await user.click(screen.getByRole('button', { name: 'Steer' }))
+    await user.keyboard('{Meta>}{Enter}{/Meta}')
     expect(agents.steer).toHaveBeenCalledWith({
       sessionId: 'agent-1',
       text: 'Fix this UI',
       images: [screenshot],
     })
-    expect(screen.queryByText('shot.png')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Remove shot.png' })).toBeNull()
   })
 })
 
@@ -1264,7 +1256,7 @@ describe('AgentView editing a queued image', () => {
     expect(screen.getByText('Fix this UI · 1 attached')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Edit Fix this UI' }))
     expect(box().value).toBe('Fix this UI')
-    expect(screen.getByText('Image 1')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Remove Image 1' })).toBeTruthy()
   })
 })
 
@@ -1282,9 +1274,9 @@ describe('AgentView image limits', () => {
     const user = userEvent.setup()
     await mountView()
     await attach(png('shot.png'))
-    await screen.findByText('shot.png')
+    await screen.findByRole('button', { name: 'Remove shot.png' })
     await user.click(screen.getByRole('button', { name: 'Remove shot.png' }))
-    expect(screen.queryByText('shot.png')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Remove shot.png' })).toBeNull()
   })
 
   it('rejects an image over 5 MB in plain words', async () => {
