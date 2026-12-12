@@ -32,6 +32,8 @@ export const Highlighted: Story = {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('button', { name: 'Copy code' })).toBeInTheDocument()
     await expect(canvas.getByRole('code')).toHaveTextContent('return prices.reduce')
+    // The highlighter loads after the first paint; a keyword in its own span means it has run.
+    await expect(await canvas.findByText('function')).toHaveClass('hljs-keyword')
   },
 }
 
