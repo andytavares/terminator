@@ -157,6 +157,7 @@ describe('EnvironmentsScreen — rows', () => {
     const row = screen.getByRole('listitem', { name: 'feat/coupon' })
     expect(within(row).getByText('Failed')).toBeTruthy()
     expect(within(row).getByText('npm ERR! ENOTFOUND')).toBeTruthy()
+    expect(screen.getByText('0 running of 3 allowed')).toBeTruthy()
   })
 })
 

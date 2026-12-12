@@ -59,6 +59,11 @@ describe('HandoffInputSchema', () => {
     expect(refusal({ ...handoff, steps: [step] })).toBeNull()
   })
 
+  it('refuses a Mac terminal step with no folder, even without a command', () => {
+    const step = { ...mergeStep, command: undefined, where: { kind: 'mac-terminal' } }
+    expect(refusal({ ...handoff, steps: [step] })).toContain('steps[0].where.folder')
+  })
+
   it('refuses a browser step with no url and names the field', () => {
     const step = { ...mergeStep, command: undefined, where: { kind: 'browser' } }
     expect(refusal({ ...handoff, steps: [mergeStep, step] })).toContain('steps[1].where.url')

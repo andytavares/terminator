@@ -71,13 +71,13 @@ const listHandoffs = ({ store }: HandoffToolDeps) =>
   tool({
     name: 'list_handoffs',
     description:
-      "Lists this session's handoffs, open and done. Pass all to list every session's, and status to keep only open or done ones.",
+      "Lists this session's handoffs, open and done. Pass all to list every session's, and status to keep only open or done ones. A caller with no session, such as termctl, gets every session's.",
     schema: ListHandoffsInputSchema,
     readOnly: true,
     run: async ({ all, status }, caller) =>
       (await store.list()).filter(
         (handoff) =>
-          (all || handoff.claudeSessionId === caller.sessionId) &&
+          (all || caller.sessionId === null || handoff.claudeSessionId === caller.sessionId) &&
           (status === undefined || handoff.status === status)
       ),
   })

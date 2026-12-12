@@ -7,6 +7,7 @@ import type {
   RendererToolName,
 } from '../../../core-shared/src/mcp/renderer-tools'
 import { SCRATCH_PROJECT_ID, type Workspace } from '../../../core-shared/src/types/index'
+import { folderHolds } from '../../../core-shared/src/folder-holds'
 import type { QuickAction } from '../quick-actions/types'
 import { useSessionStore } from '../stores/session.store'
 import { useSettingsStore } from '../stores/settings.store'
@@ -115,9 +116,6 @@ async function startWorkTool(args: ToolArgs<'start_work'>): Promise<{ sessionId:
   const opened = [...useSessionStore.getState().sessions.keys()].find((id) => !before.has(id))
   return { sessionId: opened ?? null }
 }
-
-const folderHolds = (folder: string, cwd: string): boolean =>
-  cwd === folder || cwd.startsWith(`${folder}/`)
 
 /** The card whose folder holds `cwd` most closely, in `workspace` when one is named; else Scratch. */
 function projectHolding(

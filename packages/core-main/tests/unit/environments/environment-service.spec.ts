@@ -461,6 +461,14 @@ describe('stopAll', () => {
     await rig.service.stopAll()
     expect((await rig.service.list()).map((e) => e.state)).toEqual(['down', 'down'])
   })
+
+  it('also clears a failed environment, so none is left listed', async () => {
+    rig.specs.set(OTHER, null)
+    await rig.service.up(WORKTREE)
+    expect((await rig.service.up(OTHER)).state).toBe('failed')
+    await rig.service.stopAll()
+    expect((await rig.service.list()).map((e) => e.state)).toEqual(['down', 'down'])
+  })
 })
 
 describe('a worktree reached through a symlink', () => {

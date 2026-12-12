@@ -110,6 +110,14 @@ describe('list_handoffs', () => {
     expect(listed.map((each) => each.title)).toEqual(['Merge PR 487'])
   })
 
+  it('lists every session for a caller with no session, as termctl is', async () => {
+    await tool('create_handoff').call(mergePr, caller)
+    await tool('create_handoff').call({ ...mergePr, title: 'Install Xcode' }, otherCaller)
+    const shell = { ...caller, sessionId: null, terminalId: null }
+    const listed = (await tool('list_handoffs').call({}, shell)) as Handoff[]
+    expect(listed.map((each) => each.title)).toEqual(['Merge PR 487', 'Install Xcode'])
+  })
+
   it('lists every session with all, filtered by status', async () => {
     await tool('create_handoff').call(mergePr, caller)
     await tool('create_handoff').call({ ...mergePr, title: 'Install Xcode' }, otherCaller)

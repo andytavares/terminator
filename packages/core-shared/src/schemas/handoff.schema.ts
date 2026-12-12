@@ -24,7 +24,8 @@ type Step = z.infer<typeof StepSchema>
 /** What the step lacks for the person to do it, as [field, message], or null. */
 function missingPlace(step: Step): [field: string, message: string] | null {
   const { kind, folder, url } = step.where
-  const commandHere = step.command !== undefined && kind !== 'environment'
+  const commandHere =
+    kind === 'mac-terminal' || (step.command !== undefined && kind !== 'environment')
   if (commandHere && !folder?.startsWith('/')) {
     return ['folder', 'give the absolute folder the command runs in']
   }

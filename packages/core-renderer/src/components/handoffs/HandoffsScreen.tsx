@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { SegmentedControl } from '@terminator/extension-ui'
 import type { Handoff } from '../../../../core-shared/src/schemas/handoff.schema'
 import type { SessionFacts } from '../../sidebar/session-facts'
@@ -98,7 +98,9 @@ export function HandoffsScreen(): React.JSX.Element {
   const [layout, setLayout] = useState<Layout>('order')
   const shown = view === 'open' ? open : done
   const viewOptions = viewOptionsOf(open.length, done.length)
-  const context = { all: handoffs, facts, openId: focusedId ?? shown[0]?.id }
+  const focused = shown.find((each) => each.id === focusedId)
+  const context = { all: handoffs, facts, openId: (focused ?? shown[0])?.id }
+  useEffect(() => () => useHandoffsStore.getState().focus(null), [])
   return (
     <div className="wall">
       <div className="wall__bar">

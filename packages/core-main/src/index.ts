@@ -65,6 +65,7 @@ import { environmentTools } from './mcp/environment-tools.js'
 import { HANDOFF_INSTRUCTIONS, handoffTools } from './mcp/handoff-tools.js'
 import { createHandoffStore, type HandoffStore } from './handoffs/handoff-store.js'
 import { startHandoffContextWriter } from './handoffs/handoff-context.js'
+import { projectIdHolding } from './handoffs/handoff-place.js'
 import { registerHandoffHandlers } from './ipc/handoffs.ipc.js'
 import { notificationManager } from './notifications/notification-manager.js'
 import type { Handoff } from '../../core-shared/src/schemas/handoff.schema.js'
@@ -436,12 +437,13 @@ function startHandoffs(getWindow: () => BrowserWindow | null): void {
   startHandoffContextWriter(handoffStore())
 }
 
-/** The workspace and branch of the project whose worktree is `projectDir`, when one is. */
+/** The workspace and branch of the project whose folder holds `projectDir`, when one does. */
 function handoffPlace(projectDir: string): Pick<Handoff, 'workspaceName' | 'branch'> {
-  const project = listWorkspaces()
-    .flatMap((workspace) => listProjects(workspace.id))
-    .find((each) => each.worktreePath === projectDir)
-  const { workspaceName, branch } = projectPlace(project?.id)
+  const cards = listWorkspaces().map((workspace) => ({
+    folderPath: workspace.folderPath,
+    projects: listProjects(workspace.id),
+  }))
+  const { workspaceName, branch } = projectPlace(projectIdHolding(cards, projectDir))
   return { workspaceName, branch }
 }
 

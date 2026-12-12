@@ -82,6 +82,26 @@ describe('HandoffsScreen', () => {
     expect(screen.getByRole('button', { name: 'Reopen' })).toBeTruthy()
   })
 
+  it('opens the first card when the focused handoff is done', () => {
+    resetStore(useHandoffsStore, {
+      focusedId: 'old',
+      handoffs: [
+        handoff('install', 'Install iron-proxy'),
+        handoff('old', 'Approve the token', { status: 'done', doneAt: '2026-12-12T07:00:00.000Z' }),
+      ],
+    })
+    render(<HandoffsScreen />)
+    const [first] = screen.getAllByRole('article')
+    expect(within(first).getAllByRole('button')[0].getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('forgets the focused handoff when the screen closes, so the next focus opens it', () => {
+    resetStore(useHandoffsStore, { focusedId: 'install', handoffs: [handoff('install', 'Install')] })
+    const { unmount } = render(<HandoffsScreen />)
+    unmount()
+    expect(useHandoffsStore.getState().focusedId).toBeNull()
+  })
+
   it('says there is nothing to do when no handoff is open', () => {
     render(<HandoffsScreen />)
     expect(screen.getByText('Nothing to do. Agents put steps for you here.')).toBeTruthy()

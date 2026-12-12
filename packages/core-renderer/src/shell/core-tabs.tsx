@@ -5,6 +5,7 @@ import { useSettingsStore } from '../stores/settings.store'
 import { useEnvironmentsStore } from '../stores/environments.store'
 import { openHandoffCount, useHandoffsStore } from '../stores/handoffs.store'
 import { recordUse } from '../usage/record'
+import { isRunningEnvironment } from '../../../core-shared/src/schemas/environment.schema'
 
 // Opened on demand, so it is its own chunk rather than part of the first
 // script (https://react.dev/reference/react/lazy).
@@ -96,9 +97,7 @@ function useUsageTab(): void {
 /** Environments sits in the app band, with the count of running ones, while environments are on. */
 function useEnvironmentsTab(): void {
   const enabled = useSettingsStore((s) => s.globalSettings?.environments?.enabled ?? false)
-  const running = useEnvironmentsStore(
-    (s) => s.environments.filter((e) => e.state !== 'down').length
-  )
+  const running = useEnvironmentsStore((s) => s.environments.filter(isRunningEnvironment).length)
 
   useEffect(() => {
     return useExtensionRegistry.getState().registerGlobalTab({

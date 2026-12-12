@@ -103,13 +103,14 @@ describe('useCoreTabs — the Environments tab in the app band', () => {
     expect(environmentsTab()?.hidden).toBe(false)
   })
 
-  it('counts the environments that are not down on the Environments tab', () => {
+  it('counts only the environments that hold a place under Max running', () => {
     setEnvironmentsEnabled(true)
     renderHook(() => useCoreTabs(() => {}))
     act(() =>
       useEnvironmentsStore.setState({
         environments: [
           environmentIn('/wt/coupon', 'up'),
+          environmentIn('/wt/web', 'starting'),
           environmentIn('/wt/api', 'failed'),
           environmentIn('/wt/old', 'down'),
         ],

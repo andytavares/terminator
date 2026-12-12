@@ -20,6 +20,7 @@ import {
 } from './environment-rows'
 import '../screen-chrome.css'
 import './EnvironmentsScreen.css'
+import { isRunningEnvironment } from '../../../../core-shared/src/schemas/environment.schema'
 
 type View = 'running' | 'all'
 
@@ -77,7 +78,8 @@ interface BarProps {
 
 function EnvironmentsBar({ view, onView, maxRunning }: BarProps): React.JSX.Element {
   const environments = useEnvironmentsStore((s) => s.environments)
-  const running = environments.filter((e) => e.state !== 'down').length
+  const running = environments.filter(isRunningEnvironment).length
+  const listed = environments.filter((e) => e.state !== 'down').length
   return (
     <div className="wall__bar">
       <h2 className="wall__title">Environments</h2>
@@ -88,7 +90,7 @@ function EnvironmentsBar({ view, onView, maxRunning }: BarProps): React.JSX.Elem
         value={view}
         onChange={onView}
         options={[
-          { value: 'running', label: `Running ${running}` },
+          { value: 'running', label: `Running ${listed}` },
           { value: 'all', label: `All ${environments.length}` },
         ]}
       />

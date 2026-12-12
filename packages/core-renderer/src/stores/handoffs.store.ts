@@ -10,7 +10,7 @@ interface HandoffsState {
   focusedId: string | null
   load: () => Promise<void>
   subscribe: () => () => void
-  focus: (id: string) => void
+  focus: (id: string | null) => void
   complete: (id: string) => Promise<void>
   reopen: (id: string) => Promise<void>
 }

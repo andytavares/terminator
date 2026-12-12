@@ -8,6 +8,7 @@ import type {
   EnvironmentsSettings,
   WorkspaceEnvironments,
 } from '../../../core-shared/src/schemas/environment.schema.js'
+import { isRunningEnvironment } from '../../../core-shared/src/schemas/environment.schema.js'
 import type { EgressGateway } from './egress/types.js'
 import type { EnvironmentStore } from './environment-store.js'
 import { tailOf } from './runtime/support.js'
@@ -97,8 +98,7 @@ export function realWorktree(worktree: string): string {
   }
 }
 
-const isRunning = (environment: Environment): boolean =>
-  environment.state === 'up' || environment.state === 'starting'
+const isRunning = isRunningEnvironment
 
 type Preflight = { ok: true; spec: EnvSpec } | { ok: false; reason: string }
 
@@ -261,8 +261,8 @@ class Environments implements EnvironmentService {
   }
 
   async stopAll(): Promise<void> {
-    const running = (await this.list()).filter(isRunning)
-    await Promise.all(running.map((environment) => this.down(environment.worktree)))
+    const listed = (await this.list()).filter((environment) => environment.state !== 'down')
+    await Promise.all(listed.map((environment) => this.down(environment.worktree)))
   }
 
   onChanged(listener: (environments: Environment[]) => void): () => void {
