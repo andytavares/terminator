@@ -37,7 +37,7 @@ import {
 import { closeSessionsOfDeletedProjects } from './terminal/project-sessions.js'
 import { installUserHooks } from './agents/claude-hook.js'
 import { startAgentSessionWatcher } from './agents/agent-session-watcher.js'
-import { agentWorktreeBranch, makeSnapshotFor } from './sessions/session-snapshot.js'
+import { agentWorktreeBranch, makeSnapshotFor, projectPlace } from './sessions/session-snapshot.js'
 import { registerSessionRecordsHandlers } from './ipc/session-records.ipc.js'
 import { registerAgentAskHandlers } from './ipc/agent-ask.ipc.js'
 import { registerAgentTurnHandlers } from './ipc/agent-turn.ipc.js'
@@ -62,6 +62,11 @@ import {
   stopEnvironments,
 } from './environments/environments-instance.js'
 import { environmentTools } from './mcp/environment-tools.js'
+import { HANDOFF_INSTRUCTIONS, handoffTools } from './mcp/handoff-tools.js'
+import { createHandoffStore, type HandoffStore } from './handoffs/handoff-store.js'
+import { registerHandoffHandlers } from './ipc/handoffs.ipc.js'
+import { notificationManager } from './notifications/notification-manager.js'
+import type { Handoff } from '../../core-shared/src/schemas/handoff.schema.js'
 import type { ToolProvider } from './mcp/tool-types.js'
 import { ensureHookScript } from './integrations/context-sync.js'
 import { startMcpServer } from './mcp/mcp-server.js'
@@ -95,7 +100,7 @@ import {
   extensionSettingsSnapshot,
   onExtensionSettingsChanged,
 } from './storage/extension-settings-store.js'
-import { onWorkspacesChanged } from './storage/workspace-store.js'
+import { listProjects, listWorkspaces, onWorkspacesChanged } from './storage/workspace-store.js'
 import { getGlobalSettings } from './storage/settings-store.js'
 import { createExtProtocolHandler } from './extensions/ext-protocol.js'
 import { EXTENSION_BASE_CSS } from '@terminator/extension-ui/extension-base-css'
@@ -417,7 +422,31 @@ function registerSessionHandlers(): OutputRelay {
   registerHomeFeedHandlers(() => mainWindow)
   void registerScheduleHandlers(() => mainWindow)
   startEnvironments(() => mainWindow)
+  registerHandoffHandlers({ store: handoffStore(), getWindow: () => mainWindow })
   return terminalRelay
+}
+
+let handoffs: HandoffStore | null = null
+const handoffStore = (): HandoffStore => (handoffs ??= createHandoffStore(getAppDb()))
+
+/** The workspace and branch of the project whose worktree is `projectDir`, when one is. */
+function handoffPlace(projectDir: string): Pick<Handoff, 'workspaceName' | 'branch'> {
+  const project = listWorkspaces()
+    .flatMap((workspace) => listProjects(workspace.id))
+    .find((each) => each.worktreePath === projectDir)
+  const { workspaceName, branch } = projectPlace(project?.id)
+  return { workspaceName, branch }
+}
+
+/** One notification per new handoff; clicking it opens that handoff in the window. */
+function announceHandoff(handoff: Handoff): void {
+  notificationManager.create({
+    type: 'info',
+    key: 'handoffs.created',
+    title: handoff.title,
+    message: handoff.why,
+    onClick: () => sendToWindow(showMainWindow(), 'handoffs:open', handoff.id),
+  })
 }
 
 /** Issue links, session records and the agent session hook, read and installed in the background. */
@@ -483,6 +512,7 @@ function mcpProviders(): ToolProvider[] {
     updateTools,
     moveSessionTool,
     environmentTools(environmentService()),
+    handoffTools({ store: handoffStore(), placeOf: handoffPlace, announce: announceHandoff }),
   ]
 }
 
@@ -498,6 +528,7 @@ function startTerminatorMcpServer(userHooks: Promise<void>): void {
     socketPath,
     providers: mcpProviders(),
     version: app.getVersion(),
+    instructions: HANDOFF_INSTRUCTIONS,
   })
   const registration = Promise.all([installRelayScript(directory), mcpServer]).then(
     ([relayPath]) => ({ relayPath, socketPath, directory })

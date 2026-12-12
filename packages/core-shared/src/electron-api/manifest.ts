@@ -120,6 +120,7 @@ import type {
   Environment,
   WorktreeInputSchema,
 } from '../schemas/environment.schema'
+import type { Handoff, HandoffIdInputSchema } from '../schemas/handoff.schema'
 import type { AgentAsk } from '../agent-sessions/ask'
 import type { AttentionInterval, AttentionMeasures } from '../home/attention-measures'
 import type { MeasuresInputSchema, RecordStateInputSchema } from '../schemas/attention.schema'
@@ -2598,6 +2599,56 @@ export const ELECTRON_API_MANIFEST = [
     kind: 'event',
     channel: 'environments:changed',
     signature: signature<(handler: (environments: Environment[]) => void) => Unsubscribe>(),
+  }),
+
+  // ── handoffs (steps agents need the operator to do outside their terminal) ──
+  method({
+    path: 'handoffs.list',
+    kind: 'invoke',
+    channel: 'handoffs:list',
+    mcp: false, // the agent tools are caller-scoped: mcp/handoff-tools.ts
+    signature: signature<() => Promise<{ data: Handoff[] } | { error: string; message: string }>>(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'handoffs.complete',
+    kind: 'invoke',
+    channel: 'handoffs:complete',
+    mcp: false, // the agent tools are caller-scoped: mcp/handoff-tools.ts
+    signature:
+      signature<
+        (
+          input: z.input<typeof HandoffIdInputSchema>
+        ) => Promise<{ data: Handoff } | { error: string; message: string }>
+      >(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'handoffs.reopen',
+    kind: 'invoke',
+    channel: 'handoffs:reopen',
+    mcp: false, // the agent tools are caller-scoped: mcp/handoff-tools.ts
+    signature:
+      signature<
+        (
+          input: z.input<typeof HandoffIdInputSchema>
+        ) => Promise<{ data: Handoff } | { error: string; message: string }>
+      >(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'handoffs.onChanged',
+    kind: 'event',
+    channel: 'handoffs:changed',
+    signature: signature<(handler: (handoffs: Handoff[]) => void) => Unsubscribe>(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'handoffs.onOpen',
+    kind: 'event',
+    channel: 'handoffs:open',
+    signature: signature<(handler: (id: string) => void) => Unsubscribe>(),
+    remote: 'omit',
   }),
 
   // ── integrations (issue trackers) ─────────────────────────────────────────
