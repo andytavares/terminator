@@ -219,6 +219,26 @@ describe('exec: the proxy environment', () => {
   })
 })
 
+describe('exec: variables for tools that skip the usual proxy names', () => {
+  it('keeps local traffic off the gateway for tools that read only lowercase no_proxy', async () => {
+    const runner = fakeRunner(() => ({}))
+    const runtime = createAppleContainerRuntime(runner.run)
+    await runtime.secureEgress(HANDLE, BINDING)
+    runner.calls.length = 0
+    await runtime.exec(HANDLE, 'npm test', { timeoutMs: 5000 })
+    expect(runner.calls[0]!.args).toContain('no_proxy=localhost,127.0.0.1')
+  })
+
+  it("sends Node's built-in fetch through the gateway", async () => {
+    const runner = fakeRunner(() => ({}))
+    const runtime = createAppleContainerRuntime(runner.run)
+    await runtime.secureEgress(HANDLE, BINDING)
+    runner.calls.length = 0
+    await runtime.exec(HANDLE, 'npm test', { timeoutMs: 5000 })
+    expect(runner.calls[0]!.args).toContain('NODE_USE_ENV_PROXY=1')
+  })
+})
+
 describe('exec: no binding, and time', () => {
   it('adds no proxy variables for a VM that was never secured', async () => {
     const runner = fakeRunner(() => ({}))
