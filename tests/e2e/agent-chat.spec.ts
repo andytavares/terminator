@@ -8,7 +8,7 @@ import type { AppHandle } from './helpers'
 // The stub agent (fixtures/acp-stub-agent.mjs) ends each turn with the reply file's text. It names
 // no branch, so a chat's branch is the `prompt/...` name made from its first message.
 const REPLY = 'acp-stub: ready for the next prompt'
-const GREETING = 'What do you want to work on today?'
+const GREETING = 'What do you want to work on?'
 
 let handle: AppHandle
 
@@ -75,7 +75,7 @@ test('Cmd+Option+N opens a chat under Scratch, and its first message gets a repl
   const { page } = handle
   await page.keyboard.press('ControlOrMeta+Alt+KeyN')
   await expect(page.getByRole('heading', { name: GREETING })).toBeVisible()
-  await expect(page.getByText('No folders · works on its own')).toBeVisible()
+  await expect(page.getByText('No folder', { exact: true })).toBeVisible()
   await expect(page.getByRole('group', { name: 'Scratch' })).toContainText('Chat')
 
   await sendMessage(page, 'Hello')
