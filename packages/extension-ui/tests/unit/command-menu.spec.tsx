@@ -92,3 +92,83 @@ describe('CommandMenu — empty', () => {
     expect(container.innerHTML).toBe('')
   })
 })
+
+function classNamesOf(root: Element): string[] {
+  return [root, ...root.querySelectorAll('*')].map((element) => element.getAttribute('class') ?? '')
+}
+
+const hintedOptions = [
+  {
+    id: 'cmd-research',
+    name: 'at:research',
+    description: 'Turn a brief into a design document',
+    hint: 'brief or path',
+  },
+  { id: 'cmd-compact', name: 'compact', description: 'Clear history but keep a summary' },
+]
+
+function renderHintedMenu(layout?: 'line') {
+  return render(
+    <CommandMenu
+      id="composer-commands"
+      label="Skills and commands"
+      options={hintedOptions}
+      match=""
+      highlight={0}
+      onPick={vi.fn()}
+      layout={layout}
+    />
+  )
+}
+
+describe('CommandMenu — default layout', () => {
+  it('keeps its stacked markup and leaves the input hint out', () => {
+    const { container } = renderHintedMenu()
+    expect(screen.queryByText('brief or path')).toBeNull()
+    // eslint-disable-next-line testing-library/no-node-access -- the menu's root has no role; its markup is what this test pins
+    expect(classNamesOf(container.firstElementChild!)).toEqual([
+      'tmui-command-menu',
+      'tmui-command-menu__caption',
+      'tmui-command-menu__list',
+      'tmui-command-menu__option',
+      'tmui-command-menu__name',
+      'tmui-command-menu__description',
+      'tmui-command-menu__option',
+      'tmui-command-menu__name',
+      'tmui-command-menu__description',
+      'tmui-command-menu__footer',
+      '',
+      'tmui-kbd',
+      'tmui-kbd',
+      '',
+      'tmui-kbd',
+      'tmui-kbd',
+      '',
+      'tmui-kbd',
+    ])
+  })
+})
+
+describe('CommandMenu — line layout', () => {
+  it('puts the name, description and input hint on one line per command', () => {
+    renderHintedMenu('line')
+    const texts = screen.getAllByRole('option').map((option) => option.textContent)
+    expect(texts).toEqual([
+      '/at:researchTurn a brief into a design documentbrief or path',
+      '/compactClear history but keep a summary',
+    ])
+  })
+
+  it('shows the input hint in italics', () => {
+    renderHintedMenu('line')
+    expect(screen.getByText('brief or path').tagName).toBe('EM')
+  })
+
+  it('keeps the key hints in its footer', () => {
+    const { container } = renderHintedMenu('line')
+    // eslint-disable-next-line testing-library/no-node-access -- the footer is aria-hidden, so no role or label finds it
+    expect(container.querySelector('.tmui-command-menu__footer')?.textContent).toBe(
+      '↑ ↓ moveTab or ↵ pickEsc close'
+    )
+  })
+})

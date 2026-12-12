@@ -19,6 +19,8 @@ export interface ToolCardProps {
   children?: React.ReactNode
   /** Shows one line: the header is a button that unfolds the output. A failed call starts unfolded. */
   folded?: boolean
+  /** `row`: a quiet 24px line with a status mark in place of the card and its chip. */
+  density?: 'card' | 'row'
 }
 
 const COLLAPSED_LINES = 3
@@ -31,6 +33,29 @@ const STATUS_CHIP: Record<ToolCardStatus, { icon: React.ReactNode; text: string 
   cancelled: { icon: <CircleSlash aria-hidden="true" />, text: 'Cancelled' },
 }
 
+const STATUS_MARK: Record<ToolCardStatus, React.ReactNode> = {
+  pending: 'waiting for you',
+  in_progress: (
+    <>
+      <LoaderCircle aria-hidden="true" className="tmui-spin" />
+      now
+    </>
+  ),
+  completed: <Check role="img" aria-label="Done" />,
+  failed: (
+    <>
+      <X aria-hidden="true" />
+      failed
+    </>
+  ),
+  cancelled: (
+    <>
+      <CircleSlash aria-hidden="true" />
+      cancelled
+    </>
+  ),
+}
+
 /** One agent tool call: what ran, its state, and its output. */
 export function ToolCard(props: ToolCardProps): React.JSX.Element {
   const { title, detail, status, preview, children } = props
@@ -40,7 +65,11 @@ export function ToolCard(props: ToolCardProps): React.JSX.Element {
   const open = !props.folded || (pressed ?? status === 'failed')
   const toggle = props.folded ? () => setPressed(!open) : undefined
   return (
-    <div role="group" aria-label={label} className="tmui-tool-card">
+    <div
+      role="group"
+      aria-label={label}
+      className={props.density === 'row' ? 'tmui-tool-card tmui-tool-card--row' : 'tmui-tool-card'}
+    >
       <ToolCardHeader {...props} label={label} open={open} onToggle={toggle} />
       {open && preview !== undefined && (
         <ToolCardPreview text={preview} open={status === 'failed'} />
@@ -60,7 +89,7 @@ function ToolCardHeader(
       {props.icon}
       <span className="tmui-tool-card__title">{props.title}</span>
       <span className="tmui-tool-card__detail">{props.detail}</span>
-      <Chip icon={chip.icon}>{chip.text}</Chip>
+      <ToolCardState status={props.status} row={props.density === 'row'} />
     </>
   )
   if (!props.onToggle) return <div className="tmui-tool-card__header">{content}</div>
@@ -74,6 +103,19 @@ function ToolCardHeader(
     >
       {content}
     </button>
+  )
+}
+
+/** The state at the end of the header: a chip on a card, a quiet mark on a row. */
+function ToolCardState(props: { status: ToolCardStatus; row: boolean }): React.JSX.Element {
+  if (!props.row) {
+    const chip = STATUS_CHIP[props.status]
+    return <Chip icon={chip.icon}>{chip.text}</Chip>
+  }
+  return (
+    <span className={`tmui-tool-card__mark tmui-tool-card__mark--${props.status}`}>
+      {STATUS_MARK[props.status]}
+    </span>
   )
 }
 
