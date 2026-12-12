@@ -1,0 +1,27 @@
+packages/core-renderer/src/components/agent/AgentView.css
+  s_adf6b743aec6a6::t_34be4860174a76 1138-1166
+packages/core-renderer/src/components/agent/AgentView.tsx
+  s_adf6b743aec6a6::t_71ee2fd9bd61c8 1,39,262,264-307
+packages/core-renderer/src/components/agent/environment-setup-prompt.ts
+  s_adf6b743aec6a6::t_3a12f1692e8f35 1-2,27-52
+packages/core-renderer/tests/unit/renderer/agent/AgentView.spec.tsx
+  s_adf6b743aec6a6::t_8bd40abc6e1518 838-865
+packages/core-renderer/tests/unit/renderer/agent/environment-setup-prompt.spec.ts
+  s_adf6b743aec6a6::t_ddf659745fb7cc 3-6,35-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4faeace87a8cfe0798aadf86a316f46c60cb7ea4",
+  "prompts": {},
+  "sessions": {
+    "s_adf6b743aec6a6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "573330e2-3291-4f76-85c7-59013ac3692a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
