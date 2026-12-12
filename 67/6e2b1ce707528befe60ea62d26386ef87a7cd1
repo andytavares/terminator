@@ -1,0 +1,34 @@
+packages/core-main/tests/unit/agents/acp/agent-service.spec.ts
+  s_adf6b743aec6a6::t_889e2ad15036cd 878-890
+  s_adf6b743aec6a6::t_ec1d2e0444ea4d 877,891-892
+packages/core-main/src/agents/acp/agent-service.ts
+  s_adf6b743aec6a6::t_33ecccfd76c6b5 362,364-369,458-461,726,809
+packages/core-main/src/environments/environment-service.ts
+  s_adf6b743aec6a6::t_b77c0a65f20ffb 11-14,67-68,108-110,139-146,323,325,328-332
+packages/core-main/src/ipc/environments.ipc.ts
+  s_adf6b743aec6a6::t_acb33c151835ab 34-36
+packages/core-main/tests/integration/ipc/environments.ipc.spec.ts
+  s_adf6b743aec6a6::t_8b65d441064e60 37,77,221-231
+packages/core-main/tests/unit/environments/environment-service.spec.ts
+  s_adf6b743aec6a6::t_98d145081b90b1 326-373
+packages/core-shared/src/electron-api/manifest.ts
+  s_adf6b743aec6a6::t_6fa9569dcf5c4e 117,2444-2458
+packages/core-shared/src/schemas/environment.schema.ts
+  s_adf6b743aec6a6::t_a88452faa06911 112-117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "676e2b1ce707528befe60ea62d26386ef87a7cd1",
+  "prompts": {},
+  "sessions": {
+    "s_adf6b743aec6a6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "573330e2-3291-4f76-85c7-59013ac3692a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
