@@ -11,6 +11,10 @@ describe('commandName: the rule and the overrides', () => {
     ['list_my_issues', 'my-issue', 'list'],
     ['get_integration_status', 'integration-status', 'get'],
     ['update_project_branch', 'project-branch', 'update'],
+    ['stop_environment', 'environment', 'stop'],
+    ['list_environments', 'environment', 'list'],
+    ['create_handoff', 'handoff', 'create'],
+    ['list_handoffs', 'handoff', 'list'],
   ])('maps %s by the rule: the verb first, the noun after it in singular', (tool, group, verb) => {
     expect(commandName(tool)).toEqual({ group, verb })
   })
@@ -23,6 +27,7 @@ describe('commandName: the rule and the overrides', () => {
     ['alert', 'alert', 'send'],
     ['agent_history', 'agent', 'history'],
     ['close_all_terminals', 'terminal', 'close-all'],
+    ['stop_all_environments', 'environment', 'stop-all'],
   ])('maps %s from the override table, which the rule gets wrong', (tool, group, verb) => {
     expect(commandName(tool)).toEqual({ group, verb })
   })

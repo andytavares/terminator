@@ -27,6 +27,7 @@ const OVERRIDES: Record<string, CommandName> = {
   alert: { group: 'alert', verb: 'send' },
   agent_history: { group: 'agent', verb: 'history' },
   close_all_terminals: { group: 'terminal', verb: 'close-all' },
+  stop_all_environments: { group: 'environment', verb: 'stop-all' },
   open_in_editor: { group: 'editor', verb: 'open' },
   open_in_window: { group: 'window', verb: 'open' },
   comment_on_issue: { group: 'issue', verb: 'comment' },

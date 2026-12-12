@@ -2443,13 +2443,30 @@ export const ELECTRON_API_MANIFEST = [
     path: 'environments.down',
     kind: 'invoke',
     channel: 'environments:down',
-    mcp: false, // the agent tools are caller-scoped: mcp/environment-tools.ts
+    mcp: {
+      tool: 'stop_environment',
+      description:
+        "Stops one worktree's environment: its VM stops and anything stored only inside it is lost. Takes the worktree path.",
+      destructive: true,
+    },
     signature:
       signature<
         (
           input: z.input<typeof WorktreeInputSchema>
         ) => Promise<{ data: Environment | null } | { error: string; message: string }>
       >(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'environments.stopAll',
+    kind: 'invoke',
+    channel: 'environments:stop-all',
+    mcp: {
+      tool: 'stop_all_environments',
+      description: 'Stops every running environment.',
+      destructive: true,
+    },
+    signature: signature<() => Promise<{ data: true } | { error: string; message: string }>>(),
     remote: 'omit',
   }),
   method({

@@ -55,6 +55,10 @@ function lifecycleChannels(service: EnvironmentService): ChannelSpec[] {
     row('environments:up', WorktreeInputSchema, ({ worktree }) => service.up(worktree)),
     row('environments:down', WorktreeInputSchema, ({ worktree }) => service.down(worktree)),
     row('environments:reset', WorktreeInputSchema, ({ worktree }) => service.reset(worktree)),
+    row('environments:stop-all', noPayload, async () => {
+      await service.stopAll()
+      return true
+    }),
     // For an unattended run: up when the worktree has a spec, and never a failure for the caller.
     row('environments:prepare', WorktreeInputSchema, async ({ worktree }) => ({
       problem: await startEnvironmentFor(worktree, () => service),
