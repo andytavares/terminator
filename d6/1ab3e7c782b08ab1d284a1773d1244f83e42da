@@ -1,0 +1,41 @@
+extensions/git-integration/src/components/merge-flow/merge-flow.css
+  s_3b9780b895b41d::t_8a1d2761aee950 3-4
+extensions/git-integration/src/components/pr-review/RichContent.tsx
+  s_3b9780b895b41d::t_f875d12eabf6b8 23-28
+extensions/git-integration/tests/unit/RichContent.spec.tsx
+  s_3b9780b895b41d::t_53038cde93a85b 48-55
+package-lock.json
+  s_3b9780b895b41d::t_75d66b65159636 22669
+packages/extension-ui/package.json
+  s_3b9780b895b41d::t_d4da96b0ecab61 4,38
+packages/extension-ui/src/CodeBlock.tsx
+  s_3b9780b895b41d::t_bd200b03b7c147 1-88
+packages/extension-ui/src/Markdown.tsx
+  s_3b9780b895b41d::t_e7e4e0bb0ccdc1 62-63,117-122
+packages/extension-ui/src/extension-ui.css
+  s_3b9780b895b41d::t_0ab51bcbce7619 1122-1217
+packages/extension-ui/src/index.ts
+  s_3b9780b895b41d::t_f942e480bcaf76 65-66
+packages/extension-ui/stories/CodeBlock.stories.tsx
+  s_3b9780b895b41d::t_7687b25ad33469 1-41
+packages/extension-ui/tests/unit/code-block.spec.tsx
+  s_3b9780b895b41d::t_8d2835fb01c7ce 1-50
+packages/extension-ui/tests/unit/markdown.spec.tsx
+  s_3b9780b895b41d::t_d16fb0e23fdfea 116-132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d61ab3e7c782b08ab1d284a1773d1244f83e42da",
+  "prompts": {},
+  "sessions": {
+    "s_3b9780b895b41d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "213b4d03-12b6-4d5a-9bae-e94cc555879c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
