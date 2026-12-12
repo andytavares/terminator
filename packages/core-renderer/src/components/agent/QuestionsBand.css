@@ -1,0 +1,89 @@
+.questions-band__header {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+}
+
+.questions-band__header svg {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  color: var(--tm-warning);
+}
+
+.questions-band__header strong {
+  font-weight: 500;
+}
+
+.questions-band__count {
+  margin-left: auto;
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-sm);
+}
+
+.questions-band__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-2);
+}
+
+.questions-band__label {
+  color: var(--tm-text-secondary);
+}
+
+.questions-band__label small {
+  margin-left: var(--tm-space-2);
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-sm);
+}
+
+.questions-band__choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--tm-space-2);
+}
+
+.questions-band__choice {
+  display: grid;
+  gap: 2px;
+  padding: var(--tm-space-2) 10px;
+  border: 1px solid var(--tm-border-strong);
+  border-radius: var(--tm-radius-sm);
+  cursor: pointer;
+}
+
+.questions-band__choice--picked {
+  border-color: var(--tm-accent);
+  background: var(--tm-accent-dim);
+}
+
+.questions-band__choice-title {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  font-weight: 500;
+}
+
+/* Indented past the 14px input and its gap, so the hint lines up with the title. */
+.questions-band__choice-hint {
+  padding-left: 22px;
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-sm);
+}
+
+.questions-band__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+}
+
+.questions-band__actions .tmui-kbd {
+  color: inherit;
+  opacity: 0.75;
+  border-color: currentColor;
+  background: transparent;
+}
+
+.questions-band__skip {
+  margin-left: auto;
+}

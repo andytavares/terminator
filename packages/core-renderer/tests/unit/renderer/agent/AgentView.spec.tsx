@@ -659,17 +659,17 @@ describe('AgentView permission asks', () => {
 })
 
 describe('AgentView questions asks', () => {
-  it('shows each question and sends the chosen answers on Submit', async () => {
+  it('shows each question and sends the chosen answers', async () => {
     const user = userEvent.setup()
     await mountView()
     act(() => permissions.deliver({ sessionId: 'agent-1', ask: questions }))
     expect(screen.getByText('Please answer the following questions.')).toBeTruthy()
     expect(screen.getByText('Which database?')).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Postgres' }))
-    await user.click(screen.getByRole('checkbox', { name: 'Lint' }))
-    await user.click(screen.getByRole('checkbox', { name: 'Tests' }))
+    await user.click(screen.getByRole('radio', { name: /Postgres/ }))
+    await user.click(screen.getByRole('checkbox', { name: /Lint/ }))
+    await user.click(screen.getByRole('checkbox', { name: /Tests/ }))
     await user.type(screen.getByRole('textbox', { name: 'Other' }), 'Types')
-    await user.click(screen.getByRole('button', { name: 'Submit' }))
+    await user.click(screen.getByRole('button', { name: /Send answers/ }))
     expect(agents.answerQuestions).toHaveBeenCalledWith({
       sessionId: 'agent-1',
       requestId: 'req-2',
@@ -679,19 +679,6 @@ describe('AgentView questions asks', () => {
         question_1_custom: 'Types',
       },
     })
-  })
-})
-
-describe('AgentView questions choices', () => {
-  it('marks the chosen answer of a single choice as pressed', async () => {
-    const user = userEvent.setup()
-    agents.openAsks.mockResolvedValue({ data: [questions] })
-    await mountView()
-    await user.click(screen.getByRole('button', { name: 'Redis' }))
-    expect(screen.getByRole('button', { name: 'Redis' }).getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByRole('button', { name: 'Postgres' }).getAttribute('aria-pressed')).toBe(
-      'false'
-    )
   })
 })
 
