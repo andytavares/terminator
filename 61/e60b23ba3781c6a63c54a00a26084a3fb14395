@@ -1,0 +1,23 @@
+packages/core-renderer/src/components/agent/ChatContext.css
+  s_adf6b743aec6a6::t_20302ffd37a0dd 2-3,6,12,17,22-31
+packages/core-renderer/src/components/agent/ChatContext.tsx
+  s_adf6b743aec6a6::t_e2dc6fde19f652 86-157
+packages/core-renderer/tests/unit/renderer/agent/ChatContext.spec.tsx
+  s_adf6b743aec6a6::t_a073f779716a55 57,60,79-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "61e60b23ba3781c6a63c54a00a26084a3fb14395",
+  "prompts": {},
+  "sessions": {
+    "s_adf6b743aec6a6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "573330e2-3291-4f76-85c7-59013ac3692a",
+        "model": "unknown"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
