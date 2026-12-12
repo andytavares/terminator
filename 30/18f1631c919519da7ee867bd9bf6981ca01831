@@ -1,0 +1,53 @@
+packages/core-shared/tests/unit/shared/schemas/handoff.schema.spec.ts
+  s_eee02508bc2657::t_8478da67e97c4b 1-66
+packages/core-main/tests/integration/handoffs/handoff-store.spec.ts
+  s_eee02508bc2657::t_b5e51f232beaab 1-100
+packages/core-main/tests/unit/mcp/handoff-tools.spec.ts
+  s_eee02508bc2657::t_305910852e476e 94-96,117-120
+  s_eee02508bc2657::t_71108f79add8b0 1,3-93,97-116,121-149
+  s_eee02508bc2657::t_643d31ac9c4699 2
+packages/core-shared/src/schemas/handoff.schema.ts
+  s_eee02508bc2657::t_44533d3e963db6 22-34,36-56,58-81
+  s_eee02508bc2657::t_8e0a84b0f38982 1-21,35,57
+packages/core-main/src/ipc/handoffs.ipc.ts
+  s_eee02508bc2657::t_6e8509ad5bff74 1,6,11,35-36
+  s_eee02508bc2657::t_e353a980ea3ef9 2-5,7-10,12-34,37-55
+packages/core-main/src/mcp/handoff-tools.ts
+  s_eee02508bc2657::t_643d31ac9c4699 2,10,21,23,25,37,47,104
+  s_eee02508bc2657::t_ef4e38a376b81c 1,3-9,11-20,22,24,26-36,38-46,48-103
+packages/core-main/src/handoffs/handoff-store.ts
+  s_eee02508bc2657::t_b69ba3f433119c 103,140
+  s_eee02508bc2657::t_dcb6e82e773d8c 100-102,104-114,128,132-136
+  s_eee02508bc2657::t_8bc55cc06b111c 74-75,79-96,98-99,115-120,122-123,129-131,137,139
+  s_eee02508bc2657::t_b7d344471149eb 1,5-14,16-72,76-78,97,121,124-126,138,141-142
+  s_eee02508bc2657::t_1ac4eaf96acf92 2-4,15,73,127,143-144
+packages/core-main/src/index.ts
+  s_eee02508bc2657::t_750031089804b8 65-69,103,425,429-451,515,531
+  s_eee02508bc2657::t_d9a1832cd4afe3 40
+packages/core-main/tests/integration/ipc/handoffs.ipc.spec.ts
+  s_eee02508bc2657::t_5a9897ea71d860 1-106
+packages/core-main/src/mcp/mcp-server.ts
+  s_eee02508bc2657::t_5129d013fd982d 23-24,86
+docs/adr/168-a-handoff-is-a-stored-step-for-the-operator.md
+  s_eee02508bc2657::t_85de22761faf27 1-29
+packages/core-shared/src/electron-api/manifest.ts
+  s_eee02508bc2657::t_d9a1832cd4afe3 2610
+  s_eee02508bc2657::t_dc985dd568215f 2611-2651
+  s_eee02508bc2657::t_82d1b9b4fee8e6 123,2604-2609,2652-2653
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3018f1631c919519da7ee867bd9bf6981ca01831",
+  "prompts": {},
+  "sessions": {
+    "s_eee02508bc2657": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cc877d54-8642-4b8a-9db6-42e9f767bea4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
