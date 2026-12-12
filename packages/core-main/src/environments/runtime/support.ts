@@ -28,6 +28,10 @@ export function proxyEnvironment(binding: EgressBinding): Record<string, string>
     http_proxy: proxyUrl,
     https_proxy: proxyUrl,
     NO_PROXY: 'localhost,127.0.0.1',
+    // Some tools read only the lowercase name, such as Temporal's test server client.
+    no_proxy: 'localhost,127.0.0.1',
+    // Node's built-in fetch ignores the proxy variables without this.
+    NODE_USE_ENV_PROXY: '1',
     ...binding.env,
   }
 }
