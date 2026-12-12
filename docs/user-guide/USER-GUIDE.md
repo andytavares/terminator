@@ -762,6 +762,7 @@ An environment runs one worktree's project in its own Linux VM, so an agent can 
 - **Max running**: how many environments may run at once (3 by default). Each VM holds its memory until it stops, so keep this low.
 - **CPUs** and **Memory (GB)**: what each VM gets (2 and 4 by default).
 - **Allowed hosts**: hosts every environment may reach, one per line. `*` matches any subdomain, as in `*.githubusercontent.com`. The npm, GitHub and PyPI hosts are there to start with.
+- **Running environments**: every environment that isn't down, with its branch and state. Each row has **Stop**, which asks **Stop this environment?** first and frees its place under **Max running**.
 
 Each workspace's own settings add **Extra allowed hosts** and **Secrets the gateway adds**. A secret has a **Secret name** (like `GITHUB_TOKEN`), the hosts it's for, and a value. The VM only ever sees a stand-in. The gateway swaps in the real value on requests to those hosts, so a script in the VM can't read or leak it. The row says **Value stored** or **No value yet**.
 
@@ -769,7 +770,7 @@ Each workspace's own settings add **Extra allowed hosts** and **Secrets the gate
 
 **Use it.** When you cut a worktree whose project has a `devcontainer.json`, a notification asks **Start an environment?** with a **Start environment** button. Nothing starts on its own. Claude starts an environment with `env_up` and runs a command in it with `env_run`. `env_run` answers the exit code, the end of the output, and any hosts the gateway blocked meanwhile. `env_status`, `env_logs` and `env_egress` read its state, what ran in it, and its blocked requests, and `env_open` gives the preview's address on your Mac. `env_reset` and `env_allow_host` always ask you first. From a shell, the same tools are `termctl env status`, `termctl env run --command "npm test"` and so on.
 
-While an environment runs, its thread's Inbox card shows **Environment up** with the preview address, or **Environment starting** or **Environment failed** with the reason. Press the line to open the environment panel. The panel shows its **Ports**, a **Log** of what ran in it, and what was **Blocked**. Each blocked host has **Allow for this workspace**. **Reset** asks **Reset this environment?** first, because anything in the VM that isn't in the worktree or a volume is lost. Quick Actions has **Open preview**, **Environment logs** and **Reset environment**, and a quick action's command can use `{env}` for the preview address.
+While an environment runs, its thread's Inbox card shows **Environment up** with the preview address, or **Environment starting** or **Environment failed** with the reason. Press the line to open the environment panel. The panel shows its **Ports**, a **Log** of what ran in it, and what was **Blocked**. Each blocked host has **Allow for this workspace**. **Reset** asks **Reset this environment?** first, because anything in the VM that isn't in the worktree or a volume is lost. **Stop** asks **Stop this environment?** and then stops the VM. Quick Actions has **Open preview**, **Environment logs** and **Reset environment**, and a quick action's command can use `{env}` for the preview address.
 
 A scheduled run started as an agent brings its worktree's environment up first, when the worktree has a `.devcontainer`. Foundry lanes run their checks in the lane's environment, and a failed check's brief lists the hosts that were blocked. If an environment can't start, the run or lane goes on, on the Mac.
 
@@ -777,7 +778,7 @@ A scheduled run started as an agent brings its worktree's environment up first, 
 
 - **Egress is proxy-only.** The VM couldn't load its firewall rules, so only proxy settings hold egress. A program that ignores them can go around the gateway. Use an image that has `nftables`.
 - **A request failed, and the panel lists its host under Blocked.** The host isn't on any allowlist. Press **Allow for this workspace**, or leave it blocked.
-- **"3 environments are running; stop one first."** You're at **Max running**. Stop one, or raise the cap.
+- **"3 environments are running; stop one first."** You're at **Max running**. Stop one from its panel or from **Running environments** in Settings, or raise the cap.
 - **"The container service is not running."** Run `container system start`.
 - An environment stops when Terminator quits. Removing its worktree also deletes its volumes and built image.
 

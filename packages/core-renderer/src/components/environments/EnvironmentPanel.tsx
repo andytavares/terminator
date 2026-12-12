@@ -3,9 +3,10 @@ import { ExternalLink, RotateCcw, X } from 'lucide-react'
 import { Button } from '@terminator/extension-ui'
 import { useEnvironmentsStore, environmentForWorktree } from '../../stores/environments.store'
 import { useSettingsStore } from '../../stores/settings.store'
-import { useWorkspaceStore } from '../../stores/workspace.store'
 import { openLinkExternally } from '../home/thread-actions'
 import { ConfirmDialog } from '../ConfirmDialog'
+import { StopEnvironmentButton } from './StopEnvironmentButton'
+import { useWorktreeName } from './use-worktree-name'
 import type { Environment } from '../../../../core-shared/src/schemas/environment.schema'
 // The drawer's frame, close button and text box are the issue drawer's, so the two stay alike.
 import '../integrations/IssueDrawer.css'
@@ -17,13 +18,6 @@ const LOG_TAIL_BYTES = 4_000
 export interface EnvironmentPanelProps {
   worktree: string
   onClose: () => void
-}
-
-/** The branch the worktree has, or else the folder's own name. */
-function useWorktreeName(worktree: string): string {
-  const projects = useWorkspaceStore((s) => s.projectsByWorkspaceId)
-  const project = [...projects.values()].flat().find((p) => p.worktreePath === worktree)
-  return project?.gitBranch ?? worktree.split('/').filter(Boolean).pop() ?? worktree
 }
 
 /** The last of the log, read again while the panel is open. */
@@ -121,6 +115,7 @@ function PanelActions({ env }: { env: Environment }): React.JSX.Element {
       <Button onClick={() => setAsking(true)}>
         <RotateCcw /> Reset
       </Button>
+      {env.state !== 'down' && <StopEnvironmentButton worktree={env.worktree} />}
       {asking && (
         <ConfirmDialog
           title="Reset this environment?"
