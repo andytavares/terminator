@@ -54,6 +54,10 @@ import { useSettingsStore } from '../../../../../src/stores/settings.store'
 import { useIntegrationsStore } from '../../../../../src/stores/integrations.store'
 import { defaultGlobalSettings } from '../../../../../../core-shared/src/settings-defaults'
 import type { HomeLayout } from '../../../../../../core-shared/src/schemas/settings.schema'
+import type { Handoff } from '../../../../../../core-shared/src/schemas/handoff.schema'
+import { useHandoffsStore } from '../../../../../src/stores/handoffs.store'
+import { useExtensionRegistry } from '../../../../../src/extensions/registry'
+import { resetStore } from '../../../../../../test-support/src/renderer-stores'
 
 const NOW = Date.now()
 
@@ -100,6 +104,8 @@ beforeEach(() => {
   useDismissalsStore.setState({ entries: {} })
   useFocusStore.setState({ days: {}, planDismissedOn: null })
   useIntegrationsStore.setState({ connections: [] })
+  resetStore(useHandoffsStore)
+  resetStore(useExtensionRegistry)
   useLayout('tasks')
 })
 
@@ -507,5 +513,71 @@ describe('Home — the footer', () => {
     render(<HomeScreen />)
     await user.click(screen.getByRole('button', { name: /Open Insights/ }))
     expect(useHomeView.getState().view).toBe('insights')
+  })
+})
+
+const handoff = (id: string, title: string, overrides: Partial<Handoff> = {}): Handoff => ({
+  id,
+  title,
+  why: 'The agent cannot do it from its terminal.',
+  steps: [
+    {
+      action: 'Merge the PR',
+      where: { kind: 'browser', url: 'https://example.test/pr/491' },
+      expect: 'Merged',
+      ifNot: 'Tell the agent',
+    },
+  ],
+  doneWhen: 'The PR is merged.',
+  claudeSessionId: null,
+  terminalId: null,
+  projectDir: '/repos/storefront',
+  workspaceName: 'storefront',
+  branch: 'main',
+  createdAt: '2026-12-12T09:00:00.000Z',
+  status: 'open',
+  doneAt: null,
+  doneBy: null,
+  ...overrides,
+})
+
+describe('Home — the Handoffs section', () => {
+  it('lists the open handoffs after Needs you, in order, with only the first one opened', () => {
+    state.facts = [asking()]
+    resetStore(useHandoffsStore, {
+      handoffs: [
+        handoff('merge', 'Merge PR #491', { after: ['seed'], createdAt: '2026-12-12T08:00:00Z' }),
+        handoff('seed', 'Run the seed script', { createdAt: '2026-12-12T09:00:00Z' }),
+        handoff('approved', 'Approve the token', { status: 'done' }),
+      ],
+    })
+    render(<HomeScreen />)
+    const section = screen.getByRole('region', { name: 'Handoffs' })
+    const needsYou = screen.getByRole('region', { name: 'Needs you' })
+    expect(needsYou.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(section).getByRole('heading', { name: 'Handoffs · 2' })).toBeTruthy()
+    const titles = within(section).getAllByRole('button', { expanded: true })
+    expect(titles.map((title) => title.textContent)).toEqual(['Run the seed script'])
+    expect(
+      within(section)
+        .getAllByRole('article')
+        .map((card) => card.getAttribute('aria-label'))
+    ).toEqual(['Run the seed script', 'Merge PR #491'])
+  })
+
+  it('leaves the section out when no handoff is open', () => {
+    resetStore(useHandoffsStore, {
+      handoffs: [handoff('approved', 'Approve the token', { status: 'done' })],
+    })
+    render(<HomeScreen />)
+    expect(screen.queryByRole('region', { name: 'Handoffs' })).toBeNull()
+  })
+
+  it('opens the Handoffs tab from See all', async () => {
+    const user = userEvent.setup()
+    resetStore(useHandoffsStore, { handoffs: [handoff('seed', 'Run the seed script')] })
+    render(<HomeScreen />)
+    await user.click(screen.getByRole('button', { name: 'See all' }))
+    expect(useExtensionRegistry.getState().activeGlobalTabId).toBe('core.handoffs')
   })
 })

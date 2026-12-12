@@ -6,9 +6,11 @@ import { SCRATCH_PROJECT_ID } from '../../../core-shared/src/types/index'
 import { useExtensionRegistry } from '../extensions/registry'
 import { useWorkspaceStore } from '../stores/workspace.store'
 import { useSettingsStore } from '../stores/settings.store'
+import { useSessionStore } from '../stores/session.store'
 import { useActiveScope } from '../quick-actions/use-active-scope'
 import { TabBar } from '../components/terminal/TabBar'
 import { TerminalPane } from '../components/terminal/TerminalPane'
+import { HandoffBar } from '../components/handoffs/HandoffBar'
 
 /** What the main area can start, from its tab bar or its empty states. */
 export interface MainAreaActions {
@@ -132,7 +134,18 @@ function BranchArea({ projectId, ...actions }: MainAreaActions & { projectId: st
         onSelectProjectTab={setActiveProjectTab}
         onNewTab={actions.onNewTab}
       />
-      {ProjectTab ? <ProjectTab repoRoot={repoRoot} /> : <TerminalPane projectId={projectId} />}
+      {ProjectTab ? <ProjectTab repoRoot={repoRoot} /> : <BranchTerminal projectId={projectId} />}
+    </>
+  )
+}
+
+/** The branch's terminal, under the handoffs its active session waits on. */
+function BranchTerminal({ projectId }: { projectId: string }): React.JSX.Element {
+  const activeSessionId = useSessionStore((s) => s.getActiveSessionForProject(projectId))
+  return (
+    <>
+      {activeSessionId && <HandoffBar key={activeSessionId} sessionId={activeSessionId} />}
+      <TerminalPane projectId={projectId} />
     </>
   )
 }

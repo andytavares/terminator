@@ -1,4 +1,5 @@
 import type { Handoff } from '../../../../core-shared/src/schemas/handoff.schema'
+import type { SessionFacts } from '../../sidebar/session-facts'
 
 // The order to do handoffs in, across every session.
 
@@ -41,4 +42,15 @@ export function groupBySession(handoffs: Handoff[]): SessionGroup[] {
     groups.set(key, [...(groups.get(key) ?? []), handoff])
   }
   return [...groups].map(([sessionKey, grouped]) => ({ sessionKey, handoffs: grouped }))
+}
+
+/** The handoffs filed from any of these sessions: from its terminal or its Claude conversation. */
+export function handoffsOfSessions(handoffs: Handoff[], sessions: SessionFacts[]): Handoff[] {
+  const terminalIds = new Set(sessions.map((s) => s.sessionId))
+  const conversationIds = new Set(sessions.flatMap((s) => s.agent?.sessionId ?? []))
+  return handoffs.filter(
+    (h) =>
+      (h.terminalId !== null && terminalIds.has(h.terminalId)) ||
+      (h.claudeSessionId !== null && conversationIds.has(h.claudeSessionId))
+  )
 }

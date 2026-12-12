@@ -1,10 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import {
   groupBySession,
+  handoffsOfSessions,
   orderHandoffs,
   unfinishedAfter,
 } from '../../../../../src/components/handoffs/handoff-order'
+import { fact } from '../../sidebar/fixtures/facts'
 import type { Handoff } from '../../../../../../core-shared/src/schemas/handoff.schema'
+import type { SessionFacts } from '../../../../../src/sidebar/session-facts'
 
 const handoff = (id: string, createdAt: string, overrides: Partial<Handoff> = {}): Handoff => ({
   id,
@@ -93,5 +96,29 @@ describe('groupBySession', () => {
       ['install-proxy', 'merge-pr'],
       ['shell-step'],
     ])
+  })
+})
+
+describe('handoffsOfSessions', () => {
+  const conversation = (sessionId: string) =>
+    ({ agentId: 'claude', sessionId }) as SessionFacts['agent']
+
+  it('keeps the handoffs filed from the session terminal or its Claude conversation, in order', () => {
+    const builder = fact({ sessionId: 'term-1', agent: conversation('conv-1') })
+    const kept = handoffsOfSessions(
+      [
+        handoff('from-terminal', '1', { terminalId: 'term-1' }),
+        handoff('other-terminal', '2', { terminalId: 'term-2' }),
+        handoff('from-conversation', '3', { claudeSessionId: 'conv-1' }),
+        handoff('from-shell', '4'),
+      ],
+      [builder]
+    )
+    expect(ids(kept)).toEqual(['from-terminal', 'from-conversation'])
+  })
+
+  it('keeps no shell-filed handoff for a session with no agent', () => {
+    const shell = fact({ sessionId: 'term-1', agent: null })
+    expect(handoffsOfSessions([handoff('from-shell', '1')], [shell])).toEqual([])
   })
 })

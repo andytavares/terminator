@@ -449,3 +449,32 @@
 .inbox__empty p {
   margin: 0 0 8px;
 }
+
+/* A full-width line under the card, like the environment line. */
+.inbox-card:has(.inbox-card__handoffs) {
+  flex-wrap: wrap;
+}
+
+.inbox-card__handoffs {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 6px 28px;
+  border: 0;
+  background: transparent;
+  color: var(--tm-warning);
+  font: inherit;
+  font-size: var(--tm-font-size-xs);
+  text-align: left;
+  cursor: pointer;
+}
+
+.inbox-card__handoffs:hover {
+  color: var(--tm-text-primary);
+}
+
+.inbox-card__handoffs svg {
+  width: 11px;
+  height: 11px;
+}

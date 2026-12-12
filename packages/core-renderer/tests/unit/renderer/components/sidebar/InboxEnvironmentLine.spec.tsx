@@ -6,10 +6,14 @@ import { InboxList } from '../../../../../src/components/sidebar/InboxSidebar'
 import { useEnvironmentsStore } from '../../../../../src/stores/environments.store'
 import { useWorkspaceStore } from '../../../../../src/stores/workspace.store'
 import { useWorkMarks } from '../../../../../src/home/work-marks'
+import { useHandoffsStore } from '../../../../../src/stores/handoffs.store'
+import { useExtensionRegistry } from '../../../../../src/extensions/registry'
+import { resetStore } from '../../../../../../test-support/src/renderer-stores'
 import { installElectronApi } from '../../../../../../test-support/src/electron-api'
 import type { WorkThread } from '../../../../../src/home/work-threads'
 import type { Environment } from '../../../../../../core-shared/src/schemas/environment.schema'
 import type { Project } from '../../../../../../core-shared/src/types/index'
+import type { Handoff } from '../../../../../../core-shared/src/schemas/handoff.schema'
 
 vi.mock('../../../../../src/usage/record', () => ({ recordUse: vi.fn() }))
 
@@ -73,6 +77,8 @@ beforeEach(() => {
   vi.clearAllMocks()
   installElectronApi({ shell: { openExternal } })
   useWorkMarks.setState({ settled: {}, pinned: {}, snoozed: {}, restored: {} })
+  resetStore(useHandoffsStore)
+  resetStore(useExtensionRegistry)
   const project = { id: 'p1', worktreePath: WORKTREE } as unknown as Project
   useWorkspaceStore.setState({ projectsByWorkspaceId: new Map([['ws', [project]]]) })
 })
@@ -134,5 +140,64 @@ describe('InboxList — the environment line on the main checkout', () => {
     })
     renderCard(environment())
     expect(screen.getByText('Environment up')).toBeTruthy()
+  })
+})
+
+const handoff = (id: string, overrides: Partial<Handoff> = {}): Handoff => ({
+  id,
+  title: `Handoff ${id}`,
+  why: 'The agent cannot do it from its terminal.',
+  steps: [
+    {
+      action: 'Merge the PR',
+      where: { kind: 'browser', url: 'https://example.test/pr/491' },
+      expect: 'Merged',
+      ifNot: 'Tell the agent',
+    },
+  ],
+  doneWhen: 'The PR is merged.',
+  claudeSessionId: null,
+  terminalId: 's1',
+  projectDir: WORKTREE,
+  workspaceName: 'api',
+  branch: 'b',
+  createdAt: '2026-12-12T09:00:00.000Z',
+  status: 'open',
+  doneAt: null,
+  doneBy: null,
+  ...overrides,
+})
+
+describe('InboxList — the handoff line', () => {
+  it('counts the open handoffs of the card sessions', () => {
+    resetStore(useHandoffsStore, {
+      handoffs: [
+        handoff('seed'),
+        handoff('merge'),
+        handoff('approved', { status: 'done' }),
+        handoff('elsewhere', { terminalId: 's9' }),
+      ],
+    })
+    renderCard(null)
+    expect(screen.getByRole('button', { name: '2 handoffs for you' })).toBeTruthy()
+  })
+
+  it('shows no line when the card sessions have no open handoff', () => {
+    resetStore(useHandoffsStore, { handoffs: [handoff('approved', { status: 'done' })] })
+    renderCard(null)
+    expect(screen.queryByText(/for you/)).toBeNull()
+  })
+
+  it('opens the Handoffs tab on the first one in order', async () => {
+    resetStore(useHandoffsStore, {
+      handoffs: [
+        handoff('merge', { after: ['seed'], createdAt: '2026-12-12T08:00:00.000Z' }),
+        handoff('seed', { createdAt: '2026-12-12T09:00:00.000Z' }),
+      ],
+    })
+    renderCard(null)
+    await userEvent.click(screen.getByRole('button', { name: '2 handoffs for you' }))
+    expect(useHandoffsStore.getState().focusedId).toBe('seed')
+    expect(useExtensionRegistry.getState().activeGlobalTabId).toBe('core.handoffs')
   })
 })

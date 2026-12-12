@@ -3,6 +3,7 @@ import { PulseLine } from './PulseLine'
 import { NeedsYou } from './NeedsYou'
 import { TaskList } from './TaskList'
 import { HomeFooter } from './HomeFooter'
+import { HomeHandoffs } from '../handoffs/HomeHandoffs'
 import { useDeskFilter } from './desk-filter'
 import { usePlanSheet } from './plan-sheet'
 import type { DeskController } from './use-desk-controller'
@@ -35,6 +36,7 @@ export function TasksBody({ desk, controller }: TasksBodyProps): React.JSX.Eleme
       {showQueue && !quietWhileSearching && (
         <NeedsYou desk={desk} cursor={controller.cursor} handlers={controller.handlers} />
       )}
+      {showQueue && <HomeHandoffs />}
       {pressed !== 'needs-you' && <TaskList />}
       <HomeFooter />
       {sheetOpen && (
