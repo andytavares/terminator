@@ -168,13 +168,36 @@
 }
 
 .agent-message {
+  position: relative;
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
+/* Floats above the message's top-right corner, so it covers no text and moves none of it. */
+.agent-message__source {
+  position: absolute;
+  top: calc(-1 * var(--tm-space-3));
+  right: 0;
+  z-index: 1;
+  background: var(--tm-bg-elevated);
+  border: 1px solid var(--tm-border);
+  opacity: 0;
+}
+
+.agent-message:hover > .agent-message__source,
+.agent-message:focus-within > .agent-message__source,
+.agent-message__source[aria-pressed='true'] {
+  opacity: 1;
+}
+
 .agent-markdown {
   white-space: normal;
+}
+
+/* A person breaks a prompt's lines with Shift+Enter and means them, though Markdown joins them. */
+.agent-message--user .agent-markdown p {
+  white-space: pre-wrap;
 }
 
 /* A drawn diagram sits in the code block's pre; it needs no code chrome. */
@@ -386,8 +409,36 @@
   border-radius: var(--tm-radius-xs);
 }
 
-.agent-composer__mark--fence {
+.agent-composer__mark--fence,
+.agent-composer__mark--syntax {
   color: var(--tm-syntax-comment);
+}
+
+/* Colour and lines only: a weight, size or slant change would move glyphs off the box's caret. */
+.agent-composer__mark--strong {
+  color: var(--tm-syntax-attribute);
+}
+
+.agent-composer__mark--emphasis {
+  color: var(--tm-syntax-keyword);
+}
+
+.agent-composer__mark--strike {
+  color: var(--tm-text-muted);
+  text-decoration: line-through;
+}
+
+.agent-composer__mark--heading {
+  color: var(--tm-syntax-title);
+}
+
+.agent-composer__mark--quote {
+  color: var(--tm-text-muted);
+}
+
+.agent-composer__mark--link {
+  color: var(--tm-syntax-literal);
+  text-decoration: underline;
 }
 
 .agent-composer__input:focus-visible {
@@ -637,14 +688,12 @@
   font-size: var(--tm-font-size-xs);
 }
 
-.agent-find__match {
-  background: var(--tm-warning-dim);
-  color: inherit;
+::highlight(agent-find) {
+  background-color: var(--tm-warning-dim);
 }
 
-.agent-find__match--current {
-  outline: 1px solid var(--tm-warning);
-  background: var(--tm-warning);
+::highlight(agent-find-current) {
+  background-color: var(--tm-warning);
   color: var(--tm-bg-base);
 }
 

@@ -62,6 +62,8 @@ export type { ListInputProps } from './ListInput'
 
 export { Markdown } from './Markdown'
 export type { MarkdownProps } from './Markdown'
+export { CodeBlock } from './CodeBlock'
+export type { CodeBlockProps } from './CodeBlock'
 
 export { RelativeTime } from './RelativeTime'
 export type { RelativeTimeProps } from './RelativeTime'

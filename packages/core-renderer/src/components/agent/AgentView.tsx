@@ -1,6 +1,7 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   Brain,
+  Code,
   FilePlus,
   FileText,
   FolderInput,
@@ -13,7 +14,15 @@ import {
   Wrench,
   type LucideIcon,
 } from 'lucide-react'
-import { Button, Checkbox, Chip, DiffSurface, ToolCard } from '@terminator/extension-ui'
+import {
+  Button,
+  Checkbox,
+  Chip,
+  DiffSurface,
+  IconButton,
+  Markdown,
+  ToolCard,
+} from '@terminator/extension-ui'
 import { plural } from '@terminator/extension-sdk/plain'
 import type { AgentPermissionAsk } from '@terminator/extension-sdk'
 import { useSessionStore } from '../../stores/session.store'
@@ -35,11 +44,10 @@ import { JumpToLatest, useAtLatest } from './follow-latest'
 import { splitAttachedContext } from './attached-context'
 import {
   FindBar,
-  Highlighted,
-  firstMatches,
   noFind,
   shownText,
   useFind,
+  useFindMarks,
   type FindControls,
   type FindState,
 } from './find'
@@ -47,6 +55,7 @@ import { useAgentTranscript, useBabysit, type AgentAsk } from './use-agent-trans
 import { QuestionsBand } from './QuestionsBand'
 import { ChatFolders, ChatGreeting } from './ChatContext'
 import { AgentMarkdown } from './AgentMarkdown'
+import { openLinkExternally } from '../home/thread-actions'
 import { recordUse } from '../../usage/record'
 import { shortDuration } from './duration'
 import { WorkingSign } from './working-sign'
@@ -208,7 +217,9 @@ function PlanList({ plan }: { plan: NonNullable<Transcript['plan']> }): React.JS
     <ul className="agent-plan" aria-label="Plan">
       {plan.map((item, i) => (
         <li key={i} className={`agent-plan__item agent-plan__item--${item.status}`}>
-          {item.content}
+          <Markdown inline fetchesNothing onOpenLink={openLinkExternally}>
+            {item.content}
+          </Markdown>
         </li>
       ))}
     </ul>
@@ -219,7 +230,6 @@ type MessageEntry = Extract<TranscriptEntry, { kind: 'message' }>
 
 interface TranscriptMarks {
   find: FindState
-  firstMatch: Map<TranscriptEntry, number>
   /** Each entry's index in the whole transcript, which a citation names. */
   entryIndex: Map<TranscriptEntry, number>
   onShowSource: (quote: string) => void
@@ -241,26 +251,31 @@ function SentContext({ message, marks }: { message: MessageEntry; marks: Transcr
   )
 }
 
+/** A message's text as Markdown, or as its raw source while its toggle is pressed. */
+function MessageBody({ text }: { text: string }) {
+  const [source, setSource] = useState(false)
+  return (
+    <>
+      <IconButton
+        className="agent-message__source"
+        icon={Code}
+        label="Show Markdown source"
+        size="sm"
+        pressed={source}
+        onClick={() => setSource(!source)}
+      />
+      {source ? text : <AgentMarkdown text={text} />}
+    </>
+  )
+}
+
 function Message({ entry, marks }: { entry: MessageEntry; marks: TranscriptMarks }) {
   const text = shownText(entry)
-  const className = `agent-message agent-message--${entry.role}`
   const entryIndex = entry.role === 'agent' ? marks.entryIndex.get(entry) : undefined
-  if (text && entry.role !== 'user' && !marks.find.query)
-    return (
-      <div className={className} data-entry-index={entryIndex}>
-        <AgentMarkdown text={text} />
-      </div>
-    )
-  // While finding, the plain text shows so every match can be marked.
   const bubble = text && (
-    <p className={className} data-entry-index={entryIndex}>
-      <Highlighted
-        text={text}
-        query={marks.find.query}
-        first={marks.firstMatch.get(entry) ?? 0}
-        current={marks.find.current}
-      />
-    </p>
+    <div className={`agent-message agent-message--${entry.role}`} data-entry-index={entryIndex}>
+      <MessageBody text={text} />
+    </div>
   )
   if (entry.role !== 'user') return bubble
   return (
@@ -423,29 +438,23 @@ function TurnParts(props: TurnViewProps & { parts: TurnPart[] }) {
   )
 }
 
-function useScrollToCurrentMatch(log: React.RefObject<HTMLDivElement | null>, find: FindState) {
-  useEffect(() => {
-    log.current?.querySelector('.agent-find__match--current')?.scrollIntoView?.({ block: 'center' })
-  }, [log, find])
-}
-
 const logRole = { role: 'log', 'aria-live': 'polite', 'aria-label': 'Agent transcript' } as const
 
 interface TranscriptLogProps {
   transcript: Transcript
   running: boolean
   cwd: string
-  marks: Omit<TranscriptMarks, 'firstMatch' | 'entryIndex'>
+  marks: Omit<TranscriptMarks, 'entryIndex'>
   log: React.RefObject<HTMLDivElement | null>
+  onMatchCount: (total: number) => void
 }
 
 function TranscriptLog(props: TranscriptLogProps): React.JSX.Element {
   const { transcript, log } = props
-  useScrollToCurrentMatch(log, props.marks.find)
+  useFindMarks(log, props.marks.find, props.onMatchCount)
   const latest = useAtLatest(log)
   const marks = {
     ...props.marks,
-    firstMatch: firstMatches(transcript.entries, props.marks.find.query),
     entryIndex: new Map(transcript.entries.map((entry, i) => [entry, i])),
   }
   return (
@@ -458,7 +467,9 @@ function TranscriptLog(props: TranscriptLogProps): React.JSX.Element {
   )
 }
 
-function TranscriptTurns(props: Omit<TranscriptLogProps, 'log'> & { marks: TranscriptMarks }) {
+function TranscriptTurns(
+  props: Omit<TranscriptLogProps, 'log' | 'onMatchCount'> & { marks: TranscriptMarks }
+) {
   const { transcript } = props
   const turns = splitTurns(transcript.entries)
   return (
@@ -571,11 +582,12 @@ export function AgentView({ sessionId }: { sessionId: string }): React.JSX.Eleme
   const { transcript, asks, exited } = useAgentTranscript(sessionId)
   const running = useSessionStore((s) => s.sessions.get(sessionId)?.agentTurn === true)
   const cwd = useSessionStore((s) => s.sessions.get(sessionId)?.cwd ?? '')
-  const controls = useFind(transcript)
+  const controls = useFind()
   useEffect(() => recordUse('core.agent.view', 'shown'), [sessionId])
   const log = useRef<HTMLDivElement>(null)
   const onShowSource = showSourceWith(controls)
   const marks = { find: controls.find ?? noFind, onShowSource }
+  const onMatchCount = controls.setTotal
   const composer = { sessionId, running, disabled: exited, onShowSource }
   return (
     <section className="agent-view" aria-label="Agent session" onKeyDown={openFindOnKey(controls)}>
@@ -583,7 +595,7 @@ export function AgentView({ sessionId }: { sessionId: string }): React.JSX.Eleme
       <WorkLinks sessionId={sessionId} />
       <ChatFolders sessionId={sessionId} />
       <AskBands sessionId={sessionId} asks={asks} />
-      <TranscriptLog {...{ transcript, running, cwd, log, marks }} />
+      <TranscriptLog {...{ transcript, running, cwd, log, marks, onMatchCount }} />
       <CiteLayer log={log} tabId={sessionId} />
       {exited && <p className="agent-view__exited">The agent exited.</p>}
       {transcript.entries.length === 0 && <ChatGreeting sessionId={sessionId} />}

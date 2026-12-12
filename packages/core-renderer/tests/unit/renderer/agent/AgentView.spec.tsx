@@ -110,6 +110,7 @@ const find = (): HTMLInputElement => screen.getByLabelText('Find in the transcri
 
 beforeEach(() => {
   vi.clearAllMocks()
+  installHighlights()
   agents.history.mockResolvedValue(replyOf([text('agent_message_chunk', 'Earlier reply')]))
   agents.openAsks.mockResolvedValue({ data: [] })
   agents.answer.mockResolvedValue({ data: true })
@@ -851,13 +852,12 @@ describe('AgentView Babysit PR', () => {
 })
 
 describe('AgentView rich replies', () => {
-  it('renders an agent reply as Markdown and keeps the user message plain', async () => {
+  it('renders both the agent reply and the user message as Markdown', async () => {
     const log = await reply('## Plan\n\n- one\n- two\n\n| Name | Value |\n| --- | --- |\n| a | 1 |')
     expect(within(log).getByRole('heading', { level: 2, name: 'Plan' })).toBeTruthy()
     expect(within(log).getAllByRole('listitem')).toHaveLength(2)
     expect(within(log).getAllByRole('cell')).toHaveLength(2)
-    expect(within(log).getByText('# not a heading')).toBeTruthy()
-    expect(within(log).queryByRole('heading', { level: 1 })).toBeNull()
+    expect(within(log).getByRole('heading', { level: 1, name: 'not a heading' })).toBeTruthy()
   })
 
   it('opens a link through the shell, not the view', async () => {
@@ -940,11 +940,15 @@ describe('AgentView mermaid diagrams while a reply streams', () => {
   })
 })
 
-/** Mounts a transcript with three "alpha"s and opens find with Cmd+F from the prompt box. */
+/** A reply with three "alpha"s (plain, bold, in a fence), then a prompt "ALPHA"; find opened
+ *  with Cmd+F from the prompt box. */
 async function openFind() {
   const user = userEvent.setup()
   agents.history.mockResolvedValue(
-    replyOf([text('agent_message_chunk', 'Alpha beta alpha'), text('user_message_chunk', 'ALPHA')])
+    replyOf([
+      text('agent_message_chunk', 'Alpha **alpha** beta\n\n```\nalpha code\n```'),
+      text('user_message_chunk', 'ALPHA'),
+    ])
   )
   await mountView()
   await user.click(box())
@@ -952,26 +956,241 @@ async function openFind() {
   return user
 }
 
-describe('AgentView find', () => {
-  it('counts matches, moves between them and closes on Escape', async () => {
+/** A minimal CSS Custom Highlight API, which jsdom lacks; the config unstubs it after each test. */
+function installHighlights(): Map<string, Set<Range>> {
+  const highlights = new Map<string, Set<Range>>()
+  vi.stubGlobal(
+    'Highlight',
+    class extends Set<Range> {
+      constructor(...ranges: Range[]) {
+        super(ranges)
+      }
+    }
+  )
+  vi.stubGlobal('CSS', { highlights })
+  return highlights
+}
+
+const rangesOf = (highlights: Map<string, Set<Range>>, name: string): Range[] => [
+  ...(highlights.get(name) ?? []),
+]
+
+describe('AgentView find counts', () => {
+  it('counts the matches in the rendered text of replies and prompts', async () => {
+    installHighlights()
     const user = await openFind()
     await user.type(find(), 'alpha')
-    expect(screen.getByText('1 of 3')).toBeTruthy()
-    expect(screen.getAllByRole('mark')).toHaveLength(3)
-    await user.keyboard('{Enter}')
-    expect(screen.getByText('2 of 3')).toBeTruthy()
-    await user.keyboard('{Shift>}{Enter}{/Shift}')
-    expect(screen.getByText('1 of 3')).toBeTruthy()
-    await user.keyboard('{Escape}')
-    expect(screen.queryByLabelText('Find in the transcript')).toBeNull()
-    expect(screen.queryByRole('mark')).toBeNull()
-    expect(recordUse).toHaveBeenCalledWith('core.agent.find', 'shortcut')
+    expect(screen.getByText('1 of 4')).toBeTruthy()
   })
 
   it('says 0 of 0 when nothing matches', async () => {
     const user = await openFind()
     await user.type(find(), 'zzz')
     expect(screen.getByText('0 of 0')).toBeTruthy()
+  })
+
+  it('marks the current match on its own and the other matches together', async () => {
+    const highlights = installHighlights()
+    const user = await openFind()
+    await user.type(find(), 'alpha')
+    expect(rangesOf(highlights, 'agent-find-current').map(String)).toEqual(['Alpha'])
+    expect(rangesOf(highlights, 'agent-find').map(String)).toEqual(['alpha', 'alpha', 'ALPHA'])
+  })
+})
+
+/** Whether the one current match lies inside `element`. */
+const holdsCurrentMatch = (highlights: Map<string, Set<Range>>, element: HTMLElement): boolean =>
+  element.contains(rangesOf(highlights, 'agent-find-current')[0]?.startContainer ?? null)
+
+describe('AgentView find moves', () => {
+  it('moves the current match back and forth through bold text, a fence and a prompt, wrapping', async () => {
+    const highlights = installHighlights()
+    const user = await openFind()
+    await user.type(find(), 'alpha')
+    const log = within(screen.getByRole('log'))
+    await user.keyboard('{Shift>}{Enter}{/Shift}')
+    expect(screen.getByText('4 of 4')).toBeTruthy()
+    expect(holdsCurrentMatch(highlights, log.getByText('ALPHA'))).toBe(true)
+    await user.keyboard('{Enter}{Enter}')
+    expect(holdsCurrentMatch(highlights, log.getByText('alpha', { selector: 'strong' }))).toBe(true)
+    await user.keyboard('{Enter}')
+    expect(screen.getByText('3 of 4')).toBeTruthy()
+    expect(holdsCurrentMatch(highlights, log.getByText('alpha code'))).toBe(true)
+  })
+})
+
+describe('AgentView find closes', () => {
+  it('clears the marks and closes on Escape', async () => {
+    const highlights = installHighlights()
+    const user = await openFind()
+    await user.type(find(), 'alpha')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByLabelText('Find in the transcript')).toBeNull()
+    expect([...highlights.keys()]).toEqual([])
+    expect(recordUse).toHaveBeenCalledWith('core.agent.find', 'shortcut')
+  })
+})
+
+describe('AgentView find after the log redraws', () => {
+  it('marks the text that shows after a message switches to its source', async () => {
+    const highlights = installHighlights()
+    const user = await openFind()
+    await user.type(find(), 'alpha')
+    const [replySource] = within(screen.getByRole('log')).getAllByRole('button', {
+      name: 'Show Markdown source',
+    })
+    await user.click(replySource)
+    const marked = [
+      ...rangesOf(highlights, 'agent-find-current'),
+      ...rangesOf(highlights, 'agent-find'),
+    ]
+    expect(marked.map(String)).toEqual(['Alpha', 'alpha', 'alpha', 'ALPHA'])
+    expect(marked.every((range) => range.startContainer.isConnected)).toBe(true)
+  })
+})
+
+/** Opens find from the prompt box of the `nth` view on screen and types `query`. */
+async function findIn(nth: number, query: string) {
+  const user = userEvent.setup()
+  await user.click(screen.getAllByLabelText('Message the agent')[nth])
+  await user.keyboard('{Meta>}f{/Meta}')
+  await user.type(screen.getAllByLabelText('Find in the transcript')[nth], query)
+  return user
+}
+
+async function findInReply(markdown: string, query: string) {
+  const highlights = installHighlights()
+  agents.history.mockResolvedValue(replyOf([text('agent_message_chunk', markdown)]))
+  await mountView()
+  const user = await findIn(0, query)
+  return { highlights, user }
+}
+
+describe('AgentView find text that formatting splits', () => {
+  it('marks a match after a letter whose lower case is longer', async () => {
+    const { highlights } = await findInReply('İstanbul alpha', 'alpha')
+    expect(screen.getByText('1 of 1')).toBeTruthy()
+    expect(rangesOf(highlights, 'agent-find-current').map(String)).toEqual(['alpha'])
+  })
+
+  it('finds a word split by bold, and words split across paragraphs', async () => {
+    const { highlights, user } = await findInReply('**al**pha\n\none two\n\nthree', 'alpha')
+    expect(rangesOf(highlights, 'agent-find-current').map(String)).toEqual(['alpha'])
+    await user.clear(find())
+    await user.type(find(), 'two three')
+    expect(screen.getByText('1 of 1')).toBeTruthy()
+  })
+})
+
+describe('AgentView find when the count changes', () => {
+  it('keeps the current match within the count when a redraw drops matches', async () => {
+    const { highlights, user } = await findInReply('x \\*\\* y **bold**', 'zz')
+    const [source] = within(screen.getByRole('log')).getAllByRole('button', {
+      name: 'Show Markdown source',
+    })
+    await user.click(source)
+    await user.clear(find())
+    await user.type(find(), '**')
+    await user.keyboard('{Enter}')
+    expect(screen.getByText('2 of 2')).toBeTruthy()
+    await user.click(source)
+    expect(screen.getByText('1 of 1')).toBeTruthy()
+    expect(rangesOf(highlights, 'agent-find-current').map(String)).toEqual(['**'])
+  })
+})
+
+describe('AgentView find in two views', () => {
+  it('keeps one view marked while the other finds and closes', async () => {
+    const highlights = installHighlights()
+    agents.history.mockResolvedValue(replyOf([text('agent_message_chunk', 'alpha beta')]))
+    await mountView()
+    await mountView()
+    await findIn(0, 'alpha')
+    const user = await findIn(1, 'beta')
+    expect(rangesOf(highlights, 'agent-find-current').map(String)).toEqual(['alpha', 'beta'])
+    await user.keyboard('{Escape}')
+    expect(rangesOf(highlights, 'agent-find-current').map(String)).toEqual(['alpha'])
+  })
+})
+
+describe('AgentView find over rendered replies', () => {
+  it('keeps a reply rendered as Markdown while find has a query', async () => {
+    const user = userEvent.setup()
+    const log = await reply('## Plan\n\n| Name | Value |\n| --- | --- |\n| a | 1 |')
+    await user.click(box())
+    await user.keyboard('{Meta>}f{/Meta}')
+    await user.type(find(), 'plan')
+    expect(screen.getByText('1 of 1')).toBeTruthy()
+    expect(within(log).getByRole('heading', { level: 2, name: 'Plan' })).toBeTruthy()
+    expect(within(log).getAllByRole('cell')).toHaveLength(2)
+  })
+})
+
+describe('AgentView Markdown source', () => {
+  it('gives every message, a thought included, its own source toggle', async () => {
+    agents.history.mockResolvedValue(
+      replyOf([
+        text('user_message_chunk', 'Fix it'),
+        text('agent_thought_chunk', 'Thinking'),
+        text('agent_message_chunk', 'Done'),
+      ])
+    )
+    await mountView()
+    const log = screen.getByRole('log')
+    expect(within(log).getAllByRole('button', { name: 'Show Markdown source' })).toHaveLength(3)
+  })
+
+  it('shows one reply as its raw text while its toggle is pressed, and as Markdown again after', async () => {
+    const user = userEvent.setup()
+    const log = await reply('## Plan\n\n- one')
+    const [, replyToggle] = within(log).getAllByRole('button', { name: 'Show Markdown source' })
+    await user.click(replyToggle)
+    expect(replyToggle.getAttribute('aria-pressed')).toBe('true')
+    expect(within(log).getByText('## Plan - one')).toBeTruthy()
+    expect(within(log).queryByRole('heading', { level: 2 })).toBeNull()
+    expect(within(log).getByRole('heading', { level: 1, name: 'not a heading' })).toBeTruthy()
+    await user.click(replyToggle)
+    expect(within(log).getByRole('heading', { level: 2, name: 'Plan' })).toBeTruthy()
+  })
+})
+
+describe('AgentView code blocks', () => {
+  it('draws a fence with a language as a highlighted block with a Copy button', async () => {
+    const log = await reply('```ts\nconst a = 1\n```')
+    expect(await within(log).findByText('const', { selector: '.hljs-keyword' })).toBeTruthy()
+    expect(within(log).getByRole('button', { name: 'Copy code' })).toBeTruthy()
+  })
+
+  it('draws a fence with no language as a block with a Copy button', async () => {
+    const log = await reply('```\nplain words\n```')
+    expect(within(log).getByText('plain words').tagName).toBe('CODE')
+    expect(within(log).getByRole('button', { name: 'Copy code' })).toBeTruthy()
+  })
+})
+
+describe('AgentView reply while it streams', () => {
+  it('draws each partial table and fence, then the finished fence highlighted', async () => {
+    const view = render(<AgentMarkdown text="| a |" />)
+    view.rerender(<AgentMarkdown text={'| a |\n| -'} />)
+    view.rerender(<AgentMarkdown text={'```ts\nconst'} />)
+    view.rerender(<AgentMarkdown text={'```ts\nconst a = 1\n```'} />)
+    expect(await screen.findByText('const', { selector: '.hljs-keyword' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Copy code' })).toBeTruthy()
+  })
+})
+
+const planOf = (content: string): AgentUpdate => ({
+  sessionUpdate: 'plan',
+  entries: [{ content, status: 'pending', priority: 'high' }],
+})
+
+describe('AgentView plan', () => {
+  it('renders inline Markdown in each plan item', async () => {
+    agents.history.mockResolvedValue(replyOf([planOf('Run `npm test`, then **ship**')]))
+    await mountView()
+    const plan = screen.getByRole('list', { name: 'Plan' })
+    expect(within(plan).getByText('npm test').tagName).toBe('CODE')
+    expect(within(plan).getByText('ship').tagName).toBe('STRONG')
   })
 })
 

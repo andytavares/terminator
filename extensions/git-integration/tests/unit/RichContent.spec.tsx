@@ -45,6 +45,14 @@ describe('RichContent', () => {
   })
 })
 
+describe('RichContent — leaves a fenced block with no language unhighlighted', () => {
+  it('leaves a fenced block with no language unhighlighted', () => {
+    render(<RichContent>{'```\nconst a = 1\n```'}</RichContent>)
+    const code = screen.getByRole('code')
+    expect(code.innerHTML).toBe('const a = 1')
+  })
+})
+
 describe('RichContent — leaves inline code unhighlighted', () => {
   it('leaves inline code unhighlighted', () => {
     render(<RichContent>{'run `npm ci`'}</RichContent>)

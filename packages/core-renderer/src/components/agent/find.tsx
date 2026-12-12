@@ -1,8 +1,8 @@
-import React, { useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { IconButton } from '@terminator/extension-ui'
 import { recordUse } from '../../usage/record'
-import type { Transcript, TranscriptEntry } from './fold-updates'
+import type { TranscriptEntry } from './fold-updates'
 import { splitAttachedContext } from './attached-context'
 
 export interface FindState {
@@ -12,74 +12,145 @@ export interface FindState {
 
 export const noFind: FindState = { query: '', current: 0 }
 
-/** The text with each case-insensitive match of the query marked; `current` is the global index. */
-export function Highlighted(props: {
-  text: string
-  query: string
-  first: number
-  current: number
-}): React.ReactNode {
-  const { text, query } = props
-  if (!query) return text
-  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const parts = text.split(new RegExp(`(${escaped})`, 'i'))
-  let index = props.first
-  return parts.map((part, i) => {
-    if (i % 2 === 0) return part
-    const cls = index === props.current ? ' agent-find__match--current' : ''
-    return (
-      <mark key={i} className={`agent-find__match${cls}`} data-index={index++}>
-        {part}
-      </mark>
-    )
-  })
-}
-
-const countMatches = (text: string, query: string): number =>
-  query ? text.toLowerCase().split(query.toLowerCase()).length - 1 : 0
-
 type MessageEntry = Extract<TranscriptEntry, { kind: 'message' }>
 
 /** The text a message shows: a sent message without the context that went after it. */
 export const shownText = (entry: MessageEntry): string =>
   entry.role === 'user' ? splitAttachedContext(entry.text).text : entry.text
 
-/** For each message, the global index of its first match. */
-export function firstMatches(
-  entries: TranscriptEntry[],
-  query: string
-): Map<TranscriptEntry, number> {
-  const first = new Map<TranscriptEntry, number>()
-  let seen = 0
-  for (const entry of entries) {
-    if (entry.kind !== 'message') continue
-    first.set(entry, seen)
-    seen += countMatches(shownText(entry), query)
+const outsideButtons: NodeFilter = (node) =>
+  node.parentElement?.closest('button') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+
+/** A message's text nodes, each with where its text starts in the message's joined text. */
+interface RenderedText {
+  text: string
+  nodes: { node: Text; start: number }[]
+}
+
+function renderedTextOf(message: Element): RenderedText {
+  const walker = document.createTreeWalker(message, NodeFilter.SHOW_TEXT, outsideButtons)
+  const joined: RenderedText = { text: '', nodes: [] }
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    joined.nodes.push({ node: node as Text, start: joined.text.length })
+    joined.text += (node as Text).data
   }
-  return first
+  return joined
+}
+
+/** The text node and offset of `at`; `end` takes the node a match ends in, not the next one. A
+ *  match is never empty, so some node always holds it. */
+function pointAt({ nodes }: RenderedText, at: number, end: boolean): [Text, number] {
+  const holder = nodes.filter(({ start }) => (end ? start < at : start <= at)).pop()!
+  return [holder.node, at - holder.start]
+}
+
+// Whitespace in the query matches any whitespace, so a quote copied across paragraphs is found.
+const patternOf = (query: string): RegExp =>
+  new RegExp(
+    query
+      .trim()
+      .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      .replace(/\s+/g, '\\s*'),
+    'gi'
+  )
+
+/** Each case-insensitive match of the query in the messages' rendered text, in document order.
+ *  A match may cross formatting, like `**al**pha`, but never runs from one message into the next. */
+function matchRanges(log: HTMLElement, query: string): Range[] {
+  if (query.trim() === '') return []
+  const ranges: Range[] = []
+  for (const message of log.querySelectorAll('.agent-message')) {
+    const joined = renderedTextOf(message)
+    for (const match of joined.text.matchAll(patternOf(query))) {
+      const range = document.createRange()
+      range.setStart(...pointAt(joined, match.index, false))
+      range.setEnd(...pointAt(joined, match.index + match[0].length, true))
+      ranges.push(range)
+    }
+  }
+  return ranges
+}
+
+/** Adds `ranges` to the named highlight. Every agent view on screen shares it, so each one takes
+ *  back only its own ranges. */
+function addRanges(name: string, ranges: Range[]): () => void {
+  const highlight = CSS.highlights.get(name) ?? new Highlight()
+  CSS.highlights.set(name, highlight)
+  for (const range of ranges) highlight.add(range)
+  return () => {
+    for (const range of ranges) highlight.delete(range)
+    if (highlight.size === 0) CSS.highlights.delete(name)
+  }
+}
+
+function markMatches(ranges: Range[], current: Range | undefined): () => void {
+  if (ranges.length === 0) return () => undefined
+  const others = addRanges(
+    'agent-find',
+    ranges.filter((range) => range !== current)
+  )
+  const own = addRanges('agent-find-current', current ? [current] : [])
+  return () => {
+    others()
+    own()
+  }
+}
+
+/** The current match's index once a redraw may have dropped matches under it. */
+const withinCount = (current: number, total: number): number =>
+  Math.max(0, Math.min(current, total - 1))
+
+/** Counts each change to the log's DOM while `watching`: a streamed chunk, a code block's late
+ *  colours or a source toggle replaces text nodes, and a range on a removed node marks nothing. */
+function useLogRedraws(log: React.RefObject<HTMLElement | null>, watching: boolean): number {
+  const [redraws, setRedraws] = useState(0)
+  useEffect(() => {
+    if (!watching || !log.current) return
+    const observer = new MutationObserver(() => setRedraws((count) => count + 1))
+    observer.observe(log.current, { childList: true, subtree: true, characterData: true })
+    return () => observer.disconnect()
+  }, [log, watching])
+  return redraws
+}
+
+/** Marks the query's matches in the log and reports how many there are, again after each redraw.
+ *  Only a new query or a move scrolls, so a streaming reply doesn't pull the view back. */
+export function useFindMarks(
+  log: React.RefObject<HTMLElement | null>,
+  { query, current }: FindState,
+  onCount: (total: number) => void
+): void {
+  const redraws = useLogRedraws(log, query !== '')
+  const currentRange = useRef<Range | undefined>(undefined)
+  useLayoutEffect(() => {
+    const ranges = log.current && query ? matchRanges(log.current, query) : []
+    onCount(ranges.length)
+    currentRange.current = ranges[withinCount(current, ranges.length)]
+    return markMatches(ranges, currentRange.current)
+  }, [log, query, current, onCount, redraws])
+  useLayoutEffect(() => {
+    currentRange.current?.startContainer.parentElement?.scrollIntoView?.({ block: 'center' })
+  }, [query, current])
 }
 
 export interface FindControls {
   find: FindState | null
   total: number
+  setTotal: (total: number) => void
   open: () => void
   close: () => void
   setQuery: (query: string) => void
   move: (step: 1 | -1) => void
 }
 
-/** The find bar's state: the query, the current match, and how many there are. */
-export function useFind(transcript: Transcript): FindControls {
+/** The find bar's state: the query, the current match, and how many matches the log shows. */
+export function useFind(): FindControls {
   const [find, setFind] = useState<FindState | null>(null)
-  const total = find
-    ? transcript.entries.reduce(
-        (sum, e) => sum + (e.kind === 'message' ? countMatches(shownText(e), find.query) : 0),
-        0
-      )
-    : 0
+  const [total, setTotal] = useState(0)
   return {
     find,
     total,
+    setTotal,
     open: () => {
       recordUse('core.agent.find', 'shortcut')
       setFind((f) => f ?? noFind)
@@ -100,7 +171,7 @@ function onFindKey(e: React.KeyboardEvent, { move, close }: FindControls): void 
 
 export function FindBar(props: { find: FindState; controls: FindControls }): React.JSX.Element {
   const { find, controls } = props
-  const position = controls.total === 0 ? 0 : find.current + 1
+  const position = controls.total === 0 ? 0 : withinCount(find.current, controls.total) + 1
   return (
     <div className="agent-find" role="search">
       <input

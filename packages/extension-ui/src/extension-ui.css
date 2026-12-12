@@ -1119,3 +1119,106 @@ dialog.tmui-modal:not(.tmui-drawer) {
   gap: 6px;
   padding: 0 12px 10px;
 }
+
+/* Colours for highlight.js output. The --tm-syntax-* tokens pass WCAG AA in both themes, as
+   diff-syntax-contrast.spec.ts checks. */
+.hljs {
+  color: var(--tm-text-primary);
+  background: transparent;
+}
+
+.hljs-comment,
+.hljs-quote {
+  color: var(--tm-syntax-comment);
+  font-style: italic;
+}
+
+.hljs-doctag,
+.hljs-keyword,
+.hljs-formula {
+  color: var(--tm-syntax-keyword);
+}
+
+.hljs-section,
+.hljs-name,
+.hljs-selector-tag,
+.hljs-deletion,
+.hljs-subst {
+  color: var(--tm-syntax-tag);
+}
+
+.hljs-literal {
+  color: var(--tm-syntax-literal);
+}
+
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-attribute,
+.hljs-meta .hljs-string {
+  color: var(--tm-syntax-string);
+}
+
+.hljs-attr,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-type,
+.hljs-selector-class,
+.hljs-selector-attr,
+.hljs-selector-pseudo,
+.hljs-number {
+  color: var(--tm-syntax-number);
+}
+
+.hljs-symbol,
+.hljs-bullet,
+.hljs-link,
+.hljs-meta,
+.hljs-selector-id,
+.hljs-title {
+  color: var(--tm-syntax-title);
+}
+
+.hljs-built_in,
+.hljs-title.class_,
+.hljs-class .hljs-title {
+  color: var(--tm-syntax-attribute);
+}
+
+.hljs-emphasis {
+  font-style: italic;
+}
+
+.hljs-strong {
+  font-weight: 700;
+}
+
+.hljs-link {
+  text-decoration: underline;
+}
+
+.tmui-code-block {
+  position: relative;
+  display: block;
+}
+
+/* The code scrolls under its own right margin, so a long line never runs beneath the Copy button. */
+.tmui-code-block > code {
+  display: block;
+  overflow-x: auto;
+  padding-right: calc(var(--tm-control-height-sm) + var(--tm-space-2));
+}
+
+.tmui-code-block__copy {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+:where(.tmui-markdown pre:has(> .tmui-code-block)) {
+  padding: var(--tm-space-3) var(--tm-space-4);
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-radius-md);
+  background: var(--tm-bg-card);
+  line-height: 1.5;
+}

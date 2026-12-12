@@ -59,8 +59,8 @@ export interface MarkdownProps {
   className?: string
   /** Called with the absolute http(s) or mailto address the reader clicked. */
   onOpenLink: (url: string) => void
-  /** Draws a fenced block that names a language, e.g. with a syntax highlighter. Without it the
-   * block renders as plain `pre` and `code`. */
+  /** Draws a fenced block, e.g. with a syntax highlighter; `language` is `''` when the fence names
+   * none. Without it the block renders as plain `pre` and `code`. */
   renderCode?: (code: string, language: string) => React.ReactNode
   /** One line, in a `span`: code, bold, italic, strikethrough and links, so it can sit inside a
    * button or a label. Any other block keeps only its words. */
@@ -114,9 +114,12 @@ function markdownComponents({
     // An image whose address was removed is not worth a broken-image icon.
     ...((fetchesNothing || offline) && { img: () => null }),
     code({ className, children }) {
-      const language = /language-(\w+)/.exec(className ?? '')?.[1]
-      if (!language || !renderCode) return <code className={className}>{children}</code>
-      return <>{renderCode(String(children).replace(/\n$/, ''), language)}</>
+      const text = String(children)
+      // A fenced block's text ends with a line break; inline code's never does.
+      const fenced = text.endsWith('\n')
+      if (!fenced || !renderCode) return <code className={className}>{children}</code>
+      const language = /language-(\w+)/.exec(className ?? '')?.[1] ?? ''
+      return <>{renderCode(text.replace(/\n$/, ''), language)}</>
     },
   }
 }

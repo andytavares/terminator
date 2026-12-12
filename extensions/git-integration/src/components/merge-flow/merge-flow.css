@@ -1,7 +1,7 @@
 /* MergeFlow — conflict resolver styles */
 
-/* hljs syntax colors come from ../syntax-theme.css (imported once in
-   renderer/main.tsx); tighten padding so it sits flush in our diff/panel layout. */
+/* hljs colors come from the design system's extension-ui.css. Less padding,
+   so it sits flush in our diff and panel layout. */
 .hljs {
   padding: 0 !important;
 }

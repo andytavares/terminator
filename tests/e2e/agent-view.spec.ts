@@ -192,3 +192,23 @@ test('the marks under the draft wrap and scroll with the box', async () => {
     .poll(() => scrollOf('.agent-composer__marks'))
     .toEqual(await scrollOf('.agent-composer__input'))
 })
+
+test('a prompt and a reply draw their Markdown, and the prompt keeps its line breaks', async () => {
+  await openView('reply')
+  await page.evaluate(() => {
+    window.__PUSH__({
+      sessionUpdate: 'user_message_chunk',
+      content: { type: 'text', text: '## Fix the test\nline one\nline two' },
+    })
+    window.__PUSH__({
+      sessionUpdate: 'agent_message_chunk',
+      content: { type: 'text', text: 'Done.\n\n```ts\nconst a = 1\n```' },
+    })
+  })
+  const log = page.getByRole('log')
+  await expect(log.getByRole('heading', { name: 'Fix the test' })).toBeVisible()
+  // innerText follows the drawn layout, so it holds the newline only when the bubble shows it.
+  await expect.poll(() => log.getByText('line one').innerText()).toBe('line one\nline two')
+  await expect(log.getByRole('button', { name: 'Copy code' })).toBeVisible()
+  await expect(log.getByText('const', { exact: true })).toHaveClass('hljs-keyword')
+})
