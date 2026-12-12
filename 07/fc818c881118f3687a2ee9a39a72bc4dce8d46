@@ -1,0 +1,27 @@
+packages/core-renderer/src/components/agent/AgentView.tsx
+  s_adf6b743aec6a6::t_bf7f6551c8409c 410,484,971
+packages/core-renderer/src/components/agent/ChatContext.tsx
+  s_adf6b743aec6a6::t_75008530149240 115,120-125
+packages/core-renderer/src/components/agent/SentImages.tsx
+  s_adf6b743aec6a6::t_48c4f4643dea1d 61,63-64
+packages/core-renderer/src/components/environments/AgentEnvironmentLine.tsx
+  s_adf6b743aec6a6::t_20f3256f6dc077 9,64,73,76,78,80,148,153
+packages/core-renderer/src/components/environments/EnvironmentLine.tsx
+  s_adf6b743aec6a6::t_4902441d260cb9 59-66,70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "07fc818c881118f3687a2ee9a39a72bc4dce8d46",
+  "prompts": {},
+  "sessions": {
+    "s_adf6b743aec6a6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "573330e2-3291-4f76-85c7-59013ac3692a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
