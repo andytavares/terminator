@@ -114,3 +114,39 @@ describe('HandoffsScreen, the focused handoff', () => {
     expect(screen.getByText('Nothing to do. Agents put steps for you here.')).toBeTruthy()
   })
 })
+
+describe('HandoffsScreen, Done order', () => {
+  it('lists the most recently done handoff first', async () => {
+    resetStore(useHandoffsStore, {
+      handoffs: [
+        handoff('old', 'Approve the token', { status: 'done', doneAt: '2026-12-12T07:00:00.000Z' }),
+        handoff('new', 'Merge PR 487', { status: 'done', doneAt: '2026-12-12T08:00:00.000Z' }),
+      ],
+    })
+    render(<HandoffsScreen />)
+    await userEvent.click(screen.getByRole('radio', { name: 'Done 2' }))
+    expect(cardTitles()).toEqual([
+      expect.stringContaining('Merge PR 487'),
+      expect.stringContaining('Approve the token'),
+    ])
+  })
+})
+
+describe('HandoffsScreen, By session', () => {
+  it('groups the handoffs under their session, named by workspace and branch or else the folder', async () => {
+    resetStore(useHandoffsStore, {
+      handoffs: [
+        handoff('install', 'Install iron-proxy', { claudeSessionId: 'claude-1' }),
+        handoff('seed', 'Run the seed script', {
+          projectDir: '/repos/storefront',
+          workspaceName: null,
+          branch: null,
+        }),
+      ],
+    })
+    render(<HandoffsScreen />)
+    await userEvent.click(screen.getByRole('radio', { name: 'By session' }))
+    const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
+    expect(headings).toEqual(['api-gateway · rate-limits', '/repos/storefront'])
+  })
+})
