@@ -1,0 +1,26 @@
+packages/core-renderer/tests/unit/renderer/agent/QuestionsBand.spec.tsx
+  s_adf6b743aec6a6::t_6097002ab25551 1-105
+  s_adf6b743aec6a6::t_fcd5e29fe66f51 106
+packages/core-renderer/src/components/agent/QuestionsBand.css
+  s_adf6b743aec6a6::t_78856222c8198e 1-89
+packages/core-renderer/src/components/agent/QuestionsBand.tsx
+  s_adf6b743aec6a6::t_2dc94d158b01ca 2-3,9,19-46,49,51-57,59,68,70-76,78,102-108,124,126,129,132-133,135-181,190
+packages/core-renderer/tests/unit/renderer/agent/AgentView.spec.tsx
+  s_adf6b743aec6a6::t_acabe95e0ad23e 662,668-670,672
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0f241a670a428981b7ea2cbf9d93ab4d8fc14c17",
+  "prompts": {},
+  "sessions": {
+    "s_adf6b743aec6a6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "573330e2-3291-4f76-85c7-59013ac3692a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
