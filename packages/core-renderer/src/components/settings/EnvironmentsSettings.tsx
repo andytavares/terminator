@@ -1,8 +1,14 @@
 import React, { useEffect, useState } from 'react'
 import { Checkbox } from '@terminator/extension-ui'
 import { useSettingsStore } from '../../stores/settings.store'
+import { useEnvironmentsStore } from '../../stores/environments.store'
+import { StopEnvironmentButton } from '../environments/StopEnvironmentButton'
+import { useWorktreeName } from '../environments/use-worktree-name'
 import { parsePatterns } from './patterns'
-import type { EnvironmentsSettings as Value } from '../../../../core-shared/src/schemas/environment.schema'
+import type {
+  Environment,
+  EnvironmentsSettings as Value,
+} from '../../../../core-shared/src/schemas/environment.schema'
 import './SettingsPanel.css'
 
 /** Why environments cannot run here, in words from main; null when they can or are turned off. */
@@ -43,7 +49,39 @@ export function EnvironmentsSettings(): React.JSX.Element | null {
         </p>
       )}
       <EnvironmentFields settings={settings} save={save} />
+      <RunningEnvironments />
     </div>
+  )
+}
+
+/** Every environment that holds a place under Max running, each with a way to stop it. */
+function RunningEnvironments(): React.JSX.Element {
+  const environments = useEnvironmentsStore((s) => s.environments)
+  const running = environments.filter((e) => e.state !== 'down')
+  return (
+    <>
+      <h4 className="settings-section__label">Running environments</h4>
+      {running.length === 0 && (
+        <p className="settings-section__empty">No environment is running.</p>
+      )}
+      <ul aria-label="Running environments" className="qa-settings-list">
+        {running.map((env) => (
+          <RunningEnvironment key={env.worktree} env={env} />
+        ))}
+      </ul>
+    </>
+  )
+}
+
+function RunningEnvironment({ env }: { env: Environment }): React.JSX.Element {
+  const name = useWorktreeName(env.worktree)
+  return (
+    <li className="qa-settings-list__row">
+      <span className="qa-settings-list__label" title={env.worktree}>
+        {`${name} · ${env.state}`}
+      </span>
+      <StopEnvironmentButton worktree={env.worktree} />
+    </li>
   )
 }
 

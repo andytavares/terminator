@@ -3,12 +3,15 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useSettingsStore } from '../../../../src/stores/settings.store'
+import { useEnvironmentsStore } from '../../../../src/stores/environments.store'
+import { useWorkspaceStore } from '../../../../src/stores/workspace.store'
 import { EnvironmentsSettings } from '../../../../src/components/settings/EnvironmentsSettings'
 import { WorkspaceEnvironmentsSettings } from '../../../../src/components/settings/WorkspaceEnvironmentsSettings'
 import { resetStore } from '../../../../../test-support/src/renderer-stores'
 import { installElectronApi } from '../../../../../test-support/src/electron-api'
 import { DEFAULT_GLOBAL_SETTINGS } from '../../../../../core-shared/src/schemas/settings.schema'
-import type { WorkspaceSettings } from '../../../../../core-shared/src/types'
+import type { Project, WorkspaceSettings } from '../../../../../core-shared/src/types'
+import type { Environment } from '../../../../../core-shared/src/schemas/environment.schema'
 
 const updateGlobal = vi.fn()
 const updateWorkspace = vi.fn()
@@ -16,6 +19,21 @@ const availability = vi.fn()
 const setSecret = vi.fn()
 const deleteSecret = vi.fn()
 const secretNames = vi.fn()
+const down = vi.fn()
+
+const environment = (worktree: string, state: Environment['state']): Environment => ({
+  id: `env-${worktree}`,
+  worktree,
+  backend: 'apple-container',
+  state,
+  ip: null,
+  url: null,
+  ports: [],
+  egress: null,
+  blocked: 0,
+  reason: null,
+  startedAt: null,
+})
 
 const globalSettings = {
   ...DEFAULT_GLOBAL_SETTINGS,
@@ -46,14 +64,16 @@ beforeEach(() => {
   setSecret.mockResolvedValue({ data: { saved: true } })
   deleteSecret.mockResolvedValue({ data: { deleted: true } })
   secretNames.mockResolvedValue({ data: ['STRIPE_KEY'] })
+  down.mockResolvedValue({ data: null })
   installElectronApi({
     settings: { updateGlobal, updateWorkspace },
-    environments: { availability, setSecret, deleteSecret, secretNames },
+    environments: { availability, setSecret, deleteSecret, secretNames, down },
   })
   resetStore(useSettingsStore, {
     globalSettings,
     workspaceSettings: new Map([['ws-1', stored]]),
   })
+  resetStore(useEnvironmentsStore, { environments: [] })
 })
 
 describe('EnvironmentsSettings — global', () => {
@@ -85,6 +105,49 @@ describe('EnvironmentsSettings — global', () => {
     expect(updateGlobal).toHaveBeenCalledWith({
       environments: { allowlist: ['github.com', 'pypi.org'] },
     })
+  })
+})
+
+describe('EnvironmentsSettings — running environments', () => {
+  it('lists each environment that is not down, by branch and state', () => {
+    const project = { id: 'p1', worktreePath: '/wt/coupon', gitBranch: 'feat/coupon' }
+    useWorkspaceStore.setState({
+      projectsByWorkspaceId: new Map([['ws-1', [project as unknown as Project]]]),
+    })
+    resetStore(useEnvironmentsStore, {
+      environments: [
+        environment('/wt/coupon', 'up'),
+        environment('/repos/partmgr', 'failed'),
+        environment('/repos/old', 'down'),
+      ],
+    })
+    render(<EnvironmentsSettings />)
+    const list = screen.getByRole('list', { name: 'Running environments' })
+    expect(
+      within(list)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent)
+    ).toEqual([
+      expect.stringContaining('feat/coupon · up'),
+      expect.stringContaining('partmgr · failed'),
+    ])
+  })
+
+  it('says so when no environment is running', () => {
+    resetStore(useEnvironmentsStore, { environments: [environment('/repos/old', 'down')] })
+    render(<EnvironmentsSettings />)
+    expect(screen.getByText('No environment is running.')).toBeTruthy()
+  })
+})
+
+describe('EnvironmentsSettings — stopping a running environment', () => {
+  it('stops an environment only after the question is answered', async () => {
+    resetStore(useEnvironmentsStore, { environments: [environment('/repos/partmgr', 'up')] })
+    render(<EnvironmentsSettings />)
+    await userEvent.click(screen.getByRole('button', { name: 'Stop' }))
+    expect(down).not.toHaveBeenCalled()
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Stop' }))
+    expect(down).toHaveBeenCalledWith({ worktree: '/repos/partmgr' })
   })
 })
 
