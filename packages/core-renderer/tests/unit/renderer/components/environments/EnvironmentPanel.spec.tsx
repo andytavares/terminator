@@ -19,6 +19,7 @@ const logs = vi.fn()
 const egress = vi.fn()
 const allowHost = vi.fn()
 const reset = vi.fn()
+const down = vi.fn()
 const openExternal = vi.fn()
 
 const environment: Environment = {
@@ -53,8 +54,9 @@ beforeEach(() => {
   })
   allowHost.mockResolvedValue({ data: true })
   reset.mockResolvedValue({ data: environment })
+  down.mockResolvedValue({ data: { ...environment, state: 'down' } })
   installElectronApi({
-    environments: { logs, egress, allowHost, reset },
+    environments: { logs, egress, allowHost, reset, down },
     shell: { openExternal },
   })
   resetStore(useEnvironmentsStore, { environments: [environment] })
@@ -124,6 +126,22 @@ describe('EnvironmentPanel — reset', () => {
       within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' })
     )
     expect(reset).not.toHaveBeenCalled()
+  })
+})
+
+describe('EnvironmentPanel — stop', () => {
+  it('asks first and stops only after the answer', async () => {
+    await renderPanel()
+    await userEvent.click(screen.getByRole('button', { name: 'Stop' }))
+    expect(down).not.toHaveBeenCalled()
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Stop' }))
+    expect(down).toHaveBeenCalledWith({ worktree: WORKTREE })
+  })
+
+  it('offers no Stop once the environment is down', async () => {
+    resetStore(useEnvironmentsStore, { environments: [{ ...environment, state: 'down' }] })
+    await renderPanel()
+    expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull()
   })
 })
 
