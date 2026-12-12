@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
-import { AppWindow, X } from 'lucide-react'
+import { AppWindow, MessageSquare, X } from 'lucide-react'
 import { useBreakoutStore } from '../../stores/breakout.store'
+import { useSessionStore } from '../../stores/session.store'
 import { StateChip } from '../session/StateChip'
 import type { BranchTerminal } from '../../sidebar/branch-rows'
 import { ContextMenu, type ContextMenuItem } from '../ContextMenu'
@@ -141,15 +142,24 @@ interface ContentProps {
   onClose: () => void
 }
 
-/** The terminal's state, or a window icon when it lives in a window of its own. */
-function TerminalGutter({ terminal }: { terminal: BranchTerminal }): React.JSX.Element {
+/** The terminal's state, a window icon when it lives in a window of its own, or a chat icon for an
+ * agent tab, whose state is drawn in words at the end of the row instead. */
+function TerminalGutter(props: { terminal: BranchTerminal; isAgent: boolean }): React.JSX.Element {
+  const { terminal, isAgent } = props
   const isBrokenOut = useBreakoutStore((s) => s.windows.has(terminal.sessionId))
-  return (
-    <span className="terminal-row__gutter">
-      {isBrokenOut ? (
+  if (isBrokenOut) {
+    return (
+      <span className="terminal-row__gutter">
         <span className="terminal-row__window" title="In its own window">
           <AppWindow aria-hidden="true" />
         </span>
+      </span>
+    )
+  }
+  return (
+    <span className="terminal-row__gutter">
+      {isAgent ? (
+        <MessageSquare className="terminal-row__agent" aria-hidden="true" />
       ) : (
         <StateChip state={terminal.state} compact />
       )}
@@ -157,20 +167,22 @@ function TerminalGutter({ terminal }: { terminal: BranchTerminal }): React.JSX.E
   )
 }
 
-/** State chip, name, own link key, unseen bells, and the close button. */
+/** State, name, own link key, unseen bells, and the close button. */
 function TerminalRowContent({ terminal, linkKey, onClose }: ContentProps): React.JSX.Element {
+  const isAgent = useSessionStore((s) => s.sessions.get(terminal.sessionId)?.surface === 'agent')
   return (
     <>
-      <TerminalGutter terminal={terminal} />
+      <TerminalGutter terminal={terminal} isAgent={isAgent} />
       <span className="terminal-row__name" title={terminal.title}>
         {terminal.title}
       </span>
       {linkKey !== null && <span className="terminal-row__key">{linkKey}</span>}
-      {terminal.bellCount > 0 && (
-        <span className="terminal-row__bell" aria-label={`${terminal.bellCount} unseen`}>
-          {terminal.bellCount}
+      {isAgent && (
+        <span className="terminal-row__state">
+          <StateChip state={terminal.state} />
         </span>
       )}
+      <UnseenBells count={terminal.bellCount} />
       <button
         type="button"
         className="terminal-row__close"
@@ -181,5 +193,14 @@ function TerminalRowContent({ terminal, linkKey, onClose }: ContentProps): React
         <X aria-hidden="true" />
       </button>
     </>
+  )
+}
+
+function UnseenBells({ count }: { count: number }): React.JSX.Element | null {
+  if (count === 0) return null
+  return (
+    <span className="terminal-row__bell" aria-label={`${count} unseen`}>
+      {count}
+    </span>
   )
 }
