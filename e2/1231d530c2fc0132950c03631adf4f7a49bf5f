@@ -1,0 +1,19 @@
+packages/core-main/tests/integration/mcp/server.spec.ts
+  s_eee02508bc2657::t_bc533c4877e21a 89-101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e21231d530c2fc0132950c03631adf4f7a49bf5f",
+  "prompts": {},
+  "sessions": {
+    "s_eee02508bc2657": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cc877d54-8642-4b8a-9db6-42e9f767bea4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
