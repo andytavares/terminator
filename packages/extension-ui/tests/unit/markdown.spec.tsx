@@ -113,6 +113,23 @@ describe('Markdown raw HTML — a code renderer', () => {
   })
 })
 
+describe('Markdown raw HTML — a code renderer for a fence with no language', () => {
+  setUpMarkdownRawHTML()
+
+  it('hands a fenced block with no language to the code renderer with an empty language', () => {
+    const renderCode = vi.fn((code: string, language: string) => (
+      <b data-language={language}>{code}</b>
+    ))
+    const el = render(
+      <Markdown onOpenLink={onOpenLink} renderCode={renderCode}>
+        {'```\nnpm ci\n```'}
+      </Markdown>
+    ).container
+    expect(renderCode).toHaveBeenCalledWith('npm ci', '')
+    expect(within(el).getByText('npm ci').getAttribute('data-language')).toBe('')
+  })
+})
+
 describe('Markdown raw HTML — sanitising', () => {
   setUpMarkdownRawHTML()
 

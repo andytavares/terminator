@@ -20,6 +20,12 @@ function openLink(url: string): void {
 }
 
 function renderHighlightedCode(code: string, language: string): React.ReactNode {
+  if (!language)
+    return (
+      <pre>
+        <code>{code}</code>
+      </pre>
+    )
   return (
     <pre>
       <code
