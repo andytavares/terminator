@@ -42,6 +42,12 @@ export const RENDERER_TOOLS = {
     input: z.object({}),
     readOnly: true,
   },
+  list_environments: {
+    description:
+      'Lists every environment (a Linux VM per worktree) with its workspace, branch, state and the sessions working in it. Pass all: true to include stopped ones.',
+    input: z.object({ all: z.boolean().optional() }),
+    readOnly: true,
+  },
   run_quick_action: {
     description: 'Runs a quick action that does not close or delete anything.',
     input: z.object({ id: z.string().min(1) }),

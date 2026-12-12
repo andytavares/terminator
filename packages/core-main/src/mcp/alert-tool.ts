@@ -72,7 +72,9 @@ const alert: McpToolDef = {
     '`url` is an http(s) link opened when the person clicks the alert. ' +
     '`actions` adds up to three buttons: `url` opens a link, `dismiss: true` removes the alert ' +
     'after the press (a button that only dismisses is dropped, as Dismiss is always there), and `reply: true` lets the person answer you (one Reply at most; only from ' +
-    'a session in a Terminator terminal).',
+    'a session in a Terminator terminal). ' +
+    'A step the person must do outside the terminal (run a command, merge a PR, install something) ' +
+    'belongs in create_handoff, with the exact command, folder and expected result, not in an alert.',
   inputSchema: z.toJSONSchema(AlertSchema, { io: 'input' }) as Record<string, unknown>,
   ...toolMarks({ destructive: false, readOnly: false }),
   call: async (args, caller) => {

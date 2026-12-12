@@ -1,0 +1,41 @@
+.handoff-bar {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--tm-border);
+  background: var(--tm-bg-card);
+  color: var(--tm-text-primary);
+  font-size: var(--tm-font-size-sm);
+}
+
+.handoff-bar__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.handoff-bar__icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--tm-warning);
+}
+
+.handoff-bar__next {
+  flex: 1;
+  overflow: hidden;
+  color: var(--tm-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.handoff-bar__cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 50vh;
+  overflow-y: auto;
+}

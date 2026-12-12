@@ -9,6 +9,8 @@ export const LISTS = [
   { title: 'Terminals', tool: 'list_terminal_sessions' },
   { title: 'Schedules', tool: 'list_schedules' },
   { title: 'Notifications', tool: 'list_notifications' },
+  { title: 'Environments', tool: 'list_environments' },
+  { title: 'Handoffs', tool: 'list_handoffs' },
 ]
 
 export interface Snapshot {

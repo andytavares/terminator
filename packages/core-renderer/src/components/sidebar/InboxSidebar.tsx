@@ -1,5 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { AlarmClock, Check, ChevronRight, Paperclip, Pin, RotateCcw, X } from 'lucide-react'
+import {
+  AlarmClock,
+  Check,
+  ChevronRight,
+  ListChecks,
+  Paperclip,
+  Pin,
+  RotateCcw,
+  X,
+} from 'lucide-react'
 import { Chip, IconButton } from '@terminator/extension-ui'
 import { useWorkspaceStore } from '../../stores/workspace.store'
 import { useSessionStore } from '../../stores/session.store'
@@ -38,6 +47,8 @@ import {
   type InboxSections,
 } from './inbox'
 import { ThreadEnvironmentLine } from '../environments/EnvironmentLine'
+import { useHandoffsStore } from '../../stores/handoffs.store'
+import { handoffsOfSessions, orderHandoffs } from '../handoffs/handoff-order'
 import { InboxWorkspaces } from './InboxWorkspaces'
 import type { SidebarDialog } from './SidebarDialogs'
 import { AskActions, AskBody, answeredOnHome, visibleChoices } from './InboxAskCard'
@@ -468,7 +479,25 @@ function InboxCard({ thread, now, marks, settled = false }: CardProps): React.JS
         <CardActions thread={thread} now={now} pinned={pinned} settled={settled} />
       </div>
       <ThreadEnvironmentLine thread={thread} />
+      <ThreadHandoffLine thread={thread} />
     </li>
+  )
+}
+
+/** "2 handoffs for you": opens the Handoffs tab on the first one in order. Nothing when none. */
+function ThreadHandoffLine({ thread }: { thread: WorkThread }): React.JSX.Element | null {
+  const handoffs = useHandoffsStore((s) => s.handoffs)
+  const open = handoffsOfSessions(orderHandoffs(handoffs), thread.sessions)
+  if (open.length === 0) return null
+  const openFirst = () => {
+    useHandoffsStore.getState().focus(open[0].id)
+    useExtensionRegistry.getState().setActiveGlobalTab('core.handoffs')
+  }
+  return (
+    <button type="button" className="inbox-card__handoffs" onClick={openFirst}>
+      <ListChecks aria-hidden="true" />
+      {`${open.length} ${open.length === 1 ? 'handoff' : 'handoffs'} for you`}
+    </button>
   )
 }
 

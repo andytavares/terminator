@@ -1,0 +1,97 @@
+.environments-screen__list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.environments-screen__empty {
+  margin: 0;
+  padding: var(--tm-space-4);
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-sm);
+}
+
+.environments-screen__environment {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-2);
+  padding: var(--tm-space-3) var(--tm-space-4);
+  border-bottom: 1px solid var(--tm-border);
+}
+
+.environments-screen__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tm-space-3);
+  font-size: var(--tm-font-size-sm);
+}
+
+.environments-screen__workspace {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tm-space-1);
+  padding: 0 var(--tm-space-2);
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-radius-sm);
+  color: var(--tm-text-secondary);
+}
+
+.environments-screen__swatch {
+  width: var(--tm-space-2);
+  height: var(--tm-space-2);
+  border-radius: var(--tm-radius-xs);
+  background: var(--tm-text-muted);
+}
+
+.environments-screen__state {
+  font-weight: 600;
+}
+
+.environments-screen__state--up {
+  color: var(--tm-success);
+}
+
+.environments-screen__state--failed {
+  color: var(--tm-danger);
+}
+
+.environments-screen__state--starting,
+.environments-screen__state--stopping,
+.environments-screen__state--down {
+  color: var(--tm-text-secondary);
+}
+
+.environments-screen__link {
+  color: var(--tm-accent);
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-font-size-xs);
+}
+
+.environments-screen__blocked {
+  color: var(--tm-warning);
+}
+
+.environments-screen__muted {
+  color: var(--tm-text-muted);
+}
+
+.environments-screen__spacer {
+  flex: 1;
+}
+
+.environments-screen__sessions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-1);
+  margin: 0;
+  padding: 0 0 0 var(--tm-space-4);
+  list-style: none;
+  font-size: var(--tm-font-size-sm);
+}
+
+.environments-screen__session {
+  gap: var(--tm-space-2);
+}

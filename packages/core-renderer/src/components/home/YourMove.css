@@ -139,6 +139,20 @@
   color: var(--tm-text-faint);
   font-size: var(--tm-font-size-sm);
 }
+.mi__lead .mi__detail {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--tm-text-secondary);
+}
+.mi[data-expanded] .mi__lead .mi__detail {
+  display: block;
+}
+/* An alert's message keeps the line breaks its steps were written with. */
+.mi__detail {
+  white-space: pre-wrap;
+}
 .mi__what {
   min-width: 0;
   display: -webkit-box;

@@ -23,22 +23,30 @@ const AlertActionSchema = z.object({
 const onlyDismisses = (action: z.infer<typeof AlertActionSchema>): boolean =>
   action.dismiss && !action.url && !action.reply
 
-export const AlertSchema = z.object({
-  title: z.string().trim().min(1),
-  message: z.string().default(''),
-  home: z.boolean().default(true),
-  notify: z.boolean().default(true),
-  source: z.string().trim().min(1).optional(),
-  url: WebLinkSchema.optional(),
-  actions: z
-    .array(AlertActionSchema)
-    .max(3)
-    .default([])
-    .refine((actions) => actions.filter((action) => action.reply).length <= 1, {
-      error: 'Only one action can be a Reply.',
-    })
-    .transform((actions) => actions.filter((action) => !onlyDismisses(action))),
-})
+const STEPS_IN_MESSAGE =
+  'An alert with buttons needs its steps in message. Put the steps in message, or use create_handoff.'
+
+export const AlertSchema = z
+  .object({
+    title: z.string().trim().min(1),
+    message: z.string().default(''),
+    home: z.boolean().default(true),
+    notify: z.boolean().default(true),
+    source: z.string().trim().min(1).optional(),
+    url: WebLinkSchema.optional(),
+    actions: z
+      .array(AlertActionSchema)
+      .max(3)
+      .default([])
+      .refine((actions) => actions.filter((action) => action.reply).length <= 1, {
+        error: 'Only one action can be a Reply.',
+      })
+      .transform((actions) => actions.filter((action) => !onlyDismisses(action))),
+  })
+  .refine((alert) => alert.actions.length === 0 || alert.message.trim() !== '', {
+    error: STEPS_IN_MESSAGE,
+    path: ['message'],
+  })
 
 export type Alert = z.infer<typeof AlertSchema>
 export type AlertAction = Alert['actions'][number]

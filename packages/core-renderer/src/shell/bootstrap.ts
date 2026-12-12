@@ -8,6 +8,7 @@ import { useTaskStore } from '../stores/task.store'
 import { useExtensionCommandsStore } from '../stores/extension-commands.store'
 import { useHomeFeedStore } from '../stores/home-feed.store'
 import { useEnvironmentsStore } from '../stores/environments.store'
+import { useHandoffsStore } from '../stores/handoffs.store'
 import { useMetricsStore } from '../stores/metrics.store'
 import { useActiveScope } from '../quick-actions/use-active-scope'
 import { useBranchSync } from '../hooks/useBranchSync'
@@ -33,6 +34,14 @@ function useEnvironments(): void {
   }, [])
 }
 
+/** The handoffs, read now and kept current for the Handoffs tab and screen. */
+function useHandoffs(): void {
+  useEffect(() => {
+    void useHandoffsStore.getState().load()
+    return useHandoffsStore.getState().subscribe()
+  }, [])
+}
+
 /** Tasks, read once and then kept current by main's task:changed. */
 function useTasks(): void {
   useEffect(() => {
@@ -42,11 +51,12 @@ function useTasks(): void {
   }, [])
 }
 
-/** The feeds the Inbox and Home read: tasks, Home, environments and scheduled runs. */
+/** The feeds the Inbox and Home read: tasks, Home, environments, handoffs and scheduled runs. */
 function useWorkFeeds(): void {
   useTasks()
   useHomeFeed()
   useEnvironments()
+  useHandoffs()
   useScheduledRuns()
 }
 

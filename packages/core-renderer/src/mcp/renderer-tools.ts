@@ -7,10 +7,14 @@ import type {
   RendererToolName,
 } from '../../../core-shared/src/mcp/renderer-tools'
 import { SCRATCH_PROJECT_ID, type Workspace } from '../../../core-shared/src/types/index'
+import { folderHolds } from '../../../core-shared/src/folder-holds'
 import type { QuickAction } from '../quick-actions/types'
 import { useSessionStore } from '../stores/session.store'
 import { useSettingsStore } from '../stores/settings.store'
 import { useWorkspaceStore } from '../stores/workspace.store'
+import { useEnvironmentsStore } from '../stores/environments.store'
+import { currentSessionFacts } from '../components/session/useSessionFacts'
+import { environmentRowsOf } from '../components/environments/environment-rows'
 import { globalStartFailure, startWork } from '../components/home/start-work'
 import { startGlobalPrompt } from '../terminal/start-session'
 import { createTerminalSession } from '../terminal/session-controller'
@@ -38,6 +42,7 @@ const HANDLERS: ToolHandlers = {
   open_terminal: openTerminal,
   open_in_window: ({ sessionId }) => openInWindow(sessionId),
   list_quick_actions: (_args, actions) => actions.map(describeAction),
+  list_environments: ({ all }) => listEnvironments(all === true),
   run_quick_action: ({ id }, actions) => runQuickAction(actions, id, false),
   run_destructive_quick_action: ({ id }, actions) => runQuickAction(actions, id, true),
   run_extension_command: (args) => runExtensionCommand(args, false),
@@ -112,9 +117,6 @@ async function startWorkTool(args: ToolArgs<'start_work'>): Promise<{ sessionId:
   return { sessionId: opened ?? null }
 }
 
-const folderHolds = (folder: string, cwd: string): boolean =>
-  cwd === folder || cwd.startsWith(`${folder}/`)
-
 /** The card whose folder holds `cwd` most closely, in `workspace` when one is named; else Scratch. */
 function projectHolding(
   cwd: string,
@@ -138,7 +140,9 @@ function projectHolding(
 
 /** Opens a terminal tab in `cwd`, runs `command` in it when given, and shows it. Moving a
  * session here opens `claude --resume <id>` through this. */
-async function openTerminal(args: ToolArgs<'open_terminal'>): Promise<{ sessionId: string }> {
+export async function openTerminal(
+  args: ToolArgs<'open_terminal'>
+): Promise<{ sessionId: string }> {
   const { projectId, workspaceId } = projectHolding(args.cwd, args.workspace)
   const { scrollbackLimit } = useSettingsStore.getState().resolveSettings(workspaceId).terminal
   const opened = { projectId, type: 'human' as const, title: '', cwd: args.cwd, scrollbackLimit }
@@ -149,6 +153,15 @@ async function openTerminal(args: ToolArgs<'open_terminal'>): Promise<{ sessionI
   )
   revealSession(sessionId)
   return { sessionId }
+}
+
+/** Every environment with the sessions in its worktree; sessions live only here, in the renderer. */
+function listEnvironments(all: boolean) {
+  return environmentRowsOf(useWorkspaceStore.getState(), {
+    environments: useEnvironmentsStore.getState().environments,
+    facts: currentSessionFacts(),
+    all,
+  })
 }
 
 function describeAction(action: QuickAction) {

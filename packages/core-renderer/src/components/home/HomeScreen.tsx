@@ -14,6 +14,7 @@ import { useDeskModel, type DeskState } from './useDeskModel'
 import { useDeskController, type DeskController } from './use-desk-controller'
 import { useDeskKeys } from './use-desk-keys'
 import { useOpenRequestedResume } from './desk-selection'
+import { HomeHandoffs } from '../handoffs/HomeHandoffs'
 import './HomeScreen.css'
 
 // Shown on demand, so each is its own chunk (https://react.dev/reference/react/lazy).
@@ -110,6 +111,7 @@ function DeskBody(props: DeskBodyProps): React.JSX.Element {
         <PlanTheDay />
       </Suspense>
       {showBand && <Band desk={desk} controller={controller} />}
+      {showBand && <HomeHandoffs />}
       {showLower && (
         <div className="desk-lower">
           <InFlight />

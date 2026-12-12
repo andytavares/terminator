@@ -2,10 +2,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { answerCall } from '../../../../src/mcp/renderer-tools'
 import { useSessionStore } from '../../../../src/stores/session.store'
 import { useWorkspaceStore } from '../../../../src/stores/workspace.store'
+import { useEnvironmentsStore } from '../../../../src/stores/environments.store'
 import { installElectronApi } from '../../../../../test-support/src/electron-api'
 import type { ElectronAPI } from '../../../../../core-shared/src/electron-api/api-type'
 import type { McpAnswer, McpCall } from '../../../../../core-shared/src/mcp/renderer-tools'
 import type { QuickAction } from '../../../../src/quick-actions/types'
+import type { Environment } from '../../../../../core-shared/src/schemas/environment.schema'
 import {
   SCRATCH_PROJECT_ID,
   type Project,
@@ -396,5 +398,70 @@ describe('answerCall — extension commands, refusals', () => {
       error:
         'No running extension has the command git.command.nope. list_extension_commands lists them.',
     })
+  })
+})
+
+function featEnvironment(over: Partial<Environment> = {}): Environment {
+  return {
+    id: 'env-feat',
+    worktree: '/repos/terminator/.worktrees/feat',
+    backend: 'apple-container',
+    state: 'up',
+    ip: '192.168.64.7',
+    url: 'http://localhost:30001',
+    ports: [30001],
+    egress: 'firewall',
+    blocked: 0,
+    reason: null,
+    startedAt: '2026-12-12T09:00:00.000Z',
+    ...over,
+  }
+}
+
+/** A session in the feat worktree, and environments for feat (up) and notes (down). */
+function withFeatEnvironments(): void {
+  const featSession = {
+    id: 's-feat',
+    projectId: 'p-feat',
+    tabTitle: 'feat agent',
+    createdAt: '2026-12-12T09:00:00.000Z',
+  }
+
+  useSessionStore.setState({
+    sessions: new Map([
+      ['s-1', session],
+      ['s-feat', featSession as TerminalSession],
+    ]),
+  })
+  useEnvironmentsStore.setState({
+    environments: [
+      featEnvironment(),
+      featEnvironment({ id: 'env-notes', worktree: '/repos/notes', state: 'down' }),
+    ],
+  })
+}
+
+describe('answerCall — list_environments', () => {
+  beforeEach(withFeatEnvironments)
+
+  it('lists each running environment with the sessions in its worktree', async () => {
+    const { result } = (await call('list_environments', {})) as { result: unknown[] }
+    expect(result).toEqual([
+      expect.objectContaining({
+        worktree: '/repos/terminator/.worktrees/feat',
+        workspaceName: 'terminator',
+        sessions: [expect.objectContaining({ sessionId: 's-feat', name: 'feat agent' })],
+      }),
+    ])
+  })
+
+  it('includes stopped environments with all', async () => {
+    const { result } = (await call('list_environments', { all: true })) as {
+      result: Array<{ worktree: string }>
+    }
+    expect(result.map((r) => r.worktree)).toEqual([
+      '/repos/terminator/.worktrees/feat',
+      '/repos/notes',
+    ])
   })
 })

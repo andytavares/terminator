@@ -1,0 +1,10 @@
+.home-handoffs__see-all {
+  margin-left: auto;
+}
+
+.home-handoffs__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+}

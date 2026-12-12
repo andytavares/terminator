@@ -188,6 +188,22 @@ describe('An alert with a long detail', () => {
   })
 })
 
+describe('An alert whose detail has line breaks', () => {
+  it.each<HomeLayout>(['tasks', 'classic'])(
+    'keeps the detail in its own element with its line breaks, in the %s layout',
+    async (layout) => {
+      useLayout(layout)
+      const detail = 'Run this in web-console:\nnpm test\nIt should print 0 failures.'
+      raiseAlert({ detail, where: 'Claude · web-console' })
+      render(<HomeScreen />)
+
+      await screen.findByText('Agent says')
+      const shown = screen.getByText(detail, { normalizer: (text) => text })
+      expect(shown.textContent).toBe(detail)
+    }
+  )
+})
+
 describe('An alert button that dismisses', () => {
   it('takes the alert off Needs you when pressed', async () => {
     useLayout('tasks')

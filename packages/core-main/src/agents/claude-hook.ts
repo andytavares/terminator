@@ -5,6 +5,7 @@ import { app } from 'electron'
 import { shellQuote } from '@terminator/extension-sdk/node'
 import { putHook } from '../integrations/claude-settings.js'
 import { sessionContextDirectory } from '../integrations/session-context.js'
+import { handoffContextDirectory } from '../handoffs/handoff-context.js'
 
 // One script and one set of entries in the operator's Claude settings, for every terminal tab,
 // including one typed by hand (payloads: https://code.claude.com/docs/en/hooks).
@@ -40,7 +41,7 @@ export const HOOK_SCRIPT = `// Written by Terminator. Do not edit: it is overwri
 const fs = require('fs')
 const path = require('path')
 
-const [reportDir, sessionContextDir, projectContextFile] = process.argv.slice(2)
+const [reportDir, sessionContextDir, projectContextFile, handoffContextDir] = process.argv.slice(2)
 const terminal = process.env.TERMINATOR_SESSION_ID
 const ASK_EVENTS = { Notification: 'notification', Stop: 'stop', StopFailure: 'stop', UserPromptSubmit: 'prompt' }
 
@@ -78,16 +79,26 @@ function recordAsk(payload, event) {
   })
 }
 
-function printContext(file) {
-  const context = JSON.parse(fs.readFileSync(file, 'utf8'))
-  if (!context || typeof context.markdown !== 'string' || context.markdown.length === 0) return
+function readContext(file) {
+  try {
+    const context = JSON.parse(fs.readFileSync(file, 'utf8'))
+    return context && typeof context.markdown === 'string' && context.markdown.length > 0 ? context : null
+  } catch {
+    return null
+  }
+}
+
+function printContext(contexts) {
+  const found = contexts.filter(Boolean)
+  if (found.length === 0) return
+  const key = found[0].key
   process.stdout.write(
     JSON.stringify({
       hookSpecificOutput: {
         // Required. Without it the runtime ignores the whole object.
         hookEventName: 'SessionStart',
-        additionalContext: context.markdown,
-        sessionTitle: typeof context.key === 'string' ? context.key : undefined,
+        additionalContext: found.map((context) => context.markdown).join('\\n\\n'),
+        sessionTitle: typeof key === 'string' ? key : undefined,
       },
     })
   )
@@ -99,12 +110,18 @@ function handleReport(payload) {
   else if (payload.hook_event_name === 'SessionStart') recordSession(payload)
 }
 
-function handleContext() {
+// The handoffs file is keyed by the conversation, which \`claude --resume\` keeps.
+function handoffContext(payload) {
+  if (!handoffContextDir || typeof payload.session_id !== 'string') return null
+  return readContext(path.join(handoffContextDir, payload.session_id + '.json'))
+}
+
+function handleContext(payload) {
   const sessionFile = terminal && sessionContextDir && path.join(sessionContextDir, terminal + '.json')
-  if (!projectContextFile) return sessionFile && printContext(sessionFile)
+  if (!projectContextFile) return printContext([sessionFile && readContext(sessionFile), handoffContext(payload)])
   // The project's link yields to the terminal's own, which the user-level entry already printed.
   if (sessionFile && fs.existsSync(sessionFile)) return
-  printContext(projectContextFile)
+  printContext([readContext(projectContextFile)])
 }
 
 let raw = ''
@@ -122,7 +139,7 @@ process.stdin.on('end', () => {
   }
   try {
     const payload = projectContextFile ? { hook_event_name: 'SessionStart' } : JSON.parse(raw)
-    if (payload && payload.hook_event_name === 'SessionStart' && (terminal || projectContextFile)) handleContext()
+    if (payload && payload.hook_event_name === 'SessionStart' && (terminal || projectContextFile)) handleContext(payload)
   } catch {
     // No context, or it could not be read: print nothing.
   } finally {
@@ -173,6 +190,9 @@ function userCommand(options: HookOptions): string {
     shellQuote(options.scriptPath),
     shellQuote(reportDirectory()),
     shellQuote(sessionContextDirectory()),
+    // No project context file: that argument is only the project entry's (session-hook.ts).
+    "''",
+    shellQuote(handoffContextDirectory()),
   ].join(' ')
   return `[ -n "$TERMINATOR_SESSION_ID" ] && test -f ${shellQuote(options.scriptPath)} && ${run} || true`
 }

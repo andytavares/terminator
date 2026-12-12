@@ -20,6 +20,8 @@ export interface McpServerOptions {
   providers: ToolProvider[]
   /** The app's version, reported to Claude Code as the server's. */
   version: string
+  /** Told to Claude Code at initialize: when to reach for the server's tools. */
+  instructions?: string
 }
 
 interface ToolCallParams {
@@ -81,7 +83,7 @@ async function serve(
 ): Promise<void> {
   const server = new Server(
     { name: 'terminator', version: options.version },
-    { capabilities: { tools: {} } }
+    { capabilities: { tools: {} }, instructions: options.instructions }
   )
   server.setRequestHandler('tools/list', () => ({
     tools: allTools(options.providers).map(listedTool),

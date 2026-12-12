@@ -38,6 +38,7 @@ const service = {
   down: vi.fn(),
   remove: vi.fn(),
   reset: vi.fn(),
+  stopAll: vi.fn(),
   run: vi.fn(),
   logs: vi.fn(),
   egress: vi.fn(),
@@ -78,6 +79,7 @@ describe('environment channels', () => {
         'environments:secret-names',
         'environments:set-secret',
         'environments:status',
+        'environments:stop-all',
         'environments:up',
       ].sort()
     )
@@ -87,6 +89,15 @@ describe('environment channels', () => {
     service.up.mockResolvedValue(environment)
     expect(await call('environments:up', { worktree: WORKTREE })).toEqual({ data: environment })
     expect(service.up).toHaveBeenCalledWith(WORKTREE)
+  })
+})
+
+describe('environments:stop-all', () => {
+  it('stops every environment and answers true once they are stopped', async () => {
+    let stopped = false
+    service.stopAll.mockImplementation(async () => void (stopped = true))
+    expect(await call('environments:stop-all')).toEqual({ data: true })
+    expect(stopped).toBe(true)
   })
 })
 

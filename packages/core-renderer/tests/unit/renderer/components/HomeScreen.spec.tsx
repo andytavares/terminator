@@ -68,6 +68,8 @@ import { useFocusStore } from '../../../../src/home/focus-store'
 import { localDateKey } from '../../../../src/home/focus'
 import { useSessionStore } from '../../../../src/stores/session.store'
 import { useExtensionRegistry } from '../../../../src/extensions/registry'
+import { useHandoffsStore } from '../../../../src/stores/handoffs.store'
+import type { Handoff } from '../../../../../core-shared/src/schemas/handoff.schema'
 import { useSettingsStore } from '../../../../src/stores/settings.store'
 import { defaultGlobalSettings } from '../../../../../core-shared/src/settings-defaults'
 
@@ -138,6 +140,8 @@ beforeEach(() => {
       ({ readVisibleRows: () => ['Do you want to run it?', '❯ 1. Yes', '', ''] }) as never,
   })
 })
+
+beforeEach(() => resetStore(useHandoffsStore))
 
 const home = () => screen.getByRole('region', { name: 'Home' })
 const askRows = () => within(screen.getByRole('list')).getAllByRole('listitem')
@@ -449,6 +453,43 @@ describe('HomeScreen — Desk and Insights', () => {
     await user.keyboard('d')
     expect(screen.queryByText('Insights view')).toBeNull()
     expect(askRows()).toHaveLength(1)
+  })
+})
+
+const SEED_HANDOFF: Handoff = {
+  id: 'seed',
+  title: 'Run the seed script',
+  why: 'The agent cannot reach the database.',
+  steps: [
+    {
+      action: 'Run the seed script',
+      where: { kind: 'mac-terminal', folder: '~/repos/storefront' },
+      command: 'npm run seed',
+      expect: 'It prints Seeded',
+      ifNot: 'Tell the agent',
+    },
+  ],
+  doneWhen: 'The data is seeded.',
+  claudeSessionId: null,
+  terminalId: null,
+  projectDir: '/repos/storefront',
+  workspaceName: 'storefront',
+  branch: 'main',
+  createdAt: '2026-12-12T09:00:00.000Z',
+  status: 'open',
+  doneAt: null,
+  doneBy: null,
+}
+
+describe('HomeScreen — Handoffs on the Classic desk', () => {
+  it('lists the open handoffs after the Your move band', () => {
+    useHomeFeedStore.setState({ asks: [homeFeedAsk({ id: 'r1' })] })
+    resetStore(useHandoffsStore, { handoffs: [SEED_HANDOFF] })
+    render(<HomeScreen />)
+    const band = screen.getByRole('region', { name: 'Your move' })
+    const section = screen.getByRole('region', { name: 'Handoffs' })
+    expect(band.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(section).getByRole('article', { name: 'Run the seed script' })).toBeTruthy()
   })
 })
 

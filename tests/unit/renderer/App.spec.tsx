@@ -1020,6 +1020,8 @@ describe('App — Home', () => {
       ['core.home', true, false],
       ['core.overview', true, false],
       ['core.usage', false, false],
+      ['core.environments', false, true],
+      ['core.handoffs', false, false],
     ])
   })
 

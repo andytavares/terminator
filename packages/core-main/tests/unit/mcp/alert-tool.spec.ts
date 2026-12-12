@@ -55,6 +55,15 @@ describe('alertTool', () => {
     expect(tool.inputSchema).toMatchObject({ type: 'object', required: ['title'] })
   })
 
+  it('sends a step the person must do outside the terminal to create_handoff', async () => {
+    const { tool } = await load()
+    expect(tool.description).toContain(
+      'A step the person must do outside the terminal (run a command, merge a PR, install something) belongs in create_handoff'
+    )
+  })
+})
+
+describe('alertTool on Home', () => {
   it('shows the alert on Home under the caller folder, and sends a claudeAlert notification', async () => {
     const { feed, tool } = await load()
     await tool.call({ title: 'CI is red', message: 'main failed on lint.' }, caller)
@@ -124,7 +133,7 @@ describe('alertTool, buttons on the notification', () => {
       { label: 'Open PR', url: pr },
       { label: 'Answer', reply: true },
     ]
-    await tool.call({ title: 'PR ready', actions }, fromTab)
+    await tool.call({ title: 'PR ready', message: 'PR #7 is ready.', actions }, fromTab)
     const labels = ['Open PR', 'Answer', 'Dismiss']
     expect(feed.getMergedFeed().asks[0].actions.map((a) => a.label)).toEqual(labels)
     expect(sentNotification().actions.map((a) => a.label)).toEqual(labels)
@@ -132,7 +141,10 @@ describe('alertTool, buttons on the notification', () => {
 
   it('opens a link button in the browser and keeps the alert on Home', async () => {
     const { feed, tool } = await load()
-    await tool.call({ title: 'PR ready', actions: [{ label: 'Open PR', url: pr }] }, caller)
+    await tool.call(
+      { title: 'PR ready', message: 'PR #7 is ready.', actions: [{ label: 'Open PR', url: pr }] },
+      caller
+    )
     notificationButton('Open PR').handler()
     expect(openedExternally).toHaveBeenCalledWith(pr)
     expect(feed.getMergedFeed().asks).toHaveLength(1)
@@ -143,7 +155,7 @@ describe('alertTool, buttons on the notification that dismiss', () => {
   it('removes the Home alert when a dismissing button on the notification is pressed', async () => {
     const { feed, tool } = await load()
     const actions = [{ label: 'Open and close', url: pr, dismiss: true }]
-    await tool.call({ title: 'PR ready', actions }, caller)
+    await tool.call({ title: 'PR ready', message: 'PR #7 is ready.', actions }, caller)
     notificationButton('Open and close').handler()
     expect(feed.getMergedFeed().asks).toEqual([])
   })
@@ -159,7 +171,14 @@ describe('alertTool, buttons on the notification that dismiss', () => {
 describe('alertTool, Reply on the notification', () => {
   it('reveals the calling terminal when the Reply button is pressed', async () => {
     const { tool } = await load()
-    await tool.call({ title: 'Which DB?', actions: [{ label: 'Answer', reply: true }] }, fromTab)
+    await tool.call(
+      {
+        title: 'Which DB?',
+        message: 'Postgres or SQLite?',
+        actions: [{ label: 'Answer', reply: true }],
+      },
+      fromTab
+    )
     notificationButton('Answer').handler()
     expect(revealedTerminal).toHaveBeenCalledWith('tab-1')
   })
@@ -168,7 +187,7 @@ describe('alertTool, Reply on the notification', () => {
 describe('alertTool, clicking the notification', () => {
   it('opens the alert link', async () => {
     const { tool } = await load()
-    await tool.call({ title: 'PR ready', url: pr }, fromTab)
+    await tool.call({ title: 'PR ready', message: 'PR #7 is ready.', url: pr }, fromTab)
     sentNotification().onClick?.()
     expect(openedExternally).toHaveBeenCalledWith(pr)
     expect(revealedTerminal).not.toHaveBeenCalled()
@@ -193,7 +212,11 @@ describe('alertTool, dismissing on Home', () => {
 
   it('refuses a Reply button from a shell outside Terminator, in words', async () => {
     const { feed, tool } = await load()
-    const args = { title: 'Which DB?', actions: [{ label: 'Answer', reply: true }] }
+    const args = {
+      title: 'Which DB?',
+      message: 'Postgres or SQLite?',
+      actions: [{ label: 'Answer', reply: true }],
+    }
     await expect(tool.call(args, caller)).rejects.toThrow(/Terminator terminal/)
     expect(feed.getMergedFeed().asks).toEqual([])
   })

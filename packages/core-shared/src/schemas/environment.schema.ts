@@ -170,3 +170,7 @@ export const WorkspaceEnvironmentsSchema = z
   })
   .strict()
 export type WorkspaceEnvironments = z.infer<typeof WorkspaceEnvironmentsSchema>
+
+/** Up or starting: what counts against Max running. A failed or stopping one does not. */
+export const isRunningEnvironment = (environment: Pick<Environment, 'state'>): boolean =>
+  environment.state === 'up' || environment.state === 'starting'

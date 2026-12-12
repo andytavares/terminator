@@ -56,7 +56,7 @@ A command that deletes or closes something asks first, for example `Delete task?
 
 ## Full-screen view
 
-Run `termctl` with no arguments in a terminal. The left pane lists Workspaces, Tasks, Agents, Terminals, Schedules and Notifications, each with its count. The right pane shows the rows of the selected list, and the fields of the selected row under them. The lists refresh every 2 seconds.
+Run `termctl` with no arguments in a terminal. The left pane lists Workspaces, Tasks, Agents, Terminals, Schedules, Notifications, Environments and Handoffs, each with its count. The right pane shows the rows of the selected list, and the fields of the selected row under them. The lists refresh every 2 seconds.
 
 | Key     | What it does                                                                      |
 | ------- | --------------------------------------------------------------------------------- |
