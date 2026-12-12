@@ -3,6 +3,11 @@ import { renderHook, act } from '@testing-library/react'
 import { useCoreTabs } from '../../../../src/shell/core-tabs'
 import { useExtensionRegistry } from '../../../../src/extensions/registry'
 import { useSettingsStore } from '../../../../src/stores/settings.store'
+import { useEnvironmentsStore } from '../../../../src/stores/environments.store'
+import { useHandoffsStore } from '../../../../src/stores/handoffs.store'
+import { resetStore } from '../../../../../test-support/src/renderer-stores'
+import type { Environment } from '../../../../../core-shared/src/schemas/environment.schema'
+import type { Handoff } from '../../../../../core-shared/src/schemas/handoff.schema'
 import { DEFAULT_GLOBAL_SETTINGS } from '../../../../../core-shared/src/schemas/settings.schema'
 
 const recordUse = vi.hoisted(() => vi.fn())
@@ -15,6 +20,8 @@ beforeEach(() => {
   openUsage = undefined
   useExtensionRegistry.setState({ activeGlobalTabId: null })
   useSettingsStore.setState({ globalSettings: null })
+  resetStore(useEnvironmentsStore)
+  resetStore(useHandoffsStore)
   window.electronAPI = {
     extensionEvents: {
       onMenuOpenUsage: (handler: () => void) => {
@@ -62,5 +69,94 @@ describe('useCoreTabs — the Usage menu item', () => {
     act(() => openUsage?.())
     expect(useExtensionRegistry.getState().activeGlobalTabId).toBe('core.usage')
     expect(recordUse).toHaveBeenCalledWith('core.open-usage', 'menu')
+  })
+})
+
+const environmentsTab = () => useExtensionRegistry.getState().globalTabs.get('core.environments')
+const setEnvironmentsEnabled = (enabled: boolean) =>
+  useSettingsStore.setState({
+    globalSettings: {
+      ...DEFAULT_GLOBAL_SETTINGS,
+      environments: { ...DEFAULT_GLOBAL_SETTINGS.environments, enabled },
+    },
+  })
+const environmentIn = (worktree: string, state: Environment['state']): Environment => ({
+  id: `env-${worktree}`,
+  worktree,
+  backend: 'apple-container',
+  state,
+  ip: null,
+  url: null,
+  ports: [],
+  egress: null,
+  blocked: 0,
+  reason: null,
+  startedAt: null,
+})
+
+describe('useCoreTabs — the Environments tab in the app band', () => {
+  it('hides the Environments tab when environments are off, and shows it when they are on', () => {
+    setEnvironmentsEnabled(false)
+    renderHook(() => useCoreTabs(() => {}))
+    expect(environmentsTab()).toMatchObject({ label: 'Environments', hidden: true })
+    act(() => setEnvironmentsEnabled(true))
+    expect(environmentsTab()?.hidden).toBe(false)
+  })
+
+  it('counts the environments that are not down on the Environments tab', () => {
+    setEnvironmentsEnabled(true)
+    renderHook(() => useCoreTabs(() => {}))
+    act(() =>
+      useEnvironmentsStore.setState({
+        environments: [
+          environmentIn('/wt/coupon', 'up'),
+          environmentIn('/wt/api', 'failed'),
+          environmentIn('/wt/old', 'down'),
+        ],
+      })
+    )
+    expect(environmentsTab()?.badge).toBe(2)
+  })
+})
+
+const handoffsTab = () => useExtensionRegistry.getState().globalTabs.get('core.handoffs')
+const handoffWith = (id: string, status: Handoff['status']): Handoff => ({
+  id,
+  title: `Handoff ${id}`,
+  why: 'The agent cannot merge from its terminal.',
+  steps: [
+    {
+      action: 'Merge the PR',
+      where: { kind: 'browser', url: 'https://example.test' },
+      expect: 'Merged',
+      ifNot: 'Tell the agent',
+    },
+  ],
+  doneWhen: 'The PR is merged.',
+  claudeSessionId: null,
+  terminalId: null,
+  projectDir: '/repos/storefront',
+  workspaceName: null,
+  branch: null,
+  createdAt: '2026-12-12T09:00:00.000Z',
+  status,
+  doneAt: null,
+  doneBy: null,
+})
+
+describe('useCoreTabs — the Handoffs tab in the app band', () => {
+  it('shows a Handoffs tab counting the open handoffs', () => {
+    renderHook(() => useCoreTabs(() => {}))
+    act(() =>
+      useHandoffsStore.setState({
+        handoffs: [
+          handoffWith('merge', 'open'),
+          handoffWith('install', 'open'),
+          handoffWith('old', 'done'),
+        ],
+      })
+    )
+    expect(handoffsTab()).toMatchObject({ label: 'Handoffs', badge: 2 })
+    expect(handoffsTab()?.hidden).not.toBe(true)
   })
 })

@@ -1,0 +1,27 @@
+.handoffs-screen__list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px var(--tm-space-4);
+  overflow-y: auto;
+}
+
+.handoffs-screen__group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.handoffs-screen__group-heading {
+  margin: 4px 0 0;
+  color: var(--tm-text-secondary);
+  font-size: var(--tm-font-size-sm);
+  font-weight: 600;
+}
+
+.handoffs-screen__empty {
+  margin: 0;
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-sm);
+}

@@ -1,0 +1,97 @@
+import { describe, it, expect } from 'vitest'
+import {
+  groupBySession,
+  orderHandoffs,
+  unfinishedAfter,
+} from '../../../../../src/components/handoffs/handoff-order'
+import type { Handoff } from '../../../../../../core-shared/src/schemas/handoff.schema'
+
+const handoff = (id: string, createdAt: string, overrides: Partial<Handoff> = {}): Handoff => ({
+  id,
+  title: `Handoff ${id}`,
+  why: 'The agent cannot do it from its terminal.',
+  steps: [
+    {
+      action: 'Merge the PR',
+      where: { kind: 'browser', url: 'https://example.test' },
+      expect: 'Merged',
+      ifNot: 'Tell the agent',
+    },
+  ],
+  doneWhen: 'The PR is merged.',
+  claudeSessionId: null,
+  terminalId: null,
+  projectDir: '/repos/storefront',
+  workspaceName: 'storefront',
+  branch: 'main',
+  createdAt,
+  status: 'open',
+  doneAt: null,
+  doneBy: null,
+  ...overrides,
+})
+
+const ids = (handoffs: Handoff[]) => handoffs.map((h) => h.id)
+
+describe('orderHandoffs', () => {
+  it('lists open handoffs oldest first', () => {
+    const order = orderHandoffs([
+      handoff('merge-pr', '2026-12-12T10:00:00Z'),
+      handoff('install-proxy', '2026-12-12T09:00:00Z'),
+    ])
+    expect(ids(order)).toEqual(['install-proxy', 'merge-pr'])
+  })
+
+  it('puts a handoff after the ones in its after chain, even when it is older', () => {
+    const order = orderHandoffs([
+      handoff('release', '2026-12-12T08:00:00Z', { after: ['merge-pr'] }),
+      handoff('merge-pr', '2026-12-12T09:00:00Z', { after: ['install-proxy'] }),
+      handoff('install-proxy', '2026-12-12T10:00:00Z'),
+    ])
+    expect(ids(order)).toEqual(['install-proxy', 'merge-pr', 'release'])
+  })
+
+  it('ignores an after id that is unknown or already done', () => {
+    const order = orderHandoffs([
+      handoff('release', '2026-12-12T08:00:00Z', { after: ['gone', 'approved'] }),
+      handoff('approved', '2026-12-12T07:00:00Z', { status: 'done' }),
+      handoff('merge-pr', '2026-12-12T09:00:00Z'),
+    ])
+    expect(ids(order)).toEqual(['release', 'merge-pr'])
+  })
+
+  it('breaks a cycle by age', () => {
+    const order = orderHandoffs([
+      handoff('merge-pr', '2026-12-12T09:00:00Z', { after: ['release'] }),
+      handoff('release', '2026-12-12T08:00:00Z', { after: ['merge-pr'] }),
+    ])
+    expect(ids(order)).toEqual(['release', 'merge-pr'])
+  })
+})
+
+describe('unfinishedAfter', () => {
+  it('names the open handoffs a handoff still waits on', () => {
+    const install = handoff('install-proxy', '2026-12-12T09:00:00Z', {
+      title: 'Install iron-proxy',
+    })
+    const approved = handoff('approved', '2026-12-12T07:00:00Z', { status: 'done' })
+    const merge = handoff('merge-pr', '2026-12-12T10:00:00Z', {
+      after: ['install-proxy', 'approved', 'gone'],
+    })
+    expect(unfinishedAfter(merge, [install, approved, merge])).toEqual(['Install iron-proxy'])
+  })
+})
+
+describe('groupBySession', () => {
+  it('groups handoffs by their session, in the order the groups first appear', () => {
+    const groups = groupBySession([
+      handoff('install-proxy', '1', { claudeSessionId: 'conv-1' }),
+      handoff('shell-step', '2'),
+      handoff('merge-pr', '3', { claudeSessionId: 'conv-1' }),
+    ])
+    expect(groups.map((g) => ids(g.handoffs))).toEqual([
+      ['install-proxy', 'merge-pr'],
+      ['shell-step'],
+    ])
+  })
+})
