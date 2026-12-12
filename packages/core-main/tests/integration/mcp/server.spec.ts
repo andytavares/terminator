@@ -98,7 +98,9 @@ describe('startMcpServer — through the real relay', () => {
       'File each step for the person with create_handoff.'
     )
   })
+})
 
+describe('startMcpServer — calls through the real relay', () => {
   it('runs a tool with the caller the relay announced', async () => {
     const result = await (
       await connectClient()

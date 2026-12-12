@@ -187,7 +187,9 @@ describe('InboxList — the handoff line', () => {
     renderCard(null)
     expect(screen.queryByText(/for you/)).toBeNull()
   })
+})
 
+describe('InboxList — opening the handoff line', () => {
   it('opens the Handoffs tab on the first one in order', async () => {
     resetStore(useHandoffsStore, {
       handoffs: [

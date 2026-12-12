@@ -77,7 +77,9 @@ describe('HandoffBar', () => {
     expect(screen.getByText('1 handoff from this session')).toBeTruthy()
     expect(screen.getByText('Run the seed script')).toBeTruthy()
   })
+})
 
+describe('HandoffBar, Show and Hide', () => {
   it('opens the full steps of each handoff with Show and folds them with Hide', async () => {
     const user = userEvent.setup()
     resetStore(useHandoffsStore, {

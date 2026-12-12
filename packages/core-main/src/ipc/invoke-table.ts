@@ -94,6 +94,24 @@ export function failureOf(error: unknown): { error: string; message: string } {
   }
 }
 
+/** One row: the payload schema, and what to send back inside `{ data }`. Every error answers 'failed'. */
+export function dataRow<S extends z.ZodType>(
+  channel: string,
+  schema: S,
+  answer: (input: z.infer<S>) => unknown
+): ChannelSpec {
+  return defineChannel({
+    channel,
+    schema,
+    invalid: validationError,
+    run: async (input) => ({ data: await answer(input) }),
+    onError: (error) => ({
+      error: 'failed',
+      message: error instanceof Error ? error.message : String(error),
+    }),
+  })
+}
+
 /** A no-payload channel that runs `action` on the options once they resolve, and answers `true`. */
 export function changeChannel<Options>(
   channel: string,

@@ -130,7 +130,6 @@ beforeEach(() => {
   useStartWorkStore.setState({ open: false })
   useFocusStore.setState({ days: {} })
   resetStore(useExtensionRegistry)
-  resetStore(useHandoffsStore)
   // These specs cover the Classic Desk; the Tasks layout has its own spec.
   const defaults = defaultGlobalSettings('/bin/zsh')
   useSettingsStore.setState({
@@ -141,6 +140,8 @@ beforeEach(() => {
       ({ readVisibleRows: () => ['Do you want to run it?', '❯ 1. Yes', '', ''] }) as never,
   })
 })
+
+beforeEach(() => resetStore(useHandoffsStore))
 
 const home = () => screen.getByRole('region', { name: 'Home' })
 const askRows = () => within(screen.getByRole('list')).getAllByRole('listitem')

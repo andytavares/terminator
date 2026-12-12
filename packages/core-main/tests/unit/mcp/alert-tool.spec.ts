@@ -61,7 +61,9 @@ describe('alertTool', () => {
       'A step the person must do outside the terminal (run a command, merge a PR, install something) belongs in create_handoff'
     )
   })
+})
 
+describe('alertTool on Home', () => {
   it('shows the alert on Home under the caller folder, and sends a claudeAlert notification', async () => {
     const { feed, tool } = await load()
     await tool.call({ title: 'CI is red', message: 'main failed on lint.' }, caller)

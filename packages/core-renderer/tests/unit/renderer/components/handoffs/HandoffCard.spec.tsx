@@ -134,7 +134,9 @@ describe('HandoffCard — steps', () => {
     await userEvent.click(screen.getByRole('button', { name: /Install iron-proxy/ }))
     expect(screen.getByRole('listitem')).toBeTruthy()
   })
+})
 
+describe('HandoffCard — after', () => {
   it('names each unfinished handoff it comes after', () => {
     render(
       <HandoffCard
@@ -175,7 +177,9 @@ describe('HandoffCard — session', () => {
     expect(resumeSession).toHaveBeenCalledWith(session)
     expect(createTerminalSession).not.toHaveBeenCalled()
   })
+})
 
+describe('HandoffCard — resume without a record', () => {
   it('resumes in a new terminal in the project folder when the session record is gone', async () => {
     render(
       <HandoffCard handoff={installProxy()} session={null} waitsOn={[]} initiallyOpen={false} />

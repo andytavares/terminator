@@ -68,7 +68,9 @@ describe('HandoffsScreen', () => {
       expect.stringContaining('Merge PR #488'),
     ])
   })
+})
 
+describe('HandoffsScreen, Done', () => {
   it('shows the done handoffs with Reopen when Done is chosen', async () => {
     resetStore(useHandoffsStore, {
       handoffs: [
@@ -81,7 +83,9 @@ describe('HandoffsScreen', () => {
     expect(cardTitles()).toEqual([expect.stringContaining('Approve the token')])
     expect(screen.getByRole('button', { name: 'Reopen' })).toBeTruthy()
   })
+})
 
+describe('HandoffsScreen, the focused handoff', () => {
   it('opens the first card when the focused handoff is done', () => {
     resetStore(useHandoffsStore, {
       focusedId: 'old',
@@ -96,7 +100,10 @@ describe('HandoffsScreen', () => {
   })
 
   it('forgets the focused handoff when the screen closes, so the next focus opens it', () => {
-    resetStore(useHandoffsStore, { focusedId: 'install', handoffs: [handoff('install', 'Install')] })
+    resetStore(useHandoffsStore, {
+      focusedId: 'install',
+      handoffs: [handoff('install', 'Install')],
+    })
     const { unmount } = render(<HandoffsScreen />)
     unmount()
     expect(useHandoffsStore.getState().focusedId).toBeNull()

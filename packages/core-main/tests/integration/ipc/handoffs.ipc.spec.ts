@@ -76,7 +76,9 @@ describe('handoff channels', () => {
     const reply = (await call('handoffs:reopen', { id })) as { data: unknown }
     expect(reply.data).toMatchObject({ id, status: 'open', doneAt: null, doneBy: null })
   })
+})
 
+describe('handoff channels, refusals', () => {
   it('answers an error envelope for an id it does not have', async () => {
     expect(await call('handoffs:complete', { id: 'missing' })).toEqual({
       error: 'failed',

@@ -554,7 +554,9 @@ describe('Home — the Handoffs section', () => {
     render(<HomeScreen />)
     const section = screen.getByRole('region', { name: 'Handoffs' })
     const needsYou = screen.getByRole('region', { name: 'Needs you' })
-    expect(needsYou.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(
+      needsYou.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
     expect(within(section).getByRole('heading', { name: 'Handoffs · 2' })).toBeTruthy()
     const titles = within(section).getAllByRole('button', { expanded: true })
     expect(titles.map((title) => title.textContent)).toEqual(['Run the seed script'])
@@ -564,7 +566,9 @@ describe('Home — the Handoffs section', () => {
         .map((card) => card.getAttribute('aria-label'))
     ).toEqual(['Run the seed script', 'Merge PR #491'])
   })
+})
 
+describe('Home — no Handoffs section', () => {
   it('leaves the section out when no handoff is open', () => {
     resetStore(useHandoffsStore, {
       handoffs: [handoff('approved', 'Approve the token', { status: 'done' })],
@@ -572,7 +576,9 @@ describe('Home — the Handoffs section', () => {
     render(<HomeScreen />)
     expect(screen.queryByRole('region', { name: 'Handoffs' })).toBeNull()
   })
+})
 
+describe('Home — the Handoffs See all link', () => {
   it('opens the Handoffs tab from See all', async () => {
     const user = userEvent.setup()
     resetStore(useHandoffsStore, { handoffs: [handoff('seed', 'Run the seed script')] })

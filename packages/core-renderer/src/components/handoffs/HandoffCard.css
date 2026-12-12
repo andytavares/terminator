@@ -3,11 +3,11 @@
   flex-direction: column;
   gap: 6px;
   padding: 12px 14px;
+  background: var(--tm-bg-card);
+  color: var(--tm-text-primary);
+  font-size: var(--tm-font-size-sm);
   border: 1px solid var(--tm-border);
   border-radius: var(--tm-radius-md);
-  background: var(--tm-bg-card);
-  font-size: var(--tm-font-size-sm);
-  color: var(--tm-text-primary);
 }
 
 .handoff-card__row {

@@ -36,7 +36,9 @@ describe('HandoffInputSchema', () => {
   it('refuses a title that is only spaces', () => {
     expect(refusal({ ...handoff, title: '   ' })).toContain('title')
   })
+})
 
+describe('HandoffInputSchema step places', () => {
   it('refuses a command step with no folder and names the field', () => {
     const step = { ...mergeStep, where: { kind: 'mac-terminal' } }
     expect(refusal({ ...handoff, steps: [step] })).toContain(

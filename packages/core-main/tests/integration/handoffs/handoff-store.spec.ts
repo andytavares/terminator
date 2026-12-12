@@ -59,7 +59,9 @@ describe('handoff store', () => {
     const created = await store.create(withoutAfter)
     expect((await store.get(created.id))?.after).toBeUndefined()
   })
+})
 
+describe('handoff store, status', () => {
   it('marks a handoff done with who did it and when, and opens it again', async () => {
     const { id } = await store.create(mergePr)
     clock = new Date('2026-12-12T11:00:00.000Z')
@@ -78,7 +80,9 @@ describe('handoff store', () => {
   it('answers null when asked to change an id it has not seen', async () => {
     expect(await store.setStatus('missing', 'done', 'agent')).toBeNull()
   })
+})
 
+describe('handoff store, listeners and pruning', () => {
   it('tells listeners the full list after a create and after a status change', async () => {
     const { id } = await store.create(mergePr)
     await store.setStatus(id, 'done', 'agent')

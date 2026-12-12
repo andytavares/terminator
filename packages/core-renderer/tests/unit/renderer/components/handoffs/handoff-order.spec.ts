@@ -53,7 +53,9 @@ describe('orderHandoffs', () => {
     ])
     expect(ids(order)).toEqual(['install-proxy', 'merge-pr', 'release'])
   })
+})
 
+describe('orderHandoffs, broken chains', () => {
   it('ignores an after id that is unknown or already done', () => {
     const order = orderHandoffs([
       handoff('release', '2026-12-12T08:00:00Z', { after: ['gone', 'approved'] }),

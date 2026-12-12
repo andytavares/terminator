@@ -55,7 +55,7 @@ export const HandoffInputSchema = z
       })
     })
   })
-export type HandoffInput = z.infer<typeof HandoffInputSchema>
+type HandoffInput = z.infer<typeof HandoffInputSchema>
 
 type HandoffStatus = 'open' | 'done'
 

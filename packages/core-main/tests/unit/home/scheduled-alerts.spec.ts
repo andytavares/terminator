@@ -216,7 +216,9 @@ describe('createAlerts, Reply', () => {
       )
     ).toThrow(/Reply/)
   })
+})
 
+describe('createAlerts, Reply answers', () => {
   it('makes a Reply button an answer ask that opens its terminal', () => {
     const { store, asks } = alerts()
     const raw = {
