@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import {
+  Box,
   Brain,
   Check,
   ChevronRight,
@@ -17,16 +18,22 @@ import {
   LoaderCircle,
   Pencil,
   Search,
+  Shield,
   SquareTerminal,
   ToggleLeft,
   Trash2,
   Wrench,
+  X,
   type LucideIcon,
 } from 'lucide-react'
 import { Button, Checkbox, Chip, DiffSurface, Markdown, ToolCard } from '@terminator/extension-ui'
 import { plural } from '@terminator/extension-sdk/plain'
 import type { AgentPermissionAsk } from '@terminator/extension-sdk'
 import { useSessionStore } from '../../stores/session.store'
+import { folderOfProject, useWorkspaceStore } from '../../stores/workspace.store'
+import { useEnvironmentsStore } from '../../stores/environments.store'
+import { AgentEnvironmentLine } from '../environments/AgentEnvironmentLine'
+import { environmentSetupPrompt } from './environment-setup-prompt'
 import {
   diffLinesOf,
   environmentStep,
@@ -36,13 +43,14 @@ import {
   toolLabel,
   toolStatus,
   turnState,
+  type EnvironmentStep,
   type TranscriptEntry,
   type Turn,
   type TurnState,
   type ToolEntry,
   type Transcript,
 } from './fold-updates'
-import { CitationChip, Composer, SessionChip } from './Composer'
+import { CitationChip, Composer, SessionChip, type ComposerHandle } from './Composer'
 import { CiteLayer } from './cite'
 import { JumpToLatest, useAtLatest } from './follow-latest'
 import { splitAttachedContext } from './attached-context'
@@ -67,7 +75,7 @@ import { AgentMarkdown } from './AgentMarkdown'
 import { openLinkExternally } from '../home/thread-actions'
 import { recordUse } from '../../usage/record'
 import { shortDuration } from './duration'
-import { WorkingSign } from './working-sign'
+import { WaitingSign, WorkingSign } from './working-sign'
 import { useNow } from '../session/useNow'
 import { ResumeButton } from '../session/ResumeButton'
 import { useSessionFacts } from '../session/useSessionFacts'
@@ -77,32 +85,141 @@ import { useWorkThreads } from '../home/useWorkThreads'
 import { OutputChips, useTaskOutputs } from '../home/ThreadLinks'
 import type { WorkThread } from '../../home/work-threads'
 
-function AskBand({
-  ask,
-  onAnswer,
-}: {
+type AskOption = AgentPermissionAsk['options'][number]
+
+/** The Terminator tool a call or an ask names, such as `env_reset`, from any server name. */
+const environmentToolOf = (title: string): string | null =>
+  /__(env_[a-z_]+)$/.exec(title)?.[1] ?? null
+
+interface AskWords {
+  title: string
+  detail: string | null
+  why: string | null
+  /** The allow button's label in place of the adapter's "Yes". */
+  allow: string | null
+}
+
+const ALLOW_HOST_WHY =
+  "Every environment of this workspace can send requests there from now on. This always asks, because it widens what the VMs can send out. You can remove it in the workspace's settings, under Extra allowed hosts."
+
+const RESET_WHY =
+  'The VM stops and starts again from .devcontainer. Files in the worktree and in volumes stay. Anything else inside the VM is lost.'
+
+/** What an ask opens, in plain words; the two environment tools that always ask get their own. */
+function askWords(ask: AgentPermissionAsk): AskWords {
+  const detail = inputSummary(ask.rawInput)
+  const tool = environmentToolOf(ask.title)
+  if (tool === 'env_allow_host') {
+    const title = "Let this workspace's environments reach a new host?"
+    return { title, detail, why: ALLOW_HOST_WHY, allow: detail && `Allow ${detail}` }
+  }
+  if (tool === 'env_reset')
+    return { title: 'Reset the environment?', detail: null, why: RESET_WHY, allow: 'Reset' }
+  return { title: ask.title, detail, why: null, allow: null }
+}
+
+/** The one option ↵ picks and the one Esc picks. */
+function askKeys(ask: AgentPermissionAsk) {
+  const allow =
+    ask.options.find((option) => option.kind === 'allow_once') ??
+    ask.options.find((option) => option.kind.startsWith('allow'))
+  const reject = ask.options.find((option) => option.kind.startsWith('reject'))
+  return { allow, reject }
+}
+
+/** ↵ allows and Esc rejects, only while focus is in the band; a focused button keeps its own ↵. */
+const answerOnKey =
+  (keys: ReturnType<typeof askKeys>, onAnswer: (optionId: string) => void) =>
+  (e: React.KeyboardEvent): void => {
+    const pressed = e.key === 'Escape' ? keys.reject : undefined
+    const option =
+      e.key === 'Enter' && !(e.target instanceof HTMLButtonElement) ? keys.allow : pressed
+    if (option === undefined) return
+    e.preventDefault()
+    onAnswer(option.optionId)
+  }
+
+interface AskBandProps {
   ask: AgentPermissionAsk
   onAnswer: (optionId: string) => void
-}) {
-  const detail = inputSummary(ask.rawInput)
+  /** Whether the band may take focus as it arrives: never from a box that holds text. */
+  mayFocus: () => boolean
+}
+
+/** Focuses the element once, as it arrives, when `mayFocus` allows. */
+function useFocusOnArrival(mayFocus: () => boolean) {
+  const element = useRef<HTMLDivElement>(null)
+  // Only on arrival, so an answer typed in the box is never taken as one.
+  useEffect(() => {
+    if (mayFocus()) element.current?.focus()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return element
+}
+
+function AskText({ words }: { words: AskWords }): React.JSX.Element {
   return (
-    <div role="group" aria-label={ask.title} className="agent-ask">
-      <div className="agent-ask__what">
-        <strong>{ask.title}</strong>
-        {detail && <code className="agent-ask__detail">{detail}</code>}
-      </div>
+    <>
+      <strong className="agent-ask__title">
+        <CircleAlert aria-hidden="true" />
+        {words.title}
+      </strong>
+      {words.detail && <pre className="agent-ask__detail">{words.detail}</pre>}
+      {words.why && <p className="agent-ask__why">{words.why}</p>}
+    </>
+  )
+}
+
+function AskBand({ ask, onAnswer, mayFocus }: AskBandProps) {
+  const words = askWords(ask)
+  const keys = askKeys(ask)
+  const band = useFocusOnArrival(mayFocus)
+  return (
+    <div
+      ref={band}
+      role="group"
+      aria-label={words.title}
+      tabIndex={-1}
+      className="agent-ask"
+      onKeyDown={answerOnKey(keys, onAnswer)}
+    >
+      <AskText words={words} />
       <div className="agent-ask__options">
         {ask.options.map((option) => (
-          <Button
+          <AskButton
             key={option.optionId}
-            variant={option.kind.startsWith('allow') ? 'primary' : 'secondary'}
-            onClick={() => onAnswer(option.optionId)}
-          >
-            {option.name}
-          </Button>
+            option={option}
+            keys={keys}
+            words={words}
+            onAnswer={onAnswer}
+          />
         ))}
       </div>
     </div>
+  )
+}
+
+interface AskButtonProps {
+  option: AskOption
+  keys: ReturnType<typeof askKeys>
+  words: AskWords
+  onAnswer: (optionId: string) => void
+}
+
+/** Allow is the one primary button, an always-allow option is secondary, reject is quiet. */
+function AskButton({ option, keys, words, onAnswer }: AskButtonProps): React.JSX.Element {
+  const isAllow = option === keys.allow
+  const isReject = option === keys.reject
+  const variant = isAllow ? 'primary' : isReject ? 'ghost' : 'secondary'
+  return (
+    <Button
+      variant={variant}
+      className={isReject ? 'agent-ask__end' : undefined}
+      onClick={() => onAnswer(option.optionId)}
+    >
+      {(isAllow && words.allow) || option.name}
+      {(isAllow || isReject) && <kbd aria-hidden="true">{isAllow ? '↵' : 'Esc'}</kbd>}
+    </Button>
   )
 }
 
@@ -178,21 +295,93 @@ function stepName(tool: ToolEntry, cwd: string): string {
   return detail === null ? title : `${title} ${detail}`
 }
 
+/** Where a turn's steps run, and the step an ask waits on, if any. */
+interface StepPlace {
+  cwd: string
+  /** The tab's worktree, whose environment an environment step ran in. */
+  worktree: string | null
+  waitingOn: string | null
+}
+
 /** One quiet line per tool call, which unfolds to its output. */
-function ToolStep({ tool, cwd }: { tool: ToolEntry; cwd: string }): React.JSX.Element {
+function ToolStep({ tool, at }: { tool: ToolEntry; at: StepPlace }): React.JSX.Element {
+  const environment = environmentStep(tool)
+  const waiting = tool.toolCallId === at.waitingOn
+  if (environment)
+    return <EnvironmentStepRow step={environment} waiting={waiting} worktree={at.worktree} />
   const Icon = KIND_ICON[tool.toolKind ?? ''] ?? Wrench
-  const { title, detail } = stepWords(tool, cwd)
-  const failed = environmentStep(tool)?.failed === true
+  const { title, detail } = toolLabel(tool, at.cwd)
   return (
     <ToolCard
       icon={<Icon />}
       title={title}
       detail={detail}
-      status={failed ? 'failed' : toolStatus(tool.status)}
+      status={waiting ? 'pending' : toolStatus(tool.status)}
       folded
       density="row"
       {...toolOutput(tool)}
     />
+  )
+}
+
+const TAIL_LINES = 20
+
+/** The last lines of what a step printed. */
+const tailOf = (text: string): string => text.trim().split('\n').slice(-TAIL_LINES).join('\n')
+
+function EnvironmentMark({ failed, waiting }: { failed: boolean; waiting: boolean }) {
+  if (waiting) return <>waiting for you</>
+  if (!failed) return <Check role="img" aria-label="Done" />
+  return (
+    <>
+      <X aria-hidden="true" />
+      failed
+    </>
+  )
+}
+
+interface EnvironmentStepRowProps {
+  step: EnvironmentStep
+  waiting: boolean
+  worktree: string | null
+}
+
+/** A step that ran in the worktree's VM: its verb, a VM tag, the end of its output, and the
+ *  hosts the gateway blocked meanwhile. */
+function EnvironmentStepRow({ step, waiting, worktree }: EnvironmentStepRowProps) {
+  const label = step.subject === null ? step.verb : `${step.verb} ${step.subject}`
+  const state = waiting ? 'waiting' : step.failed ? 'failed' : 'done'
+  return (
+    <div className="agent-env-step" data-state={state}>
+      <div role="group" aria-label={label} className="agent-env-step__row">
+        <Box aria-hidden="true" />
+        <span className="agent-env-step__verb">{step.verb}</span>
+        {step.subject && <code className="agent-env-step__subject">{step.subject}</code>}
+        <span className="agent-env-step__tag">VM</span>
+        <span className="agent-env-step__mark">
+          <EnvironmentMark failed={step.failed} waiting={waiting} />
+        </span>
+      </div>
+      {step.output && <pre className="agent-env-step__out">{tailOf(step.output)}</pre>}
+      {step.blocked.length > 0 && <BlockedLine hosts={step.blocked} worktree={worktree} />}
+    </div>
+  )
+}
+
+/** The hosts the gateway blocked during a step, and the panel that lists each request. */
+function BlockedLine({ hosts, worktree }: { hosts: string[]; worktree: string | null }) {
+  return (
+    <p className="agent-env-step__blocked">
+      <Shield aria-hidden="true" />
+      <span>
+        The gateway blocked <code>{hosts.join(', ')}</code> during this run
+      </span>
+      {worktree !== null && (
+        <Button size="sm" onClick={() => useEnvironmentsStore.getState().openPanel(worktree)}>
+          Show in panel
+        </Button>
+      )}
+    </p>
   )
 }
 
@@ -397,7 +586,7 @@ interface WorkRowProps {
   live: boolean
   /** The turn's last run of steps, once the turn has ended. */
   endsTurn: boolean
-  cwd: string
+  at: StepPlace
   marks: TranscriptMarks
 }
 
@@ -420,7 +609,8 @@ function WorkRow(props: WorkRowProps): React.JSX.Element {
   const stoppedOnFailure =
     props.endsTurn && toolStatus(tools[tools.length - 1]?.status ?? null) === 'failed'
   const label = props.live ? foldLabel(props.part, null) : foldLabel(props.part, props.workedMs)
-  const open = stoppedOnFailure || props.marks.find.query !== ''
+  const asked = tools.some((tool) => tool.toolCallId === props.at.waitingOn)
+  const open = stoppedOnFailure || asked || props.marks.find.query !== ''
   return (
     <details
       className="agent-work"
@@ -432,18 +622,18 @@ function WorkRow(props: WorkRowProps): React.JSX.Element {
         <ChevronRight aria-hidden="true" className="agent-work__chevron" />
         <span>{label}</span>
       </summary>
-      <WorkSteps steps={steps} cwd={props.cwd} />
+      <WorkSteps steps={steps} at={props.at} />
     </details>
   )
 }
 
 /** Each step as a quiet row, and each thought as muted text, in the order they came. */
-function WorkSteps({ steps, cwd }: { steps: Step[]; cwd: string }): React.JSX.Element {
+function WorkSteps({ steps, at }: { steps: Step[]; at: StepPlace }): React.JSX.Element {
   return (
     <div className="agent-work__steps">
       {steps.map((step, i) =>
         isTool(step) ? (
-          <ToolStep key={step.toolCallId} tool={step} cwd={cwd} />
+          <ToolStep key={step.toolCallId} tool={step} at={at} />
         ) : (
           <p key={`thought-${i}`} className="agent-thought">
             {step.text}
@@ -499,17 +689,17 @@ interface RunningLineProps {
   turn: Turn
   cwd: string
   updatedAt: number | null
-  asking: boolean
+  asks: AgentAsk[]
 }
 
 /** "Running · Read src/server.ts", the working sign, and how long the turn has run. */
-function RunningLine({ turn, cwd, updatedAt, asking }: RunningLineProps): React.JSX.Element {
+function RunningLine({ turn, cwd, updatedAt, asks }: RunningLineProps): React.JSX.Element {
   const now = useNow(CLOCK_MS)
   const step = currentStep(turn)
   const startedAt = isPrompt(turn.entries[0]) ? turn.entries[0].at : null
   return (
     <StateLine state="running" word="Running" text={step && stepName(step, cwd)}>
-      <WorkingSign updatedAt={updatedAt} asking={asking} />
+      <WorkingSign updatedAt={updatedAt} asking={asks.length > 0} />
       {startedAt !== null && (
         <span className="agent-turn__clock">{shortDuration(Math.max(0, now - startedAt))}</span>
       )}
@@ -564,12 +754,10 @@ function DoneLine({ turn, source, onSource }: DoneLineProps): React.JSX.Element 
   )
 }
 
-const TAIL_LINES = 20
-
 /** A prompt naming the failed step, with the end of what it printed. */
 function fixPrompt(tool: ToolEntry, cwd: string): string {
   const printed = tool.output.flatMap((out) => (out.kind === 'text' ? [out.text] : []))
-  const tail = printed.join('\n').trim().split('\n').slice(-TAIL_LINES).join('\n')
+  const tail = tailOf(printed.join('\n'))
   const asked = `${stepName(tool, cwd)} failed. Find the cause and fix it.`
   return tail === '' ? asked : `${asked}\n\n${tail}`
 }
@@ -577,17 +765,16 @@ function fixPrompt(tool: ToolEntry, cwd: string): string {
 interface FailedLineProps {
   turn: Turn
   cwd: string
-  sessionId: string
+  onFill: (text: string) => void
 }
 
-/** "Failed · npm run build failed · 36s", and a button that asks the agent to fix it. */
-function FailedLine({ turn, cwd, sessionId }: FailedLineProps): React.JSX.Element | null {
+/** "Failed · npm run build failed · 36s", and a button that puts a fix prompt in the box. */
+function FailedLine({ turn, cwd, onFill }: FailedLineProps): React.JSX.Element | null {
   const tools = toolsOf(turn)
   const failed = tools[tools.length - 1]
   if (!failed) return null
   const took = turn.workedMs === null ? '' : ` · ${shortDuration(turn.workedMs)}`
-  const ask = (): void =>
-    void window.electronAPI.agents.prompt({ sessionId, text: fixPrompt(failed, cwd) })
+  const ask = (): void => onFill(fixPrompt(failed, cwd))
   return (
     <StateLine state="failed" word="Failed" text={`${stepName(failed, cwd)} failed${took}`}>
       <span className="agent-turn__actions">
@@ -599,16 +786,87 @@ function FailedLine({ turn, cwd, sessionId }: FailedLineProps): React.JSX.Elemen
   )
 }
 
+/** What the agent waits for, after "Needs you". */
+function waitingFor(ask: AgentAsk): string | null {
+  if ('fields' in ask) return 'to answer its questions'
+  const tool = environmentToolOf(ask.title)
+  if (tool === 'env_allow_host') return 'to let the environment reach a host'
+  if (tool === 'env_reset') return 'to reset the environment'
+  return ask.kind === 'execute' ? 'to run a command' : null
+}
+
+/** The open ask on this turn: one on a step of it, or a questions ask, which names no step. */
+function askOf(turn: Turn, asks: AgentAsk[]): AgentAsk | undefined {
+  const tools = toolsOf(turn)
+  return asks.find((ask) =>
+    'toolCallId' in ask ? tools.some((tool) => tool.toolCallId === ask.toolCallId) : true
+  )
+}
+
+/** "Needs you · to run a command · waiting 3m": since the step it asks about, or the last update. */
+function NeedsYouLine({
+  turn,
+  asks,
+  updatedAt,
+}: Pick<TurnViewProps, 'turn' | 'asks' | 'updatedAt'>) {
+  const ask = askOf(turn, asks)
+  const step =
+    ask && 'toolCallId' in ask
+      ? toolsOf(turn).find((t) => t.toolCallId === ask.toolCallId)
+      : undefined
+  return (
+    <StateLine state="needs-you" word="Needs you" text={ask && waitingFor(ask)}>
+      <WaitingSign since={step?.at ?? updatedAt} />
+    </StateLine>
+  )
+}
+
+// core-main's environment service answers this when the worktree has no devcontainer.json.
+const NO_SPEC = 'No .devcontainer/devcontainer.json'
+
+/** Whether the turn tried to start an environment and found no spec to start it from. */
+const foundNoSpec = (turn: Turn): boolean =>
+  toolsOf(turn).some(
+    (tool) =>
+      environmentToolOf(tool.title) === 'env_up' &&
+      environmentStep(tool)?.output?.includes(NO_SPEC) === true
+  )
+
+/** After a start that found no spec: what an environment is, and the prompt that sets one up. */
+function SetupOffer({ onFill }: { onFill: (text: string) => void }): React.JSX.Element {
+  const title = 'This worktree has no environment yet'
+  return (
+    <div role="group" aria-label={title} className="agent-offer">
+      <strong className="agent-offer__title">
+        <Box aria-hidden="true" />
+        {title}
+      </strong>
+      <p>
+        An environment is a Linux VM for this worktree, with its own egress gateway. The agent can
+        write <code>.devcontainer/devcontainer.json</code> from your code, then start it to check
+        the file works.
+      </p>
+      <span>
+        <Button variant="primary" onClick={() => onFill(environmentSetupPrompt())}>
+          Set up an environment
+        </Button>
+      </span>
+    </div>
+  )
+}
+
 interface TurnViewProps {
   turn: Turn
   state: TurnState
   /** The agent's plan, on the session's running turn only. */
   plan: Transcript['plan']
   updatedAt: number | null
-  asking: boolean
-  sessionId: string
+  asks: AgentAsk[]
   cwd: string
+  worktree: string | null
   marks: TranscriptMarks
+  /** Puts text in the composer without sending it. */
+  onFill: (text: string) => void
 }
 
 /** A turn as a chat: the prompt bubble, then on a rail coloured by its state: its messages and
@@ -626,10 +884,11 @@ function TurnView(props: TurnViewProps) {
       )}
       <div className="agent-turn__body" data-state={state}>
         {state === 'running' && <RunningLine {...props} />}
-        {state === 'needs-you' && <StateLine state="needs-you" word="Needs you" />}
+        {state === 'needs-you' && <NeedsYouLine {...props} />}
         {props.plan && <PlanList plan={props.plan} />}
         <TurnParts parts={parts} source={source} {...props} />
         {turn.changes.length > 0 && <ChangesCard turn={turn} cwd={cwd} />}
+        {foundNoSpec(turn) && <SetupOffer onFill={props.onFill} />}
         {state === 'done' && <DoneLine turn={turn} source={source} onSource={setSource} />}
         {state === 'failed' && <FailedLine {...props} />}
       </div>
@@ -638,9 +897,13 @@ function TurnView(props: TurnViewProps) {
 }
 
 function TurnParts(props: TurnViewProps & { parts: TurnPart[]; source: boolean }) {
-  const { parts, state, cwd, marks } = props
-  const live = state === 'running'
+  const { parts, state, marks } = props
+  // A turn that waits on an ask has not ended: it goes on once answered.
+  const live = state === 'running' || state === 'needs-you'
   const lastWork = parts.map((part) => part.kind).lastIndexOf('work')
+  const ask = state === 'needs-you' ? askOf(props.turn, props.asks) : undefined
+  const waitingOn = ask && 'toolCallId' in ask ? ask.toolCallId : null
+  const at = { cwd: props.cwd, worktree: props.worktree, waitingOn }
   return parts.map((part, i) =>
     part.kind === 'message' ? (
       <Message key={part.key} entry={part.entry} marks={marks} source={props.source} />
@@ -651,7 +914,7 @@ function TurnParts(props: TurnViewProps & { parts: TurnPart[]; source: boolean }
         workedMs={workedMsOf(part, parts[i + 1])}
         live={live && i === parts.length - 1}
         endsTurn={!live && i === lastWork}
-        {...{ cwd, marks }}
+        {...{ at, marks }}
       />
     )
   )
@@ -664,8 +927,9 @@ interface TranscriptLogProps {
   running: boolean
   exited: boolean
   asks: AgentAsk[]
-  sessionId: string
   cwd: string
+  worktree: string | null
+  onFill: (text: string) => void
   marks: Omit<TranscriptMarks, 'entryIndex'>
   log: React.RefObject<HTMLDivElement | null>
   onMatchCount: (total: number) => void
@@ -707,10 +971,11 @@ function TranscriptTurns(
             state={turnState(turn, { running, last, exited, asks: waits })}
             plan={running && last ? transcript.plan : null}
             updatedAt={transcript.updatedAt}
-            asking={asks.length > 0}
-            sessionId={props.sessionId}
+            asks={asks}
             cwd={props.cwd}
+            worktree={props.worktree}
             marks={props.marks}
+            onFill={props.onFill}
           />
         )
       })}
@@ -740,12 +1005,19 @@ const openFindOnKey =
     controls.open()
   }
 
-/** Each open ask, as a permission band or a questions card, answered in main. */
-function AskBands({ sessionId, asks }: { sessionId: string; asks: AgentAsk[] }) {
+interface AskDockProps {
+  sessionId: string
+  asks: AgentAsk[]
+  mayFocus: () => boolean
+}
+
+/** Each open ask, as a permission band or a questions card, docked above the composer and
+ *  answered in main. */
+function AskDock({ sessionId, asks, mayFocus }: AskDockProps) {
   const { agents } = window.electronAPI
   if (asks.length === 0) return null
   return (
-    <div className="agent-view__asks">
+    <div className="agent-view__dock">
       {asks.map((ask) =>
         'fields' in ask ? (
           <QuestionsBand
@@ -759,6 +1031,7 @@ function AskBands({ sessionId, asks }: { sessionId: string; asks: AgentAsk[] }) 
           <AskBand
             key={ask.requestId}
             ask={ask}
+            mayFocus={mayFocus}
             onAnswer={(optionId) =>
               void agents.answer({ sessionId, requestId: ask.requestId, optionId })
             }
@@ -848,27 +1121,47 @@ function ExitCard({ sessionId, exitCode, entries }: ExitCardProps): React.JSX.El
   )
 }
 
+/** The folder of the tab's project: the worktree whose environment the agent uses. */
+function useWorktree(sessionId: string): string | null {
+  const projectId = useSessionStore((s) => s.sessions.get(sessionId)?.projectId ?? null)
+  return useWorkspaceStore((s) =>
+    projectId === null ? null : (folderOfProject(s, projectId) ?? null)
+  )
+}
+
+/** The composer's draft, for what fills it and for an ask that may take focus from it. */
+function useComposerHandle() {
+  const composer = useRef<ComposerHandle>(null)
+  const onFill = (text: string): void => composer.current?.fill(text)
+  const mayFocus = (): boolean => composer.current?.isEmpty() ?? true
+  return { composer, onFill, mayFocus }
+}
+
 export function AgentView({ sessionId }: { sessionId: string }): React.JSX.Element {
   const { transcript, asks, exited } = useAgentTranscript(sessionId)
   const running = useSessionStore((s) => s.sessions.get(sessionId)?.agentTurn === true)
   const cwd = useSessionStore((s) => s.sessions.get(sessionId)?.cwd ?? '')
+  const worktree = useWorktree(sessionId)
   const controls = useFind()
   useEffect(() => recordUse('core.agent.view', 'shown'), [sessionId])
   const log = useRef<HTMLDivElement>(null)
+  const { composer, onFill, mayFocus } = useComposerHandle()
   const onShowSource = showSourceWith(controls)
   const marks = { find: controls.find ?? noFind, onShowSource }
-  const onMatchCount = controls.setTotal
-  const transcriptProps = { transcript, running, asks, sessionId, cwd, log, marks, onMatchCount }
+  const transcriptProps = { transcript, running, asks, cwd, worktree, log, marks, onFill }
   return (
     <section className="agent-view" aria-label="Agent session" onKeyDown={openFindOnKey(controls)}>
       {controls.find && <FindBar find={controls.find} controls={controls} />}
       <WorkLinks sessionId={sessionId} />
       <ChatFolders sessionId={sessionId} />
-      <AskBands sessionId={sessionId} asks={asks} />
-      <TranscriptLog {...transcriptProps} exited={exited !== null} />
+      <TranscriptLog {...transcriptProps} exited={!!exited} onMatchCount={controls.setTotal} />
       <CiteLayer log={log} tabId={sessionId} />
       {transcript.entries.length === 0 && <ChatGreeting sessionId={sessionId} />}
-      <ComposerOrExit {...{ sessionId, running, exited, transcript, onShowSource }} />
+      <AskDock sessionId={sessionId} asks={asks} mayFocus={mayFocus} />
+      <ComposerOrExit
+        {...{ sessionId, running, exited, transcript, onShowSource, worktree, composer, onFill }}
+        asking={asks.length > 0}
+      />
     </section>
   )
 }
@@ -879,25 +1172,32 @@ interface ComposerOrExitProps {
   exited: AgentExit | null
   transcript: Transcript
   onShowSource: (quote: string) => void
+  worktree: string | null
+  asking: boolean
+  composer: React.Ref<ComposerHandle>
+  onFill: (text: string) => void
 }
 
 /** The composer while the agent runs; the exit card once it has exited. */
-function ComposerOrExit(props: ComposerOrExitProps): React.JSX.Element {
-  const { sessionId, exited, transcript } = props
+function ComposerOrExit({ composer, ...props }: ComposerOrExitProps): React.JSX.Element {
+  const { sessionId, exited, transcript, onFill } = props
   if (exited) {
     return (
       <ExitCard sessionId={sessionId} exitCode={exited.exitCode} entries={transcript.entries} />
     )
   }
+  const setUp = (): void => onFill(environmentSetupPrompt())
   return (
     <Composer
+      ref={composer}
       sessionId={sessionId}
       running={props.running}
       onShowSource={props.onShowSource}
-      disabled={false}
       usage={transcript.usage ?? undefined}
       commands={transcript.commands}
       actions={<BabysitToggle sessionId={sessionId} />}
+      context={<AgentEnvironmentLine worktree={props.worktree} onSetUp={setUp} />}
+      placeholder={props.asking ? 'Or tell the agent what to do instead' : undefined}
     />
   )
 }

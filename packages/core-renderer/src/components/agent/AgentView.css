@@ -119,48 +119,81 @@
   color: var(--tm-text-muted);
 }
 
-/* A person's answer blocks the agent, so it sits above everything else. */
-/* Many questions scroll here, so the transcript and the composer stay in view. */
-.agent-view__asks {
+/* The asks sit between the transcript and the composer, where the reader already looks.
+ * Many questions scroll here, so the transcript and the composer stay in view. */
+.agent-view__dock {
   flex: 0 1 auto;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--agent-column) + 2 * var(--tm-space-4));
   min-height: 0;
   max-height: 60%;
+  margin-inline: auto;
+  padding: var(--tm-space-2) var(--tm-space-4) 0;
   overflow-y: auto;
 }
 
 .agent-ask {
   flex-shrink: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--tm-space-3);
+  display: grid;
+  gap: var(--tm-space-2);
   padding: var(--tm-space-3) var(--tm-space-4);
-  background: var(--tm-warning-dim);
-  border-bottom: 1px solid var(--tm-border-strong);
+  background: var(--tm-bg-elevated);
+  border: 1px solid var(--tm-warning);
+  border-radius: var(--tm-radius-md);
+  box-shadow: var(--tm-shadow-overlay);
 }
 
-.agent-ask__what {
+.agent-ask:focus-visible {
+  outline: 2px solid var(--tm-warning);
+  outline-offset: 2px;
+}
+
+.agent-ask__title {
   display: flex;
-  flex-direction: column;
-  gap: var(--tm-space-1);
-  min-width: 0;
+  align-items: center;
+  gap: var(--tm-space-2);
+  font-weight: 500;
+}
+
+.agent-ask__title svg {
+  width: 14px;
+  height: 14px;
+  color: var(--tm-warning);
 }
 
 .agent-ask__detail {
-  font-family: var(--tm-font-mono);
-  color: var(--tm-text-secondary);
+  margin: 0;
+  padding: var(--tm-space-2) var(--tm-space-3);
+  background: var(--tm-bg-surface);
+  border-radius: var(--tm-radius-sm);
+  font: var(--tm-font-size-sm) / 1.5 var(--tm-font-mono);
+  color: var(--tm-text-primary);
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.agent-ask__why {
+  margin: 0;
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-text-muted);
 }
 
 .agent-ask__options {
   display: flex;
+  align-items: center;
   gap: var(--tm-space-2);
 }
 
-.agent-ask--questions {
-  flex-direction: column;
-  align-items: stretch;
+.agent-ask__options kbd {
+  margin-left: var(--tm-space-1);
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-font-size-xs);
+  opacity: 0.7;
+}
+
+.agent-ask__end {
+  margin-left: auto;
 }
 
 .agent-message {
@@ -839,4 +872,115 @@
 
 .agent-view__links:empty {
   display: none;
+}
+
+/* An environment step: a ToolCard row's look, with a VM tag, its output and blocked hosts. */
+.agent-env-step__row {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  height: 24px;
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-text-muted);
+}
+
+.agent-env-step__row > svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.agent-env-step__verb {
+  color: var(--tm-text-secondary);
+}
+
+.agent-env-step__subject {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  font-family: var(--tm-font-mono);
+}
+
+.agent-env-step__tag {
+  flex: none;
+  padding: 0 var(--tm-space-1);
+  border: 1px solid var(--tm-agent);
+  border-radius: var(--tm-radius-xs);
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-agent);
+}
+
+.agent-env-step__mark {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-1);
+  flex: none;
+}
+
+.agent-env-step__mark > svg {
+  width: 14px;
+  height: 14px;
+}
+
+.agent-env-step[data-state='failed'] :is(.agent-env-step__verb, .agent-env-step__mark) {
+  color: var(--tm-danger);
+}
+
+.agent-env-step[data-state='waiting'] :is(.agent-env-step__verb, .agent-env-step__mark) {
+  color: var(--tm-warning);
+}
+
+.agent-env-step__out {
+  margin: 2px 0 6px 22px;
+  padding: var(--tm-space-2) var(--tm-space-3);
+  background: var(--tm-bg-surface);
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-radius-sm);
+  font: var(--tm-font-size-sm) / 1.5 var(--tm-font-mono);
+  color: var(--tm-text-secondary);
+  white-space: pre-wrap;
+}
+
+.agent-env-step__blocked {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  margin: -2px 0 var(--tm-space-1) 22px;
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-warning);
+}
+
+.agent-env-step__blocked > svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* An offer the turn ends with, such as setting up an environment. */
+.agent-offer {
+  display: grid;
+  justify-items: start;
+  gap: var(--tm-space-2);
+  padding: var(--tm-space-3) var(--tm-space-4);
+  border: 1px dashed var(--tm-border-strong);
+  border-radius: var(--tm-radius-md);
+}
+
+.agent-offer__title {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  font-weight: 500;
+}
+
+.agent-offer__title svg {
+  width: 14px;
+  height: 14px;
+}
+
+.agent-offer p {
+  margin: 0;
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-text-muted);
 }

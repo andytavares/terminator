@@ -61,10 +61,11 @@ export function useSlashMenu(
     Escape: () => setClosedFor(draft),
   }
   const onKeyDown = keyHandler(matches.length > 0 ? keys : {})
-  const options = matches.map(({ name, description }, i) => ({
+  const options = matches.map(({ name, description, hint }, i) => ({
     id: `${id}-${i}`,
     name,
     description,
+    hint: hint ?? undefined,
   }))
   return { id, open: matches.length > 0, options, highlight, onPick: pick, onKeyDown }
 }

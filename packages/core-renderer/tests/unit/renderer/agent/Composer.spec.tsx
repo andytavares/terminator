@@ -85,7 +85,6 @@ async function mountComposer(running = false, commands: AgentCommand[] = []): Pr
   render(
     <Composer
       sessionId="agent-1"
-      disabled={false}
       running={running}
       onShowSource={onShowSource}
       commands={commands}
@@ -380,7 +379,6 @@ describe('Composer — actions', () => {
     render(
       <Composer
         sessionId="agent-1"
-        disabled={false}
         running={false}
         onShowSource={onShowSource}
         commands={[]}
@@ -493,25 +491,6 @@ describe('Composer — editing a queued message beside attached chips', () => {
   })
 })
 
-describe('Composer — a send asked for from outside', () => {
-  it('sends nothing once the agent has exited', async () => {
-    render(
-      <Composer
-        sessionId="agent-1"
-        disabled
-        running={false}
-        onShowSource={onShowSource}
-        commands={[]}
-      />
-    )
-    await act(async () => {})
-    await dropSession()
-    act(() => useAttachedContextStore.getState().requestSend('agent-1'))
-    expect(agents.prompt).not.toHaveBeenCalled()
-    expect(attached().sessions).toHaveLength(1)
-  })
-})
-
 describe('Composer — images', () => {
   it('still takes an image dropped on the text box', async () => {
     await mountComposer()
@@ -604,7 +583,6 @@ describe('Composer — what the agent view passes in', () => {
     render(
       <Composer
         sessionId="agent-1"
-        disabled={false}
         running={false}
         onShowSource={onShowSource}
         commands={[]}
@@ -621,7 +599,6 @@ describe('Composer — placeholder and usage', () => {
     render(
       <Composer
         sessionId="agent-1"
-        disabled={false}
         running={false}
         onShowSource={onShowSource}
         commands={[]}
@@ -636,7 +613,6 @@ describe('Composer — placeholder and usage', () => {
     render(
       <Composer
         sessionId="agent-1"
-        disabled={false}
         running={false}
         onShowSource={onShowSource}
         commands={[]}
@@ -670,7 +646,7 @@ describe('Composer — listing skills and commands after a slash', () => {
     await userEvent.setup().type(box(), '/')
     expect(skillsMenu()).toBeTruthy()
     expect(optionNames()).toEqual([
-      '/at:researchTurn a brief into a design document',
+      '/at:researchTurn a brief into a design documentbrief or path',
       '/at:reviewReview the branch',
       '/compactClear history but keep a summary',
     ])
@@ -681,7 +657,7 @@ describe('Composer — listing skills and commands after a slash', () => {
     await mountComposer(false, COMMANDS)
     await userEvent.setup().type(box(), '/AT:RE')
     expect(optionNames()).toEqual([
-      '/at:researchTurn a brief into a design document',
+      '/at:researchTurn a brief into a design documentbrief or path',
       '/at:reviewReview the branch',
     ])
   })
@@ -689,7 +665,7 @@ describe('Composer — listing skills and commands after a slash', () => {
   it('marks the typed part of the name', async () => {
     await mountComposer(false, COMMANDS)
     await userEvent.setup().type(box(), '/at:res')
-    expect(optionNames()).toEqual(['/at:researchTurn a brief into a design document'])
+    expect(optionNames()).toEqual(['/at:researchTurn a brief into a design documentbrief or path'])
     expect(screen.getByText('at:res', { selector: 'mark' })).toBeTruthy()
   })
 })
@@ -795,7 +771,7 @@ describe('Composer — the skills menu and modifier keys', () => {
 
 describe('Composer — the skills menu when the agent’s list shrinks', () => {
   it('moves the highlight back to the top instead of past the end of the list', async () => {
-    const props = { sessionId: 'agent-1', disabled: false, running: false, onShowSource }
+    const props = { sessionId: 'agent-1', running: false, onShowSource }
     const { rerender } = render(<Composer {...props} commands={COMMANDS} />)
     await act(async () => {})
     const user = userEvent.setup()

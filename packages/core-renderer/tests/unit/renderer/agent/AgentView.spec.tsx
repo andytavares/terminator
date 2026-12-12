@@ -11,10 +11,18 @@ import { AgentMarkdown } from '../../../../src/components/agent/AgentMarkdown'
 import { useSessionStore } from '../../../../src/stores/session.store'
 import { promptWithContext } from '../../../../src/components/agent/attached-context'
 import { installElectronApi, pushedEvent } from '../../../../../test-support/src/electron-api'
+import { useEnvironmentsStore } from '../../../../src/stores/environments.store'
+import { useWorkspaceStore } from '../../../../src/stores/workspace.store'
+import { environmentSetupPrompt } from '../../../../src/components/agent/environment-setup-prompt'
 
 /** A history reply as main sends it, every update stamped at 0. */
 const replyOf = (data: AgentUpdate[]) => ({ data, at: data.map(() => 0) })
-import { terminalSessionOf } from '../../../../../test-support/src/renderer-stores'
+import {
+  projectFixture,
+  resetStore,
+  terminalSessionOf,
+  workspaceFixture,
+} from '../../../../../test-support/src/renderer-stores'
 import { FACTS, seedDesk } from '../home/desk-world'
 import { fact } from '../sidebar/fixtures/facts'
 
@@ -90,6 +98,7 @@ const queues = pushedEvent<[{ sessionId: string; messages: QueuedMessage[] }]>()
 const babysits =
   pushedEvent<[{ sessionId: string; cwd: string; on: boolean; status: string | null }]>()
 const shell = { openExternal: vi.fn(async (_url: string) => ({ ok: true as const })) }
+const readiness = vi.fn()
 
 async function mountView(): Promise<void> {
   render(<AgentView sessionId="agent-1" />)
@@ -122,7 +131,8 @@ beforeEach(() => {
   agents.queueGet.mockResolvedValue({ data: [] })
   agents.setBabysit.mockResolvedValue({ data: true })
   agents.babysitGet.mockResolvedValue({ data: { on: false, status: null } })
-  installElectronApi({ shell, agents: agentsApi })
+  readiness.mockResolvedValue({ data: { state: 'no-spec', reason: 'No spec' } })
+  installElectronApi({ shell, agents: agentsApi, environments: { readiness } })
   useSessionStore.setState(useSessionStore.getInitialState())
   useSessionStore.setState({
     sessions: new Map([
@@ -678,14 +688,12 @@ describe('AgentView failed turn', () => {
     expect(screen.getByText('Read b.ts failed · 3s')).toBeTruthy()
   })
 
-  it('asks the agent to fix the failed step', async () => {
+  it('fills the box with a fix prompt for the failed step, and sends nothing', async () => {
     agents.history.mockResolvedValue(workedTurn('failed'))
     await mountView()
     await userEvent.click(screen.getByRole('button', { name: 'Ask the agent to fix it' }))
-    expect(agents.prompt).toHaveBeenCalledWith({
-      sessionId: 'agent-1',
-      text: expect.stringContaining('Read b.ts failed'),
-    })
+    expect(box().value).toContain('Read b.ts failed. Find the cause and fix it.')
+    expect(agents.prompt).not.toHaveBeenCalled()
   })
 })
 
@@ -1522,5 +1530,282 @@ describe('AgentView citation chip in a sent message', () => {
     expect(find.value).toBe(quote)
     expect(screen.getByText('1 of 1')).toBeTruthy()
     expect(recordUse).toHaveBeenCalledWith('core.agent.cite-source', 'click')
+  })
+})
+
+/** A permission ask with the options the Claude adapter sends for a command. */
+const commandAsk: AgentPermissionAsk = {
+  ...ask,
+  toolCallId: 'b',
+  options: [
+    { optionId: 'allow-once', name: 'Yes', kind: 'allow_once' },
+    {
+      optionId: 'allow-with-updates',
+      name: "Yes, and don't ask again for npm test:*",
+      kind: 'allow_always',
+    },
+    { optionId: 'reject', name: 'No', kind: 'reject_once' },
+  ],
+}
+
+const answered = (optionId: string) => ({ sessionId: 'agent-1', requestId: 'req-1', optionId })
+
+describe('AgentView ask dock', () => {
+  beforeEach(() => useSessionStore.getState().setAgentTurn('agent-1', true))
+
+  it('docks the ask between the transcript and the composer', async () => {
+    agents.openAsks.mockResolvedValue({ data: [commandAsk] })
+    agents.history.mockResolvedValue(runningTurn())
+    await mountView()
+    const dock = screen.getByRole('group', { name: 'Run tests' })
+    const log = screen.getByRole('log')
+    const composer = screen.getByRole('group', { name: 'Message composer' })
+    expect(log.compareDocumentPosition(dock) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(dock.compareDocumentPosition(composer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(log).queryByRole('group', { name: 'Run tests' })).toBeNull()
+  })
+
+  it('marks the step the ask is about as waiting for you, in an open row', async () => {
+    agents.openAsks.mockResolvedValue({ data: [commandAsk] })
+    agents.history.mockResolvedValue(runningTurn())
+    await mountView()
+    expect(workRow('1 step').open).toBe(true)
+    const step = screen.getByRole('group', { name: 'Read b.ts' })
+    expect(within(step).getByText('waiting for you')).toBeTruthy()
+  })
+
+  it('asks for another instruction in the box while the ask waits', async () => {
+    agents.openAsks.mockResolvedValue({ data: [commandAsk] })
+    agents.history.mockResolvedValue(runningTurn())
+    await mountView()
+    expect(box().placeholder).toBe('Or tell the agent what to do instead')
+  })
+})
+
+describe('AgentView ask dock keys', () => {
+  beforeEach(() => useSessionStore.getState().setAgentTurn('agent-1', true))
+
+  it('takes focus when it arrives over an empty box, and allows once on Enter', async () => {
+    const user = userEvent.setup()
+    agents.openAsks.mockResolvedValue({ data: [commandAsk] })
+    await mountView()
+    expect(screen.getByRole('group', { name: 'Run tests' }).matches(':focus')).toBe(true)
+    await user.keyboard('{Enter}')
+    expect(agents.answer).toHaveBeenCalledWith(answered('allow-once'))
+  })
+
+  it('rejects on Escape while focus is in the dock', async () => {
+    const user = userEvent.setup()
+    agents.openAsks.mockResolvedValue({ data: [commandAsk] })
+    await mountView()
+    expect(screen.getByRole('group', { name: 'Run tests' }).matches(':focus')).toBe(true)
+    await user.keyboard('{Escape}')
+    expect(agents.answer).toHaveBeenCalledWith(answered('reject'))
+  })
+})
+
+describe('AgentView ask dock and the box', () => {
+  beforeEach(() => useSessionStore.getState().setAgentTurn('agent-1', true))
+
+  it('answers nothing on Enter in the box', async () => {
+    const user = userEvent.setup()
+    agents.openAsks.mockResolvedValue({ data: [commandAsk] })
+    await mountView()
+    await user.click(box())
+    await user.keyboard('Use pnpm{Enter}')
+    expect(agents.answer).not.toHaveBeenCalled()
+  })
+
+  it('leaves focus in a box that holds text when an ask arrives', async () => {
+    const user = userEvent.setup()
+    await mountView()
+    await user.type(box(), 'Half a thought')
+    act(() => permissions.deliver({ sessionId: 'agent-1', ask: commandAsk }))
+    expect(box().matches(':focus')).toBe(true)
+  })
+})
+
+describe('AgentView ask dock buttons', () => {
+  it('makes Allow the one primary button and the reject option quiet', async () => {
+    agents.openAsks.mockResolvedValue({ data: [commandAsk] })
+    await mountView()
+    const primary = screen
+      .getAllByRole('button')
+      .filter((button) => button.className.includes('tmui-button--primary'))
+    expect(primary.map((button) => button.textContent)).toEqual(['Yes↵'])
+    expect(screen.getByRole('button', { name: 'No' }).className).toContain('tmui-button--ghost')
+  })
+})
+
+describe('AgentView Needs you line', () => {
+  beforeEach(runningTurnAt4s)
+  afterEach(() => vi.useRealTimers())
+
+  it('says how long the ask has waited on its step', async () => {
+    agents.openAsks.mockResolvedValue({ data: [commandAsk] })
+    agents.history.mockResolvedValue(runningTurn())
+    await mountView()
+    await act(async () => vi.advanceTimersByTime(180_000))
+    expect(screen.getByText('waiting 3m 0s')).toBeTruthy()
+  })
+})
+
+const envResult = (body: object) => ({
+  type: 'content',
+  content: { type: 'text', text: JSON.stringify(body) },
+})
+
+const envCall = (name: string, extra: Partial<Extract<AgentUpdate, object>> = {}): AgentUpdate =>
+  ({
+    sessionUpdate: 'tool_call',
+    toolCallId: `call-${name}`,
+    title: `mcp__terminator__${name}`,
+    status: 'completed',
+    ...extra,
+  }) as AgentUpdate
+
+/** The adapter's options for a Terminator tool that always asks. */
+const yesNo = [
+  { optionId: 'allow-once', name: 'Yes', kind: 'allow_once' },
+  { optionId: 'reject', name: 'No', kind: 'reject_once' },
+] as const
+
+const allowHostAsk: AgentPermissionAsk = {
+  ...ask,
+  toolCallId: 'call-env_allow_host',
+  title: 'mcp__terminator__env_allow_host',
+  kind: 'other',
+  rawInput: { host: 'cdn.playwright.dev' },
+  options: [...yesNo],
+}
+
+describe('AgentView environment allow-host ask', () => {
+  beforeEach(() => useSessionStore.getState().setAgentTurn('agent-1', true))
+
+  it('asks to let the environments reach a host, named on its Allow button', async () => {
+    const user = userEvent.setup()
+    agents.openAsks.mockResolvedValue({ data: [allowHostAsk] })
+    agents.history.mockResolvedValue(
+      replyOf([
+        text('user_message_chunk', 'Run the e2e suite'),
+        envCall('env_allow_host', { status: 'pending', rawInput: { host: 'cdn.playwright.dev' } }),
+      ])
+    )
+    await mountView()
+    const dock = within(
+      screen.getByRole('group', { name: "Let this workspace's environments reach a new host?" })
+    )
+    expect(dock.getByText('cdn.playwright.dev')).toBeTruthy()
+    expect(screen.getByText('to let the environment reach a host')).toBeTruthy()
+    await user.click(dock.getByRole('button', { name: 'Allow cdn.playwright.dev' }))
+    expect(agents.answer).toHaveBeenCalledWith(answered('allow-once'))
+  })
+})
+
+describe('AgentView environment reset ask', () => {
+  it('asks to reset the environment, saying what survives', async () => {
+    const user = userEvent.setup()
+    agents.openAsks.mockResolvedValue({
+      data: [{ ...ask, title: 'mcp__terminator__env_reset', rawInput: {}, options: [...yesNo] }],
+    })
+    await mountView()
+    const dock = within(screen.getByRole('group', { name: 'Reset the environment?' }))
+    expect(dock.getByText(/Files in the worktree and in volumes stay/)).toBeTruthy()
+    await user.click(dock.getByRole('button', { name: 'No' }))
+    expect(agents.answer).toHaveBeenCalledWith(answered('reject'))
+  })
+})
+
+const failedRun = envCall('env_run', {
+  rawInput: { command: 'npm run test:e2e' },
+  content: [
+    envResult({
+      exitCode: 1,
+      timedOut: false,
+      output: '1 failed\nError: connect ECONNREFUSED cdn.playwright.dev:443',
+      blocked: ['cdn.playwright.dev'],
+    }),
+  ],
+})
+
+/** The tab's project p1 works in the worktree /wt/limits. */
+const seedWorktree = (): void =>
+  resetStore(useWorkspaceStore, {
+    workspaces: [workspaceFixture({ id: 'ws-1' })],
+    projectsByWorkspaceId: new Map([
+      ['ws-1', [projectFixture({ id: 'p1', workspaceId: 'ws-1', worktreePath: '/wt/limits' })]],
+    ]),
+  })
+
+describe('AgentView environment steps', () => {
+  beforeEach(seedWorktree)
+  afterEach(() => {
+    resetStore(useEnvironmentsStore)
+    resetStore(useWorkspaceStore)
+  })
+
+  it('shows a failed run as a VM step with its output and the host the gateway blocked', async () => {
+    agents.history.mockResolvedValue(
+      replyOf([text('user_message_chunk', 'Run the e2e suite'), failedRun])
+    )
+    await mountView()
+    const step = within(screen.getByRole('group', { name: 'Ran in environment npm run test:e2e' }))
+    expect(step.getByText('VM')).toBeTruthy()
+    expect(step.getByText('failed')).toBeTruthy()
+    expect(screen.getByText(/ECONNREFUSED cdn\.playwright\.dev:443/)).toBeTruthy()
+    expect(screen.getByText(/The gateway blocked/).textContent).toContain('cdn.playwright.dev')
+  })
+
+  it('opens the environments panel for the tab’s folder from Show in panel', async () => {
+    agents.history.mockResolvedValue(
+      replyOf([text('user_message_chunk', 'Run the e2e suite'), failedRun])
+    )
+    await mountView()
+    await userEvent.click(screen.getByRole('button', { name: 'Show in panel' }))
+    expect(useEnvironmentsStore.getState().panelWorktree).toBe('/wt/limits')
+  })
+})
+
+const noSpecStart = envCall('env_up', {
+  status: 'failed',
+  content: [
+    {
+      type: 'content',
+      content: { type: 'text', text: 'No .devcontainer/devcontainer.json in this worktree' },
+    },
+  ],
+})
+
+describe('AgentView environment setup offer', () => {
+  it('offers to set up an environment after a start that found no spec, filling the box', async () => {
+    agents.history.mockResolvedValue(
+      replyOf([text('user_message_chunk', 'Start the environment'), noSpecStart])
+    )
+    await mountView()
+    const offer = within(
+      screen.getByRole('group', { name: 'This worktree has no environment yet' })
+    )
+    await userEvent.click(offer.getByRole('button', { name: 'Set up an environment' }))
+    expect(box().value).toBe(environmentSetupPrompt())
+    expect(agents.prompt).not.toHaveBeenCalled()
+  })
+})
+
+describe('AgentView environment line', () => {
+  beforeEach(seedWorktree)
+  afterEach(() => resetStore(useWorkspaceStore))
+
+  it('sits in the composer for the worktree of the tab’s project', async () => {
+    await mountView()
+    const composer = within(screen.getByRole('group', { name: 'Message composer' }))
+    expect(await composer.findByText('No environment for this worktree')).toBeTruthy()
+    expect(readiness).toHaveBeenCalledWith({ worktree: '/wt/limits' })
+  })
+
+  it('fills the box with the setup prompt from Set up an environment', async () => {
+    await mountView()
+    const composer = within(screen.getByRole('group', { name: 'Message composer' }))
+    await userEvent.click(await composer.findByRole('button', { name: 'Set up an environment' }))
+    expect(box().value).toBe(environmentSetupPrompt())
   })
 })

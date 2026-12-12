@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react'
+import React, { useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
 import {
   ArrowUp,
   CircleAlert,
@@ -318,9 +318,15 @@ function imagesSummary(images: Attachment[]): string | null {
   return `${images.length} image${images.length === 1 ? '' : 's'} · ${kilobytes(bytes)}`
 }
 
+/** What the view around the composer may do to its draft. */
+export interface ComposerHandle {
+  /** Puts `text` in the box in place of the draft, and focuses it, so ↵ sends it. */
+  fill: (text: string) => void
+  isEmpty: () => boolean
+}
+
 interface ComposerProps {
   sessionId: string
-  disabled: boolean
   running: boolean
   /** Finds a citation's quote in the transcript. */
   onShowSource: (quote: string) => void
@@ -332,6 +338,7 @@ interface ComposerProps {
   /** A line about where the agent runs, at the top of the field. */
   context?: React.ReactNode
   placeholder?: string
+  ref?: React.Ref<ComposerHandle>
 }
 
 const contextPercent = ({ used, size }: Usage): number =>
@@ -472,14 +479,13 @@ function draftActions(
   return { submit, remove, edit }
 }
 
-function AttachButton(props: { disabled: boolean; onFiles: (files: File[]) => void }) {
+function AttachButton(props: { onFiles: (files: File[]) => void }) {
   const fileInput = useRef<HTMLInputElement>(null)
   return (
     <>
       <IconButton
         icon={Paperclip}
         label="Add an image"
-        disabled={props.disabled}
         onClick={() => fileInput.current?.click()}
       />
       <input
@@ -519,7 +525,6 @@ const comboboxOf = (menu: SlashMenu) =>
 
 type ComposerInputProps = {
   draft: Draft
-  disabled: boolean
   placeholder?: string
   menu: SlashMenu
   onSubmit: (steer: boolean) => void
@@ -536,7 +541,6 @@ function ComposerInput(props: ComposerInputProps & { onScroll: (scrollTop: numbe
       placeholder={props.placeholder ?? 'Ask anything. Type / for skills and commands'}
       rows={2}
       value={props.draft.text}
-      disabled={props.disabled}
       onChange={(e) => props.draft.set(e.target.value)}
       onKeyDown={(e) => menu.onKeyDown(e) || submitOnEnter(e, props.onSubmit)}
       onPaste={(e) => onFiles(imagesOf(e.clipboardData.files))}
@@ -738,14 +742,29 @@ function useDraft(sessionId: string): Draft {
   return { text, set, attached, addAttached }
 }
 
+function useDraftHandle(
+  sessionId: string,
+  ref: React.Ref<ComposerHandle> | undefined,
+  draft: Draft
+) {
+  useImperativeHandle(ref, () => ({
+    fill: (text) => {
+      draft.set(text)
+      const zone = `[data-context-drop=${JSON.stringify(sessionId)}]`
+      document.querySelector<HTMLTextAreaElement>(`${zone} .agent-composer__input`)?.focus()
+    },
+    isEmpty: () => !hasDraft(draft),
+  }))
+}
+
 /** Sends the draft, as Enter would, each time something outside asks this tab to send now. */
-function useSendRequests(sessionId: string, submit: (steer: boolean) => void, disabled: boolean) {
+function useSendRequests(sessionId: string, submit: (steer: boolean) => void) {
   const requests = useAttachedContextStore((s) => s.sendRequests.get(sessionId) ?? 0)
   const handled = useRef(requests)
   useEffect(() => {
     if (requests === handled.current) return
     handled.current = requests
-    if (!disabled) submit(false)
+    submit(false)
   })
 }
 
@@ -760,8 +779,8 @@ function SendButtons(field: {
   onSubmit: (steer: boolean) => void
 }) {
   const { draft, onSubmit } = field
-  const { sessionId, disabled, running } = field.props
-  if (running && !disabled)
+  const { sessionId, running } = field.props
+  if (running)
     return (
       <IconButton
         icon={Square}
@@ -775,7 +794,7 @@ function SendButtons(field: {
       icon={ArrowUp}
       label="Send"
       className="agent-composer__send"
-      disabled={disabled || !hasDraft(draft)}
+      disabled={!hasDraft(draft)}
       onClick={() => onSubmit(false)}
     />
   )
@@ -796,11 +815,11 @@ interface FieldProps {
 /** Under the text: attach, the keys or the images, the session's actions, usage and send. */
 function ComposerBar(field: FieldProps) {
   const { draft, onSubmit, onFiles, props } = field
-  const { disabled, usage, running } = props
+  const { usage, running } = props
   const summary = imagesSummary(field.images)
   return (
     <div className="agent-composer__row">
-      <AttachButton disabled={disabled} onFiles={onFiles} />
+      <AttachButton onFiles={onFiles} />
       {running && <span className="agent-composer__hint">↵ queue · ⌘↵ steer now</span>}
       {summary && <span className="agent-composer__hint">{summary}</span>}
       {props.actions}
@@ -815,7 +834,7 @@ function ComposerBar(field: FieldProps) {
 /** The context line, a new chat's context row, what waits above the text, the text box, then the bar. */
 function ComposerField(field: FieldProps) {
   const { draft, menu, onSubmit, onFiles, props } = field
-  const { disabled, placeholder } = props
+  const { placeholder } = props
   return (
     <div className="agent-composer__field">
       {props.context}
@@ -826,7 +845,7 @@ function ComposerField(field: FieldProps) {
       />
       {field.children}
       <ComposerText
-        {...{ draft, disabled, placeholder, menu, onSubmit, onFiles }}
+        {...{ draft, placeholder, menu, onSubmit, onFiles }}
         commands={props.commands}
       />
       <ComposerBar {...field} />
@@ -834,12 +853,13 @@ function ComposerField(field: FieldProps) {
   )
 }
 
-export function Composer(props: ComposerProps): React.JSX.Element {
-  const { sessionId, disabled } = props
+export function Composer({ ref, ...props }: ComposerProps): React.JSX.Element {
+  const { sessionId } = props
   const draft = useDraft(sessionId)
   const attachments = useAttachments()
   const { queue, chatProblem, sendNow, submit, remove, edit } = useSender(props, attachments, draft)
-  useSendRequests(sessionId, submit, disabled)
+  useSendRequests(sessionId, submit)
+  useDraftHandle(sessionId, ref, draft)
   const takeFiles = (files: File[]): void => void attachments.add(files)
   const addText = (text: string): void => draft.set(draft.text ? `${draft.text}\n${text}` : text)
   const menu = useSlashMenu(draft.text, props.commands, draft.set)

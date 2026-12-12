@@ -23,3 +23,12 @@ export function WorkingSign({ updatedAt, asking }: WorkingSignProps): React.JSX.
     )
   return <span className="agent-work__quiet">{`quiet for ${shortDuration(quietMs)}`}</span>
 }
+
+/** "waiting 3m 0s": how long an ask has waited on the person, from `since`. */
+export function WaitingSign({ since }: { since: number | null }): React.JSX.Element | null {
+  const now = useNow(REFRESH_MS)
+  if (since === null) return null
+  return (
+    <span className="agent-turn__clock">{`waiting ${shortDuration(Math.max(0, now - since))}`}</span>
+  )
+}
