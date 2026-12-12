@@ -1,12 +1,13 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AgentEnvironmentLine } from '../../../../../src/components/environments/AgentEnvironmentLine'
 import { useEnvironmentsStore } from '../../../../../src/stores/environments.store'
 import { useSettingsPanel } from '../../../../../src/stores/settings-panel.store'
 import { useExtensionRegistry } from '../../../../../src/extensions/registry'
-import { resetStore } from '../../../../../../test-support/src/renderer-stores'
+import { useSessionStore } from '../../../../../src/stores/session.store'
+import { resetStore, terminalSessionOf } from '../../../../../../test-support/src/renderer-stores'
 import { installElectronApi } from '../../../../../../test-support/src/electron-api'
 import type {
   Environment,
@@ -164,5 +165,33 @@ describe('AgentEnvironmentLine when environments cannot start here', () => {
     renderLine()
     expect(await screen.findByText('Apple container is not installed')).toBeTruthy()
     expect(screen.queryByRole('button')).toBeNull()
+  })
+})
+
+describe('AgentEnvironmentLine reads readiness again', () => {
+  it('when another environment stops, freeing a slot', async () => {
+    answerReadiness({ state: 'full', reason: '3 environments are running; stop one first' })
+    renderLine()
+    expect(await screen.findByText('3 environments are running; stop one first')).toBeTruthy()
+    answerReadiness({ state: 'ready', reason: null })
+    act(() => {
+      resetStore(useEnvironmentsStore, {
+        environments: [environment({ worktree: '/wt/other', state: 'down' })],
+      })
+    })
+    expect(await screen.findByText('No environment running')).toBeTruthy()
+  })
+
+  it('when an agent turn ends, so a spec the agent just wrote shows', async () => {
+    useSessionStore.setState({
+      sessions: new Map([['agent-1', terminalSessionOf({ id: 'agent-1', projectId: 'p1' })]]),
+    })
+    useSessionStore.getState().setAgentTurn('agent-1', true)
+    answerReadiness({ state: 'no-spec', reason: null })
+    renderLine()
+    expect(await screen.findByText('No environment for this worktree')).toBeTruthy()
+    answerReadiness({ state: 'ready', reason: null })
+    act(() => useSessionStore.getState().setAgentTurn('agent-1', false))
+    expect(await screen.findByText('No environment running')).toBeTruthy()
   })
 })

@@ -3,6 +3,7 @@ import { Box, CircleAlert, Shield } from 'lucide-react'
 import { Button } from '@terminator/extension-ui'
 import { environmentForWorktree, useEnvironmentsStore } from '../../stores/environments.store'
 import { useSettingsPanel } from '../../stores/settings-panel.store'
+import { useSessionStore } from '../../stores/session.store'
 import { useExtensionRegistry } from '../../extensions/registry'
 import { openLinkExternally } from '../home/thread-actions'
 import { environmentLineOf } from './environment-line'
@@ -109,8 +110,13 @@ function EnvironmentLink({ url }: { url: string }): React.JSX.Element {
   )
 }
 
+/** How many agent turns run now; it changes as a turn ends, after which the spec may exist. */
+const useRunningTurns = (): number =>
+  useSessionStore((s) => [...s.sessions.values()].filter((session) => session.agentTurn).length)
+
 function useReadiness(worktree: string) {
   const [readiness, setReadiness] = useState<EnvironmentReadiness | null>(null)
+  const runningTurns = useRunningTurns()
   useEffect(() => {
     let current = true
     void window.electronAPI.environments.readiness({ worktree }).then((result) => {
@@ -119,7 +125,7 @@ function useReadiness(worktree: string) {
     return () => {
       current = false
     }
-  }, [worktree])
+  }, [worktree, runningTurns])
   return [readiness, setReadiness] as const
 }
 

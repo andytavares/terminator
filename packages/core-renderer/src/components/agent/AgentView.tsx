@@ -32,6 +32,7 @@ import { Button, Checkbox, Chip, DiffSurface, Markdown, ToolCard } from '@termin
 import { plural } from '@terminator/extension-sdk/plain'
 import type { AgentPermissionAsk } from '@terminator/extension-sdk'
 import { useSessionStore } from '../../stores/session.store'
+import { useChatContextStore } from '../../stores/chat-context.store'
 import { folderOfProject, useWorkspaceStore } from '../../stores/workspace.store'
 import { useEnvironmentsStore } from '../../stores/environments.store'
 import { AgentEnvironmentLine } from '../environments/AgentEnvironmentLine'
@@ -1315,12 +1316,29 @@ function ExitCard({ sessionId, exitCode, entries }: ExitCardProps): React.JSX.El
   )
 }
 
-/** The folder of the tab's project: the worktree whose environment the agent uses. */
+/** The folder a new chat runs in from its first message: a plain folder, or a repo's own
+ *  checkout. A chat that will cut a worktree has no folder until it does. */
+function useChatFolder(sessionId: string): string | null {
+  const root = useChatContextStore((s) => {
+    const chat = s.chats.get(sessionId)
+    const [first] = chat?.roots ?? []
+    return first?.kind === 'workspace' && chat?.mode === 'worktree' ? undefined : first
+  })
+  return useWorkspaceStore((s) => {
+    if (root?.kind === 'folder') return root.path
+    return s.workspaces.find((w) => w.id === root?.workspaceId)?.folderPath ?? null
+  })
+}
+
+/** The worktree whose environment the agent uses: the tab's project folder, else the folder a
+ *  new chat will run in. */
 function useWorktree(sessionId: string): string | null {
   const projectId = useSessionStore((s) => s.sessions.get(sessionId)?.projectId ?? null)
-  return useWorkspaceStore((s) =>
+  const chatFolder = useChatFolder(sessionId)
+  const projectFolder = useWorkspaceStore((s) =>
     projectId === null ? null : (folderOfProject(s, projectId) ?? null)
   )
+  return projectFolder ?? chatFolder
 }
 
 /** The view, its log, and the composer's draft, for what fills it and for an ask that may take

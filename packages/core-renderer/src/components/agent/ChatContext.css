@@ -43,6 +43,11 @@
   list-style: none;
 }
 
+.chat-context__label {
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-muted);
+}
+
 .chat-context__alone {
   color: var(--tm-text-muted);
 }

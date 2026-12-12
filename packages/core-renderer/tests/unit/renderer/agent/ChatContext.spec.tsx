@@ -60,7 +60,8 @@ describe('ChatContext — a new chat', () => {
         'Pick where the agent works, or just talk it through. You can add a folder later.'
       )
     ).toBeTruthy()
-    expect(screen.getByText('No folders · works on its own')).toBeTruthy()
+    expect(screen.getByText('Works in')).toBeTruthy()
+    expect(screen.getByText('No folder')).toBeTruthy()
   })
 
   it('shows none of it for a tab that is not a new chat', () => {
@@ -71,7 +72,7 @@ describe('ChatContext — a new chat', () => {
       </>
     )
     expect(screen.queryByRole('heading')).toBeNull()
-    expect(screen.queryByText('No folders · works on its own')).toBeNull()
+    expect(screen.queryByText('No folder')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Add workspace or folder' })).toBeNull()
   })
 })
@@ -155,13 +156,13 @@ describe('ChatGreeting — a chat in a plain folder', () => {
 })
 
 describe('ChatContext — attaching a workspace', () => {
-  it('attaches a ticked workspace and shows its chip in place of No folders', async () => {
+  it('attaches a ticked workspace and shows its chip in place of No folder', async () => {
     mountChat()
     await openPicker()
     await userEvent.click(screen.getByRole('checkbox', { name: 'api-gateway' }))
     expect(chatOf()?.roots).toEqual([{ kind: 'workspace', workspaceId: 'ws-api' }])
     expect(screen.getByRole('button', { name: 'Remove api-gateway' })).toBeTruthy()
-    expect(screen.queryByText('No folders · works on its own')).toBeNull()
+    expect(screen.queryByText('No folder')).toBeNull()
   })
 
   it('detaches a workspace when its chip is removed', async () => {
@@ -169,7 +170,7 @@ describe('ChatContext — attaching a workspace', () => {
     useChatContextStore.getState().attach('chat-1', { kind: 'workspace', workspaceId: 'ws-api' })
     await userEvent.click(await screen.findByRole('button', { name: 'Remove api-gateway' }))
     expect(chatOf()?.roots).toEqual([])
-    expect(screen.getByText('No folders · works on its own')).toBeTruthy()
+    expect(screen.getByText('No folder')).toBeTruthy()
   })
 })
 

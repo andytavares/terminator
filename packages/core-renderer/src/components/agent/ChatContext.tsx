@@ -290,9 +290,10 @@ export function ChatContextRow(props: {
   return (
     <div className="chat-context">
       <ul className="chat-context__roots" aria-label="Where the agent works">
+        <li className="chat-context__label">Works in</li>
         {chat.roots.length === 0 ? (
           <li className="chat-context__alone">
-            <Chip icon={<MessageSquare aria-hidden />}>No folders · works on its own</Chip>
+            <Chip icon={<MessageSquare aria-hidden />}>No folder</Chip>
           </li>
         ) : (
           chat.roots.map((root) => (

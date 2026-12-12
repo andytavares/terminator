@@ -8,6 +8,7 @@ import type { QueuedMessage } from '../../../../../core-shared/src/schemas/agent
 
 import { AgentView } from '../../../../src/components/agent/AgentView'
 import { AgentMarkdown } from '../../../../src/components/agent/AgentMarkdown'
+import { useChatContextStore } from '../../../../src/stores/chat-context.store'
 import { useSessionStore } from '../../../../src/stores/session.store'
 import { promptWithContext } from '../../../../src/components/agent/attached-context'
 import { installElectronApi, pushedEvent } from '../../../../../test-support/src/electron-api'
@@ -2136,5 +2137,31 @@ describe('AgentView environment line', () => {
     const composer = within(screen.getByRole('group', { name: 'Message composer' }))
     await userEvent.click(await composer.findByRole('button', { name: 'Set up an environment' }))
     expect(box().value).toBe(environmentSetupPrompt())
+  })
+})
+
+describe('AgentView environment line in a new chat', () => {
+  afterEach(() => resetStore(useChatContextStore))
+  const chatIn = (mode: 'worktree' | 'checkout') =>
+    useChatContextStore.setState({
+      chats: new Map([['agent-1', { roots: [{ kind: 'folder', path: '/repos/api' }], mode }]]),
+    })
+
+  it('offers the environment of the folder a chat runs in, before its first message', async () => {
+    chatIn('checkout')
+    await mountView()
+    const composer = within(screen.getByRole('group', { name: 'Message composer' }))
+    expect(await composer.findByText('No environment for this worktree')).toBeTruthy()
+    expect(readiness).toHaveBeenCalledWith({ worktree: '/repos/api' })
+  })
+
+  it('offers none while the chat will cut a worktree it has not made yet', async () => {
+    useChatContextStore.setState({
+      chats: new Map([
+        ['agent-1', { roots: [{ kind: 'workspace', workspaceId: 'ws-1' }], mode: 'worktree' }],
+      ]),
+    })
+    await mountView()
+    expect(readiness).not.toHaveBeenCalled()
   })
 })
