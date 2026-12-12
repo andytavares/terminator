@@ -1,5 +1,6 @@
 import type { AgentUpdate } from '@terminator/extension-sdk'
 import { linesFromTexts } from '@terminator/extension-ui'
+import type { EnvRunResult } from '../../../../core-shared/src/schemas/environment.schema'
 
 type MessageRole = 'agent' | 'thought' | 'user'
 
@@ -20,8 +21,14 @@ export type ToolEntry = {
   at: number
 }
 
+/** An image as the person sent it, base64 in `data`. */
+interface SentImage {
+  mimeType: string
+  data: string
+}
+
 export type TranscriptEntry =
-  { kind: 'message'; role: MessageRole; text: string; at: number } | ToolEntry
+  { kind: 'message'; role: MessageRole; text: string; at: number; images?: SentImage[] } | ToolEntry
 
 /** A skill or command the agent offers, typed after a `/`. */
 export interface AgentCommand {
@@ -73,7 +80,12 @@ const asString = (value: unknown): string | null => (typeof value === 'string' ?
 /** The command or path a tool input names, for a one-line label. */
 export function inputSummary(rawInput: unknown): string | null {
   if (!isRecord(rawInput)) return null
-  return asString(rawInput.command) ?? asString(rawInput.file_path) ?? asString(rawInput.path)
+  return (
+    asString(rawInput.command) ??
+    asString(rawInput.file_path) ??
+    asString(rawInput.path) ??
+    asString(rawInput.host)
+  )
 }
 
 function diffOutput(item: Json): ToolOutput {
@@ -151,7 +163,21 @@ function withToolUpdate(entries: TranscriptEntry[], update: Json, at: number) {
   )
 }
 
+function imageOf(content: Json): SentImage | null {
+  const [mimeType, data] = [asString(content.mimeType), asString(content.data)]
+  return content.type === 'image' && mimeType !== null && data !== null ? { mimeType, data } : null
+}
+
+/** Main publishes a sent message's images as user chunks right after its text. */
+function withImage(entries: TranscriptEntry[], image: SentImage): TranscriptEntry[] {
+  const last = entries[entries.length - 1]
+  if (last?.kind !== 'message' || last.role !== 'user') return entries
+  return [...entries.slice(0, -1), { ...last, images: [...(last.images ?? []), image] }]
+}
+
 function foldChunk(transcript: Transcript, update: Json, chunk: Omit<Chunk, 'text'>): Transcript {
+  const image = isRecord(update.content) && chunk.role === 'user' ? imageOf(update.content) : null
+  if (image) return { ...transcript, entries: withImage(transcript.entries, image) }
   const text = isRecord(update.content) ? asString(update.content.text) : null
   if (text === null) return transcript
   return { ...transcript, entries: withChunk(transcript.entries, { ...chunk, text }) }
@@ -240,7 +266,10 @@ export function toolLabel(tool: ToolEntry, cwd: string): { title: string; detail
   // Claude Code sends a command as the title, and the command is the detail too.
   if (repeats && tool.toolKind === 'execute') return { title: 'Ran', detail: tool.detail }
   if (repeats || tool.detail === null) return { title: tool.title, detail: null }
-  return { title: tool.title, detail: relativeTo(cwd, tool.detail) }
+  const detail = relativeTo(cwd, tool.detail)
+  // The Claude adapter puts the path in a read's or an edit's title: "Read src/server.ts".
+  const inTitle = tool.title.includes(detail) || tool.title.includes(tool.detail)
+  return { title: tool.title, detail: inTitle ? null : detail }
 }
 
 interface ChangedFile {
@@ -306,4 +335,133 @@ function workedMsOf([first, ...rest]: TranscriptEntry[]): number | null {
   const prompt = first?.kind === 'message' && first.role === 'user' ? first : null
   if (prompt === null || rest.length === 0) return null
   return Math.max(...rest.map((entry) => entry.at)) - prompt.at
+}
+
+export type TurnState = 'running' | 'needs-you' | 'done' | 'failed'
+
+/** Where a turn sits in its session. A questions ask has no `toolCallId`. */
+interface TurnContext {
+  running: boolean
+  /** The session's last turn. */
+  last: boolean
+  exited: boolean
+  asks: readonly { toolCallId?: string }[]
+}
+
+type Ask = TurnContext['asks'][number]
+
+const waitsOn = (tools: ToolEntry[], context: TurnContext) => (ask: Ask) =>
+  ask.toolCallId === undefined
+    ? context.last
+    : tools.some((tool) => tool.toolCallId === ask.toolCallId)
+
+/** A failed step, or one the agent's exit cut off, as the turn's last. */
+function stoppedOnFailure(lastTool: ToolEntry, context: TurnContext): boolean {
+  const status = toolStatus(lastTool.status)
+  const cutOff =
+    context.exited && context.last && (status === 'pending' || status === 'in_progress')
+  return status === 'failed' || cutOff || environmentStep(lastTool)?.failed === true
+}
+
+/** A turn's one state: an open ask wins over everything, then a running turn, then a failed
+ *  last step; any other turn is done. */
+export function turnState(turn: Turn, context: TurnContext): TurnState {
+  const tools = turn.entries.filter((entry): entry is ToolEntry => entry.kind === 'tool')
+  if (context.asks.some(waitsOn(tools, context))) return 'needs-you'
+  if (context.running && context.last) return 'running'
+  const lastTool = tools[tools.length - 1]
+  return lastTool !== undefined && stoppedOnFailure(lastTool, context) ? 'failed' : 'done'
+}
+
+export interface EnvironmentStep {
+  verb: string
+  subject: string | null
+  /** A failed call, or a run that exited non-zero or timed out though the call completed. */
+  failed: boolean
+  output: string | null
+  blocked: string[]
+}
+
+const ENVIRONMENT_VERBS: Record<string, string> = {
+  env_status: 'Checked environment',
+  env_up: 'Started environment',
+  env_run: 'Ran in environment',
+  env_logs: 'Read environment log',
+  env_egress: 'Listed blocked requests',
+  env_open: 'Found preview address',
+  env_reset: 'Reset environment',
+  env_allow_host: 'Allow host',
+}
+
+/** The JSON a Terminator tool answered, also when the adapter fenced it as ```json. */
+function toolResult(tool: ToolEntry): { text: string | null; json: unknown } {
+  const texts = tool.output.flatMap((out) => (out.kind === 'text' ? [out.text] : []))
+  const text = texts.length === 0 ? null : texts.join('')
+  const body = text?.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/, '$1')
+  try {
+    return { text, json: body === undefined ? null : JSON.parse(body) }
+  } catch {
+    return { text, json: null }
+  }
+}
+
+const isRunResult = (json: unknown): json is EnvRunResult =>
+  isRecord(json) &&
+  typeof json.exitCode === 'number' &&
+  typeof json.timedOut === 'boolean' &&
+  typeof json.output === 'string' &&
+  Array.isArray(json.blocked)
+
+function runStep(tool: ToolEntry, json: unknown): Omit<EnvironmentStep, 'verb'> {
+  const run = isRunResult(json) ? json : null
+  return {
+    subject: tool.detail,
+    failed:
+      toolStatus(tool.status) === 'failed' ||
+      (run !== null && (run.exitCode !== 0 || run.timedOut)),
+    output: run?.output ?? null,
+    blocked: run?.blocked ?? [],
+  }
+}
+
+function blockedHosts(json: unknown): string[] {
+  if (!Array.isArray(json)) return []
+  const hosts = json.flatMap((event) =>
+    isRecord(event) && event.action === 'block' && typeof event.host === 'string'
+      ? [event.host]
+      : []
+  )
+  return [...new Set(hosts)]
+}
+
+function subjectOf(name: string, tool: ToolEntry, json: unknown): string | null {
+  if (name === 'env_allow_host') return tool.detail
+  if (!isRecord(json)) return null
+  if (name === 'env_status') return json.state === 'down' ? 'not started' : asString(json.state)
+  return name === 'env_up' || name === 'env_open' ? asString(json.url) : null
+}
+
+/** The words for an environment tool; a start that failed reads as what was tried. */
+function verbOf(name: string, tool: ToolEntry): string | undefined {
+  if (name === 'env_up' && toolStatus(tool.status) === 'failed') return 'Start environment'
+  return ENVIRONMENT_VERBS[name]
+}
+
+/** A Terminator environment tool call in words, from any server name such as
+ *  `mcp__terminator-dev__env_run`; null for any other tool. */
+export function environmentStep(tool: ToolEntry): EnvironmentStep | null {
+  const name = /__(env_[a-z_]+)$/.exec(tool.title)?.[1]
+  const verb = name === undefined ? undefined : verbOf(name, tool)
+  if (name === undefined || verb === undefined) return null
+  const { text, json } = toolResult(tool)
+  if (name === 'env_run') return { verb, ...runStep(tool, json) }
+  const failed = toolStatus(tool.status) === 'failed'
+  const logs = name === 'env_logs' && isRecord(json) ? asString(json.text) : null
+  return {
+    verb,
+    subject: subjectOf(name, tool, json),
+    failed,
+    output: failed ? text : logs,
+    blocked: name === 'env_egress' ? blockedHosts(json) : [],
+  }
 }
