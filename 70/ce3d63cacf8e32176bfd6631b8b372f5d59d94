@@ -1,0 +1,37 @@
+packages/core-renderer/tests/unit/renderer/agent/composer-marks.spec.ts
+  s_3b9780b895b41d::t_d842946d827980 94,96,98-151,155-169,171,173-189,191,193-225,229-242
+  s_3b9780b895b41d::t_f975f96b8642f3 170,172
+  s_3b9780b895b41d::t_512876013716e9 95,97,152-154,190,192,226-228
+packages/core-renderer/src/components/agent/composer-marks.ts
+  s_3b9780b895b41d::t_d842946d827980 5-17,21-22,27-43,50-71,75,79,83-98,106,120
+packages/core-renderer/src/components/agent/AgentView.css
+  s_3b9780b895b41d::t_850b3d4b8c75b4 389-390,394-419
+  s_3b9780b895b41d::t_7c887284ed9a1e 420
+docs/research/markdown-agent-session-io.html
+  s_3b9780b895b41d::t_2a57676a125933 212
+  s_3b9780b895b41d::t_45b5e95a343ed2 186
+  s_3b9780b895b41d::t_42d493effc0ec9 219-220
+  s_3b9780b895b41d::t_9f8d39855af068 235
+  s_3b9780b895b41d::t_a7e19b69bd9919 1-14,16-22,24-27,29-119,121-185,187-211,213-218,221-234,236-266
+  s_3b9780b895b41d::t_a5af84986e66d0 15,23,28
+  s_3b9780b895b41d::t_ae39e6d24b6fd7 120
+  s_3b9780b895b41d::t_5bc29ffa0ee6ad 267-949
+docs/user-guide/USER-GUIDE.md
+  s_3b9780b895b41d::t_e0a8bdb8e3a97b 591
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "70ce3d63cacf8e32176bfd6631b8b372f5d59d94",
+  "prompts": {},
+  "sessions": {
+    "s_3b9780b895b41d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "213b4d03-12b6-4d5a-9bae-e94cc555879c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
