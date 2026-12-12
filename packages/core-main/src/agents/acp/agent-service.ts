@@ -359,9 +359,14 @@ function noticeOf(text: string): AgentUpdate {
 }
 
 /** The message as the conversation shows it: the adapter drops its own echo of what was sent. */
-function sentOf(content: PromptRequest['prompt']): AgentUpdate {
+function sentOf(content: PromptRequest['prompt']): AgentUpdate[] {
   const text = content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('')
-  return { sessionUpdate: 'user_message_chunk', content: { type: 'text', text } } as AgentUpdate
+  const images = content.flatMap((block) =>
+    block.type === 'image' ? [{ type: 'image', mimeType: block.mimeType, data: block.data }] : []
+  )
+  return [{ type: 'text', text }, ...images].map(
+    (chunk) => ({ sessionUpdate: 'user_message_chunk', content: chunk }) as AgentUpdate
+  )
 }
 
 function capabilitiesOf(response: InitializeResponse): AgentCapabilities {
@@ -448,6 +453,10 @@ class AcpAgentService implements AgentService {
     // A window reads the history and hears pushes down two pipes; the position joins them.
     const position = session.logged++
     this.deps.broadcast('agents:update', { sessionId: session.id, update, position, at })
+  }
+
+  private publishSent(session: Session, content: PromptRequest['prompt']): void {
+    for (const update of sentOf(content)) this.publishUpdate(session, update)
   }
 
   private settle(session: Session, requestId: string, outcome: RequestPermissionOutcome): boolean {
@@ -714,7 +723,7 @@ class AcpAgentService implements AgentService {
     if (!session || !this.readsImages(session, images)) return
     const prompt = messagePrompt(text, images)
     const outcome = session.capabilities.steering ? await this.steered(session, prompt) : 'failed'
-    if (outcome === 'joined') return this.publishUpdate(session, sentOf(prompt))
+    if (outcome === 'joined') return this.publishSent(session, prompt)
     // A failed request may leave a turn running; a prompt beside it is not allowed.
     if (outcome === 'failed') this.cancelSession(session)
     void this.promptSession(session, prompt)
@@ -797,7 +806,7 @@ class AcpAgentService implements AgentService {
     await asked.cancelling
     if (session.ended) return { stopReason: 'error' }
     if (session.cancels !== cancelsAtAsk) return { stopReason: 'cancelled' }
-    this.publishUpdate(session, sentOf(content))
+    this.publishSent(session, content)
     setTurn(session.id, true)
     try {
       const first = await this.send(session, content)

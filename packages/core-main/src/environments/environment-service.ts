@@ -8,7 +8,10 @@ import type {
   EnvironmentsSettings,
   WorkspaceEnvironments,
 } from '../../../core-shared/src/schemas/environment.schema.js'
-import { isRunningEnvironment } from '../../../core-shared/src/schemas/environment.schema.js'
+import {
+  isRunningEnvironment,
+  type EnvironmentReadiness,
+} from '../../../core-shared/src/schemas/environment.schema.js'
 import type { EgressGateway } from './egress/types.js'
 import type { EnvironmentStore } from './environment-store.js'
 import { tailOf } from './runtime/support.js'
@@ -61,6 +64,8 @@ export interface EnvironmentServiceDeps {
 
 export interface EnvironmentService {
   availability(): Promise<Availability>
+  /** Read-only: checks what `up` checks, and starts nothing. */
+  readiness(worktree: string): Promise<EnvironmentReadiness>
   list(): Promise<Environment[]>
   status(worktree: string): Promise<Environment | null>
   up(worktree: string): Promise<Environment>
@@ -100,7 +105,9 @@ export function realWorktree(worktree: string): string {
 
 const isRunning = isRunningEnvironment
 
-type Preflight = { ok: true; spec: EnvSpec } | { ok: false; reason: string }
+type Preflight =
+  | { ok: true; spec: EnvSpec }
+  | { ok: false; state: 'no-spec' | 'unavailable' | 'full'; reason: string }
 
 /** A command in flight: the hosts the gateway refused while it ran. */
 interface BlockWatcher {
@@ -127,6 +134,14 @@ class Environments implements EnvironmentService {
     const settings = this.deps.settings()
     if (!settings.enabled) return { ok: false, reason: OFF }
     return this.deps.runtime.available()
+  }
+
+  async readiness(given: string): Promise<EnvironmentReadiness> {
+    const settings = this.deps.settings()
+    if (!settings.enabled) return { state: 'off', reason: OFF }
+    const preflight = await this.preflight(realWorktree(given), settings)
+    if (!preflight.ok) return { state: preflight.state, reason: preflight.reason }
+    return { state: 'ready', reason: null }
   }
 
   async list(): Promise<Environment[]> {
@@ -305,12 +320,16 @@ class Environments implements EnvironmentService {
 
   private async preflight(worktree: string, settings: EnvironmentsSettings): Promise<Preflight> {
     const spec = await this.deps.readEnvSpec(worktree)
-    if (spec === null) return { ok: false, reason: NO_SPEC }
+    if (spec === null) return { ok: false, state: 'no-spec', reason: NO_SPEC }
     const availability = await this.deps.runtime.available()
-    if (!availability.ok) return { ok: false, reason: availability.reason }
+    if (!availability.ok) return { ok: false, state: 'unavailable', reason: availability.reason }
     const running = (await this.list()).filter(isRunning).length
     if (running >= settings.maxRunning) {
-      return { ok: false, reason: `${running} environments are running; stop one first` }
+      return {
+        ok: false,
+        state: 'full',
+        reason: `${running} environments are running; stop one first`,
+      }
     }
     return { ok: true, spec }
   }

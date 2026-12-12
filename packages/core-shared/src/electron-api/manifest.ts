@@ -114,6 +114,7 @@ import type {
   EnvLogsInputSchema,
   EnvRunInputSchema,
   EnvRunResult,
+  EnvironmentReadiness,
   EnvSecretNameInputSchema,
   EnvSecretScopeSchema,
   EnvSetSecretInputSchema,
@@ -2438,6 +2439,21 @@ export const ELECTRON_API_MANIFEST = [
           input: z.input<typeof WorktreeInputSchema>
         ) => Promise<{ data: { problem: string | null } } | { error: string; message: string }>
       >(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'environments.readiness',
+    kind: 'invoke',
+    channel: 'environments:readiness',
+    mcp: false, // the agent tools are caller-scoped: mcp/environment-tools.ts
+    signature: signature<
+      (input: z.input<typeof WorktreeInputSchema>) => Promise<
+        | {
+            data: EnvironmentReadiness
+          }
+        | { error: string; message: string }
+      >
+    >(),
     remote: 'omit',
   }),
   method({
