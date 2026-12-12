@@ -64,6 +64,7 @@ import {
 import { environmentTools } from './mcp/environment-tools.js'
 import { HANDOFF_INSTRUCTIONS, handoffTools } from './mcp/handoff-tools.js'
 import { createHandoffStore, type HandoffStore } from './handoffs/handoff-store.js'
+import { startHandoffContextWriter } from './handoffs/handoff-context.js'
 import { registerHandoffHandlers } from './ipc/handoffs.ipc.js'
 import { notificationManager } from './notifications/notification-manager.js'
 import type { Handoff } from '../../core-shared/src/schemas/handoff.schema.js'
@@ -422,12 +423,18 @@ function registerSessionHandlers(): OutputRelay {
   registerHomeFeedHandlers(() => mainWindow)
   void registerScheduleHandlers(() => mainWindow)
   startEnvironments(() => mainWindow)
-  registerHandoffHandlers({ store: handoffStore(), getWindow: () => mainWindow })
+  startHandoffs(() => mainWindow)
   return terminalRelay
 }
 
 let handoffs: HandoffStore | null = null
 const handoffStore = (): HandoffStore => (handoffs ??= createHandoffStore(getAppDb()))
+
+/** The handoff channels, and the files that tell a resumed conversation its open handoffs. */
+function startHandoffs(getWindow: () => BrowserWindow | null): void {
+  registerHandoffHandlers({ store: handoffStore(), getWindow })
+  startHandoffContextWriter(handoffStore())
+}
 
 /** The workspace and branch of the project whose worktree is `projectDir`, when one is. */
 function handoffPlace(projectDir: string): Pick<Handoff, 'workspaceName' | 'branch'> {

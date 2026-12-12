@@ -185,6 +185,68 @@ describe('the hook script, a session, executed — empty or foreign session cont
   })
 })
 
+let handoffContextDir: string
+
+// As the user-level entry runs it: no project context file, then the handoff context directory.
+async function runWithHandoffContext(): Promise<string> {
+  const mod = await load()
+  const scriptPath = await mod.installHookScript(userData)
+  const dir = path.join(userData, 'agent-sessions')
+  return execFileSync(
+    process.execPath,
+    [scriptPath, dir, sessionContextDir, '', handoffContextDir],
+    {
+      encoding: 'utf8',
+      input: JSON.stringify(PAYLOAD),
+      env: { ...process.env, TERMINATOR_SESSION_ID: 'sess-1' },
+    }
+  )
+}
+
+const HANDOFFS_MARKDOWN =
+  'You asked the person for these handoffs, still open:\n- #h-487 Merge PR 487'
+
+function writeHandoffContext(sessionId: string): void {
+  fs.writeFileSync(
+    path.join(handoffContextDir, `${sessionId}.json`),
+    JSON.stringify({ markdown: HANDOFFS_MARKDOWN }),
+    'utf8'
+  )
+}
+
+describe('the hook script, a session, executed — open handoffs of the conversation', () => {
+  useSessionContextDir()
+  beforeEach(() => {
+    handoffContextDir = makeTempDir('agent-hook-hctx-')
+  })
+
+  it('prints the conversation’s open handoffs as its context when it has no other', async () => {
+    writeHandoffContext(PAYLOAD.session_id)
+    const parsed = JSON.parse(await runWithHandoffContext())
+    expect(parsed.hookSpecificOutput.hookEventName).toBe('SessionStart')
+    expect(parsed.hookSpecificOutput.additionalContext).toBe(HANDOFFS_MARKDOWN)
+  })
+
+  it('prints the handoffs after the session context, in one object', async () => {
+    fs.writeFileSync(
+      path.join(sessionContextDir, 'sess-1.json'),
+      JSON.stringify({ markdown: '# Linked issue: TAV-42', key: 'TAV-42' }),
+      'utf8'
+    )
+    writeHandoffContext(PAYLOAD.session_id)
+    const parsed = JSON.parse(await runWithHandoffContext())
+    expect(parsed.hookSpecificOutput.additionalContext).toBe(
+      `# Linked issue: TAV-42\n\n${HANDOFFS_MARKDOWN}`
+    )
+    expect(parsed.hookSpecificOutput.sessionTitle).toBe('TAV-42')
+  })
+
+  it('prints nothing when neither the session nor the conversation has context', async () => {
+    writeHandoffContext('another-conversation')
+    expect(await runWithHandoffContext()).toBe('')
+  })
+})
+
 const NOTIFICATION = {
   session_id: 'abc',
   transcript_path: '/t.jsonl',
@@ -338,6 +400,21 @@ describe('the installed hook command, run through a shell', () => {
     const result = shell(command, { TERMINATOR_SESSION_ID: 's1' })
     expect(result.status).toBe(0)
     expect(fs.existsSync(started)).toBe(true)
+  })
+
+  it('passes no project context file, then the handoff context directory', async () => {
+    const argsFile = path.join(userData, 'electron-args')
+    const stub = path.join(userData, 'stub-electron-args.sh')
+    fs.writeFileSync(stub, `#!/bin/sh\nprintf '%s\\n' "$@" > ${argsFile}\n`, { mode: 0o755 })
+    const mod = await load()
+    const scriptPath = await mod.installHookScript(userData)
+    await mod.installUserHooks({ execPath: stub, scriptPath })
+    const { hooks } = JSON.parse(
+      fs.readFileSync(path.join(home, '.claude', 'settings.json'), 'utf8')
+    )
+    shell(hooks.SessionStart[0].hooks[0].command, { TERMINATOR_SESSION_ID: 's1' })
+    const args = fs.readFileSync(argsFile, 'utf8').split('\n')
+    expect(args.slice(3, 5)).toEqual(['', path.join(userData, 'integrations', 'handoff-context')])
   })
 })
 
