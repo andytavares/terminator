@@ -1,0 +1,30 @@
+packages/core-renderer/src/components/agent/SentImages.tsx
+  s_adf6b743aec6a6::t_ddb418ab54e2be 1-94
+  s_adf6b743aec6a6::t_b305a17b1ebfd9 95-107
+packages/core-renderer/src/components/agent/AgentView.css
+  s_adf6b743aec6a6::t_9d03432d875b68 684-685,692,699,713,718-719,724,726-755,762-765,768-771,782-786,791-793,797-800,806-904,1122-1126
+packages/core-renderer/src/components/agent/AgentView.tsx
+  s_adf6b743aec6a6::t_f3df99c9abdb7c 6,76,104-105,110-112,117,150-151,178-179,233-255,258,260,263-264,266-268,335-338,359-370,377-389,394,405,437-438,443-495,499-500,502,505-538,542-548,626,690-691,693-695,697-698,949-952,972-974,1136-1144,1149,1167
+packages/core-renderer/src/components/agent/fold-updates.ts
+  s_adf6b743aec6a6::t_f951bdb8fe7429 25,381-382,418-420,423-426,467
+packages/core-renderer/tests/unit/renderer/agent/AgentView.spec.tsx
+  s_adf6b743aec6a6::t_a00f9561281982 250-253,265,277,720-733,738,741-744,747,749-769,774-802,1394-1468,1842-1868,1904-1913,1928,1968-1989
+packages/core-renderer/tests/unit/renderer/agent/fold-updates.spec.ts
+  s_adf6b743aec6a6::t_30e73c15525705 431,437-439,469,519-524
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "efb173cf15d31b6bb4c23487b7601da4477172df",
+  "prompts": {},
+  "sessions": {
+    "s_adf6b743aec6a6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "573330e2-3291-4f76-85c7-59013ac3692a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
