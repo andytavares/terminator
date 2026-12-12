@@ -578,7 +578,7 @@ Some agents can work in only one folder. The chat then says so when you send, so
 
 #### How a conversation reads
 
-An agent tab reads like a chat. Your message sits on the right in a bubble, and the agent's reply is plain text below it. Each run of tool calls folds into a row, such as **Worked for 2m 14s · 4 tools**. The agent's own words never move into a row. So you can read, select and copy them while it works. Click a row to see each tool call, and click a tool call to see its output. A row stays folded while the agent works. Click it to watch each tool call, and it stays open. If the turn ends on a failed tool call, its last row opens on its own. A failure the agent gets past leaves it folded.
+An agent tab reads like a chat. Your message sits on the right in a bubble, and the agent's reply sits below it. Each run of tool calls folds into a row, such as **Worked for 2m 14s · 4 tools**. The agent's own words never move into a row. So you can read, select and copy them while it works. Click a row to see each tool call, and click a tool call to see its output. A row stays folded while the agent works. Click it to watch each tool call, and it stays open. If the turn ends on a failed tool call, its last row opens on its own. A failure the agent gets past leaves it folded.
 
 While the agent works, a small spinner turns beside **Working…**. It turns as long as the agent keeps sending something. After a minute with nothing new, it stops and says how long, such as **quiet for 2m 0s**. A stuck agent reads this way, but so does one long silent command, like a test run. It starts turning again as soon as the agent sends something.
 
@@ -596,7 +596,7 @@ The text box stays open while the agent works. Press **Enter** to queue a messag
 
 #### Rich replies
 
-The agent's replies render as GitHub-flavoured Markdown: headings, lists, tables, task lists and code blocks. Simple HTML renders too, such as `<details>`, `<table>`, `<kbd>` and an inline SVG chart made of shapes and text. Scripts, event handlers, iframes, forms and styles are removed. No image loads from the network. Links open in your browser. A fenced `mermaid` block draws as a diagram (flowchart, sequence, pie, bar chart, Gantt) in the app's light or dark theme. A diagram that does not parse shows its source with the error. Your own messages stay plain text. While the find bar has a query, replies show as plain text so each match can be marked.
+The agent's replies render as GitHub-flavoured Markdown: headings, lists, tables, task lists and code blocks. Simple HTML renders too, such as `<details>`, `<table>`, `<kbd>` and an inline SVG chart made of shapes and text. Scripts, event handlers, iframes, forms and styles are removed. No image loads from the network. Links open in your browser. A fenced `mermaid` block draws as a diagram (flowchart, sequence, pie, bar chart, Gantt) in the app's light or dark theme. A diagram that does not parse shows its source with the error. Your own messages render the same way. A code block has a box and colours for its language. Its **Copy** button copies the code without the fence lines. Plan items show inline code, bold and links. To see the Markdown a message was written in, hover it and press **Show Markdown source**. Press it again to go back. The find bar marks each match in the formatted text, so nothing turns plain while you search.
 
 #### What a turn changed
 

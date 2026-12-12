@@ -168,9 +168,27 @@
 }
 
 .agent-message {
+  position: relative;
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* Floats above the message's top-right corner, so it covers no text and moves none of it. */
+.agent-message__source {
+  position: absolute;
+  top: calc(-1 * var(--tm-space-3));
+  right: 0;
+  z-index: 1;
+  background: var(--tm-bg-elevated);
+  border: 1px solid var(--tm-border);
+  opacity: 0;
+}
+
+.agent-message:hover > .agent-message__source,
+.agent-message:focus-within > .agent-message__source,
+.agent-message__source[aria-pressed='true'] {
+  opacity: 1;
 }
 
 .agent-markdown {
@@ -665,14 +683,12 @@
   font-size: var(--tm-font-size-xs);
 }
 
-.agent-find__match {
-  background: var(--tm-warning-dim);
-  color: inherit;
+::highlight(agent-find) {
+  background-color: var(--tm-warning-dim);
 }
 
-.agent-find__match--current {
-  outline: 1px solid var(--tm-warning);
-  background: var(--tm-warning);
+::highlight(agent-find-current) {
+  background-color: var(--tm-warning);
   color: var(--tm-bg-base);
 }
 

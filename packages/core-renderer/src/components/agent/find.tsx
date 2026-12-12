@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useLayoutEffect, useState } from 'react'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { IconButton } from '@terminator/extension-ui'
 import { recordUse } from '../../usage/record'
@@ -12,74 +12,97 @@ export interface FindState {
 
 export const noFind: FindState = { query: '', current: 0 }
 
-/** The text with each case-insensitive match of the query marked; `current` is the global index. */
-export function Highlighted(props: {
-  text: string
-  query: string
-  first: number
-  current: number
-}): React.ReactNode {
-  const { text, query } = props
-  if (!query) return text
-  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const parts = text.split(new RegExp(`(${escaped})`, 'i'))
-  let index = props.first
-  return parts.map((part, i) => {
-    if (i % 2 === 0) return part
-    const cls = index === props.current ? ' agent-find__match--current' : ''
-    return (
-      <mark key={i} className={`agent-find__match${cls}`} data-index={index++}>
-        {part}
-      </mark>
-    )
-  })
-}
-
-const countMatches = (text: string, query: string): number =>
-  query ? text.toLowerCase().split(query.toLowerCase()).length - 1 : 0
-
 type MessageEntry = Extract<TranscriptEntry, { kind: 'message' }>
 
 /** The text a message shows: a sent message without the context that went after it. */
 export const shownText = (entry: MessageEntry): string =>
   entry.role === 'user' ? splitAttachedContext(entry.text).text : entry.text
 
-/** For each message, the global index of its first match. */
-export function firstMatches(
-  entries: TranscriptEntry[],
-  query: string
-): Map<TranscriptEntry, number> {
-  const first = new Map<TranscriptEntry, number>()
-  let seen = 0
-  for (const entry of entries) {
-    if (entry.kind !== 'message') continue
-    first.set(entry, seen)
-    seen += countMatches(shownText(entry), query)
+const outsideButtons: NodeFilter = (node) =>
+  node.parentElement?.closest('button') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+
+function rangesIn(node: Text, needle: string): Range[] {
+  const ranges: Range[] = []
+  const haystack = node.data.toLowerCase()
+  for (
+    let at = haystack.indexOf(needle);
+    at !== -1;
+    at = haystack.indexOf(needle, at + needle.length)
+  ) {
+    const range = document.createRange()
+    range.setStart(node, at)
+    range.setEnd(node, at + needle.length)
+    ranges.push(range)
   }
-  return first
+  return ranges
+}
+
+/** Each case-insensitive match of the query in the messages' rendered text, in document order.
+ *  A match never spans text nodes, so text split by formatting (`**al**pha`) is not found. */
+function matchRanges(log: HTMLElement, query: string): Range[] {
+  const needle = query.toLowerCase()
+  const ranges: Range[] = []
+  for (const message of log.querySelectorAll('.agent-message')) {
+    const walker = document.createTreeWalker(message, NodeFilter.SHOW_TEXT, outsideButtons)
+    for (let node = walker.nextNode(); node; node = walker.nextNode())
+      ranges.push(...rangesIn(node as Text, needle))
+  }
+  return ranges
+}
+
+// A runtime without the CSS Custom Highlight API still counts and scrolls, unmarked.
+const canHighlight = (): boolean => typeof CSS !== 'undefined' && 'highlights' in CSS
+
+function markMatches(ranges: Range[], current: Range | undefined): () => void {
+  if (!canHighlight() || ranges.length === 0) return () => undefined
+  CSS.highlights.set('agent-find', new Highlight(...ranges.filter((range) => range !== current)))
+  if (current) CSS.highlights.set('agent-find-current', new Highlight(current))
+  return () => {
+    CSS.highlights.delete('agent-find')
+    CSS.highlights.delete('agent-find-current')
+  }
+}
+
+export interface FindMarking {
+  find: FindState
+  onCount: (total: number) => void
+}
+
+/** Marks the query's matches in the log once it has drawn `transcript`, reports how many there
+ *  are, and scrolls the current one into view. */
+export function useFindMarks(
+  log: React.RefObject<HTMLElement | null>,
+  transcript: Transcript,
+  { find, onCount }: FindMarking
+): void {
+  const { query, current } = find
+  useLayoutEffect(() => {
+    const ranges = log.current && query ? matchRanges(log.current, query) : []
+    onCount(ranges.length)
+    const range = ranges[current]
+    range?.startContainer.parentElement?.scrollIntoView?.({ block: 'center' })
+    return markMatches(ranges, range)
+  }, [log, transcript, query, current, onCount])
 }
 
 export interface FindControls {
   find: FindState | null
   total: number
+  setTotal: (total: number) => void
   open: () => void
   close: () => void
   setQuery: (query: string) => void
   move: (step: 1 | -1) => void
 }
 
-/** The find bar's state: the query, the current match, and how many there are. */
-export function useFind(transcript: Transcript): FindControls {
+/** The find bar's state: the query, the current match, and how many matches the log shows. */
+export function useFind(): FindControls {
   const [find, setFind] = useState<FindState | null>(null)
-  const total = find
-    ? transcript.entries.reduce(
-        (sum, e) => sum + (e.kind === 'message' ? countMatches(shownText(e), find.query) : 0),
-        0
-      )
-    : 0
+  const [total, setTotal] = useState(0)
   return {
     find,
     total,
+    setTotal,
     open: () => {
       recordUse('core.agent.find', 'shortcut')
       setFind((f) => f ?? noFind)

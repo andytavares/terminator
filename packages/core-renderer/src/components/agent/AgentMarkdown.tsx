@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useState } from 'react'
-import { Markdown } from '@terminator/extension-ui'
+import { CodeBlock, Markdown } from '@terminator/extension-ui'
 import { useSettingsStore } from '../../stores/settings.store'
 import { openLinkExternally } from '../home/thread-actions'
 
@@ -90,7 +90,7 @@ function MermaidDiagram({ code }: { code: string }): React.JSX.Element {
 
 function codeOrDiagram(code: string, language: string): React.ReactNode {
   if (language === 'mermaid') return <MermaidDiagram code={code} />
-  return <code className={`language-${language}`}>{code}</code>
+  return <CodeBlock code={code} language={language} />
 }
 
 /** An agent's reply: GitHub-flavoured Markdown with sanitised HTML and mermaid diagrams. Links
