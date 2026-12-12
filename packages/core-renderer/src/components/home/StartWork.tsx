@@ -40,7 +40,7 @@ import {
   NO_GIT,
   useAgentBranchName,
   useChosenRepo,
-  useMyTickets,
+  useMyTicketList,
   useRepoGit,
   useRows,
   type LauncherRow,
@@ -98,7 +98,7 @@ type Fields = ReturnType<typeof useLauncherFields>
 /** The lists, the selected row and the repo, which depend on one another in that order. */
 function useLauncherData(fields: Fields) {
   const { tab, query, selectedIndex, pickedRepoId } = fields
-  const issues = useMyTickets()
+  const { issues, loading: ticketsLoading } = useMyTicketList()
   const ticketRows = useRows({ tab, query, issues, git: NO_GIT }).rows
   const {
     workspace: repo,
@@ -117,6 +117,7 @@ function useLauncherData(fields: Fields) {
     rows,
     selected: rows[index] as LauncherRow | undefined,
     index,
+    ticketsLoading,
   }
 }
 
@@ -512,7 +513,7 @@ function TicketRows({ view, actions, selectedIndex }: Launcher): React.JSX.Eleme
   return (
     <>
       <TicketGroups {...{ view, actions, selectedIndex }} />
-      {typed === '' && view.groups.length === 0 && (
+      {typed === '' && !view.ticketsLoading && view.groups.length === 0 && (
         <NoTickets onWritePrompt={() => actions.setTab('prompt')} />
       )}
       {typed !== '' && view.groups.length === 0 && (

@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { ChevronDown, ChevronRight, GitBranch, Plus } from 'lucide-react'
+import { ChevronDown, ChevronRight, GitBranch, MessageSquare, Plus } from 'lucide-react'
 import type { BranchRow as BranchRowData } from '../../sidebar/branch-rows'
 import type { DragItemProps } from '../../hooks/useDragReorder'
 import type { ChangeStats } from '../../../../core-shared/src/schemas/git.schema'
@@ -70,6 +70,8 @@ export interface BranchRowProps {
    */
   dragProps?: DragItemProps
   dragOver?: boolean
+  /** An agent chat in Scratch: a chat glyph in the gutter and its state in words at the end. */
+  isAgent?: boolean
 }
 
 /**
@@ -128,7 +130,7 @@ function BranchRowContent(props: BranchRowProps & { rename: Rename }): React.JSX
           so finding what needs you is a scan down a single column rather than
           a search across full-width rows. */}
       <span className="branch-row__gutter">
-        <StateChip state={row.state} compact />
+        <Gutter row={row} isAgent={props.isAgent} />
       </span>
 
       <span className="branch-row__kind">
@@ -143,8 +145,23 @@ function BranchRowContent(props: BranchRowProps & { rename: Rename }): React.JSX
 
       <BranchMeta {...props} />
       {props.onAddTerminal && <AddTerminal label={row.label} onAdd={props.onAddTerminal} />}
-      <CountOrAge row={row} now={props.now} />
+      {props.isAgent ? <StateInWords row={row} /> : <CountOrAge row={row} now={props.now} />}
     </>
+  )
+}
+
+/** The state glyph, or a chat glyph for an agent chat, whose state is drawn in words instead. */
+function Gutter({ row, isAgent }: Pick<BranchRowProps, 'row' | 'isAgent'>): React.JSX.Element {
+  if (isAgent) return <MessageSquare className="branch-row__agent" aria-hidden="true" />
+  return <StateChip state={row.state} compact />
+}
+
+/** An agent chat's state as the word and its icon, last on the row where the age would be. */
+function StateInWords({ row }: Pick<BranchRowProps, 'row'>): React.JSX.Element {
+  return (
+    <span className="branch-row__state">
+      <StateChip state={row.state} />
+    </span>
   )
 }
 

@@ -37,6 +37,7 @@ export function ScratchSection(props: ScratchSectionProps): JSX.Element {
           onSelect={() => props.onSelectScratchSession(session.id)}
           onRename={(title) => useSessionStore.getState().renameSession(session.id, title)}
           sessionIssueKeys={scratchIssueKeys(session.id, sessions, workItems)}
+          isAgent={session.surface === 'agent'}
         />
       ))}
     </div>

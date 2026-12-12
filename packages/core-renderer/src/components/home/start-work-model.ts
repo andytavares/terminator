@@ -22,18 +22,23 @@ export type LauncherRow =
 
 /** Every open ticket assigned to the person, read once when the launcher opens. */
 export function useMyTickets(): IssueSummary[] {
-  const [issues, setIssues] = useState<IssueSummary[]>([])
+  return useMyTicketList().issues
+}
+
+/** The person's open tickets, and whether the read is still in flight. */
+export function useMyTicketList(): { issues: IssueSummary[]; loading: boolean } {
+  const [list, setList] = useState({ issues: [] as IssueSummary[], loading: true })
   useEffect(() => {
     let current = true
     void useIntegrationsStore
       .getState()
       .listMine()
-      .then((result) => current && setIssues(result.issues))
+      .then((result) => current && setList({ issues: result.issues, loading: false }))
     return () => {
       current = false
     }
   }, [])
-  return issues
+  return list
 }
 
 export interface RepoGit {

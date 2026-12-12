@@ -284,6 +284,17 @@ describe('StartWork — my tickets, none assigned', () => {
     ).toBeTruthy()
   })
 
+  it('says nothing about tickets while they are still loading, then says none are assigned', async () => {
+    let resolve: (result: { issues: IssueSummary[]; failures: [] }) => void = () => {}
+    const pending = new Promise<{ issues: IssueSummary[]; failures: [] }>((r) => (resolve = r))
+    useIntegrationsStore.setState({ listMine: vi.fn(() => pending) })
+    render(<StartWork onClose={vi.fn()} />)
+    expect(screen.getByRole('listbox', { name: 'Choices' })).toBeTruthy()
+    expect(screen.queryByText('No tickets assigned to you')).toBeNull()
+    await act(async () => resolve({ issues: [], failures: [] }))
+    expect(screen.getByText('No tickets assigned to you')).toBeTruthy()
+  })
+
   it('opens the Prompt tab from Write a prompt instead', async () => {
     const user = userEvent.setup()
     render(<StartWork onClose={vi.fn()} />)
