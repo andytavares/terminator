@@ -1,0 +1,55 @@
+packages/core-renderer/tests/unit/renderer/components/home/HomeTasksLayout.spec.tsx
+  s_eee02508bc2657::t_4d0f51b06d87f1 57-60,107-108,518-583
+packages/core-renderer/tests/unit/renderer/components/HomeScreen.spec.tsx
+  s_eee02508bc2657::t_273dd138b7eb34 71-72,133,458-491
+  s_eee02508bc2657::t_63e6f4c5bcda00 492-494
+packages/core-renderer/src/components/sidebar/InboxSidebar.tsx
+  s_eee02508bc2657::t_e6662005a7f019 2-11,50-51,482,487-500
+  s_eee02508bc2657::t_0d0e81b756367b 501-503
+packages/core-renderer/src/components/home/TasksBody.tsx
+  s_eee02508bc2657::t_482d024a365f59 6,39
+packages/core-renderer/src/components/handoffs/HomeHandoffs.tsx
+  s_eee02508bc2657::t_482d024a365f59 1-11,25-35,37-51
+  s_eee02508bc2657::t_b37c785499870f 12-24,36
+packages/core-renderer/src/components/sidebar/InboxSidebar.css
+  s_eee02508bc2657::t_b6837e5d745432 452-480
+packages/core-renderer/tests/unit/renderer/components/sidebar/InboxEnvironmentLine.spec.tsx
+  s_eee02508bc2657::t_e9443e881c63db 9-11,16,80-81,145-203
+packages/core-renderer/tests/unit/renderer/components/handoffs/HandoffBar.spec.tsx
+  s_eee02508bc2657::t_5a86ed374dc5f7 1-100
+packages/core-renderer/src/components/handoffs/HandoffBar.css
+  s_eee02508bc2657::t_e6662005a7f019 2
+  s_eee02508bc2657::t_293e60a94912f0 1,3-41
+packages/core-renderer/src/shell/MainArea.tsx
+  s_eee02508bc2657::t_ddba005065c6aa 9,13
+  s_eee02508bc2657::t_b37c785499870f 137-148
+packages/core-renderer/src/components/home/HomeScreen.tsx
+  s_eee02508bc2657::t_482d024a365f59 17,114
+packages/core-renderer/tests/unit/renderer/components/handoffs/handoff-order.spec.ts
+  s_eee02508bc2657::t_b84250335987af 4,8,10,101-123
+  s_eee02508bc2657::t_026552db597fc8 124
+packages/core-renderer/src/components/handoffs/handoff-order.ts
+  s_eee02508bc2657::t_4caaf4b870fb55 2,46-55
+  s_eee02508bc2657::t_446eca105c0d9a 56
+packages/core-renderer/src/components/handoffs/HandoffBar.tsx
+  s_eee02508bc2657::t_293e60a94912f0 56
+  s_eee02508bc2657::t_cc84ccb12c5061 1-55,57-65
+packages/core-renderer/src/components/handoffs/HomeHandoffs.css
+  s_eee02508bc2657::t_482d024a365f59 1-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "24eb37e2e737dcd3a2391a6ca5726c5062c13f0e",
+  "prompts": {},
+  "sessions": {
+    "s_eee02508bc2657": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cc877d54-8642-4b8a-9db6-42e9f767bea4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
