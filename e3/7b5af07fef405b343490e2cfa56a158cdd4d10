@@ -1,0 +1,26 @@
+packages/core-renderer/tests/unit/renderer/agent/Composer.spec.tsx
+  s_adf6b743aec6a6::t_9a44ee6c1213dd 364,370,445,476,520,525-643
+  s_adf6b743aec6a6::t_633f2d2a76e310 363,367-369,371-374,432,435-441,443,477-478,644-650
+packages/core-renderer/src/components/agent/Composer.css
+  s_adf6b743aec6a6::t_7bbdc6354df7f7 1-172
+packages/core-renderer/src/components/agent/Composer.tsx
+  s_adf6b743aec6a6::t_456d49988de52b 1,4-5,43,60-61,96-97,139,150,154-155,157,273-288,290,292-310,314-320,332-334,337-339,341-342,346-358,361-363,366,523,536,647-693,697,702-704,711-713,717-722,756,766-770,784,789,792-816,818,821,827-832,838,847,851,854-861
+packages/core-renderer/tests/unit/renderer/agent/AgentView.spec.tsx
+  s_adf6b743aec6a6::t_36c602ef0021ee 630-631,767,1190,1198,1206,1222,1234,1240,1259,1277,1279
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e37b5af07fef405b343490e2cfa56a158cdd4d10",
+  "prompts": {},
+  "sessions": {
+    "s_adf6b743aec6a6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "573330e2-3291-4f76-85c7-59013ac3692a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
