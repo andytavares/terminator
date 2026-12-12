@@ -1,0 +1,31 @@
+packages/core-renderer/src/components/agent/AgentView.css
+  s_adf6b743aec6a6::t_e4c8e4e9a7715f 1025-1030
+packages/core-renderer/src/components/agent/AgentView.tsx
+  s_adf6b743aec6a6::t_48db397ced5594 11,45,50,333-343,346-348,352,355,364-365,394,400-424,427-428,433-435,437,440-451,501,505,534-536,547-551,581-582,587,763,783,785-787,802
+packages/core-renderer/src/components/agent/fold-updates.ts
+  s_adf6b743aec6a6::t_391306c709d7a9 263-268
+packages/core-renderer/tests/unit/renderer/agent/AgentView.spec.tsx
+  s_adf6b743aec6a6::t_aee5b6bd436362 707-739,837-853,2017-2067
+packages/core-renderer/tests/unit/renderer/agent/fold-updates.spec.ts
+  s_adf6b743aec6a6::t_2a52d641c10e18 3,568-581
+packages/extension-ui/src/ToolCard.tsx
+  s_adf6b743aec6a6::t_bdb89b4cb8fb77 24-25,94,112-116,121,124-131
+packages/extension-ui/tests/unit/tool-card.spec.tsx
+  s_adf6b743aec6a6::t_04e6bd8a5d3ce4 150-166
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "12d8694e677a5f321136650c41bfb91076547a7e",
+  "prompts": {},
+  "sessions": {
+    "s_adf6b743aec6a6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "573330e2-3291-4f76-85c7-59013ac3692a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
