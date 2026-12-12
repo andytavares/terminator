@@ -79,7 +79,7 @@ export function CodeBlock({ code, language }: CodeBlockProps): React.JSX.Element
       <IconButton
         className="tmui-code-block__copy"
         icon={copied ? Check : Copy}
-        label="Copy code"
+        label={copied ? 'Copied' : 'Copy code'}
         size="sm"
         onClick={copyCode}
       />

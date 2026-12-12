@@ -46,5 +46,16 @@ describe('CodeBlock copying', () => {
     render(<CodeBlock code={'npm ci\nnpm test'} language="sh" />)
     await user.click(screen.getByRole('button', { name: 'Copy code' }))
     expect(writeText).toHaveBeenCalledWith('npm ci\nnpm test')
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeTruthy()
+  })
+
+  it('does not claim a copy the clipboard refused', async () => {
+    const writeText = vi.fn().mockRejectedValue(new Error('denied'))
+    const user = userEvent.setup()
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+    render(<CodeBlock code="npm ci" language="sh" />)
+    await user.click(screen.getByRole('button', { name: 'Copy code' }))
+    await waitFor(() => expect(writeText).toHaveBeenCalled())
+    expect(screen.queryByRole('button', { name: 'Copied' })).toBeNull()
   })
 })
