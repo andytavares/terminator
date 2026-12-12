@@ -835,6 +835,34 @@ describe('AgentView changed in this turn, many files', () => {
   })
 })
 
+const newDevcontainer = (text: string): AgentUpdate => ({
+  sessionUpdate: 'tool_call',
+  toolCallId: 'spec',
+  title: 'Write',
+  kind: 'edit',
+  content: [
+    { type: 'diff', path: '/r/.devcontainer/devcontainer.json', oldText: null, newText: text },
+  ],
+})
+
+describe('AgentView changed in this turn, a new devcontainer.json', () => {
+  it('lists the fields the app reads from it, and marks the ones it ignores', async () => {
+    await mountView()
+    const file =
+      '{ "build": { "dockerfile": "Dockerfile" }, "forwardPorts": [8000], "features": {} }'
+    act(() =>
+      updates.deliver({ sessionId: 'agent-1', update: newDevcontainer(file), position: 1, at: 0 })
+    )
+    await openChanges()
+    const reads = within(screen.getByRole('list', { name: 'Fields the app reads' }))
+    expect(reads.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'build',
+      'forwardPorts',
+      'features ignored',
+    ])
+  })
+})
+
 describe('AgentView changed in this turn, Open all diffs again', () => {
   it('opens a diff folded by hand again from a second Open all diffs', async () => {
     await mountView()

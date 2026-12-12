@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest'
 
-import { environmentSetupPrompt } from '../../../../src/components/agent/environment-setup-prompt'
+import {
+  devcontainerFields,
+  environmentSetupPrompt,
+} from '../../../../src/components/agent/environment-setup-prompt'
 
 describe('environmentSetupPrompt', () => {
   it.each([
@@ -27,5 +30,20 @@ describe('environmentSetupPrompt', () => {
     const prompt = environmentSetupPrompt()
     expect(prompt).toContain('env_up')
     expect(prompt.indexOf('.devcontainer/devcontainer.json')).toBeLessThan(prompt.indexOf('env_up'))
+  })
+})
+
+describe('devcontainerFields', () => {
+  it('splits the fields the app reads from the ones it ignores, comments and all', () => {
+    const file =
+      '{\n  // the image\n  "name": "api",\n  "build": { "dockerfile": "Dockerfile" },\n  "forwardPorts": [8000],\n  "features": {}\n}'
+    expect(devcontainerFields(file)).toEqual({
+      read: ['build', 'forwardPorts'],
+      ignored: ['name', 'features'],
+    })
+  })
+
+  it('is null for text that is not a JSON object', () => {
+    expect(devcontainerFields('"build": {')).toBeNull()
   })
 })

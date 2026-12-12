@@ -1135,3 +1135,32 @@
   font-size: var(--tm-font-size-sm);
   color: var(--tm-text-muted);
 }
+
+.agent-diff__reads {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tm-space-1) var(--tm-space-3);
+  padding: var(--tm-space-2) var(--tm-space-3);
+  border-top: 1px solid var(--tm-border);
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-muted);
+}
+
+.agent-diff__reads ul {
+  display: contents;
+  list-style: none;
+}
+
+.agent-diff__reads li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tm-space-1);
+  font-family: var(--tm-font-mono);
+}
+
+.agent-diff__reads svg {
+  width: 12px;
+  height: 12px;
+  color: var(--tm-success);
+}

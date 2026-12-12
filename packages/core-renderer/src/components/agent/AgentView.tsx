@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
 import {
   Box,
   Brain,
@@ -36,7 +36,7 @@ import { useChatContextStore } from '../../stores/chat-context.store'
 import { folderOfProject, useWorkspaceStore } from '../../stores/workspace.store'
 import { useEnvironmentsStore } from '../../stores/environments.store'
 import { AgentEnvironmentLine } from '../environments/AgentEnvironmentLine'
-import { environmentSetupPrompt } from './environment-setup-prompt'
+import { devcontainerFields, environmentSetupPrompt } from './environment-setup-prompt'
 import {
   diffLinesOf,
   environmentStep,
@@ -259,19 +259,52 @@ function FileChange({ file, diffs, cwd, open }: FileChangeProps): React.JSX.Elem
   const path = relativeTo(cwd, file.path)
   const isNewFile = diffs[0]?.oldText === null
   const Icon = isNewFile ? FilePlus : Pencil
+  const newSpec = isNewFile && file.path.endsWith(DEVCONTAINER) ? diffs[0].newText : null
   return (
-    <details className="agent-diff" aria-label={path} open={open}>
-      <summary>
-        <ChevronRight aria-hidden="true" className="agent-diff__chevron" />
-        <Icon size={12} aria-hidden="true" />
-        <span className="agent-diff__path">{path}</span>
-        {isNewFile && <span className="agent-diff__new">New</span>}
-        <LineCounts added={file.added} removed={file.removed} />
-      </summary>
-      {diffs.map((diff, i) => (
-        <DiffSurface key={i} hunks={[{ header: '', lines: diffLinesOf(diff) }]} density="compact" />
-      ))}
-    </details>
+    <>
+      <details className="agent-diff" aria-label={path} open={open}>
+        <summary>
+          <ChevronRight aria-hidden="true" className="agent-diff__chevron" />
+          <Icon size={12} aria-hidden="true" />
+          <span className="agent-diff__path">{path}</span>
+          {isNewFile && <span className="agent-diff__new">New</span>}
+          <LineCounts added={file.added} removed={file.removed} />
+        </summary>
+        {diffs.map((diff, i) => (
+          <DiffSurface
+            key={i}
+            hunks={[{ header: '', lines: diffLinesOf(diff) }]}
+            density="compact"
+          />
+        ))}
+      </details>
+      {newSpec !== null && <SpecReads text={newSpec} />}
+    </>
+  )
+}
+
+const DEVCONTAINER = '.devcontainer/devcontainer.json'
+
+/** The fields the app reads from a devcontainer.json the agent wrote, and the ones it ignores. */
+function SpecReads({ text }: { text: string }): React.JSX.Element | null {
+  const label = useId()
+  const fields = devcontainerFields(text)
+  if (fields === null) return null
+  return (
+    <div className="agent-diff__reads">
+      <span id={label}>Fields the app reads</span>
+      <ul aria-labelledby={label}>
+        {fields.read.map((field) => (
+          <li key={field}>
+            <Check aria-hidden="true" />
+            {field}
+          </li>
+        ))}
+        {fields.ignored.map((field) => (
+          <li key={field}>{`${field} ignored`}</li>
+        ))}
+      </ul>
+    </div>
   )
 }
 

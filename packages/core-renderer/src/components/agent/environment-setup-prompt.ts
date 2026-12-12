@@ -1,3 +1,5 @@
+import { parse, type ParseError } from 'jsonc-parser'
+
 /** What "Set up an environment" asks the agent: write a devcontainer.json the app can read, with a
  *  firewall in the image, then start it to prove the file works. The fields are the ones
  *  core-main's spec.ts reads; it ignores any other. */
@@ -21,4 +23,30 @@ export function environmentSetupPrompt(): string {
     '',
     'Then run `env_up` to prove the file works, and fix it until the environment starts.',
   ].join('\n')
+}
+
+/** The devcontainer.json fields core-main's spec.ts reads; it ignores any other. */
+const READ_FIELDS = new Set([
+  'image',
+  'build',
+  'forwardPorts',
+  'containerEnv',
+  'workspaceFolder',
+  'postCreateCommand',
+  'mounts',
+])
+
+/** A devcontainer.json's top-level fields, split by whether the app reads them; null when the
+ *  text is not a JSON object. */
+export function devcontainerFields(text: string): { read: string[]; ignored: string[] } | null {
+  const errors: ParseError[] = []
+  const file: unknown = parse(text, errors, { allowTrailingComma: true })
+  if (errors.length > 0 || typeof file !== 'object' || file === null || Array.isArray(file)) {
+    return null
+  }
+  const fields = Object.keys(file)
+  return {
+    read: fields.filter((field) => READ_FIELDS.has(field)),
+    ignored: fields.filter((field) => !READ_FIELDS.has(field)),
+  }
 }
