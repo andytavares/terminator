@@ -194,12 +194,11 @@ function leadOf(ask: DeskAsk): string {
   return ask.kind === 'finished' ? `Finished · ${ask.detail}` : ask.detail
 }
 
-/** Under the Tasks layout's lead: an extension's detail, the work item, where it runs, and why core
- *  only guesses it asks. */
-function detailLineOf({ ask, workTitle }: AskSummaryProps): string {
+/** Under the Tasks layout's lead and its detail: the work item, where it runs, and why core only
+ *  guesses it asks. */
+function contextLineOf({ ask, workTitle }: AskSummaryProps): string {
   const guess = ask.inferred && ask.askSignal ? `guessed: ${ASK_SIGNAL_REASONS[ask.askSignal]}` : ''
-  const detail = hasStockTitle(ask) ? '' : ask.detail
-  return [detail, workTitle, ask.where ?? workLabel(ask.workKey), guess].filter(Boolean).join(' · ')
+  return [workTitle, ask.where ?? workLabel(ask.workKey), guess].filter(Boolean).join(' · ')
 }
 
 /** The kind's icon, then what the ask says, led by the question in the Tasks layout. */
@@ -223,7 +222,8 @@ function QuestionFirst(props: AskSummaryProps): React.JSX.Element {
     <span className="mi__lead">
       <b title={ask.detail || undefined}>{leadOf(ask)}</b>
       {ask.facts.length > 0 && <em>{ask.facts.join(' · ')}</em>}
-      <small>{detailLineOf(props)}</small>
+      {!hasStockTitle(ask) && ask.detail && <span className="mi__detail">{ask.detail}</span>}
+      <small>{contextLineOf(props)}</small>
     </span>
   )
 }
@@ -236,7 +236,8 @@ function TitleFirst({ ask }: { ask: DeskAsk }): React.JSX.Element {
         <small>{ask.where ?? workLabel(ask.workKey)}</small>
       </span>
       <span className="mi__what" title={ask.detail || undefined}>
-        {ask.detail} {ask.facts.length > 0 && <em>{ask.facts.join(' · ')}</em>}
+        <span className="mi__detail">{ask.detail}</span>{' '}
+        {ask.facts.length > 0 && <em>{ask.facts.join(' · ')}</em>}
       </span>
     </>
   )

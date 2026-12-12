@@ -223,6 +223,7 @@
   line-height: 1.35;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
+  white-space: pre-wrap;
 }
 
 .inbox-ask__actions {

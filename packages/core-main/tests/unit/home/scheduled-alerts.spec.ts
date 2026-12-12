@@ -120,7 +120,10 @@ const openOrDone = [
 describe('createAlerts, buttons', () => {
   it('shows the alert buttons in order on Home, with Dismiss last and not primary', () => {
     const { store, asks } = alerts()
-    store.receive({ title: 'PR ready', actions: openOrDone }, 'Claude · shop')
+    store.receive(
+      { title: 'PR ready', message: 'PR #7 is ready.', actions: openOrDone },
+      'Claude · shop'
+    )
     expect(asks()[0].actions).toEqual([
       { id: 'action-0', label: 'Open PR', primary: true, url: pr, dismiss: false },
       { id: 'action-1', label: 'Open and close', url: pr, dismiss: true },
@@ -130,7 +133,10 @@ describe('createAlerts, buttons', () => {
 
   it('keeps Dismiss primary when no button is primary', () => {
     const { store, asks } = alerts()
-    store.receive({ title: 'PR ready', actions: [{ label: 'Open PR', url: pr }] }, 'Claude · shop')
+    store.receive(
+      { title: 'PR ready', message: 'PR #7 is ready.', actions: [{ label: 'Open PR', url: pr }] },
+      'Claude · shop'
+    )
     expect(asks()[0].actions.at(-1)).toEqual({ id: 'dismiss', label: 'Dismiss', primary: true })
   })
 
@@ -139,6 +145,27 @@ describe('createAlerts, buttons', () => {
     const actions = ['a', 'b', 'c', 'd'].map((label) => ({ label, url: pr }))
     expect(() => store.receive({ title: 'Too many', actions }, 'Claude · shop')).toThrow(/3/)
     expect(asks()).toEqual([])
+  })
+})
+
+const STEPS_IN_MESSAGE =
+  'An alert with buttons needs its steps in message. Put the steps in message, or use create_handoff.'
+
+describe('createAlerts, buttons need a message', () => {
+  it.each([
+    ['a link', { label: 'Open PR', url: pr }],
+    ['a Reply', { label: 'I ran it', reply: true }],
+  ])('refuses an empty message beside %s button, and names create_handoff', (_, action) => {
+    const { store, asks } = alerts()
+    const raw = { title: 'Run the shell command', message: '  ', actions: [action] }
+    expect(() => store.receive(raw, 'Claude · shop', 'tab-1')).toThrow(STEPS_IN_MESSAGE)
+    expect(asks()).toEqual([])
+  })
+
+  it('shows an alert with no message and no buttons', () => {
+    const { store, asks } = alerts()
+    store.receive({ title: 'Deploy done' }, 'Claude · shop')
+    expect(asks()[0]).toMatchObject({ title: 'Deploy done', detail: '' })
   })
 })
 
@@ -155,7 +182,11 @@ describe('createAlerts, links', () => {
 
   it('opens the alert link when Home opens the alert, even from a terminal', () => {
     const { store, asks } = alerts()
-    store.receive({ title: 'PR ready', url: pr }, 'Claude · shop', 'tab-1')
+    store.receive(
+      { title: 'PR ready', message: 'PR #7 is ready.', url: pr },
+      'Claude · shop',
+      'tab-1'
+    )
     expect(asks()[0].open).toEqual({ command: 'core:open-url', args: { url: pr } })
   })
 })
@@ -163,7 +194,11 @@ describe('createAlerts, links', () => {
 describe('createAlerts, Reply', () => {
   it('refuses a Reply button when the alert does not come from a Terminator terminal', () => {
     const { store, asks } = alerts()
-    const raw = { title: 'Which DB?', actions: [{ label: 'Reply', reply: true }] }
+    const raw = {
+      title: 'Which DB?',
+      message: 'Postgres or SQLite?',
+      actions: [{ label: 'Reply', reply: true }],
+    }
     expect(() => store.receive(raw, 'Claude · shop', null)).toThrow(
       'A Reply button needs the alert to come from a session in a Terminator terminal.'
     )
@@ -174,13 +209,21 @@ describe('createAlerts, Reply', () => {
     const { store } = alerts()
     const reply = { label: 'Reply', reply: true }
     expect(() =>
-      store.receive({ title: 'Which DB?', actions: [reply, reply] }, 'Claude · shop', 'tab-1')
+      store.receive(
+        { title: 'Which DB?', message: 'Postgres or SQLite?', actions: [reply, reply] },
+        'Claude · shop',
+        'tab-1'
+      )
     ).toThrow(/Reply/)
   })
 
   it('makes a Reply button an answer ask that opens its terminal', () => {
     const { store, asks } = alerts()
-    const raw = { title: 'Which DB?', actions: [{ label: 'Answer', reply: true }] }
+    const raw = {
+      title: 'Which DB?',
+      message: 'Postgres or SQLite?',
+      actions: [{ label: 'Answer', reply: true }],
+    }
     store.receive(raw, 'Claude · shop', 'tab-1')
     expect(asks()[0]).toMatchObject({
       kind: 'answer',
@@ -200,7 +243,7 @@ describe('createAlerts, buttons that dismiss', () => {
       { label: 'Open PR', url: pr, primary: true },
       { label: 'Dismiss', dismiss: true },
     ]
-    store.receive({ title: 'PR ready', actions }, 'Claude · shop')
+    store.receive({ title: 'PR ready', message: 'PR #7 is ready.', actions }, 'Claude · shop')
     expect(asks()[0].actions).toEqual([
       { id: 'action-0', label: 'Open PR', primary: true, url: pr, dismiss: false },
       { id: 'dismiss', label: 'Dismiss', primary: false },
@@ -213,7 +256,7 @@ describe('createAlerts, buttons that dismiss', () => {
       { label: 'Open PR', url: pr },
       { label: 'Open and close', url: pr, dismiss: true },
     ]
-    store.receive({ title: 'PR ready', actions }, 'Claude · shop')
+    store.receive({ title: 'PR ready', message: 'PR #7 is ready.', actions }, 'Claude · shop')
     store.act(asks()[0].id, 'action-0')
     expect(asks()).toHaveLength(1)
     store.act(asks()[0].id, 'action-1')
@@ -250,7 +293,11 @@ describe('createAlerts, a Reply button beside a link', () => {
   it('keeps the row on the terminal, so a reply reaches it', () => {
     const { store, asks } = alerts()
     const actions = [{ label: 'Reply', reply: true }]
-    store.receive({ title: 'PR ready', url: pr, actions }, 'Claude · shop', 'tab-1')
+    store.receive(
+      { title: 'PR ready', message: 'PR #7 is ready.', url: pr, actions },
+      'Claude · shop',
+      'tab-1'
+    )
     expect(asks()[0].open).toEqual({ command: 'core:reveal-session', args: { sessionId: 'tab-1' } })
   })
 })
