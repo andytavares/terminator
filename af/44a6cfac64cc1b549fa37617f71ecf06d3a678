@@ -1,0 +1,56 @@
+packages/core-renderer/tests/unit/renderer/components/EnvironmentsSettings.spec.tsx
+  s_30ecb9566010a2::t_9ec4868a0e57ae 12,70,91-92,115,119,125-126,129,132-133,136-137,139-141
+packages/core-renderer/src/stores/environments.store.ts
+  s_30ecb9566010a2::t_e5b58935ba339e 6-7,12,15-16,24,27,41-43
+  s_30ecb9566010a2::t_62fed61ca085eb 44
+packages/core-renderer/src/components/environments/EnvironmentPanel.css
+  s_30ecb9566010a2::t_abe55ac0a5bd56 1-4,8-9,16,20-25,27,31-43,46-47,52-57,62-63,66-71,75-85,87,90-136,138-152,154-159,162-167,169,172-173,176,178-182,185,188-193,197
+packages/core-renderer/src/components/environments/use-worktree-name.ts
+  s_30ecb9566010a2::t_0012dfb4e3c351 1,10-16
+  s_30ecb9566010a2::t_b822420c4dfa59 17
+packages/core-renderer/tests/unit/renderer/components/environments/EnvironmentsScreen.spec.tsx
+  s_30ecb9566010a2::t_5e00e43d7f7f15 196-198,201,203,224-226,273,283-285,345-347
+  s_30ecb9566010a2::t_3786fb1aa2b849 199
+  s_30ecb9566010a2::t_7802d9cd603588 8,29-31,79-80,83,99,142-172,174,176,178,181,184-195,200,202,204-223,227,229,231-232,237-269,274-279,287,290,292-293,296-310,312,314-315,318-327,332,337-338,342,354,383,389,391-393
+  s_30ecb9566010a2::t_1a1e431780e9f9 280
+packages/core-renderer/src/components/environments/EnvironmentPanel.tsx
+  s_30ecb9566010a2::t_8a0b2d98fb4e35 2,121-124,128,135,137,261
+  s_30ecb9566010a2::t_8543ae99d93c7f 75,96,209,213
+  s_30ecb9566010a2::t_7872a9f8dc32cf 3-7,10-19,22-23,26-31,38-39,45-46,59,64,68-74,76-90,114,116,138-146,149,154-155,157,163-170,172-175,181,184-191,195,198,204-207,210-212,214-228,232-233,239,241-245,247-260,262-359,361-362
+  s_30ecb9566010a2::t_0012dfb4e3c351 8-9,24-25,125-127,129-134,136
+  s_30ecb9566010a2::t_e2dc57943b84ba 360
+packages/core-renderer/src/components/settings/EnvironmentsSettings.tsx
+  s_30ecb9566010a2::t_5e00e43d7f7f15 87-100,105-114,117,120-121,123
+  s_30ecb9566010a2::t_1c586c3affb8f1 6,8-11,13,58,60-62,64-70,149-150,156,161-178
+packages/core-renderer/src/components/environments/StopEnvironmentButton.tsx
+  s_30ecb9566010a2::t_994adec3ddfd64 6-44,49,52
+packages/core-renderer/tests/unit/renderer/components/environments/EnvironmentPanel.spec.tsx
+  s_30ecb9566010a2::t_5e00e43d7f7f15 200-202
+  s_30ecb9566010a2::t_4cb76a789fb2d2 62,83-87,89,92,97-98,101,111-116,119-121,124-138,170-173,190-198
+  s_30ecb9566010a2::t_ea1c8c682186e4 199
+packages/core-renderer/src/components/environments/EnvironmentsScreen.tsx
+  s_30ecb9566010a2::t_a6b7bd23a4970c 66,246,306,365-389,396,432,460
+  s_30ecb9566010a2::t_7efea71d75e18d 434-438
+  s_30ecb9566010a2::t_3a779d492aa389 55
+  s_30ecb9566010a2::t_fa56ee5cddaa3c 2-27,29,36-37,46-50,52,67-74,77,80,82,84-87,96,101,105,112,116,121-151,153,157,177-192,195-204,207,209-227,231-233,235-245,247-248,252,254-279,288,290-305,307-309,339-364,390-395,397-423,425-431,433,439-459,461-468
+packages/core-renderer/src/components/settings/EnvironmentsSettings.css
+  s_30ecb9566010a2::t_1c586c3affb8f1 1-38
+packages/core-renderer/src/components/environments/EnvironmentsScreen.css
+  s_30ecb9566010a2::t_b1227740372f19 1-37,41-44,48-49,51-82,86,89-90,93-95,98-101,104-109,112-119,122-132,136-141,144,147-148,152,154-155,158-161,164-171,173-174,176,179-249,251-260
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "af44a6cfac64cc1b549fa37617f71ecf06d3a678",
+  "prompts": {},
+  "sessions": {
+    "s_30ecb9566010a2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b94fd29f-03ca-46c5-9c4e-e43f6ddbf635",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
