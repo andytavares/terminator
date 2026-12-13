@@ -1,0 +1,94 @@
+packages/core-renderer/src/components/handoffs/HandoffBar.css
+  s_30ecb9566010a2::t_69be1fb210e927 42-47
+packages/core-renderer/src/components/handoffs/HandoffReader.tsx
+  s_30ecb9566010a2::t_1c586c3affb8f1 30
+  s_30ecb9566010a2::t_879aab8142d175 1-29,31-32,39-77,80-134
+  s_30ecb9566010a2::t_e39bbfef242ae3 33-38,78-79
+packages/core-renderer/tests/unit/renderer/components/home/HomeTasksLayout.spec.tsx
+  s_30ecb9566010a2::t_8c3a727d76e1f2 546,562,564,566-567
+packages/core-renderer/src/components/handoffs/HandoffReader.css
+  s_30ecb9566010a2::t_1d3cbe8efe2e92 1-271
+packages/core-renderer/src/components/handoffs/handoff-session.tsx
+  s_30ecb9566010a2::t_bd47204518a5c8 1-70,72-109
+  s_30ecb9566010a2::t_3a779d492aa389 71
+packages/core-renderer/src/components/handoffs/HomeHandoffs.css
+  s_30ecb9566010a2::t_69be1fb210e927 8-15,17-27
+packages/core-renderer/src/components/handoffs/handoff-actions.ts
+  s_30ecb9566010a2::t_6c4cf34db52c38 4,31,33
+  s_30ecb9566010a2::t_351d0c450be05b 1-3,5-19,24-26,28-30,32,34
+  s_30ecb9566010a2::t_d2ef5e0a0004a6 20-23,27
+packages/core-renderer/src/components/handoffs/HandoffBar.tsx
+  s_30ecb9566010a2::t_d743b52be0cbed 4,9-10,36-37,41-43,59
+packages/core-renderer/tests/unit/renderer/components/handoffs/HandoffBar.spec.tsx
+  s_30ecb9566010a2::t_059009025e47bc 84,99
+packages/core-renderer/src/components/handoffs/HomeHandoffs.tsx
+  s_30ecb9566010a2::t_7e0e70b12273b9 47-69,82
+  s_30ecb9566010a2::t_69be1fb210e927 2,4,7-10,27-46,70
+packages/core-renderer/src/components/home/QuietDesk.tsx
+  s_30ecb9566010a2::t_7e0e70b12273b9 10-16
+  s_30ecb9566010a2::t_c71ec41fca7471 4,6,17-21,33
+packages/core-renderer/src/components/handoffs/HandoffStep.tsx
+  s_30ecb9566010a2::t_f1db368b66c082 1-20,22-74,76-103,113-151
+  s_30ecb9566010a2::t_ba835eb16c4ded 75
+  s_30ecb9566010a2::t_1c586c3affb8f1 104-112
+  s_30ecb9566010a2::t_d2ef5e0a0004a6 21
+packages/core-renderer/tests/unit/renderer/components/home/QuietDesk.spec.tsx
+  s_30ecb9566010a2::t_1b07aea47f94ba 1-49,51-57,59-66
+  s_30ecb9566010a2::t_7e0e70b12273b9 50,58
+packages/core-renderer/src/components/handoffs/handoff-order.ts
+  s_30ecb9566010a2::t_351d0c450be05b 26-27,29-34
+packages/core-renderer/tests/unit/renderer/components/handoffs/HandoffReader.spec.tsx
+  s_30ecb9566010a2::t_f9c19c27730cde 1-118,123-156,158,160-167,169-211,213,215-250
+  s_30ecb9566010a2::t_91b314dbdb466e 157,159,212,214
+  s_30ecb9566010a2::t_1c586c3affb8f1 119-122,168
+packages/core-renderer/tests/unit/renderer/components/HomeScreen.spec.tsx
+  s_30ecb9566010a2::t_8c3a727d76e1f2 493
+packages/core-renderer/tests/unit/renderer/components/handoffs/handoff-order.spec.ts
+  s_30ecb9566010a2::t_351d0c450be05b 87
+packages/core-renderer/tests/unit/renderer/components/handoffs/HandoffsScreen.spec.tsx
+  s_30ecb9566010a2::t_ac738c634b94d5 6,8,16-17,45,47-50,52-60,65,67,72-73,85-108,110,112-127,129,132-134,141-173,178-180,184-186,190-192,197,206,220-221,223,226-228,233
+  s_30ecb9566010a2::t_43f6fdc6a0c667 131,135-136,138-140,250
+  s_30ecb9566010a2::t_91b314dbdb466e 109,111,128,130,137
+  s_30ecb9566010a2::t_d743b52be0cbed 46,51,246-249
+packages/core-renderer/src/components/handoffs/HandoffRow.css
+  s_30ecb9566010a2::t_ea8f4b702b1fba 1-54,56-118
+  s_30ecb9566010a2::t_93e426e7fd80b4 55
+packages/core-renderer/src/components/handoffs/HandoffRow.tsx
+  s_30ecb9566010a2::t_7e0e70b12273b9 5,44
+  s_30ecb9566010a2::t_91b314dbdb466e 57
+  s_30ecb9566010a2::t_14f3e2ad8f12ed 1-4,6-31,33-43,45-47,49-56,58-69
+  s_30ecb9566010a2::t_a54d75d4b3aaea 32,48
+packages/core-renderer/src/components/handoffs/HandoffsScreen.css
+  s_30ecb9566010a2::t_3b9f90bd29328b 1-5,8,10-16,19-32,35-43,47-51,53,57-78,80
+  s_30ecb9566010a2::t_3bdc9e1c6a0827 6-7
+  s_30ecb9566010a2::t_6d2ef17b4938dc 9
+packages/core-renderer/src/components/handoffs/use-handoff-queue.ts
+  s_30ecb9566010a2::t_1c586c3affb8f1 52-65
+  s_30ecb9566010a2::t_1992e6e812e549 1-51,66-112,114-117,119-127,131-133,136-153
+  s_30ecb9566010a2::t_0f9969f28e119b 113,118,135
+  s_30ecb9566010a2::t_7e0e70b12273b9 128-130,134
+packages/core-renderer/tests/unit/renderer/components/handoffs/HomeHandoffs.spec.tsx
+  s_30ecb9566010a2::t_f364f93ba13846 1-59
+packages/core-renderer/src/components/handoffs/HandoffsScreen.tsx
+  s_30ecb9566010a2::t_32b0230c59f176 1-3,8-20,32-33,36-37,40-42,45-60,63-74,81-87,100,103-107,112-115,118-125,127-130,134-143,145-146,148-149,153-154,156-170,175-183,185-188,191-221,223-226,229,231,233-235,238-239,242-244
+  s_30ecb9566010a2::t_1c586c3affb8f1 34-35,75-80,90-98,116-117,171-174,236-237
+  s_30ecb9566010a2::t_0f9969f28e119b 29-30,126,133,144,147,150-152,155,184,222
+packages/core-renderer/src/components/home/NeedsYou.tsx
+  s_30ecb9566010a2::t_a37979070f9332 6,30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ff13cc6a229442e2e8346ecd6ef935c4c2e3f66f",
+  "prompts": {},
+  "sessions": {
+    "s_30ecb9566010a2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b94fd29f-03ca-46c5-9c4e-e43f6ddbf635",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
