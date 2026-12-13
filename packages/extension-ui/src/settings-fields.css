@@ -20,6 +20,19 @@
   color: var(--tm-text-secondary);
 }
 
+.settings-section__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 16px;
+}
+
+/* Packed to the top, so a hint under one field never moves the inputs of the others. */
+.settings-section__row > .settings-section__field {
+  display: grid;
+  align-content: start;
+}
+
 .settings-section__label {
   display: block;
   margin-bottom: 6px;
