@@ -103,12 +103,20 @@ class AppleContainerRuntime implements EnvRuntime {
     return checkAppleContainerAvailability(this.run)
   }
 
-  private container(args: string[], timeoutMs = COMMAND_TIMEOUT_MS) {
-    return this.run({ command: 'container', args, timeoutMs })
+  private container(
+    args: string[],
+    timeoutMs = COMMAND_TIMEOUT_MS,
+    onOutput?: (chunk: string) => void
+  ) {
+    return this.run({ command: 'container', args, timeoutMs, onOutput })
   }
 
-  private async checked(args: string[], timeoutMs?: number): Promise<string> {
-    const result = await this.container(args, timeoutMs)
+  private async checked(
+    args: string[],
+    timeoutMs?: number,
+    onOutput?: (chunk: string) => void
+  ): Promise<string> {
+    const result = await this.container(args, timeoutMs, onOutput)
     if (result.exitCode !== 0) {
       throw new Error(`container ${args[0]} failed: ${whyItFailed(result)}`)
     }
@@ -125,7 +133,7 @@ class AppleContainerRuntime implements EnvRuntime {
     const dockerfile = join(request.worktree, build.dockerfile)
     const context = join(request.worktree, build.context)
     const args = ['build', '-t', request.name, '-f', dockerfile, ...buildArgs, context]
-    await this.checked(args, BUILD_TIMEOUT_MS)
+    await this.checked(args, BUILD_TIMEOUT_MS, request.onOutput)
     return request.name
   }
 
@@ -144,7 +152,7 @@ class AppleContainerRuntime implements EnvRuntime {
     }
     const image = await this.buildImage(request)
     await this.createVolumes(request)
-    await this.checked(runArguments(request, image))
+    await this.checked(runArguments(request, image), undefined, request.onOutput)
     const handle = await this.inspect(request.name)
     if (!handle) throw new Error(`The environment ${request.name} stopped right after it started.`)
     return handle

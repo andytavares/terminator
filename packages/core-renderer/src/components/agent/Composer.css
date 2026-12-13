@@ -1,12 +1,15 @@
 /* The queue, the attach problem and the tiles sit inside the field, above the text. */
 .agent-composer__field .agent-queue {
   display: grid;
+  /* minmax(0, …): an auto track widens to fit the unwrapped text, so the row would overrun. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--tm-space-1);
   padding: var(--tm-space-2) var(--tm-space-3) 0;
 }
 
 .agent-composer__field .agent-queue ul {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--tm-space-1);
 }
 

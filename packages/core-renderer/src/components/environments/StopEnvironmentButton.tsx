@@ -8,8 +8,8 @@ export function StopEnvironmentButton({ worktree }: { worktree: string }): React
   const [asking, setAsking] = useState(false)
   return (
     <>
-      <Button onClick={() => setAsking(true)}>
-        <Square /> Stop
+      <Button icon={Square} onClick={() => setAsking(true)}>
+        Stop
       </Button>
       {asking && (
         <ConfirmDialog

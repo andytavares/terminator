@@ -88,6 +88,21 @@ describe('EnvironmentPanel — header', () => {
     expect(screen.getByText('2 CPU · 4 GB')).toBeTruthy()
   })
 
+  it('says the environment is starting while it starts', async () => {
+    resetStore(useEnvironmentsStore, { environments: [{ ...environment, state: 'starting' }] })
+    await renderPanel()
+    expect(screen.getByText('Environment starting')).toBeTruthy()
+  })
+
+  it('says why the environment failed', async () => {
+    const reason = 'postCreateCommand failed (exit 1): npm ERR! 404'
+    resetStore(useEnvironmentsStore, {
+      environments: [{ ...environment, state: 'failed', reason }],
+    })
+    await renderPanel()
+    expect(screen.getByText(`Environment failed · ${reason}`)).toBeTruthy()
+  })
+
   it('opens the preview outside the app', async () => {
     await renderPanel()
     await userEvent.click(screen.getByRole('button', { name: 'Open preview' }))

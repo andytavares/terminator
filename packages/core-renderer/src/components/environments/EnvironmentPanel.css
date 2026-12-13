@@ -25,6 +25,13 @@
   font-size: var(--tm-font-size-xs);
 }
 
+.environment-panel__state {
+  margin: 0;
+  color: var(--tm-text-secondary);
+  font-size: var(--tm-font-size-xs);
+  overflow-wrap: anywhere;
+}
+
 .environment-panel__actions {
   display: flex;
   gap: 8px;

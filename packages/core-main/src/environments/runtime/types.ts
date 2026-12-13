@@ -26,6 +26,8 @@ export interface UpRequest {
   caCertPath: string
   cpus: number
   memoryGb: number
+  /** The image build and pull output, as it comes. */
+  onOutput?: (chunk: string) => void
 }
 
 // Order matters. The host's VM address exists only once a VM runs.

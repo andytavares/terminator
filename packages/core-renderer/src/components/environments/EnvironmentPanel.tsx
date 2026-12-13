@@ -7,6 +7,7 @@ import { openLinkExternally } from '../home/thread-actions'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { StopEnvironmentButton } from './StopEnvironmentButton'
 import { useWorktreeName } from './use-worktree-name'
+import { environmentLineOf } from './environment-line'
 import type { Environment } from '../../../../core-shared/src/schemas/environment.schema'
 // The drawer's frame, close button and text box are the issue drawer's, so the two stay alike.
 import '../integrations/IssueDrawer.css'
@@ -87,6 +88,7 @@ export function EnvironmentPanel({
 function PanelHeader({ env, onClose }: { env: Environment; onClose: () => void }) {
   const name = useWorktreeName(env.worktree)
   const size = useSettingsStore((s) => s.globalSettings?.environments)
+  const line = environmentLineOf(env)
   return (
     <header className="environment-panel__top">
       <div className="environment-panel__title-row">
@@ -99,21 +101,31 @@ function PanelHeader({ env, onClose }: { env: Environment; onClose: () => void }
         <span>{env.backend}</span>
         {size && <span>{`${size.cpus} CPU · ${size.memoryGb} GB`}</span>}
       </div>
+      {line && <p className="environment-panel__state">{line.text}</p>}
       <PanelActions env={env} />
     </header>
   )
 }
 
+function PreviewButton({ url }: { url: string | null }): React.JSX.Element {
+  return (
+    <Button
+      icon={ExternalLink}
+      disabled={url === null}
+      onClick={() => url && openLinkExternally(url)}
+    >
+      Open preview
+    </Button>
+  )
+}
+
 function PanelActions({ env }: { env: Environment }): React.JSX.Element {
   const [asking, setAsking] = useState(false)
-  const { url } = env
   return (
     <div className="environment-panel__actions">
-      <Button disabled={url === null} onClick={() => url && openLinkExternally(url)}>
-        <ExternalLink /> Open preview
-      </Button>
-      <Button onClick={() => setAsking(true)}>
-        <RotateCcw /> Reset
+      <PreviewButton url={env.url} />
+      <Button icon={RotateCcw} onClick={() => setAsking(true)}>
+        Reset
       </Button>
       {env.state !== 'down' && <StopEnvironmentButton worktree={env.worktree} />}
       {asking && (

@@ -84,6 +84,18 @@ test('Cmd+Option+N opens a chat under Scratch, and its first message gets a repl
   await expect.poll(() => promptsSent(handle.userDataDir)).toEqual(['Hello'])
 })
 
+test('the greeting of a new chat sits in the same centred column as the composer', async () => {
+  const { page } = handle
+  await page.keyboard.press('ControlOrMeta+Alt+KeyN')
+  await expect(page.getByRole('heading', { name: GREETING })).toBeVisible()
+  const [greeting, composer] = await Promise.all([
+    page.locator('.chat-greeting').boundingBox(),
+    page.locator('.agent-composer').boundingBox(),
+  ])
+  expect(greeting?.x).toBeCloseTo(composer?.x ?? Number.NaN, 0)
+  expect(greeting?.width).toBeCloseTo(composer?.width ?? Number.NaN, 0)
+})
+
 test('a chat with a workspace in New worktree mode starts its first message in a new worktree', async () => {
   const { page } = handle
   const repo = gitFolder()
