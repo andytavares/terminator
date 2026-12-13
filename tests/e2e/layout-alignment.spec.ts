@@ -125,6 +125,13 @@ const ENVIRONMENTS: Environment[] = [
       'The image did not build: step 4 of the Dockerfile, RUN apk add --no-cache nftables curl postgresql-client, exited with code 1 after the package index could not be fetched',
   }),
   environment({ id: 'docs', state: 'down' }),
+  environment({
+    id: 'retry-budget',
+    state: 'up',
+    worktree:
+      '/Users/demo/code/storefront/.claude/worktrees/checkout-gateway-rate-limits-and-retry-budget',
+    repoRoot: '/Users/demo/code/storefront',
+  }),
 ]
 
 const LOG = '[10:02:11] Pulling alpine:3.22\n[10:02:14] Building image from .devcontainer'
@@ -364,6 +371,14 @@ function textOverButtons(rows: string): string[] {
   })
 }
 
+/** Each element matching `paths` whose text is wider than its box, so part of it is cut off. */
+function clippedPaths(paths: string): string[] {
+  return [...document.querySelectorAll(paths)]
+    .filter(shown)
+    .filter((path) => path.scrollWidth > path.clientWidth)
+    .map((path) => `${nameOf(path)} is cut: ${path.scrollWidth}px in ${path.clientWidth}px`)
+}
+
 /** The fields matching `fields` when they do not all start within 1px of one top. */
 function staggeredTops(fields: string): string[] {
   const boxes = [...document.querySelectorAll(fields)].filter(shown)
@@ -399,6 +414,7 @@ const IN_PAGE = [
   offCentreButtons,
   wrappedCommands,
   textOverButtons,
+  clippedPaths,
   staggeredTops,
   offCentreMarkers,
 ]
@@ -408,13 +424,14 @@ type Check =
   | typeof offCentreButtons
   | typeof wrappedCommands
   | typeof textOverButtons
+  | typeof clippedPaths
   | typeof staggeredTops
   | typeof offCentreMarkers
 
 // The helpers' own source only: every value reaches the page as an argument.
 const MEASURE_IN_PAGE = `({ CONTROLS, BUTTONS, check, target }) => {
   ${IN_PAGE.map(String).join('\n')}
-  const checks = { spilledControls, offCentreButtons, wrappedCommands, textOverButtons, staggeredTops, offCentreMarkers }
+  const checks = { spilledControls, offCentreButtons, wrappedCommands, textOverButtons, clippedPaths, staggeredTops, offCentreMarkers }
   return checks[check](target)
 }`
 
@@ -491,6 +508,17 @@ async function environmentRowsHoldTheirButtons(): Promise<void> {
   expect([...active, ...all]).toEqual([])
 }
 
+async function environmentPathsShowWhole(): Promise<void> {
+  const { page } = handle
+  await openScreen(page, 'Environments')
+  await showSegment(page, 'Show', /^All/)
+  await expect(
+    page.getByRole('row', { name: 'checkout-gateway-rate-limits-and-retry-budget' })
+  ).toBeVisible()
+
+  expect(await measure(page, clippedPaths, '.environments-screen__path')).toEqual([])
+}
+
 /** The faults in the open panel once its `tab` tab shows. */
 async function panelTabFaults(page: Page, tab: 'Network' | 'Log' | 'Ports'): Promise<string[]> {
   const sections = page.getByRole('tablist', { name: 'Environment sections' })
@@ -538,6 +566,7 @@ for (const size of WINDOW_SIZES) {
       'Environments: rows hold their buttons on one centre line, clear of the row text',
       environmentRowsHoldTheirButtons
     )
+    test('Environments: each worktree path shows whole, never cut', environmentPathsShowWhole)
     test(
       'Environment panel: each tab holds its header and tab buttons on one centre line',
       panelTabsHoldTheirButtons

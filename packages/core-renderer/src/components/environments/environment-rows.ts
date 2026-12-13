@@ -26,6 +26,8 @@ export interface EnvironmentRow {
   url: string | null
   blocked: number
   reason: string | null
+  /** The main checkout folder of the worktree's repo, null outside git. */
+  repoRoot: string | null
   sessions: EnvironmentSession[]
 }
 
@@ -57,10 +59,23 @@ function environmentSessionOf(facts: SessionFacts): EnvironmentSession {
   }
 }
 
-/** The branch and workspace of the project whose worktree it is, else the folder name. */
+/** The workspace that lists the worktree as a project, else the one whose folder holds it. */
+export function workspaceOfWorktree(
+  worktree: string,
+  projects: Project[],
+  workspaces: Workspace[]
+): Workspace | undefined {
+  const project = projects.find((p) => p.worktreePath === worktree)
+  if (project) return workspaces.find((w) => w.id === project.workspaceId)
+  return workspaces.find(
+    (w) => worktree === w.folderPath || worktree.startsWith(`${w.folderPath}/`)
+  )
+}
+
+/** The branch and workspace of the worktree, else the folder name. */
 function projectPlace(input: EnvironmentRowsInput, worktree: string) {
   const project = input.projects.find((p) => p.worktreePath === worktree)
-  const workspace = project && input.workspaces.find((w) => w.id === project.workspaceId)
+  const workspace = workspaceOfWorktree(worktree, input.projects, input.workspaces)
   return {
     branch: project?.gitBranch ?? worktree.split('/').filter(Boolean).pop() ?? worktree,
     workspaceName: workspace?.name ?? null,
@@ -91,6 +106,7 @@ function environmentRowOf(input: EnvironmentRowsInput, environment: Environment)
     url,
     blocked,
     reason,
+    repoRoot: environment.repoRoot ?? null,
     sessions: inWorktree.map(environmentSessionOf),
   }
 }

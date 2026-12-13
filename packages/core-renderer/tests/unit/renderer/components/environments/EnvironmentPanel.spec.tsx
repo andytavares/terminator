@@ -6,7 +6,7 @@ import { EnvironmentPanel } from '../../../../../src/components/environments/Env
 import { useEnvironmentsStore } from '../../../../../src/stores/environments.store'
 import { useSettingsStore } from '../../../../../src/stores/settings.store'
 import { useWorkspaceStore } from '../../../../../src/stores/workspace.store'
-import { resetStore } from '../../../../../../test-support/src/renderer-stores'
+import { resetStore, workspaceFixture } from '../../../../../../test-support/src/renderer-stores'
 import { installElectronApi } from '../../../../../../test-support/src/electron-api'
 import { DEFAULT_GLOBAL_SETTINGS } from '../../../../../../core-shared/src/schemas/settings.schema'
 import type { Environment } from '../../../../../../core-shared/src/schemas/environment.schema'
@@ -105,6 +105,17 @@ describe('EnvironmentPanel — header', () => {
     await renderPanel()
     await userEvent.click(screen.getByRole('button', { name: 'Open preview' }))
     expect(openExternal).toHaveBeenCalledWith('http://192.168.64.7:30001')
+  })
+})
+
+describe('EnvironmentPanel — header workspace', () => {
+  it('shows the workspace whose folder holds a worktree no project has', async () => {
+    useWorkspaceStore.setState({
+      workspaces: [workspaceFixture({ id: 'ws-shop', name: 'shop', folderPath: '/wt' })],
+      projectsByWorkspaceId: new Map(),
+    })
+    await renderPanel()
+    expect(screen.getByText('shop')).toBeTruthy()
   })
 })
 

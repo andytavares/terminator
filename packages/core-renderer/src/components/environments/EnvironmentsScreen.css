@@ -124,12 +124,13 @@
 }
 
 .environments-screen__path {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
   color: var(--tm-text-faint);
+}
+
+.environments-screen__path-key {
+  color: var(--tm-text-secondary);
 }
 
 .environments-screen__link {
@@ -158,7 +159,16 @@
 .environments-screen__session {
   flex: 0 1 auto;
   min-width: 0;
+  overflow: hidden;
   gap: var(--tm-space-2);
+}
+
+.environments-screen__session .environments-screen__muted {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .environments-screen__session-name {

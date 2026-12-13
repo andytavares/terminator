@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import {
   Button,
+  Chip,
   EmptyState,
   IconButton,
   Menu,
@@ -28,6 +29,8 @@ import {
 import { useSettingsStore } from '../../stores/settings.store'
 import { useSettingsPanel } from '../../stores/settings-panel.store'
 import { useWorkspaceStore } from '../../stores/workspace.store'
+import { useHomeDir } from '../../hooks/useHomeDir'
+import { abbreviatePath } from '../../sidebar/branch-display'
 import { currentSessionFacts, useSessionFacts } from '../session/useSessionFacts'
 import { revealSession } from '../../terminal/navigate-to-session'
 import { resumeSession } from '../../terminal/start-session'
@@ -205,6 +208,7 @@ function SizeNote({ settings }: { settings: EnvironmentsSettings }): React.JSX.E
 }
 
 function EnvironmentsTable({ rows }: { rows: EnvironmentRow[] }): React.JSX.Element {
+  const homeDir = useHomeDir()
   return (
     <div className="environments-screen__scroll">
       <table aria-label="Environments" className="environments-screen__table">
@@ -220,7 +224,7 @@ function EnvironmentsTable({ rows }: { rows: EnvironmentRow[] }): React.JSX.Elem
         </thead>
         <tbody>
           {rows.map((row) => (
-            <EnvironmentItem key={row.worktree} row={row} />
+            <EnvironmentItem key={row.worktree} row={row} homeDir={homeDir} />
           ))}
         </tbody>
       </table>
@@ -228,13 +232,13 @@ function EnvironmentsTable({ rows }: { rows: EnvironmentRow[] }): React.JSX.Elem
   )
 }
 
-function EnvironmentItem({ row }: { row: EnvironmentRow }) {
+function EnvironmentItem({ row, homeDir }: { row: EnvironmentRow; homeDir: string | undefined }) {
   const env = useEnvironmentsStore((s) => environmentForWorktree(s.environments, row.worktree))
   if (env === null) return null
   return (
     <>
       <tr aria-label={row.branch} className="environments-screen__row" data-state={env.state}>
-        <NameCell row={row} />
+        <NameCell row={row} homeDir={homeDir} />
         <td>
           <EnvironmentStateTag env={env} />
         </td>
@@ -249,21 +253,63 @@ function EnvironmentItem({ row }: { row: EnvironmentRow }) {
   )
 }
 
-function NameCell({ row }: { row: EnvironmentRow }): React.JSX.Element {
+const lastFolder = (path: string) => path.split('/').filter(Boolean).pop() ?? path
+
+function NameCell(props: { row: EnvironmentRow; homeDir: string | undefined }) {
+  const { row, homeDir } = props
   return (
     <td>
       <div className="environments-screen__name">
         <span className="environments-screen__name-line">
           <b className="environments-screen__branch">{row.branch}</b>
-          {row.workspaceName && (
-            <WorkspaceChip name={row.workspaceName} color={row.workspaceColor} />
-          )}
+          <PlaceChip row={row} />
         </span>
-        <span className="environments-screen__path" title={row.worktree}>
-          {row.worktree}
-        </span>
+        <PathLine row={row} homeDir={homeDir} />
       </div>
     </td>
+  )
+}
+
+/** The workspace the worktree is in, else the repo it comes from, else nothing. */
+function PlaceChip({ row }: { row: EnvironmentRow }): React.JSX.Element | null {
+  if (row.workspaceName)
+    return <WorkspaceChip name={row.workspaceName} color={row.workspaceColor} />
+  if (row.repoRoot) return <Chip>{lastFolder(row.repoRoot)}</Chip>
+  return null
+}
+
+/** Where the repo folder sits in the shown path: as many folders from the end as the worktree is below it. */
+function repoFolderIndex({ worktree, repoRoot }: EnvironmentRow, count: number): number {
+  if (repoRoot === null) return -1
+  if (worktree !== repoRoot && !worktree.startsWith(`${repoRoot}/`)) return -1
+  return count - 1 - worktree.slice(repoRoot.length).split('/').filter(Boolean).length
+}
+
+/** The whole path, breaking only after a '/', with the repo folder and the last folder brighter. */
+function PathLine(props: { row: EnvironmentRow; homeDir: string | undefined }) {
+  const { row, homeDir } = props
+  const names = abbreviatePath(row.worktree, homeDir).split('/')
+  const repoIndex = repoFolderIndex(row, names.length)
+  const last = names.length - 1
+  return (
+    <span className="environments-screen__path" title={row.worktree}>
+      {names.map((name, index) => (
+        <React.Fragment key={index}>
+          <span
+            className={
+              index === repoIndex || index === last ? 'environments-screen__path-key' : undefined
+            }
+          >
+            {name}
+          </span>
+          {index < last && (
+            <>
+              /<wbr />
+            </>
+          )}
+        </React.Fragment>
+      ))}
+    </span>
   )
 }
 
@@ -349,6 +395,7 @@ function SessionsCell({ sessions }: { sessions: EnvironmentSession[] }): React.J
           variant="ghost"
           size="sm"
           className="environments-screen__session"
+          title={`${first.name} — ${sessionWords(first)}`}
           disabled={first.state === 'closed' && !first.resumable}
           onClick={() => openEnvironmentSession(first)}
         >
