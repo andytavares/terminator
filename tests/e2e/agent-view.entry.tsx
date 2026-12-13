@@ -2,7 +2,7 @@
  * Client entry for agent-view.spec.ts: mounts the real AgentView behind a stub `electronAPI`, so
  * plain Chromium can lay it out and take keys without Electron. `window.__MOUNT__` shows a fresh
  * view, in its own session, of what the agent has sent: ten open questions, its skills and commands,
- * one reply, or a long transcript. `window.__PUSH__` delivers one more update, as main pushes it.
+ * one reply, a long transcript, or a long message queued after the turn. `window.__PUSH__` delivers one more update, as main pushes it.
  */
 import React from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -21,7 +21,7 @@ declare global {
   }
 }
 
-type Scenario = 'questions' | 'commands' | 'reply' | 'long'
+type Scenario = 'questions' | 'commands' | 'reply' | 'long' | 'queued'
 
 /** Ten single-choice questions with a free-text field each, as Claude's adapter sends them. */
 const questions: AgentQuestionsAsk = {
@@ -94,7 +94,10 @@ const sent = <Input, Reply>(input: Input, reply: Reply) => {
 let scenario: Scenario = 'questions'
 const asking = (): boolean => scenario === 'questions'
 const historyOf = (): AgentUpdate[] =>
-  ({ questions: [], commands: [commands], reply, long: longTranscript })[scenario]
+  ({ questions: [], commands: [commands], reply, long: longTranscript, queued: reply })[scenario]
+const QUEUED_TEXT =
+  'include fixes for environments they never start and produce no logs also the icons in this screen look awful they are huge'
+const queueOf = () => (scenario === 'queued' ? [{ text: QUEUED_TEXT.repeat(2) }] : [])
 let pushUpdate: (payload: {
   sessionId: string
   update: AgentUpdate
@@ -109,7 +112,7 @@ window.electronAPI = electronApiOf({
     openAsks: () => ok(asking() ? [questions] : []),
     answerQuestions: (input) => sent(input, true),
     prompt: (input) => sent(input, { stopReason: 'end_turn' }),
-    queueGet: () => ok([]),
+    queueGet: () => ok(queueOf()),
     babysitGet: () => ok({ on: false, status: null }),
     onUpdate: (listener) => {
       pushUpdate = listener

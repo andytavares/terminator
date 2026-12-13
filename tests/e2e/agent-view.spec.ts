@@ -53,7 +53,9 @@ test.afterEach(async () => {
 })
 
 /** A fresh agent tab, in its own session, after the agent sent what `scenario` names. */
-async function openView(scenario: 'questions' | 'commands' | 'reply' | 'long'): Promise<void> {
+async function openView(
+  scenario: 'questions' | 'commands' | 'reply' | 'long' | 'queued'
+): Promise<void> {
   await page.evaluate((name) => window.__MOUNT__(name), scenario)
 }
 
@@ -193,6 +195,20 @@ test('the marks under the draft wrap and scroll with the box', async () => {
   await page.mouse.wheel(0, 1000)
   await expect.poll(() => box.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
   await expect.poll(marksMatchBox).toBe(true)
+})
+
+test('a long queued message stays inside the composer and keeps its buttons in view', async () => {
+  await openView('queued')
+  const queued = page.getByRole('list', { name: 'Sends after this turn' }).getByRole('listitem')
+  await expect(queued).toBeVisible()
+  const [row, field] = await Promise.all([
+    queued.boundingBox(),
+    page.locator('.agent-composer__field').boundingBox(),
+  ])
+  expect((row?.x ?? 0) + (row?.width ?? 0)).toBeLessThanOrEqual(
+    (field?.x ?? 0) + (field?.width ?? 0)
+  )
+  await expect(queued.getByRole('button', { name: /^Remove / })).toBeInViewport()
 })
 
 test('a prompt and a reply draw their Markdown, and the prompt keeps its line breaks', async () => {
