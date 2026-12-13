@@ -133,7 +133,9 @@ dialog.tmui-modal:not(.tmui-drawer) {
 
 .tmui-button {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
+  justify-content: center;
   gap: var(--tm-space-2, 8px);
   /* A field's height (--tm-control-height), so a button lines up with the field beside it.
      A minimum, so a label that wraps grows the button instead of spilling over its neighbours. */
@@ -320,6 +322,18 @@ dialog.tmui-modal:not(.tmui-drawer) {
   color: var(--tm-text-secondary);
   font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
+}
+
+.tmui-button .tmui-kbd {
+  /* Short enough for the sm button (--tm-control-height-sm less its border and room), centred
+     by the button's flex row, so the key cap never sits on or past the border. */
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  box-sizing: border-box;
+  height: calc(var(--tm-control-height-sm) - 6px);
+  margin: 0;
+  line-height: 1;
 }
 
 .tmui-button--primary .tmui-kbd {

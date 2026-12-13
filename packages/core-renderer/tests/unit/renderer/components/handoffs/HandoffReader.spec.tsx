@@ -2,7 +2,7 @@ import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { HandoffCard } from '../../../../../src/components/handoffs/HandoffCard'
+import { HandoffReader } from '../../../../../src/components/handoffs/HandoffReader'
 import { buildSessionFacts, type SessionFacts } from '../../../../../src/sidebar/session-facts'
 import { useSettingsStore } from '../../../../../src/stores/settings.store'
 import { useWorkspaceStore } from '../../../../../src/stores/workspace.store'
@@ -30,6 +30,8 @@ vi.mock('../../../../../src/terminal/session-controller', async (importOriginal)
 const PROJECT_DIR = '/repos/terminator'
 const complete = vi.fn()
 const reopen = vi.fn()
+const tick = vi.fn()
+const openExternal = vi.fn()
 
 const installProxy = (overrides: Partial<Handoff> = {}): Handoff => ({
   id: 'ho-1',
@@ -54,6 +56,7 @@ const installProxy = (overrides: Partial<Handoff> = {}): Handoff => ({
   status: 'open',
   doneAt: null,
   doneBy: null,
+  ticked: [],
   ...overrides,
 })
 
@@ -108,109 +111,127 @@ const openWorkingSession = (): SessionFacts =>
 beforeEach(() => {
   vi.clearAllMocks()
   complete.mockResolvedValue({ data: installProxy({ status: 'done' }) })
-  installElectronApi({ handoffs: { complete, reopen } })
+  installElectronApi({ handoffs: { complete, reopen, tick }, shell: { openExternal } })
   resetStore(useSettingsStore)
   resetStore(useWorkspaceStore)
 })
 
-describe('HandoffCard — steps', () => {
-  it('shows each step with its folder, command, what to expect and what to do if not', () => {
-    render(<HandoffCard handoff={installProxy()} session={null} waitsOn={[]} initiallyOpen />)
+const reader = (
+  handoff: Handoff,
+  overrides: Partial<React.ComponentProps<typeof HandoffReader>> = {}
+) => (
+  <HandoffReader
+    handoff={handoff}
+    session={null}
+    waitsOn={[]}
+    nextTitle={null}
+    onMarkDone={() => void complete({ id: handoff.id })}
+    {...overrides}
+  />
+)
+
+describe('HandoffReader, steps', () => {
+  it('shows each step with its place, command, what you should see and what to do if not', () => {
+    render(reader(installProxy()))
     const step = screen.getByRole('listitem')
-    expect(within(step).getByText(/Fetch iron-proxy/)).toBeTruthy()
-    expect(within(step).getByText(/In a Mac terminal, in \/repos\/terminator/)).toBeTruthy()
+    expect(within(step).getByText('Fetch iron-proxy')).toBeTruthy()
+    expect(within(step).getByText('In a Mac terminal, in /repos/terminator')).toBeTruthy()
     expect(within(step).getByText('node scripts/fetch-iron-proxy.mjs')).toBeTruthy()
-    expect(within(step).getByRole('button', { name: 'Copy code' })).toBeTruthy()
-    expect(within(step).getByText(/Expect: the last line reads "iron-proxy"/)).toBeTruthy()
-    expect(within(step).getByText(/If not: paste the output into Terminal 2/)).toBeTruthy()
-    expect(screen.getByText(/Done when: termctl env status/)).toBeTruthy()
+    expect(within(step).getByText('the last line reads "iron-proxy" and a version')).toBeTruthy()
+    expect(within(step).getByText('paste the output into Terminal 2')).toBeTruthy()
+    expect(screen.getByText(/Done when termctl env status/)).toBeTruthy()
   })
 
-  it('hides the steps until the collapsed card is clicked', async () => {
-    render(
-      <HandoffCard handoff={installProxy()} session={null} waitsOn={[]} initiallyOpen={false} />
-    )
-    expect(screen.queryByRole('listitem')).toBeNull()
-    await userEvent.click(screen.getByRole('button', { name: /Install iron-proxy/ }))
-    expect(screen.getByRole('listitem')).toBeTruthy()
+  it('ticks a step through its numbered checkbox', async () => {
+    render(reader(installProxy()))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Step 1 done' }))
+    expect(tick).toHaveBeenCalledWith({ id: 'ho-1', step: 0, ticked: true })
   })
-})
 
-describe('HandoffCard — after', () => {
-  it('names each unfinished handoff it comes after', () => {
-    render(
-      <HandoffCard
-        handoff={installProxy()}
-        session={null}
-        waitsOn={['Merge PR #488']}
-        initiallyOpen={false}
-      />
-    )
-    expect(screen.getByText('After: Merge PR #488')).toBeTruthy()
+  it('counts the ticked steps', () => {
+    const twoSteps = installProxy()
+    render(reader({ ...twoSteps, steps: [...twoSteps.steps, ...twoSteps.steps], ticked: [0] }))
+    expect(screen.getByText('1 of 2 steps')).toBeTruthy()
+    expect(screen.getByRole('checkbox', { name: 'Step 1 done' })).toHaveProperty('checked', true)
   })
 })
 
-describe('HandoffCard — session', () => {
+describe('HandoffReader, step places', () => {
+  it('opens a browser step at its address', async () => {
+    const browserStep = {
+      action: 'Merge the PR',
+      where: { kind: 'browser' as const, url: 'https://github.com/acme/api/pull/491' },
+      expect: 'It says Merged',
+      ifNot: 'Tell the agent',
+    }
+    render(reader(installProxy({ steps: [browserStep] })))
+    await userEvent.click(screen.getByRole('button', { name: 'Open github.com/acme/api/pull/491' }))
+    expect(openExternal).toHaveBeenCalledWith('https://github.com/acme/api/pull/491')
+  })
+
+  it('opens a terminal in the step folder without running its command', async () => {
+    render(reader(installProxy()))
+    await userEvent.click(screen.getByRole('button', { name: 'Open terminal here' }))
+    expect(createTerminalSession).toHaveBeenCalledWith(
+      expect.objectContaining({ cwd: PROJECT_DIR, initialCommand: undefined })
+    )
+  })
+})
+
+describe('HandoffReader, waits on another', () => {
+  it('names the handoff it waits on and offers no Mark done', () => {
+    render(reader(installProxy(), { waitsOn: ['Merge PR #488'] }))
+    expect(screen.getByText('Waits on: Merge PR #488')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Mark done/ })).toBeNull()
+  })
+
+  it('names the next handoff when it waits on none', () => {
+    render(reader(installProxy(), { nextTitle: 'Merge PR #488' }))
+    expect(screen.getByText('Next: Merge PR #488')).toBeTruthy()
+  })
+})
+
+describe('HandoffReader, session', () => {
   it('shows the open session with its state, and opens it', async () => {
-    render(
-      <HandoffCard
-        handoff={installProxy()}
-        session={openWorkingSession()}
-        waitsOn={[]}
-        initiallyOpen={false}
-      />
-    )
+    render(reader(installProxy(), { session: openWorkingSession() }))
     expect(
       screen.getByText(/terminator · feat\/env-tracking · .*Terminal 2 · working/)
     ).toBeTruthy()
-    await userEvent.click(screen.getByRole('button', { name: 'Open session' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Open session/ }))
     expect(revealSession).toHaveBeenCalledWith('s1')
   })
 
   it('resumes a closed, resumable session through its own record', async () => {
     const session = closedClaudeSession(true)
-    render(
-      <HandoffCard handoff={installProxy()} session={session} waitsOn={[]} initiallyOpen={false} />
-    )
+    render(reader(installProxy(), { session }))
     expect(screen.getByText(/closed, resumable/)).toBeTruthy()
-    await userEvent.click(screen.getByRole('button', { name: 'Resume session' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Resume session/ }))
     expect(resumeSession).toHaveBeenCalledWith(session)
     expect(createTerminalSession).not.toHaveBeenCalled()
   })
 })
 
-describe('HandoffCard — resume without a record', () => {
+describe('HandoffReader, without a session record', () => {
   it('resumes in a new terminal in the project folder when the session record is gone', async () => {
-    render(
-      <HandoffCard handoff={installProxy()} session={null} waitsOn={[]} initiallyOpen={false} />
-    )
-    await userEvent.click(screen.getByRole('button', { name: 'Resume session' }))
+    render(reader(installProxy()))
+    await userEvent.click(screen.getByRole('button', { name: /^Resume session/ }))
     expect(resumeSession).not.toHaveBeenCalled()
     expect(createTerminalSession).toHaveBeenCalledWith(
       expect.objectContaining({ cwd: PROJECT_DIR, initialCommand: 'claude --resume conv-1' })
     )
   })
 
-  it('offers no resume for a handoff filed from a shell, and says it has no session', () => {
-    render(
-      <HandoffCard
-        handoff={installProxy({ claudeSessionId: null, terminalId: null })}
-        session={null}
-        waitsOn={[]}
-        initiallyOpen={false}
-      />
-    )
-    expect(screen.getByText(/No session/)).toBeTruthy()
+  it('offers no session for a handoff filed from a shell, and says so', () => {
+    render(reader(installProxy({ claudeSessionId: null, terminalId: null })))
+    expect(screen.getByText('filed from a shell, no session to open')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /session/ })).toBeNull()
   })
 })
 
-describe('HandoffCard — done', () => {
-  it('marks the handoff done by its id', async () => {
-    render(
-      <HandoffCard handoff={installProxy()} session={null} waitsOn={[]} initiallyOpen={false} />
-    )
-    await userEvent.click(screen.getByRole('button', { name: 'Mark done' }))
+describe('HandoffReader, done', () => {
+  it('marks the handoff done', async () => {
+    render(reader(installProxy()))
+    await userEvent.click(screen.getByRole('button', { name: /^Mark done/ }))
     expect(complete).toHaveBeenCalledWith({ id: 'ho-1' })
   })
 
@@ -220,10 +241,10 @@ describe('HandoffCard — done', () => {
       doneBy: 'agent',
       doneAt: '2026-12-12T10:00:00.000Z',
     })
-    render(<HandoffCard handoff={done} session={null} waitsOn={[]} initiallyOpen={false} />)
-    expect(screen.getByText('Done, checked by the agent')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Mark done' })).toBeNull()
-    await userEvent.click(screen.getByRole('button', { name: 'Reopen' }))
+    render(reader(done))
+    expect(screen.getByText('Checked by the agent')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Mark done/ })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: /^Reopen/ }))
     expect(reopen).toHaveBeenCalledWith({ id: 'ho-1' })
   })
 })

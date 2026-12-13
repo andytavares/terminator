@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fact } from '../../sidebar/fixtures/facts'
 import { resetStore } from '../../../../../../test-support/src/renderer-stores'
+import { installElectronApi } from '../../../../../../test-support/src/electron-api'
 import type { Handoff } from '../../../../../../core-shared/src/schemas/handoff.schema'
 import type { SessionFacts } from '../../../../../src/sidebar/session-facts'
 
@@ -39,6 +40,7 @@ const handoff = (id: string, title: string, overrides: Partial<Handoff> = {}): H
   status: 'open',
   doneAt: null,
   doneBy: null,
+  ticked: [],
   ...overrides,
 })
 
@@ -80,7 +82,7 @@ describe('HandoffBar', () => {
 })
 
 describe('HandoffBar, Show and Hide', () => {
-  it('opens the full steps of each handoff with Show and folds them with Hide', async () => {
+  it('opens the reader of each handoff with Show and folds them with Hide', async () => {
     const user = userEvent.setup()
     resetStore(useHandoffsStore, {
       handoffs: [
@@ -95,8 +97,21 @@ describe('HandoffBar, Show and Hide', () => {
       'Run the seed script',
       'Merge PR #491',
     ])
-    expect(screen.getAllByText('Done when: The data is seeded.')).toHaveLength(2)
+    expect(screen.getAllByText('Done when The data is seeded.')).toHaveLength(2)
     await user.click(screen.getByRole('button', { name: 'Hide' }))
     expect(screen.queryByRole('article')).toBeNull()
+  })
+})
+
+describe('HandoffBar, Mark done', () => {
+  it('marks the handoff done from its reader', async () => {
+    const user = userEvent.setup()
+    const complete = vi.fn()
+    installElectronApi({ handoffs: { complete } })
+    resetStore(useHandoffsStore, { handoffs: [handoff('seed', 'Run the seed script')] })
+    render(<HandoffBar sessionId="term-1" />)
+    await user.click(screen.getByRole('button', { name: 'Show' }))
+    await user.click(screen.getByRole('button', { name: /^Mark done/ }))
+    expect(complete).toHaveBeenCalledWith({ id: 'seed' })
   })
 })

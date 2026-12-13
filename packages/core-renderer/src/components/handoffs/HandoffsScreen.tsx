@@ -1,45 +1,40 @@
-import React, { useEffect, useMemo, useState } from 'react'
-import { SegmentedControl } from '@terminator/extension-ui'
+import React, { useEffect, useRef } from 'react'
+import { ListChecks, Search } from 'lucide-react'
+import { EmptyState, Kbd, SegmentedControl } from '@terminator/extension-ui'
 import type { Handoff } from '../../../../core-shared/src/schemas/handoff.schema'
 import type { SessionFacts } from '../../sidebar/session-facts'
 import { useSessionFacts } from '../session/useSessionFacts'
 import { useHandoffsStore } from '../../stores/handoffs.store'
-import { HandoffCard, sessionOfHandoff } from './HandoffCard'
-import { groupBySession, orderHandoffs, unfinishedAfter } from './handoff-order'
+import { useExtensionRegistry } from '../../extensions/registry'
+import { openHandoffSession, sessionOfHandoff } from './handoff-session'
+import { groupBySession, unfinishedAfter } from './handoff-order'
+import { HandoffRow } from './HandoffRow'
+import { HandoffReader } from './HandoffReader'
+import {
+  blockerNumberOf,
+  doneInLastMonth,
+  onHandoffKeyDown,
+  useHandoffActions,
+  useHandoffQueue,
+  type HandoffQueue,
+} from './use-handoff-queue'
 import '../screen-chrome.css'
 import './HandoffsScreen.css'
-
-type View = 'open' | 'done'
-type Layout = 'order' | 'session'
 
 const LAYOUT_OPTIONS = [
   { value: 'order', label: 'Order' },
   { value: 'session', label: 'By session' },
 ] as const
 
-const EMPTY_TEXT: Record<View, string> = {
-  open: 'Nothing to do. Agents put steps for you here.',
-  done: 'No handoff is done yet.',
-}
+const NOTHING_TO_DO =
+  'When an agent needs you to do something outside its terminal, like merge a pull request, its steps land here.'
 
-/** What every card on the screen reads besides its own handoff. */
-interface CardContext {
-  all: Handoff[]
-  facts: SessionFacts[]
-  /** The card shown with its steps. */
-  openId: string | undefined
-}
-
-function viewOptionsOf(openCount: number, doneCount: number) {
-  return [
-    { value: 'open', label: `Open ${openCount}` },
-    { value: 'done', label: `Done ${doneCount}` },
-  ] as const
-}
-
-function doneNewestFirst(handoffs: Handoff[]): Handoff[] {
-  const done = handoffs.filter((h) => h.status === 'done')
-  return done.sort((a, b) => (b.doneAt ?? '').localeCompare(a.doneAt ?? ''))
+/** "4 to do, 1 waits on another", or in Done "2 done in the last 30 days". */
+function metaWords(queue: HandoffQueue): string {
+  if (queue.view === 'done')
+    return `${doneInLastMonth(queue.done, Date.now())} done in the last 30 days`
+  const waiting = queue.open.filter((h) => unfinishedAfter(h, queue.all).length > 0).length
+  return `${queue.open.length} to do${waiting > 0 ? `, ${waiting} waits on another` : ''}`
 }
 
 /** "api-gateway · rate-limits": the session a group of handoffs came from. */
@@ -47,76 +42,214 @@ function groupLabel(handoff: Handoff): string {
   return [handoff.workspaceName, handoff.branch].filter(Boolean).join(' · ') || handoff.projectDir
 }
 
-function HandoffCards({ handoffs, context }: { handoffs: Handoff[]; context: CardContext }) {
+function FilterField(props: { queue: HandoffQueue; inputRef: React.Ref<HTMLInputElement> }) {
+  const { queue, inputRef } = props
+  return (
+    <label className="wall__search handoffs-screen__filter">
+      <Search aria-hidden="true" />
+      <input
+        ref={inputRef}
+        type="search"
+        aria-label="Filter handoffs"
+        placeholder="Filter handoffs"
+        value={queue.filter}
+        onChange={(event) => queue.setFilter(event.target.value)}
+      />
+      <Kbd>/</Kbd>
+    </label>
+  )
+}
+
+function HandoffsBar(props: { queue: HandoffQueue; inputRef: React.Ref<HTMLInputElement> }) {
+  const { queue } = props
+  const viewOptions = [
+    { value: 'open', label: `Open ${queue.open.length}` },
+    { value: 'done', label: `Done ${queue.done.length}` },
+  ] as const
+  return (
+    <div className="wall__bar">
+      <h2 className="wall__title">Handoffs</h2>
+      <span className="wall__meta">{metaWords(queue)}</span>
+      <FilterField queue={queue} inputRef={props.inputRef} />
+      <SegmentedControl
+        label="Show"
+        options={viewOptions}
+        value={queue.view}
+        onChange={queue.setView}
+      />
+      <SegmentedControl
+        label="Arrange"
+        options={LAYOUT_OPTIONS}
+        value={queue.layout}
+        onChange={queue.setLayout}
+      />
+    </div>
+  )
+}
+
+function HandoffQueueRows({
+  queue,
+  handoffs,
+  showPlace,
+}: {
+  queue: HandoffQueue
+  handoffs: Handoff[]
+  showPlace: boolean
+}) {
   return handoffs.map((handoff) => (
-    <HandoffCard
+    <HandoffRow
       key={handoff.id}
       handoff={handoff}
-      session={sessionOfHandoff(handoff, context.facts)}
-      waitsOn={unfinishedAfter(handoff, context.all)}
-      initiallyOpen={handoff.id === context.openId}
+      number={queue.listed.indexOf(handoff) + 1}
+      blockerNumber={blockerNumberOf(handoff, queue.all, queue.open)}
+      showPlace={showPlace}
+      selected={handoff === queue.selected}
+      onSelect={() => useHandoffsStore.getState().focus(handoff.id)}
     />
   ))
 }
 
-function HandoffList(props: { handoffs: Handoff[]; layout: Layout; context: CardContext }) {
-  const { handoffs, layout, context } = props
-  if (layout === 'order') return <HandoffCards handoffs={handoffs} context={context} />
-  return groupBySession(handoffs).map((group) => (
-    <section key={group.sessionKey} className="handoffs-screen__group">
-      <h3 className="handoffs-screen__group-heading">{groupLabel(group.handoffs[0])}</h3>
-      <HandoffCards handoffs={group.handoffs} context={context} />
-    </section>
-  ))
+function QueueList({ queue }: { queue: HandoffQueue }): React.JSX.Element {
+  if (queue.shown.length === 0) {
+    return <p className="handoffs-screen__no-match">No handoff matches "{queue.filter}"</p>
+  }
+  if (queue.layout === 'order')
+    return <HandoffQueueRows queue={queue} handoffs={queue.shown} showPlace />
+  return (
+    <>
+      {groupBySession(queue.shown).map((group) => (
+        <div key={group.sessionKey} className="handoffs-screen__group">
+          <h3 className="handoffs-screen__group-heading">
+            {groupLabel(group.handoffs[0])}{' '}
+            <span className="handoffs-screen__group-count">{group.handoffs.length}</span>
+          </h3>
+          <HandoffQueueRows queue={queue} handoffs={group.handoffs} showPlace={false} />
+        </div>
+      ))}
+    </>
+  )
 }
 
-function HandoffsBody(props: {
-  handoffs: Handoff[]
-  view: View
-  layout: Layout
-  context: CardContext
-}) {
-  const { handoffs, view, layout, context } = props
-  if (handoffs.length === 0) return <p className="handoffs-screen__empty">{EMPTY_TEXT[view]}</p>
-  return <HandoffList handoffs={handoffs} layout={layout} context={context} />
+function HandoffKeyHint({ keys, words }: { keys: string[]; words: string }): React.JSX.Element {
+  return (
+    <span className="handoffs-screen__hint">
+      {keys.map((key) => (
+        <Kbd key={key}>{key}</Kbd>
+      ))}
+      {words}
+    </span>
+  )
 }
 
-/** Every handoff, and the open ones in the order to do them and the done ones newest first. */
-function useHandoffLists() {
-  const handoffs = useHandoffsStore((s) => s.handoffs)
-  const focusedId = useHandoffsStore((s) => s.focusedId)
-  const open = useMemo(() => orderHandoffs(handoffs), [handoffs])
-  const done = useMemo(() => doneNewestFirst(handoffs), [handoffs])
-  return { handoffs, focusedId, open, done }
+function HandoffKeyHints({ view }: { view: HandoffQueue['view'] }): React.JSX.Element {
+  return (
+    <div className="handoffs-screen__hints">
+      <HandoffKeyHint keys={['J', 'K']} words="move" />
+      {view === 'open' ? (
+        <>
+          <HandoffKeyHint keys={['E']} words="mark done" />
+          <HandoffKeyHint keys={['O']} words="open session" />
+          <HandoffKeyHint keys={['C']} words="copy command" />
+        </>
+      ) : (
+        <HandoffKeyHint keys={['R']} words="reopen" />
+      )}
+    </div>
+  )
 }
 
-/** Every handoff from every session: the open ones in the order to do them, or the done ones. */
+function NothingDone({ queue }: { queue: HandoffQueue }): React.JSX.Element {
+  return (
+    <EmptyState
+      icon={ListChecks}
+      heading="No handoff is done yet"
+      description="When you or an agent marks a handoff done, it moves here."
+      actions={[{ label: 'Show open', onSelect: () => queue.setView('open') }]}
+    />
+  )
+}
+
+function EmptyQueue({ queue }: { queue: HandoffQueue }): React.JSX.Element {
+  if (queue.view === 'done') return <NothingDone queue={queue} />
+  const showDone = {
+    label: `Show done (${queue.done.length})`,
+    onSelect: () => queue.setView('done'),
+  }
+  const goHome = {
+    label: 'Go to Home',
+    onSelect: () => useExtensionRegistry.getState().setActiveGlobalTab('core.home'),
+  }
+  return (
+    <EmptyState
+      icon={ListChecks}
+      heading="No handoffs to do"
+      description={NOTHING_TO_DO}
+      actions={[queue.done.length > 0 ? showDone : goHome]}
+      hint="You'll get a notice when a new one arrives."
+    />
+  )
+}
+
+interface BodyProps {
+  queue: HandoffQueue
+  facts: SessionFacts[]
+  markDone: (handoff: Handoff) => void
+  onKeyDown: (event: React.KeyboardEvent) => void
+}
+
+function SelectedReader({ queue, facts, markDone }: BodyProps): React.JSX.Element | null {
+  const { selected } = queue
+  if (selected === undefined) return null
+  const next = queue.view === 'open' ? queue.open[queue.open.indexOf(selected) + 1] : undefined
+  return (
+    <HandoffReader
+      key={selected.id}
+      handoff={selected}
+      session={sessionOfHandoff(selected, facts)}
+      waitsOn={unfinishedAfter(selected, queue.all).map((h) => h.title)}
+      nextTitle={next?.title ?? null}
+      onMarkDone={() => markDone(selected)}
+    />
+  )
+}
+
+function HandoffsBody(props: BodyProps): React.JSX.Element {
+  const { queue } = props
+  if (queue.listed.length === 0) return <EmptyQueue queue={queue} />
+  return (
+    <div className="handoffs-screen__body" onKeyDown={props.onKeyDown}>
+      <section className="handoffs-screen__queue" aria-label="Queue">
+        <div className="handoffs-screen__rows">
+          <QueueList queue={queue} />
+        </div>
+        <HandoffKeyHints view={queue.view} />
+      </section>
+      <SelectedReader {...props} />
+    </div>
+  )
+}
+
+/** Every handoff from every session: a queue in the order to do them, and the selected one in full. */
 export function HandoffsScreen(): React.JSX.Element {
-  const { handoffs, focusedId, open, done } = useHandoffLists()
+  const queue = useHandoffQueue()
   const facts = useSessionFacts()
-  const [view, setView] = useState<View>('open')
-  const [layout, setLayout] = useState<Layout>('order')
-  const shown = view === 'open' ? open : done
-  const viewOptions = viewOptionsOf(open.length, done.length)
-  const focused = shown.find((each) => each.id === focusedId)
-  const context = { all: handoffs, facts, openId: (focused ?? shown[0])?.id }
+  const filterRef = useRef<HTMLInputElement>(null)
+  const { markDone, run } = useHandoffActions({
+    queue,
+    openSessionOf: (handoff) =>
+      openHandoffSession({ handoff, session: sessionOfHandoff(handoff, facts) }),
+    focusFilter: () => filterRef.current?.focus(),
+  })
   useEffect(() => () => useHandoffsStore.getState().focus(null), [])
   return (
-    <div className="wall">
-      <div className="wall__bar">
-        <h2 className="wall__title">Handoffs</h2>
-        <span className="wall__meta">{open.length} open, in the order to do them</span>
-        <SegmentedControl label="Show" options={viewOptions} value={view} onChange={setView} />
-        <SegmentedControl
-          label="Arrange"
-          options={LAYOUT_OPTIONS}
-          value={layout}
-          onChange={setLayout}
-        />
-      </div>
-      <div className="handoffs-screen__list">
-        <HandoffsBody handoffs={shown} view={view} layout={layout} context={context} />
-      </div>
+    <div className="wall handoffs-screen">
+      <HandoffsBar queue={queue} inputRef={filterRef} />
+      <HandoffsBody
+        queue={queue}
+        facts={facts}
+        markDone={markDone}
+        onKeyDown={onHandoffKeyDown(run)}
+      />
     </div>
   )
 }

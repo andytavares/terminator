@@ -4,6 +4,7 @@ import { sendToWindow } from '../safe-send.js'
 import type { HandoffStore } from '../handoffs/handoff-store.js'
 import {
   HandoffIdInputSchema,
+  HandoffTickInputSchema,
   type Handoff,
 } from '../../../core-shared/src/schemas/handoff.schema.js'
 
@@ -27,6 +28,9 @@ export function registerHandoffHandlers({ store, getWindow }: HandoffHandlerDeps
     ),
     dataRow('handoffs:reopen', HandoffIdInputSchema, async ({ id }) =>
       found(id, await store.setStatus(id, 'open', null))
+    ),
+    dataRow('handoffs:tick', HandoffTickInputSchema, async ({ id, step, ticked }) =>
+      found(id, await store.setTicked(id, step, ticked))
     ),
   ])
   store.onChanged((handoffs) => sendToWindow(getWindow(), 'handoffs:changed', handoffs))

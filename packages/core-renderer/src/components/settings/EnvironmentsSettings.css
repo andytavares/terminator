@@ -1,0 +1,44 @@
+.environments-settings__number {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+}
+
+/* Scoped so it beats `.settings-section__input`'s 200px, which loads later. */
+.environments-settings__number .environments-settings__input {
+  width: 72px;
+}
+
+/* A hint wraps inside its field instead of widening it, so the three fields fit on one line. */
+.environments-settings__number + .settings-section__hint {
+  contain: inline-size;
+}
+
+.environments-settings__suffix {
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-xs);
+  white-space: nowrap;
+}
+
+.environments-settings__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-3);
+  padding: var(--tm-space-3);
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-radius-sm);
+}
+
+.environments-settings__summary-text {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: baseline;
+  gap: var(--tm-space-2);
+  min-width: 0;
+  color: var(--tm-text-primary);
+  font-size: var(--tm-font-size-sm);
+}
+
+.environments-settings__summary-text > .settings-section__hint {
+  margin-top: 0;
+}

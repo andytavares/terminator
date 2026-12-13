@@ -23,10 +23,15 @@ export function orderHandoffs(handoffs: Handoff[]): Handoff[] {
   return ordered
 }
 
-/** The titles of the open handoffs this one comes after. */
-export function unfinishedAfter(handoff: Handoff, handoffs: Handoff[]): string[] {
+/** The open handoffs this one comes after. */
+export function unfinishedAfter(handoff: Handoff, handoffs: Handoff[]): Handoff[] {
   const after = new Set(handoff.after ?? [])
-  return handoffs.filter((h) => h.status === 'open' && after.has(h.id)).map((h) => h.title)
+  return handoffs.filter((h) => h.status === 'open' && after.has(h.id))
+}
+
+/** The first step the operator has not ticked, or undefined when every step is ticked. */
+export function firstUntickedStep(handoff: Handoff): Handoff['steps'][number] | undefined {
+  return handoff.steps.find((_, index) => !handoff.ticked.includes(index))
 }
 
 export interface SessionGroup {

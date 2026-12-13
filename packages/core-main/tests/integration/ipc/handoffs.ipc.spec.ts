@@ -51,11 +51,12 @@ beforeEach(async () => {
 })
 
 describe('handoff channels', () => {
-  it('registers list, complete and reopen, and no others', () => {
+  it('registers list, complete, reopen and tick, and no others', () => {
     expect([...handlers.keys()].sort()).toEqual([
       'handoffs:complete',
       'handoffs:list',
       'handoffs:reopen',
+      'handoffs:tick',
     ])
   })
 
@@ -76,11 +77,24 @@ describe('handoff channels', () => {
     const reply = (await call('handoffs:reopen', { id })) as { data: unknown }
     expect(reply.data).toMatchObject({ id, status: 'open', doneAt: null, doneBy: null })
   })
+
+  it('ticks a step and answers the handoff with it ticked, still open', async () => {
+    const { id } = await store.create(mergePr)
+    const reply = (await call('handoffs:tick', { id, step: 0, ticked: true })) as { data: unknown }
+    expect(reply.data).toMatchObject({ id, status: 'open', ticked: [0] })
+  })
 })
 
 describe('handoff channels, refusals', () => {
   it('answers an error envelope for an id it does not have', async () => {
     expect(await call('handoffs:complete', { id: 'missing' })).toEqual({
+      error: 'failed',
+      message: 'No handoff has the id missing',
+    })
+  })
+
+  it('answers the same error envelope when ticking a step of an id it does not have', async () => {
+    expect(await call('handoffs:tick', { id: 'missing', step: 0, ticked: true })).toEqual({
       error: 'failed',
       message: 'No handoff has the id missing',
     })

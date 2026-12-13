@@ -55,6 +55,7 @@ const DEFAULT_SETTINGS: GlobalSettings = {
     hasSeenWelcome: false,
     editor: '',
     hideSidebarOnHome: true,
+    nameSessionsFromPrompt: true,
     showUsageTab: true,
     homeLayout: 'tasks',
     sidebarMode: 'tree',

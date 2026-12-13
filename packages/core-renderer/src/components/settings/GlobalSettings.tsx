@@ -235,6 +235,7 @@ function InterfaceFields({ settings }: { settings: Settings }): React.JSX.Elemen
         </span>
       </div>
       <HideSidebarOnHomeField hide={settings.ui?.hideSidebarOnHome ?? true} />
+      <NameTabsField />
       <ShowUsageTabField show={settings.ui?.showUsageTab ?? true} />
       <HomeLayoutField layout={settings.ui?.homeLayout ?? 'tasks'} />
       <SidebarModeField />
@@ -277,6 +278,27 @@ function HideSidebarOnHomeField({ hide }: { hide: boolean }): React.JSX.Element 
         {HIDE_SIDEBAR_LABEL}
       </label>
       <span className="settings-section__hint">Press ⌘B to show it</span>
+    </div>
+  )
+}
+
+function NameTabsField(): React.JSX.Element {
+  const on = useSettingsStore((s) => s.globalSettings?.ui?.nameSessionsFromPrompt ?? true)
+  const updateNameSessionsFromPrompt = useSettingsStore((s) => s.updateNameSessionsFromPrompt)
+  return (
+    <div className="settings-section__field">
+      <label className="settings-section__label settings-section__label--inline">
+        <input
+          type="checkbox"
+          checked={on}
+          onChange={(e) => void updateNameSessionsFromPrompt(e.target.checked)}
+        />
+        Name tabs from the first message
+      </label>
+      <span className="settings-section__hint">
+        Gives a new tab a 2 or 3 word name from your first message. A link is named from its page
+        title.
+      </span>
     </div>
   )
 }

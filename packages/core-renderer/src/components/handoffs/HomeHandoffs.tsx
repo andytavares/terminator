@@ -1,11 +1,13 @@
 import React, { useMemo } from 'react'
-import { ListChecks } from 'lucide-react'
+import { Check, ListChecks } from 'lucide-react'
 import { Button } from '@terminator/extension-ui'
-import { useSessionFacts } from '../session/useSessionFacts'
+import type { Handoff } from '../../../../core-shared/src/schemas/handoff.schema'
 import { useHandoffsStore } from '../../stores/handoffs.store'
 import { useExtensionRegistry } from '../../extensions/registry'
-import { HandoffCard, sessionOfHandoff } from './HandoffCard'
-import { orderHandoffs, unfinishedAfter } from './handoff-order'
+import { firstUntickedStep, orderHandoffs } from './handoff-order'
+import { markHandoffDone, openOnHandoffsScreen } from './handoff-actions'
+import { blockerNumberOf } from './use-handoff-queue'
+import { HandoffRow } from './HandoffRow'
 import '../home/YourMove.css'
 import './HomeHandoffs.css'
 
@@ -22,11 +24,53 @@ function SeeAllHandoffs(): React.JSX.Element {
   )
 }
 
-/** Home's list of open handoffs, in the order to do them, the first one opened. Nothing when none. */
+/** Under the first row: its next step, and the buttons to settle it or open it in full. */
+function NextStep({ handoff, waits }: { handoff: Handoff; waits: boolean }) {
+  const next = firstUntickedStep(handoff)
+  return (
+    <div className="home-handoffs__next">
+      <span className="home-handoffs__next-words">
+        {next !== undefined && `Next: ${next.action}`}
+      </span>
+      {!waits && (
+        <Button variant="primary" size="sm" icon={Check} onClick={() => markHandoffDone(handoff)}>
+          Mark done
+        </Button>
+      )}
+      <Button size="sm" onClick={() => openOnHandoffsScreen(handoff)}>
+        Open
+      </Button>
+    </div>
+  )
+}
+
+function HomeHandoffRows({ open, all }: { open: Handoff[]; all: Handoff[] }): React.JSX.Element {
+  return (
+    <ul className="home-handoffs__list">
+      {open.map((handoff, index) => {
+        const blockerNumber = blockerNumberOf(handoff, all, open)
+        return (
+          <li key={handoff.id}>
+            <HandoffRow
+              handoff={handoff}
+              number={index + 1}
+              blockerNumber={blockerNumber}
+              showPlace
+              selected={false}
+              onSelect={() => openOnHandoffsScreen(handoff)}
+            />
+            {index === 0 && <NextStep handoff={handoff} waits={blockerNumber !== null} />}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/** Home's list of open handoffs as compact rows, in the order to do them. Nothing when none. */
 export function HomeHandoffs(): React.JSX.Element | null {
   const handoffs = useHandoffsStore((s) => s.handoffs)
   const open = useMemo(() => orderHandoffs(handoffs), [handoffs])
-  const facts = useSessionFacts()
   if (open.length === 0) return null
   return (
     <section className="move" aria-label="Handoffs">
@@ -35,17 +79,7 @@ export function HomeHandoffs(): React.JSX.Element | null {
         <h2 className="move__title">Handoffs · {open.length}</h2>
         <SeeAllHandoffs />
       </header>
-      <div className="home-handoffs__list">
-        {open.map((handoff, index) => (
-          <HandoffCard
-            key={handoff.id}
-            handoff={handoff}
-            session={sessionOfHandoff(handoff, facts)}
-            waitsOn={unfinishedAfter(handoff, handoffs)}
-            initiallyOpen={index === 0}
-          />
-        ))}
-      </div>
+      <HomeHandoffRows open={open} all={handoffs} />
     </section>
   )
 }

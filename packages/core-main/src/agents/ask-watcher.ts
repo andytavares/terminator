@@ -6,6 +6,7 @@ import {
   parseAskReport,
   turnChangeOf,
   type AgentAsk,
+  type AskReport,
 } from '../../../core-shared/src/agent-sessions/ask.js'
 import { endTurn, setTurn } from './agent-turns.js'
 import { asksDirectory } from './claude-hook.js'
@@ -18,14 +19,30 @@ import { makeLogger } from '../logger.js'
 // The ask lives in main because both the hook and the keystrokes arrive here.
 
 export type AskListener = (sessionId: string, ask: AgentAsk | null) => void
+export type FirstPromptListener = (sessionId: string, prompt: string) => void
 
 const logger = makeLogger('ask-watcher')
 const asks = new Map<string, AgentAsk>()
 const listeners = new Set<AskListener>()
+const firstPromptListeners = new Set<FirstPromptListener>()
+/** Terminals whose first prompt was told in this run of the app. */
+const prompted = new Set<string>()
 
 export function onAskChange(listener: AskListener): () => void {
   listeners.add(listener)
   return () => listeners.delete(listener)
+}
+
+/** The first prompt with text of each terminal, once per run of the app (session naming). */
+export function onFirstPrompt(listener: FirstPromptListener): () => void {
+  firstPromptListeners.add(listener)
+  return () => firstPromptListeners.delete(listener)
+}
+
+function noteFirstPrompt(report: AskReport): void {
+  if (report.event !== 'prompt' || report.prompt === '' || prompted.has(report.terminal)) return
+  prompted.add(report.terminal)
+  for (const listener of firstPromptListeners) listener(report.terminal, report.prompt)
 }
 
 function announce(sessionId: string, ask: AgentAsk | null): void {
@@ -77,6 +94,7 @@ function applyAskReport(file: string): void {
       asks.set(report.terminal, change.ask)
       announce(report.terminal, change.ask)
     } else if (change.kind === 'clear') clearAsk(report.terminal)
+    noteFirstPrompt(report)
   } catch {
     // Not a report, or unreadable: nothing to record.
   } finally {

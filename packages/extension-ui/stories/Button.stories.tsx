@@ -1,8 +1,9 @@
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
-import { Check, Trash2 } from 'lucide-react'
-import { Button, type ButtonVariant } from '../src/Button'
+import { Check, Play, Trash2 } from 'lucide-react'
+import { Button, type ButtonSize, type ButtonVariant } from '../src/Button'
+import { expectCentredOnSameLine, expectInside } from './geometry'
 import { inLight } from './in-light'
 
 const meta = {
@@ -48,6 +49,37 @@ export const Pressed: Story = {
     await expect(args.onClick).toHaveBeenCalledTimes(1)
   },
 }
+
+function shortcutRow(size: ButtonSize): Story['render'] {
+  return () => (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--tm-space-2)', width: 300 }}>
+      <span>
+        Run every check on this branch before the pull request goes up for review by the team
+      </span>
+      <Button variant="primary" size={size} icon={Play} shortcut="⌘↵">
+        Run checks
+      </Button>
+    </div>
+  )
+}
+
+const shortcutStaysInside: Story['play'] = async ({ canvasElement }) => {
+  const button = within(canvasElement).getByRole('button', { name: /Run checks/ })
+  const keyCap = button.querySelector('kbd')
+  await expect(keyCap).not.toBeNull()
+  const label = document.createRange()
+  label.selectNodeContents(
+    [...button.childNodes].find((node) => node.textContent === 'Run checks')!
+  )
+  await expectInside(keyCap!, button)
+  await expectInside(button.querySelector('svg')!, button)
+  await expectCentredOnSameLine(label, keyCap!)
+  await expect(button.offsetWidth).toBeGreaterThanOrEqual(button.scrollWidth)
+}
+
+// A narrow row beside long wrapping text: the row squeezes the button, which must keep its content.
+export const WithShortcut: Story = { render: shortcutRow('md'), play: shortcutStaysInside }
+export const WithShortcutSmall: Story = { render: shortcutRow('sm'), play: shortcutStaysInside }
 
 export const EveryVariantAndSize: Story = {
   render: () => (

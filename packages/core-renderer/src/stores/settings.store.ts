@@ -46,6 +46,7 @@ interface SettingsState {
   updateShowMetricsBar: (show: boolean) => Promise<void>
   updateHideSidebarOnHome: (hide: boolean) => Promise<void>
   updateShowUsageTab: (show: boolean) => Promise<void>
+  updateNameSessionsFromPrompt: (on: boolean) => Promise<void>
   updateHomeLayout: (layout: HomeLayout) => Promise<void>
   updateSidebarMode: (mode: SidebarMode) => Promise<void>
   updatePromptForName: (enabled: boolean) => Promise<void>
@@ -188,6 +189,7 @@ function globalSlice(
   | 'updateWorktreeBaseDir'
   | 'updateBranchExcludePatterns'
   | 'updatePromptForName'
+  | 'updateNameSessionsFromPrompt'
 > {
   return {
     updateGlobalTheme: (theme) => saveGlobal(set, { appearance: { theme } }, themeOf(theme)),
@@ -196,6 +198,7 @@ function globalSlice(
     updateBranchExcludePatterns: (patterns) =>
       saveGlobal(set, { git: { branchExcludePatterns: patterns } }),
     updatePromptForName: (enabled) => saveGlobal(set, { terminal: { promptForName: enabled } }),
+    updateNameSessionsFromPrompt: (on) => saveGlobal(set, { ui: { nameSessionsFromPrompt: on } }),
   }
 }
 

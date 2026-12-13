@@ -1,17 +1,40 @@
 import React, { useMemo, useState } from 'react'
-import { ExternalLink, Square } from 'lucide-react'
-import { Button, SegmentedControl, StatusDot, type StatusTone } from '@terminator/extension-ui'
-import { useEnvironmentsStore } from '../../stores/environments.store'
+import {
+  Box,
+  CircleX,
+  Ellipsis,
+  Info,
+  PanelRight,
+  Play,
+  ScrollText,
+  Shield,
+  Square,
+} from 'lucide-react'
+import {
+  Button,
+  EmptyState,
+  IconButton,
+  Menu,
+  MenuItem,
+  SegmentedControl,
+  StatusDot,
+  type StatusTone,
+} from '@terminator/extension-ui'
+import {
+  environmentForWorktree,
+  useEnvironmentsStore,
+  type EnvironmentPanelTab,
+} from '../../stores/environments.store'
 import { useSettingsStore } from '../../stores/settings.store'
+import { useSettingsPanel } from '../../stores/settings-panel.store'
 import { useWorkspaceStore } from '../../stores/workspace.store'
 import { currentSessionFacts, useSessionFacts } from '../session/useSessionFacts'
-import { useNow } from '../session/useNow'
 import { revealSession } from '../../terminal/navigate-to-session'
 import { resumeSession } from '../../terminal/start-session'
 import { openLinkExternally } from '../home/thread-actions'
-import { ageLabel } from '../../home/desk-order'
 import { ConfirmDialog } from '../ConfirmDialog'
-import { StopEnvironmentButton } from './StopEnvironmentButton'
+import { ResetEnvironmentDialog, StopEnvironmentDialog } from './StopEnvironmentButton'
+import { EnvironmentStateTag, WorkspaceChip, useEnvironmentLog } from './EnvironmentPanel'
 import {
   environmentRowsOf,
   type EnvironmentRow,
@@ -20,17 +43,16 @@ import {
 } from './environment-rows'
 import '../screen-chrome.css'
 import './EnvironmentsScreen.css'
-import { isRunningEnvironment } from '../../../../core-shared/src/schemas/environment.schema'
+import {
+  isRunningEnvironment,
+  type Environment,
+  type EnvironmentsSettings,
+} from '../../../../core-shared/src/schemas/environment.schema'
 
-type View = 'running' | 'all'
-
-interface Size {
-  cpus: number
-  memoryGb: number
-}
+type View = 'active' | 'all'
 
 /** Every environment, or only those not down, joined to its workspace and sessions. */
-export function useEnvironmentRows(all: boolean): EnvironmentRow[] {
+function useEnvironmentRows(all: boolean): EnvironmentRow[] {
   const environments = useEnvironmentsStore((s) => s.environments)
   const facts = useSessionFacts()
   const workspaces = useWorkspaceStore((s) => s.workspaces)
@@ -41,22 +63,28 @@ export function useEnvironmentRows(all: boolean): EnvironmentRow[] {
   )
 }
 
-export function EnvironmentsScreen(): React.JSX.Element {
-  const [view, setView] = useState<View>('running')
+const showPanelOn = (worktree: string, tab?: EnvironmentPanelTab) =>
+  useEnvironmentsStore.getState().openPanel(worktree, tab)
+
+const start = (worktree: string) => void window.electronAPI.environments.up({ worktree })
+
+const openEnvironmentSettings = () => useSettingsPanel.getState().open('terminal')
+
+export function EnvironmentsScreen(): React.JSX.Element | null {
+  const [view, setView] = useState<View>('active')
   const rows = useEnvironmentRows(view === 'all')
   const settings = useSettingsStore((s) => s.globalSettings?.environments)
-  const size = settings && { cpus: settings.cpus, memoryGb: settings.memoryGb }
+  if (!settings) return null
   return (
     <div className="wall environments-screen">
-      <EnvironmentsBar view={view} onView={setView} maxRunning={settings?.maxRunning} />
+      <EnvironmentsBar view={view} onView={setView} maxRunning={settings.maxRunning} />
       {rows.length === 0 ? (
-        <p className="environments-screen__empty">No environment is running.</p>
+        <EmptyEnvironments settings={settings} onShowAll={() => setView('all')} />
       ) : (
-        <ul aria-label="Environments" className="environments-screen__list">
-          {rows.map((row) => (
-            <EnvironmentItem key={row.worktree} row={row} size={size} />
-          ))}
-        </ul>
+        <>
+          <EnvironmentsTable rows={rows} />
+          <SizeNote settings={settings} />
+        </>
       )}
     </div>
   )
@@ -65,38 +93,68 @@ export function EnvironmentsScreen(): React.JSX.Element {
 interface BarProps {
   view: View
   onView: (view: View) => void
-  maxRunning: number | undefined
+  maxRunning: number
 }
 
 function EnvironmentsBar({ view, onView, maxRunning }: BarProps): React.JSX.Element {
   const environments = useEnvironmentsStore((s) => s.environments)
-  const running = environments.filter(isRunningEnvironment).length
-  const listed = environments.filter((e) => e.state !== 'down').length
+  const active = environments.filter((e) => e.state !== 'down').length
   return (
     <div className="wall__bar">
       <h2 className="wall__title">Environments</h2>
-      <span className="wall__meta">{`${running} running of ${maxRunning ?? 0} allowed`}</span>
+      <SlotMeter environments={environments} maxRunning={maxRunning} />
       <SegmentedControl
         label="Show"
         size="sm"
         value={view}
         onChange={onView}
         options={[
-          { value: 'running', label: `Running ${listed}` },
+          { value: 'active', label: `Active ${active}` },
           { value: 'all', label: `All ${environments.length}` },
         ]}
       />
-      <StopAllButton />
+      <StopAllButton disabled={!environments.some(isRunningEnvironment)} />
     </div>
   )
 }
 
+type SlotFill = 'up' | 'starting' | 'free'
+
+/** One cell per slot under Max running: up first, then starting, then the free ones. */
+function slotFills(environments: Environment[], maxRunning: number): SlotFill[] {
+  const up = environments.filter((e) => e.state === 'up').length
+  const starting = environments.filter(isRunningEnvironment).length - up
+  return Array.from({ length: maxRunning }, (_, index) => {
+    if (index < up) return 'up'
+    return index < up + starting ? 'starting' : 'free'
+  })
+}
+
+function SlotMeter(props: { environments: Environment[]; maxRunning: number }) {
+  const { environments, maxRunning } = props
+  const running = environments.filter(isRunningEnvironment).length
+  const label = `${running} of ${maxRunning} slots in use`
+  return (
+    <span className="environments-screen__slots">
+      <span role="meter" aria-label={label} aria-valuenow={running} aria-valuemax={maxRunning}>
+        {slotFills(environments, maxRunning).map((fill, index) => (
+          <i
+            key={index}
+            className={`environments-screen__slot environments-screen__slot--${fill}`}
+          />
+        ))}
+      </span>
+      <span aria-hidden="true">{label}</span>
+    </span>
+  )
+}
+
 /** Stops every environment after asking once. */
-function StopAllButton(): React.JSX.Element {
+function StopAllButton({ disabled }: { disabled: boolean }): React.JSX.Element {
   const [asking, setAsking] = useState(false)
   return (
     <>
-      <Button variant="danger" icon={Square} onClick={() => setAsking(true)}>
+      <Button variant="danger" icon={Square} disabled={disabled} onClick={() => setAsking(true)}>
         Stop all
       </Button>
       {asking && (
@@ -116,63 +174,109 @@ function StopAllButton(): React.JSX.Element {
   )
 }
 
-const STATE_WORDS: Record<EnvironmentRow['state'], string> = {
-  up: 'Up',
-  starting: 'Starting',
-  stopping: 'Stopping',
-  failed: 'Failed',
-  down: 'Stopped',
-}
-
-function stateText(row: EnvironmentRow, now: number): string {
-  if (row.state === 'up' && row.startedAt) return `Up ${ageLabel(row.startedAt, now)}`
-  return STATE_WORDS[row.state]
-}
-
-function EnvironmentItem({ row, size }: { row: EnvironmentRow; size?: Size }) {
-  const now = useNow()
+function EmptyEnvironments(props: { settings: EnvironmentsSettings; onShowAll: () => void }) {
+  const { settings, onShowAll } = props
+  const stopped = useEnvironmentsStore((s) => s.environments.length)
+  const action =
+    stopped > 0
+      ? { label: `Show all (${stopped} stopped)`, onSelect: onShowAll }
+      : { label: 'Open settings', onSelect: openEnvironmentSettings }
   return (
-    <li aria-label={row.branch} className="environments-screen__environment">
-      <div className="environments-screen__row">
-        <b>{row.branch}</b>
-        {row.workspaceName && <WorkspaceChip name={row.workspaceName} color={row.workspaceColor} />}
-        <span className={`environments-screen__state environments-screen__state--${row.state}`}>
-          {stateText(row, now)}
-        </span>
-        {row.state === 'failed' && row.reason && (
-          <span className="environments-screen__muted">{row.reason}</span>
-        )}
-        <EnvironmentFacts row={row} size={size} />
-        <span className="environments-screen__spacer" />
-        <Button
-          icon={ExternalLink}
-          onClick={() => useEnvironmentsStore.getState().openPanel(row.worktree)}
-        >
-          Panel
-        </Button>
-        {row.state !== 'down' && <StopEnvironmentButton worktree={row.worktree} />}
-      </div>
-      <EnvironmentSessions sessions={row.sessions} />
-    </li>
+    <EmptyState
+      icon={Box}
+      heading="No environment is running"
+      description="An environment starts from a worktree's .devcontainer/devcontainer.json, from the line above an agent's chat box."
+      actions={[action]}
+      hint={`Each one gets ${settings.cpus} CPU and ${settings.memoryGb} GB, and up to ${settings.maxRunning} run at once.`}
+    />
   )
 }
 
-function WorkspaceChip({ name, color }: { name: string; color: string | null }) {
-  // The workspace's own colour is data the operator picked, so it cannot be a token.
-  const swatch = color ? { background: color } : undefined
+function SizeNote({ settings }: { settings: EnvironmentsSettings }): React.JSX.Element {
   return (
-    <span className="environments-screen__workspace">
-      <i className="environments-screen__swatch" style={swatch} />
-      {name}
-    </span>
+    <p className="environments-screen__note">
+      <Info aria-hidden="true" />
+      <span>{`Each environment gets ${settings.cpus} CPU and ${settings.memoryGb} GB.`}</span>
+      <Button variant="ghost" size="sm" onClick={openEnvironmentSettings}>
+        Change in Settings
+      </Button>
+    </p>
   )
 }
 
-function EnvironmentFacts({ row, size }: { row: EnvironmentRow; size?: Size }) {
-  const { url, blocked } = row
+function EnvironmentsTable({ rows }: { rows: EnvironmentRow[] }): React.JSX.Element {
+  return (
+    <div className="environments-screen__scroll">
+      <table aria-label="Environments" className="environments-screen__table">
+        <thead>
+          <tr>
+            <th scope="col">Environment</th>
+            <th scope="col">State</th>
+            <th scope="col">Preview</th>
+            <th scope="col">Network</th>
+            <th scope="col">Sessions</th>
+            <th scope="col" aria-label="Actions" />
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <EnvironmentItem key={row.worktree} row={row} />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function EnvironmentItem({ row }: { row: EnvironmentRow }) {
+  const env = useEnvironmentsStore((s) => environmentForWorktree(s.environments, row.worktree))
+  if (env === null) return null
   return (
     <>
-      {url && (
+      <tr aria-label={row.branch} className="environments-screen__row" data-state={env.state}>
+        <NameCell row={row} />
+        <td>
+          <EnvironmentStateTag env={env} />
+        </td>
+        <PreviewCell env={env} />
+        <NetworkCell env={env} />
+        <SessionsCell sessions={row.sessions} />
+        <ActionsCell env={env} branch={row.branch} />
+      </tr>
+      {env.state === 'starting' && <NewestLogLine worktree={env.worktree} />}
+      {env.state === 'failed' && <FailedCallout env={env} />}
+    </>
+  )
+}
+
+function NameCell({ row }: { row: EnvironmentRow }): React.JSX.Element {
+  return (
+    <td>
+      <div className="environments-screen__name">
+        <span className="environments-screen__name-line">
+          <b className="environments-screen__branch">{row.branch}</b>
+          {row.workspaceName && (
+            <WorkspaceChip name={row.workspaceName} color={row.workspaceColor} />
+          )}
+        </span>
+        <span className="environments-screen__path" title={row.worktree}>
+          {row.worktree}
+        </span>
+      </div>
+    </td>
+  )
+}
+
+const Faint = ({ children }: { children: string }) => (
+  <span className="environments-screen__muted">{children}</span>
+)
+
+function PreviewCell({ env }: { env: Environment }): React.JSX.Element {
+  const { url, ports } = env
+  if (url === null) return <td>{<Faint>{env.state === 'starting' ? 'Not yet' : '—'}</Faint>}</td>
+  return (
+    <td>
+      <div className="environments-screen__cell">
         <a
           className="environments-screen__link"
           href={url}
@@ -181,14 +285,28 @@ function EnvironmentFacts({ row, size }: { row: EnvironmentRow; size?: Size }) {
             openLinkExternally(url)
           }}
         >
-          {url}
+          {url.replace(/^https?:\/\//, '')}
         </a>
-      )}
-      {blocked > 0 && <span className="environments-screen__blocked">{`${blocked} blocked`}</span>}
-      {size && (
-        <span className="environments-screen__muted">{`${size.cpus} CPU · ${size.memoryGb} GB`}</span>
-      )}
-    </>
+        {ports.length > 1 && <Faint>{`+${ports.length - 1} ports`}</Faint>}
+      </div>
+    </td>
+  )
+}
+
+const EGRESS_WORDS: Record<NonNullable<Environment['egress']>, string> = {
+  firewall: 'Firewall on',
+  'proxy-only': 'Proxy only',
+}
+
+function NetworkCell({ env }: { env: Environment }): React.JSX.Element {
+  if (env.blocked === 0)
+    return <td>{<Faint>{env.egress ? EGRESS_WORDS[env.egress] : '—'}</Faint>}</td>
+  return (
+    <td>
+      <Button size="sm" icon={Shield} onClick={() => showPanelOn(env.worktree, 'network')}>
+        {`${env.blocked} blocked`}
+      </Button>
+    </td>
   )
 }
 
@@ -218,28 +336,135 @@ function openEnvironmentSession(session: EnvironmentSession): void {
   if (facts !== undefined) void resumeSession(facts)
 }
 
-function EnvironmentSessions({ sessions }: { sessions: EnvironmentSession[] }) {
-  const noneOpen = sessions.every((s) => s.state === 'closed')
+function SessionsCell({ sessions }: { sessions: EnvironmentSession[] }): React.JSX.Element {
+  const ordered = [...sessions].sort(
+    (a, b) => Number(a.state === 'closed') - Number(b.state === 'closed')
+  )
+  const [first] = ordered
+  if (first === undefined) return <td>{<Faint>None open</Faint>}</td>
   return (
-    <ul className="environments-screen__sessions">
-      {sessions.map((session) => (
-        <li key={session.sessionId}>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="environments-screen__session"
-            disabled={session.state === 'closed' && !session.resumable}
-            onClick={() => openEnvironmentSession(session)}
-          >
-            <StatusDot tone={SESSION_TONE[session.state]} />
-            {`${session.agent === 'claude' ? 'Claude' : 'Terminal'} · ${session.name}`}
-            <span className="environments-screen__muted">{sessionWords(session)}</span>
-          </Button>
-        </li>
-      ))}
-      {noneOpen && (
-        <li className="environments-screen__muted">No open session uses this environment.</li>
+    <td>
+      <div className="environments-screen__cell">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="environments-screen__session"
+          disabled={first.state === 'closed' && !first.resumable}
+          onClick={() => openEnvironmentSession(first)}
+        >
+          <StatusDot tone={SESSION_TONE[first.state]} />
+          <span className="environments-screen__session-name">{first.name}</span>
+          <span className="environments-screen__muted">{sessionWords(first)}</span>
+        </Button>
+        {ordered.length > 1 && <Faint>{`+${ordered.length - 1} more`}</Faint>}
+      </div>
+    </td>
+  )
+}
+
+/** The one action a row offers beside its menu, by state; none while failed or stopping. */
+const PRIMARY_ACTIONS: Partial<
+  Record<Environment['state'], (worktree: string) => React.ReactNode>
+> = {
+  up: (worktree) => (
+    <IconButton
+      icon={PanelRight}
+      size="sm"
+      label="Open panel"
+      onClick={() => showPanelOn(worktree)}
+    />
+  ),
+  starting: (worktree) => (
+    <IconButton
+      icon={ScrollText}
+      size="sm"
+      label="Show log"
+      onClick={() => showPanelOn(worktree, 'log')}
+    />
+  ),
+  down: (worktree) => (
+    <Button size="sm" icon={Play} onClick={() => start(worktree)}>
+      Start
+    </Button>
+  ),
+}
+
+function ActionsCell({ env, branch }: { env: Environment; branch: string }): React.JSX.Element {
+  return (
+    <td>
+      <div className="environments-screen__actions">
+        {PRIMARY_ACTIONS[env.state]?.(env.worktree)}
+        {env.state !== 'down' && <RowMenu worktree={env.worktree} branch={branch} />}
+      </div>
+    </td>
+  )
+}
+
+type Asking = 'reset' | 'stop' | null
+
+function RowMenu({ worktree, branch }: { worktree: string; branch: string }): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  const [asking, setAsking] = useState<Asking>(null)
+  const label = `Actions for ${branch}`
+  const ask = (question: Asking) => () => {
+    setOpen(false)
+    setAsking(question)
+  }
+  const close = () => setAsking(null)
+  return (
+    <span className="environments-screen__menu">
+      <IconButton icon={Ellipsis} size="sm" label={label} onClick={() => setOpen((v) => !v)} />
+      {open && (
+        <Menu label={label} align="end" onDismiss={() => setOpen(false)}>
+          <MenuItem onSelect={ask('reset')}>Reset…</MenuItem>
+          <MenuItem danger onSelect={ask('stop')}>
+            Stop…
+          </MenuItem>
+        </Menu>
       )}
-    </ul>
+      {asking === 'reset' && <ResetEnvironmentDialog worktree={worktree} onClose={close} />}
+      {asking === 'stop' && <StopEnvironmentDialog worktree={worktree} onClose={close} />}
+    </span>
+  )
+}
+
+/** The newest line the starting environment wrote, read again while it starts. */
+function NewestLogLine({ worktree }: { worktree: string }): React.JSX.Element {
+  const log = useEnvironmentLog(worktree)
+  const newest =
+    log
+      .split('\n')
+      .filter((line) => line.trim() !== '')
+      .pop() ?? ''
+  return (
+    <tr className="environments-screen__detail">
+      <td colSpan={6}>
+        <div className="environments-screen__live">
+          <span className="environments-screen__spinner" aria-hidden="true" />
+          <span className="environments-screen__live-text">{newest}</span>
+        </div>
+      </td>
+    </tr>
+  )
+}
+
+function FailedCallout({ env }: { env: Environment }): React.JSX.Element {
+  return (
+    <tr className="environments-screen__detail">
+      <td colSpan={6}>
+        <div className="environments-screen__failure" role="alert">
+          <CircleX aria-hidden="true" />
+          <span className="environments-screen__failure-text">
+            {env.reason ?? 'It stopped while starting.'}
+          </span>
+          <Button size="sm" icon={ScrollText} onClick={() => showPanelOn(env.worktree, 'log')}>
+            Show log
+          </Button>
+          <Button size="sm" icon={Play} onClick={() => start(env.worktree)}>
+            Start again
+          </Button>
+        </div>
+      </td>
+    </tr>
   )
 }

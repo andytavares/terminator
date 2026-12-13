@@ -5,6 +5,8 @@ export interface AskReport {
   event: 'notification' | 'stop' | 'prompt'
   message: string
   notificationType: string | null
+  /** What the operator sent, for a prompt; empty for every other event. */
+  prompt: string
   at: string
 }
 
@@ -22,6 +24,8 @@ const ANSWERED_TYPES: readonly string[] = ['elicitation_complete', 'elicitation_
 // idle_prompt and agent_completed mean done (Stop covers it); auth_success is news. Unknown asks.
 const NOT_AN_ASK: readonly string[] = ['idle_prompt', 'agent_completed', 'auth_success']
 
+const stringOrEmpty = (value: unknown): string => (typeof value === 'string' ? value : '')
+
 const text = (value: unknown): string | null =>
   typeof value === 'string' && value.length > 0 ? value : null
 
@@ -35,8 +39,9 @@ export function parseAskReport(value: unknown): AskReport | null {
   return {
     terminal,
     event: raw.event,
-    message: typeof raw.message === 'string' ? raw.message : '',
+    message: stringOrEmpty(raw.message),
     notificationType: text(raw.notificationType),
+    prompt: stringOrEmpty(raw.prompt),
     at: text(raw.at) ?? new Date().toISOString(),
   }
 }

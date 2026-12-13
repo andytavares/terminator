@@ -24,6 +24,7 @@ const globalSettings: GlobalSettingsValue = {
     editor: '',
     showMetricsBar: false,
     hideSidebarOnHome: true,
+    nameSessionsFromPrompt: true,
     showUsageTab: true,
     homeLayout: 'tasks',
     sidebarMode: 'tree',
@@ -389,6 +390,17 @@ describe('GlobalSettings — hide the branch tree on home', () => {
     expect(screen.getByText('Press ⌘B to show it')).toBeTruthy()
     await user.click(checkbox)
     expect(mockUpdateGlobal).toHaveBeenCalledWith({ ui: { hideSidebarOnHome: false } })
+  })
+})
+
+describe('GlobalSettings — name tabs from the first message', () => {
+  it('is on by default and saves an off', async () => {
+    const user = userEvent.setup()
+    render(<GlobalSettings page="interface" />)
+    const checkbox = screen.getByRole('checkbox', { name: 'Name tabs from the first message' })
+    expect((checkbox as HTMLInputElement).checked).toBe(true)
+    await user.click(checkbox)
+    expect(mockUpdateGlobal).toHaveBeenCalledWith({ ui: { nameSessionsFromPrompt: false } })
   })
 })
 

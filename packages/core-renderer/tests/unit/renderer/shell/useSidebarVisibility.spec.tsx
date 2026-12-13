@@ -30,6 +30,7 @@ const setHideOnHome = (hideSidebarOnHome: boolean) =>
           hasSeenWelcome: true,
           editor: '',
           hideSidebarOnHome,
+          nameSessionsFromPrompt: true,
           showUsageTab: true,
           homeLayout: 'tasks',
           sidebarMode: 'tree',

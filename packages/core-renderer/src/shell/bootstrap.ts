@@ -14,6 +14,7 @@ import { useActiveScope } from '../quick-actions/use-active-scope'
 import { useBranchSync } from '../hooks/useBranchSync'
 import { useAgentAttention } from './agent-attention'
 import { useScheduledRuns } from '../components/home/start-work-schedule'
+import { sessionNamesApi } from './session-names-api'
 
 // What the window loads when it opens, and what it keeps in step with the
 // stores for as long as it is open.
@@ -60,6 +61,20 @@ function useWorkFeeds(): void {
   useScheduledRuns()
 }
 
+/** Names a terminal from its first prompt when main suggests a name, while that setting is on. */
+export function useSessionNames(): void {
+  useEffect(
+    () =>
+      sessionNamesApi().onNamed?.(({ sessionId, name, source }) => {
+        const ui = useSettingsStore.getState().globalSettings?.ui
+        if (ui?.nameSessionsFromPrompt === false) return
+        const link = { title: source.title, url: source.url }
+        useSessionStore.getState().nameAutomatically(sessionId, name, link)
+      }),
+    []
+  )
+}
+
 /** Workspaces, settings, session records and extension commands, read from main. */
 export function useInitialLoad(): void {
   useEffect(() => {
@@ -76,6 +91,7 @@ export function useInitialLoad(): void {
   }, [])
 
   useWorkFeeds()
+  useSessionNames()
 
   // Read before the first ⌘P, so the keys typed straight after it find them,
   // and again whenever a backend registers or drops a command.

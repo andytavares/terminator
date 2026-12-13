@@ -13,10 +13,24 @@ interface HandoffsState {
   focus: (id: string | null) => void
   complete: (id: string) => Promise<void>
   reopen: (id: string) => Promise<void>
+  tick: (id: string, step: number, ticked: boolean) => Promise<void>
 }
 
 function api(): Partial<Window['electronAPI']['handoffs']> {
   return window.electronAPI?.handoffs ?? {}
+}
+
+/** The operator's changes to a handoff; main answers each with the full list on handoffs:changed. */
+const handoffChanges: Pick<HandoffsState, 'complete' | 'reopen' | 'tick'> = {
+  complete: async (id) => {
+    await api().complete?.({ id })
+  },
+  reopen: async (id) => {
+    await api().reopen?.({ id })
+  },
+  tick: async (id, step, ticked) => {
+    await api().tick?.({ id, step, ticked })
+  },
 }
 
 export const useHandoffsStore = create<HandoffsState>((set, get) => ({
@@ -43,12 +57,7 @@ export const useHandoffsStore = create<HandoffsState>((set, get) => ({
     }
   },
   focus: (id) => set({ focusedId: id }),
-  complete: async (id) => {
-    await api().complete?.({ id })
-  },
-  reopen: async (id) => {
-    await api().reopen?.({ id })
-  },
+  ...handoffChanges,
 }))
 
 /** How many handoffs wait on the operator. */

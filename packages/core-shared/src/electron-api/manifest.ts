@@ -121,8 +121,14 @@ import type {
   Environment,
   WorktreeInputSchema,
 } from '../schemas/environment.schema'
-import type { Handoff, HandoffIdInputSchema } from '../schemas/handoff.schema'
+import type {
+  Handoff,
+  HandoffIdInputSchema,
+  HandoffTickInputSchema,
+} from '../schemas/handoff.schema'
 import type { AgentAsk } from '../agent-sessions/ask'
+import type { SessionNameSuggestion } from '../session-names'
+import type { SessionNameInputSchema } from '../schemas/session-name.schema'
 import type { AttentionInterval, AttentionMeasures } from '../home/attention-measures'
 import type { MeasuresInputSchema, RecordStateInputSchema } from '../schemas/attention.schema'
 import type {
@@ -2653,6 +2659,19 @@ export const ELECTRON_API_MANIFEST = [
     remote: 'omit',
   }),
   method({
+    path: 'handoffs.tick',
+    kind: 'invoke',
+    channel: 'handoffs:tick',
+    mcp: false, // the agent tools are caller-scoped: mcp/handoff-tools.ts
+    signature:
+      signature<
+        (
+          input: z.input<typeof HandoffTickInputSchema>
+        ) => Promise<{ data: Handoff } | { error: string; message: string }>
+      >(),
+    remote: 'omit',
+  }),
+  method({
     path: 'handoffs.onChanged',
     kind: 'event',
     channel: 'handoffs:changed',
@@ -2664,6 +2683,31 @@ export const ELECTRON_API_MANIFEST = [
     kind: 'event',
     channel: 'handoffs:open',
     signature: signature<(handler: (id: string) => void) => Unsubscribe>(),
+    remote: 'omit',
+  }),
+
+  // ── session names (2-3 words from a session's first prompt) ──────────────
+  method({
+    path: 'sessions.suggestName',
+    kind: 'invoke',
+    channel: 'sessions:suggest-name',
+    mcp: false, // runs claude -p for the operator's own tabs
+    signature:
+      signature<
+        (
+          input: z.input<typeof SessionNameInputSchema>
+        ) => Promise<{ data: SessionNameSuggestion } | { error: string; message: string }>
+      >(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'sessions.onNamed',
+    kind: 'event',
+    channel: 'sessions:named',
+    signature:
+      signature<
+        (handler: (payload: { sessionId: string } & SessionNameSuggestion) => void) => Unsubscribe
+      >(),
     remote: 'omit',
   }),
 
