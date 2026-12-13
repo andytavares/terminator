@@ -92,6 +92,11 @@ async function openNotesView(): Promise<void> {
     .toBe(true)
 }
 
+/** Leaves Notes for Overview, where the branch tree shows again. */
+async function leaveNotes(): Promise<void> {
+  await handle.page.locator('button[aria-label="Overview"]').click()
+}
+
 /** Runs `call` in Notes' view, with the view's window.electronAPI and `arg`. */
 async function fromView<T, Arg = undefined>(
   call: (api: ViewElectronAPI, arg: Arg) => T | Promise<T>,
@@ -216,8 +221,9 @@ async function quickActionsOpenInsideView(): Promise<void> {
 
 async function listSessionsAndCloseAllEndEveryTerminal(): Promise<void> {
   const { page } = handle
-  // A sidebar click closes an open extension panel and unloads its frame, so the view's calls
-  // all run after it.
+  // Notes hides the branch tree, so leave it through the band first. The branch click then
+  // shows its terminals, and the view's calls all run after that.
+  await leaveNotes()
   await projectGroup(page, 'made-in-app').click()
   // The two terminals the spec opened on main went with the branch when the checkout renamed it.
   const OPEN_TABS = 2
@@ -232,6 +238,7 @@ async function listSessionsAndCloseAllEndEveryTerminal(): Promise<void> {
   expect(closed.terminatedCount).toBe(listed.length)
   await expect.poll(() => fromView(listSessions)).toEqual([])
   // Back on the branch, every tab that was open says its terminal ended.
+  await leaveNotes()
   await projectGroup(page, 'made-in-app').click()
   const ended = page.locator('.tab-bar__tab--session', { hasText: '[exited]' })
   await expect(ended).toHaveCount(OPEN_TABS)
