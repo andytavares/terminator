@@ -411,14 +411,19 @@ type Check =
   | typeof staggeredTops
   | typeof offCentreMarkers
 
+// The helpers' own source only: every value reaches the page as an argument.
+const MEASURE_IN_PAGE = `({ CONTROLS, BUTTONS, check, target }) => {
+  ${IN_PAGE.map(String).join('\n')}
+  const checks = { spilledControls, offCentreButtons, wrappedCommands, textOverButtons, staggeredTops, offCentreMarkers }
+  return checks[check](target)
+}`
+
 /** What `check` finds on `page` for `target`, read once transitions have ended. */
 async function measure(page: Page, check: Check, target: string): Promise<string[]> {
   await animationsSettled(page)
-  const script = `(() => { ${IN_PAGE.map(String).join('\n')}
-    const CONTROLS = ${JSON.stringify(CONTROLS)}
-    const BUTTONS = ${JSON.stringify(BUTTONS)}
-    return ${check.name}(${JSON.stringify(target)}) })()`
-  return (await page.evaluate(script)) as string[]
+  const args = { CONTROLS, BUTTONS, check: check.name, target }
+  const measureInPage = await page.evaluateHandle<(given: typeof args) => string[]>(MEASURE_IN_PAGE)
+  return measureInPage.evaluate((run, given) => run(given), args)
 }
 
 /** Spilled and off-centre buttons under `root`. */
