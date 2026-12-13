@@ -1,0 +1,25 @@
+extensions/notepad/tests/unit/global-tab-manifest.spec.ts
+  s_b758ce121414d2::t_c8f7099f16dbd5 1-17
+extensions/notepad/manifest.json
+  s_b758ce121414d2::t_edba13121c6230 13-14
+packages/core-renderer/tests/unit/renderer/shell/useSidebarVisibility.spec.tsx
+  s_b758ce121414d2::t_552cdc4ba5ed6d 66,79-82,96
+tests/e2e/notepad-notes.spec.ts
+  s_b758ce121414d2::t_a4d6a1051c87d7 38,52-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4123d9b69d80a7c076c04719fca3d688b9c4c41a",
+  "prompts": {},
+  "sessions": {
+    "s_b758ce121414d2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "89125179-9193-4146-8a07-9f82a5191c85",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
