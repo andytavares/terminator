@@ -47,6 +47,9 @@
 .handoff-reader__footer-words {
   flex: 1 1 auto;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .handoff-reader__why {
@@ -167,6 +170,17 @@
   outline-offset: 1px;
 }
 
+/* The hidden checkbox shares the number's cell, so it can't push the number down. */
+.handoff-step__tick > * {
+  grid-area: 1 / 1;
+}
+
+.handoff-step__tick > span {
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+
 .handoff-step__tick svg {
   width: 13px;
   height: 13px;
@@ -231,6 +245,12 @@
 
 .handoff-step__command .tmui-code-block > code {
   white-space: pre;
+}
+
+/* The block is one line, shorter than its copy icon: centred, the icon lines up with Copy. */
+/* The step's own Copy button, with its C key cap, copies the command. */
+.handoff-step__command .tmui-code-block__copy {
+  display: none;
 }
 
 .handoff-step__checks {

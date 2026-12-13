@@ -4,8 +4,14 @@
   gap: var(--tm-space-2);
 }
 
-.environments-settings__input {
+/* Scoped so it beats `.settings-section__input`'s 200px, which loads later. */
+.environments-settings__number .environments-settings__input {
   width: 72px;
+}
+
+/* A hint wraps inside its field instead of widening it, so the three fields fit on one line. */
+.environments-settings__number + .settings-section__hint {
+  contain: inline-size;
 }
 
 .environments-settings__suffix {

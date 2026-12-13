@@ -90,7 +90,7 @@ function ReaderFooter(props: HandoffReaderProps): React.JSX.Element {
       <Flag aria-hidden="true" className="handoff-reader__footer-icon" />
       <span className="handoff-reader__footer-words">
         <span>Done when {handoff.doneWhen}</span>
-        {nextTitle !== null && <span> Next: {nextTitle}</span>}
+        {nextTitle !== null && <span>Next: {nextTitle}</span>}
       </span>
       {handoff.status === 'open' && (
         <Button variant="primary" icon={Check} shortcut="E" onClick={onMarkDone}>
