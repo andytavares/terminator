@@ -1,0 +1,25 @@
+packages/core-main/src/environments/environment-service.ts
+  s_b758ce121414d2::t_484cedbfc9fd6e 63-64,137-138,160-177,461
+packages/core-main/src/environments/environments-instance.ts
+  s_b758ce121414d2::t_f404619d6822fa 1,5,67
+packages/core-main/tests/unit/environments/environment-service.spec.ts
+  s_b758ce121414d2::t_a48248e8068d82 156-157,168-171,196-197,644-683
+packages/core-shared/src/schemas/environment.schema.ts
+  s_b758ce121414d2::t_48faa3d482f81c 70-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "04b4e1022ce65ebd224c92c95e45b3c90e648535",
+  "prompts": {},
+  "sessions": {
+    "s_b758ce121414d2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "89125179-9193-4146-8a07-9f82a5191c85",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
