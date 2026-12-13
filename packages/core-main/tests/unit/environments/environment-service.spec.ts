@@ -153,6 +153,8 @@ interface Rig {
   workspace: WorkspaceEnvironments
   hostsAdded: string[]
   specs: Map<string, EnvSpec | null>
+  repoRoots: Map<string, string | null>
+  repoRootLookups: string[]
 }
 
 let rig: Rig
@@ -163,6 +165,10 @@ function serviceOver(next: Rig): EnvironmentService {
     gateway: next.gateway,
     store: next.store,
     readEnvSpec: async (worktree) => next.specs.get(worktree) ?? null,
+    repoRootOf: async (worktree) => {
+      next.repoRootLookups.push(worktree)
+      return next.repoRoots.get(worktree) ?? null
+    },
     ensureCa: async () => '/state/ca/ca.crt',
     settings: () => next.settings,
     workspace: {
@@ -187,6 +193,8 @@ function buildRig(): Rig {
     store,
     calls,
     specs,
+    repoRoots: new Map([[WORKTREE, '/repo']]),
+    repoRootLookups: [],
     notices: [],
     hostsAdded: [],
     settings: EnvironmentsSettingsSchema.parse({ enabled: true, allowlist: ['github.com'] }),
@@ -631,5 +639,45 @@ describe('remove', () => {
       `gateway.detach ${name}`,
       `runtime.purge ${name}`,
     ])
+  })
+})
+
+describe('repoRoot — the list', () => {
+  it('lists each environment with the main checkout folder of its repository', async () => {
+    rig.specs.set(OTHER, spec)
+    rig.repoRoots.set(OTHER, '/other-repo')
+    await rig.service.up(WORKTREE)
+    await rig.service.up(OTHER)
+    const listed = await rig.service.list()
+    expect(listed.map(({ worktree, repoRoot }) => ({ worktree, repoRoot }))).toEqual([
+      { worktree: WORKTREE, repoRoot: '/repo' },
+      { worktree: OTHER, repoRoot: '/other-repo' },
+    ])
+  })
+
+  it('lists null for a worktree that is not in a git repository', async () => {
+    rig.specs.set(OTHER, spec)
+    rig.repoRoots.set(OTHER, null)
+    await rig.service.up(OTHER)
+    expect((await rig.service.list())[0]?.repoRoot).toBeNull()
+  })
+})
+
+describe('repoRoot — change events and lookups', () => {
+  it('sends the main checkout folder with every change event', async () => {
+    const changes: Environment[][] = []
+    rig.service.onChanged((environments) => void changes.push(environments))
+    await rig.service.up(WORKTREE)
+    expect(changes.length).toBeGreaterThan(0)
+    expect(new Set(changes.flat().map((environment) => environment.repoRoot))).toEqual(
+      new Set(['/repo'])
+    )
+  })
+
+  it('looks a worktree up once however often the list is read', async () => {
+    await rig.service.up(WORKTREE)
+    await rig.service.list()
+    await rig.service.list()
+    expect(rig.repoRootLookups).toEqual([WORKTREE])
   })
 })

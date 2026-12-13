@@ -67,6 +67,9 @@ export interface Environment {
   /** Why it failed or is unavailable, in words for a person. */
   reason: string | null
   startedAt: string | null
+  /** The main checkout folder of the worktree's git repository, null when the worktree is not in a
+   * git repository. Filled by the service's list() and change events, not stored. */
+  repoRoot?: string | null
 }
 
 /** One gateway decision, from iron-proxy's JSON audit line. */

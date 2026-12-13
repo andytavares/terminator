@@ -60,6 +60,8 @@ export interface EnvironmentServiceDeps {
   gateway: EgressGateway
   store: EnvironmentStore
   readEnvSpec: (worktree: string) => Promise<EnvSpec | null>
+  /** The main checkout folder of the worktree's repository, or null when it is not in one. */
+  repoRootOf: (worktree: string) => Promise<string | null>
   /** Makes the gateway's certificate authority once; returns the certificate's path. */
   ensureCa: () => Promise<string>
   settings: () => EnvironmentsSettings
@@ -132,6 +134,8 @@ class Environments implements EnvironmentService {
   /** One start per worktree: a second `up` while one runs waits for it. */
   private readonly starts = new Map<string, Promise<Environment>>()
   private readonly ranLogs = new Map<string, string>()
+  /** One repoRoot lookup per worktree per run. */
+  private readonly repoRoots = new Map<string, Promise<string | null>>()
 
   constructor(private readonly deps: EnvironmentServiceDeps) {
     deps.gateway.onEvent((envName, event) => this.onEgressEvent(envName, event))
@@ -153,7 +157,24 @@ class Environments implements EnvironmentService {
 
   async list(): Promise<Environment[]> {
     await this.pending
-    return this.deps.store.list()
+    return this.withRepoRoots(await this.deps.store.list())
+  }
+
+  private withRepoRoots(environments: Environment[]): Promise<Environment[]> {
+    return Promise.all(
+      environments.map(async (environment) => ({
+        ...environment,
+        repoRoot: await this.repoRootOf(environment.worktree),
+      }))
+    )
+  }
+
+  private repoRootOf(worktree: string): Promise<string | null> {
+    const known = this.repoRoots.get(worktree)
+    if (known) return known
+    const lookup = this.deps.repoRootOf(worktree)
+    this.repoRoots.set(worktree, lookup)
+    return lookup
   }
 
   async status(given: string): Promise<Environment | null> {
@@ -437,7 +458,7 @@ class Environments implements EnvironmentService {
 
   private async write(environment: Environment): Promise<Environment> {
     await this.deps.store.save(environment)
-    const all = await this.deps.store.list()
+    const all = await this.withRepoRoots(await this.deps.store.list())
     for (const listener of this.listeners) listener(all)
     return environment
   }
