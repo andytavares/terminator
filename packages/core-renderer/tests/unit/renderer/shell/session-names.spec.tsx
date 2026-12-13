@@ -64,3 +64,10 @@ describe('useSessionNames', () => {
     expect(titleOf('term-1')).toBe('Terminal 2')
   })
 })
+
+describe('useSessionNames in the remote renderer', () => {
+  it('renders without session names, which the remote bridge leaves out', () => {
+    installElectronApi({})
+    expect(() => render(<Shell />)).not.toThrow()
+  })
+})

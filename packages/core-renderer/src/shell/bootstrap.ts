@@ -14,6 +14,7 @@ import { useActiveScope } from '../quick-actions/use-active-scope'
 import { useBranchSync } from '../hooks/useBranchSync'
 import { useAgentAttention } from './agent-attention'
 import { useScheduledRuns } from '../components/home/start-work-schedule'
+import { sessionNamesApi } from './session-names-api'
 
 // What the window loads when it opens, and what it keeps in step with the
 // stores for as long as it is open.
@@ -64,7 +65,7 @@ function useWorkFeeds(): void {
 export function useSessionNames(): void {
   useEffect(
     () =>
-      window.electronAPI.sessions.onNamed(({ sessionId, name, source }) => {
+      sessionNamesApi().onNamed?.(({ sessionId, name, source }) => {
         const ui = useSettingsStore.getState().globalSettings?.ui
         if (ui?.nameSessionsFromPrompt === false) return
         const link = { title: source.title, url: source.url }
