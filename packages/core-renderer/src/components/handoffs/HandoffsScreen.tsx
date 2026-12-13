@@ -158,17 +158,19 @@ function HandoffKeyHints({ view }: { view: HandoffQueue['view'] }): React.JSX.El
   )
 }
 
+function NothingDone({ queue }: { queue: HandoffQueue }): React.JSX.Element {
+  return (
+    <EmptyState
+      icon={ListChecks}
+      heading="No handoff is done yet"
+      description="When you or an agent marks a handoff done, it moves here."
+      actions={[{ label: 'Show open', onSelect: () => queue.setView('open') }]}
+    />
+  )
+}
+
 function EmptyQueue({ queue }: { queue: HandoffQueue }): React.JSX.Element {
-  if (queue.view === 'done') {
-    return (
-      <EmptyState
-        icon={ListChecks}
-        heading="No handoff is done yet"
-        description="When you or an agent marks a handoff done, it moves here."
-        actions={[{ label: 'Show open', onSelect: () => queue.setView('open') }]}
-      />
-    )
-  }
+  if (queue.view === 'done') return <NothingDone queue={queue} />
   const showDone = {
     label: `Show done (${queue.done.length})`,
     onSelect: () => queue.setView('done'),

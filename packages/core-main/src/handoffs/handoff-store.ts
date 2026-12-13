@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { ExtensionDB } from '@terminator/extension-sdk'
+import { createTableWithColumns } from '../storage/table-columns.js'
 import type { Handoff } from '../../../core-shared/src/schemas/handoff.schema.js'
 
 // One row per handoff. Steps, the after list and the ticked steps are JSON text: they are only ever read whole.
@@ -82,12 +83,8 @@ export interface HandoffStore {
   onChanged(listener: (handoffs: Handoff[]) => void): void
 }
 
-async function addMissingColumns(db: ExtensionDB): Promise<void> {
-  await db.exec(SCHEMA)
-  const have = (await db.query<{ name: string }>('PRAGMA table_info(handoffs)')).map((c) => c.name)
-  for (const column of ADDED_COLUMNS)
-    if (!have.includes(column)) await db.exec(`ALTER TABLE handoffs ADD COLUMN ${column} TEXT`)
-}
+const addMissingColumns = (db: ExtensionDB): Promise<void> =>
+  createTableWithColumns(db, { table: 'handoffs', schema: SCHEMA, addedColumns: ADDED_COLUMNS })
 
 /** The table's reads and writes, with no listeners. */
 function handoffTable(db: ExtensionDB, now: () => Date) {

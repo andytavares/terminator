@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { basename } from 'node:path'
 import type { ExtensionDB } from '@terminator/extension-sdk'
+import { createTableWithColumns } from '../storage/table-columns.js'
 import { describeRepeat, latestRun, type RepeatRule } from '../../../core-shared/src/recurrence.js'
 import type { HomeAsk } from '../../../core-shared/src/schemas/home-feed.schema.js'
 import type { Schedule, ScheduleInput } from '../../../core-shared/src/schemas/schedules.schema.js'
@@ -171,12 +172,8 @@ async function findRow(db: ExtensionDB, id: string): Promise<Row> {
 const selectSchedules = (db: ExtensionDB): Promise<Row[]> =>
   db.query<Row>('SELECT * FROM schedules ORDER BY created_at')
 
-async function addMissingColumns(db: ExtensionDB): Promise<void> {
-  await db.exec(SCHEMA)
-  const have = (await db.query<{ name: string }>('PRAGMA table_info(schedules)')).map((c) => c.name)
-  for (const column of ADDED_COLUMNS)
-    if (!have.includes(column)) await db.exec(`ALTER TABLE schedules ADD COLUMN ${column} TEXT`)
-}
+const addMissingColumns = (db: ExtensionDB): Promise<void> =>
+  createTableWithColumns(db, { table: 'schedules', schema: SCHEMA, addedColumns: ADDED_COLUMNS })
 
 /** Changes the person makes to a saved run after it was created. */
 function createScheduleEdits({ db, now }: Pick<SchedulerDeps, 'db' | 'now'>) {
