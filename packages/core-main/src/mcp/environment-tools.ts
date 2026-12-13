@@ -66,7 +66,7 @@ const envStatus = (service: Service) =>
 const envLogs = (service: Service) =>
   tool({
     name: 'env_logs',
-    description: `Reads the end of what ran in this worktree's environment: its postCreateCommand and each env_run, with their output. ${IN_VM}`,
+    description: `Reads the end of this worktree's environment log. It holds the image build, the postCreateCommand and each env_run, with their output. It fills while the environment starts. ${IN_VM}`,
     schema: withoutWorktree(EnvLogsInputSchema),
     readOnly: true,
     run: async ({ tailBytes }, worktree) => ({

@@ -99,6 +99,28 @@ describe('up', () => {
   })
 })
 
+describe('up: output while it starts', () => {
+  /** A runner whose build and run print one line each as they go. */
+  function printingRunner(): FakeRunner {
+    return fakeRunner((command) => {
+      if (command.args[0] === 'inspect') return { stdout: INSPECT_RUNNING }
+      command.onOutput?.(`${command.args[0]} is working\n`)
+      return {}
+    })
+  }
+
+  it('passes on the build and run output as it comes', async () => {
+    const chunks: string[] = []
+    const build = { dockerfile: '.devcontainer/Dockerfile', context: '.', args: {} }
+    const onOutput = (chunk: string): void => void chunks.push(chunk)
+    await createAppleContainerRuntime(printingRunner().run).up({
+      ...request({ image: null, build }),
+      onOutput,
+    })
+    expect(chunks).toEqual(['build is working\n', 'run is working\n'])
+  })
+})
+
 describe('up: refusals', () => {
   it('refuses a CA file not named ca.crt, because its folder is what the VM mounts', async () => {
     const runner = runnerWithVm()

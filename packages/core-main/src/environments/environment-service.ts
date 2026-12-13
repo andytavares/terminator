@@ -15,7 +15,13 @@ import {
 import type { EgressGateway } from './egress/types.js'
 import type { EnvironmentStore } from './environment-store.js'
 import { tailOf } from './runtime/support.js'
-import type { Availability, EnvHandle, EnvRuntime, ExecResult } from './runtime/types.js'
+import type {
+  Availability,
+  EnvHandle,
+  EnvRuntime,
+  ExecOptions,
+  ExecResult,
+} from './runtime/types.js'
 
 // The Environment service: one VM per worktree, its egress gateway, and the record of both.
 // Everything it touches comes in through `deps`, so unit tests start no process.
@@ -74,7 +80,8 @@ export interface EnvironmentService {
   remove(worktree: string): Promise<void>
   reset(worktree: string): Promise<Environment>
   run(worktree: string, command: string, timeoutMs: number): Promise<EnvRunResult>
-  /** The end of what ran in the VM: its postCreateCommand and each `run`, with their output. */
+  /** The end of what ran for the VM, while it starts too: its image build, its postCreateCommand
+   * and each `run`, with their output. */
   logs(worktree: string, tailBytes: number): Promise<string>
   egress(worktree: string, blockedOnly: boolean): EgressEvent[]
   allowHost(worktree: string, host: string): Promise<void>
@@ -219,8 +226,7 @@ class Environments implements EnvironmentService {
     const watcher: BlockWatcher = { envName: environment.id, hosts: new Set() }
     this.watchers.add(watcher)
     try {
-      const result = await this.deps.runtime.exec(handle, command, { timeoutMs })
-      this.logRan(environment.id, command, result)
+      const result = await this.execLogged(handle, command, { timeoutMs })
       // iron-proxy logs a refusal about 10 ms after the connection ends, so wait a little for it.
       await new Promise((resolve) => setTimeout(resolve, BLOCK_SETTLE_MS))
       return {
@@ -235,8 +241,9 @@ class Environments implements EnvironmentService {
   }
 
   async logs(given: string, tailBytes: number): Promise<string> {
-    const environment = await this.running(realWorktree(given))
-    return tailOf(this.ranLogs.get(environment.id) ?? '', tailBytes)
+    this.requireEnabled()
+    const envName = environmentName(realWorktree(given))
+    return tailOf(this.ranLogs.get(envName) ?? '', tailBytes)
   }
 
   egress(given: string, blockedOnly: boolean): EgressEvent[] {
@@ -347,9 +354,10 @@ class Environments implements EnvironmentService {
       caCertPath: await ensureCa(),
       cpus,
       memoryGb,
+      onOutput: (chunk) => this.appendLog(starting.id, chunk),
     })
     const mode = await this.secure(starting, handle)
-    await this.postCreate(runtime, handle, spec)
+    await this.postCreate(handle, spec)
     const [port] = spec.forwardPorts
     return this.write({
       ...starting,
@@ -379,13 +387,12 @@ class Environments implements EnvironmentService {
     return this.deps.runtime.secureEgress(handle, binding)
   }
 
-  private async postCreate(runtime: EnvRuntime, handle: EnvHandle, spec: EnvSpec): Promise<void> {
+  private async postCreate(handle: EnvHandle, spec: EnvSpec): Promise<void> {
     if (spec.postCreateCommand === null) return
-    const result = await runtime.exec(handle, spec.postCreateCommand, {
+    const result = await this.execLogged(handle, spec.postCreateCommand, {
       cwd: spec.workspaceFolder,
       timeoutMs: POST_CREATE_TIMEOUT_MS,
     })
-    this.logRan(handle.name, spec.postCreateCommand, result)
     if (result.exitCode === 0 && !result.timedOut) return
     const tail = `${result.stdout}${result.stderr}`.slice(-FAILURE_TAIL_CHARS)
     throw new Error(`postCreateCommand failed (exit ${result.exitCode}): ${tail}`)
@@ -411,10 +418,21 @@ class Environments implements EnvironmentService {
     return this.write({ ...failed, egress: null, startedAt: null })
   }
 
-  private logRan(envName: string, command: string, result: ExecResult): void {
-    const output = `${result.stdout}${result.stderr}`
-    const entry = `$ ${command}\n${output}${output === '' || output.endsWith('\n') ? '' : '\n'}`
-    this.ranLogs.set(envName, `${this.ranLogs.get(envName) ?? ''}${entry}`.slice(-LOG_CHARS))
+  /** Runs a command in the VM and writes it and its output to the log as the output comes. */
+  private async execLogged(
+    handle: EnvHandle,
+    command: string,
+    options: ExecOptions
+  ): Promise<ExecResult> {
+    this.appendLog(handle.name, `$ ${command}\n`)
+    const onOutput = (chunk: string): void => this.appendLog(handle.name, chunk)
+    const result = await this.deps.runtime.exec(handle, command, { ...options, onOutput })
+    if (!this.ranLogs.get(handle.name)?.endsWith('\n')) this.appendLog(handle.name, '\n')
+    return result
+  }
+
+  private appendLog(envName: string, text: string): void {
+    this.ranLogs.set(envName, `${this.ranLogs.get(envName) ?? ''}${text}`.slice(-LOG_CHARS))
   }
 
   private async write(environment: Environment): Promise<Environment> {

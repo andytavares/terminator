@@ -13,7 +13,9 @@ import type {
   EgressBinding,
   EnvHandle,
   EnvRuntime,
+  ExecOptions,
   ExecResult,
+  UpRequest,
 } from '../../../src/environments/runtime/types'
 import type { EgressGateway, GatewayPolicy } from '../../../src/environments/egress/types'
 import type {
@@ -58,7 +60,8 @@ class FakeRuntime implements EnvRuntime {
   mode: EgressMode = 'firewall'
   execResult: ExecResult = { exitCode: 0, stdout: '', stderr: '', timedOut: false }
   secureError: Error | null = null
-  onExec: () => void = () => {}
+  onExec: () => void | Promise<void> = () => {}
+  buildOutput = ''
   bindings: EgressBinding[] = []
 
   constructor(calls: string[]) {
@@ -67,8 +70,9 @@ class FakeRuntime implements EnvRuntime {
   async available() {
     return this.availability
   }
-  async up(request: { name: string; caCertPath: string }): Promise<EnvHandle> {
+  async up(request: UpRequest): Promise<EnvHandle> {
     this.calls.push(`runtime.up ${request.caCertPath}`)
+    if (this.buildOutput) request.onOutput?.(this.buildOutput)
     const handle = { name: request.name, ip: '192.168.64.5', gatewayIp: '192.168.64.1' }
     this.vms.set(request.name, handle)
     return handle
@@ -79,9 +83,10 @@ class FakeRuntime implements EnvRuntime {
     if (this.secureError) throw this.secureError
     return this.mode
   }
-  async exec(_handle: EnvHandle, command: string): Promise<ExecResult> {
+  async exec(_handle: EnvHandle, command: string, options: ExecOptions): Promise<ExecResult> {
     this.calls.push(`exec ${command}`)
-    this.onExec()
+    options.onOutput?.(`${this.execResult.stdout}${this.execResult.stderr}`)
+    await this.onExec()
     return this.execResult
   }
   async purge(name: string) {
@@ -546,6 +551,49 @@ describe('logs', () => {
       '$ npm ci\nadded 12 packages\n$ npm test\n1 failing\n'
     )
     expect(await rig.service.logs(WORKTREE, 10)).toBe('1 failing\n')
+  })
+})
+
+describe('logs while it starts', () => {
+  it('shows the post-create output while the environment is still starting', async () => {
+    rig.runtime.execResult = {
+      exitCode: 0,
+      stdout: 'added 12 packages\n',
+      stderr: '',
+      timedOut: false,
+    }
+    let finishPostCreate = (): void => {}
+    let postCreateRuns = (): void => {}
+    const running = new Promise<void>((resolve) => (postCreateRuns = resolve))
+    rig.runtime.onExec = () => {
+      postCreateRuns()
+      return new Promise((resolve) => (finishPostCreate = resolve))
+    }
+    const starting = rig.service.up(WORKTREE)
+    await running
+
+    await expect(rig.service.logs(WORKTREE, 4_000)).resolves.toBe('$ npm ci\nadded 12 packages\n')
+
+    finishPostCreate()
+    await starting
+  })
+})
+
+describe('logs of a start that ended', () => {
+  it('keeps the post-create output after the start fails', async () => {
+    rig.runtime.execResult = { exitCode: 1, stdout: '', stderr: 'npm ERR! 404', timedOut: false }
+    expect((await rig.service.up(WORKTREE)).state).toBe('failed')
+
+    await expect(rig.service.logs(WORKTREE, 4_000)).resolves.toBe('$ npm ci\nnpm ERR! 404\n')
+  })
+
+  it('holds the image build output ahead of the post-create', async () => {
+    rig.runtime.buildOutput = '#1 [1/2] FROM docker.io/library/alpine:3.22\n'
+    await rig.service.up(WORKTREE)
+
+    await expect(rig.service.logs(WORKTREE, 4_000)).resolves.toBe(
+      '#1 [1/2] FROM docker.io/library/alpine:3.22\n$ npm ci\n'
+    )
   })
 })
 
