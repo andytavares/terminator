@@ -1,0 +1,72 @@
+packages/core-main/src/sessions/session-namer.ts
+  s_30ecb9566010a2::t_f2c653395629f9 13,24-30,32-34,142-143,145,148,154
+  s_30ecb9566010a2::t_05d1ba2edbbba1 1-12,14-23,31,35-39,41,44-129,131-141,144,146-147,149-150,152-153
+  s_30ecb9566010a2::t_b9a6403ff4c992 40,42-43,130,151
+  s_30ecb9566010a2::t_53d34c282acc31 155-160
+packages/core-shared/tests/unit/shared/session-names.spec.ts
+  s_30ecb9566010a2::t_b8a39af85c26f4 1-60
+packages/core-shared/src/electron-api/manifest.ts
+  s_30ecb9566010a2::t_04470dbbc337b6 130-131,2689-2713
+packages/core-main/src/agents/ask-watcher.ts
+  s_30ecb9566010a2::t_2bb5e40c034a0d 9,22,27-29,36-47,89
+packages/core-main/tests/integration/agents/ask-watcher.spec.ts
+  s_30ecb9566010a2::t_600a4bc011e2ba 186-214
+packages/core-shared/src/settings-defaults.ts
+  s_30ecb9566010a2::t_8348dd4e53bcb8 16
+packages/core-main/src/ipc/sessions.ipc.ts
+  s_30ecb9566010a2::t_e0bacc9d0462eb 1-36
+packages/core-shared/tests/unit/shared/agent-sessions/ask.spec.ts
+  s_30ecb9566010a2::t_58ffcec74e13ca 29-35
+packages/core-shared/src/types/index.ts
+  s_30ecb9566010a2::t_896f46e0935029 81-84
+packages/core-main/tests/unit/sessions/session-namer.spec.ts
+  s_30ecb9566010a2::t_511c00e795e945 1,3-68,70,72-116,121-126,128,130-151
+  s_30ecb9566010a2::t_fe556b401cd4e1 2,69,71,117-120,127,129
+packages/core-shared/src/schemas/settings.schema.ts
+  s_30ecb9566010a2::t_8348dd4e53bcb8 74-75,90
+packages/core-shared/src/session-names.ts
+  s_30ecb9566010a2::t_b8dea85900e9e3 1-42,44-91,94-100,103
+  s_30ecb9566010a2::t_3a779d492aa389 43,101-102
+  s_30ecb9566010a2::t_1457dfe07020a0 92-93,104
+packages/core-shared/src/schemas/session-name.schema.ts
+  s_30ecb9566010a2::t_e0bacc9d0462eb 1-4
+packages/core-renderer/tests/unit/renderer/shell/useSidebarVisibility.spec.tsx
+  s_30ecb9566010a2::t_86af87a7b9ac6b 33
+packages/core-renderer/tests/unit/renderer/stores/settings.store.spec.ts
+  s_30ecb9566010a2::t_86af87a7b9ac6b 58
+packages/core-shared/tests/unit/shared/schemas/settings.schema.spec.ts
+  s_30ecb9566010a2::t_34eb1f2eecb44a 92
+packages/core-main/tests/integration/agents/claude-hook.spec.ts
+  s_30ecb9566010a2::t_ac60e97f9e9917 334,337-340
+  s_30ecb9566010a2::t_053c34af5ea13b 360-364
+  s_30ecb9566010a2::t_286febc7f16141 341
+packages/core-main/src/index.ts
+  s_30ecb9566010a2::t_0a88b86fbe57bf 400-406,423
+  s_30ecb9566010a2::t_04470dbbc337b6 70
+packages/core-shared/src/agent-sessions/ask.ts
+  s_30ecb9566010a2::t_0a88b86fbe57bf 27-28,42,44
+  s_30ecb9566010a2::t_25ab9e4fd05075 8-9
+packages/core-main/tests/unit/ipc/sessions.ipc.spec.ts
+  s_30ecb9566010a2::t_0a88b86fbe57bf 3,70
+  s_30ecb9566010a2::t_1153cb8b60eb25 1-2,4-18,20-38,40,42-52,54-59,61-67,69,71-83
+  s_30ecb9566010a2::t_08f889d8d84100 39,41,53,60,68
+  s_30ecb9566010a2::t_0bb6d0d824f885 19
+packages/core-main/src/agents/claude-hook.ts
+  s_30ecb9566010a2::t_5c8a6189a967a6 78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5c529263347484f039fdf32562be51d519a5df46",
+  "prompts": {},
+  "sessions": {
+    "s_30ecb9566010a2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b94fd29f-03ca-46c5-9c4e-e43f6ddbf635",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
