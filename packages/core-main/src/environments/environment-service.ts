@@ -164,12 +164,12 @@ class Environments implements EnvironmentService {
     return Promise.all(
       environments.map(async (environment) => ({
         ...environment,
-        repoRoot: await this.repoRootOf(environment.worktree),
+        repoRoot: await this.cachedRepoRoot(environment.worktree),
       }))
     )
   }
 
-  private repoRootOf(worktree: string): Promise<string | null> {
+  private cachedRepoRoot(worktree: string): Promise<string | null> {
     const known = this.repoRoots.get(worktree)
     if (known) return known
     const lookup = this.deps.repoRootOf(worktree)

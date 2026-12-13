@@ -294,22 +294,23 @@ function PathLine(props: { row: EnvironmentRow; homeDir: string | undefined }) {
   return (
     <span className="environments-screen__path" title={row.worktree}>
       {names.map((name, index) => (
-        <React.Fragment key={index}>
-          <span
-            className={
-              index === repoIndex || index === last ? 'environments-screen__path-key' : undefined
-            }
-          >
-            {name}
-          </span>
-          {index < last && (
-            <>
-              /<wbr />
-            </>
-          )}
-        </React.Fragment>
+        <PathFolder key={index} name={name} bright={index === repoIndex || index === last}>
+          {index < last && '/'}
+        </PathFolder>
       ))}
     </span>
+  )
+}
+
+/** One folder of the path, then its '/' and the break it allows. */
+function PathFolder(props: { name: string; bright: boolean; children: React.ReactNode }) {
+  const { name, bright, children } = props
+  return (
+    <>
+      <span className={bright ? 'environments-screen__path-key' : undefined}>{name}</span>
+      {children}
+      {children && <wbr />}
+    </>
   )
 }
 

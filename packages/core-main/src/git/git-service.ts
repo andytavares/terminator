@@ -154,8 +154,8 @@ export async function getGitCommonDir(dirPath: string): Promise<string> {
   return realpath(resolve(dirPath, await git(['rev-parse', '--git-common-dir'], dirPath)))
 }
 
-/** The repository's own folder, from its shared git data: a checkout's `<repo>/.git` gives
- * `<repo>`; a bare repository or a submodule's data folder is its own. */
+/** The repository's own folder, from its shared git data: a checkout's .git folder gives the
+ * checkout; a bare repository or a submodule's data folder is its own. */
 export function repoRootOfCommonDir(commonDir: string): string {
   return basename(commonDir) === '.git' ? dirname(commonDir) : commonDir
 }
