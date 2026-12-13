@@ -5,17 +5,11 @@ import userEvent from '@testing-library/user-event'
 import { useSettingsStore } from '../../../../src/stores/settings.store'
 import { useEnvironmentsStore } from '../../../../src/stores/environments.store'
 import { useWorkspaceStore } from '../../../../src/stores/workspace.store'
-import { useSessionStore } from '../../../../src/stores/session.store'
 import { useSettingsPanel } from '../../../../src/stores/settings-panel.store'
 import { useExtensionRegistry } from '../../../../src/extensions/registry'
 import { EnvironmentsSettings } from '../../../../src/components/settings/EnvironmentsSettings'
 import { WorkspaceEnvironmentsSettings } from '../../../../src/components/settings/WorkspaceEnvironmentsSettings'
-import {
-  projectFixture,
-  resetStore,
-  terminalSessionOf,
-  workspaceFixture,
-} from '../../../../../test-support/src/renderer-stores'
+import { resetStore } from '../../../../../test-support/src/renderer-stores'
 import { installElectronApi } from '../../../../../test-support/src/electron-api'
 import { DEFAULT_GLOBAL_SETTINGS } from '../../../../../core-shared/src/schemas/settings.schema'
 import type { WorkspaceSettings } from '../../../../../core-shared/src/types'
@@ -27,7 +21,6 @@ const availability = vi.fn()
 const setSecret = vi.fn()
 const deleteSecret = vi.fn()
 const secretNames = vi.fn()
-const down = vi.fn()
 
 const environment = (worktree: string, state: Environment['state']): Environment => ({
   id: `env-${worktree}`,
@@ -72,17 +65,15 @@ beforeEach(() => {
   setSecret.mockResolvedValue({ data: { saved: true } })
   deleteSecret.mockResolvedValue({ data: { deleted: true } })
   secretNames.mockResolvedValue({ data: ['STRIPE_KEY'] })
-  down.mockResolvedValue({ data: null })
   installElectronApi({
     settings: { updateGlobal, updateWorkspace },
-    environments: { availability, setSecret, deleteSecret, secretNames, down },
+    environments: { availability, setSecret, deleteSecret, secretNames },
   })
   resetStore(useSettingsStore, {
     globalSettings,
     workspaceSettings: new Map([['ws-1', stored]]),
   })
   resetStore(useEnvironmentsStore, { environments: [] })
-  resetStore(useSessionStore)
   resetStore(useSettingsPanel)
   useWorkspaceStore.setState({ workspaces: [], projectsByWorkspaceId: new Map() })
   useExtensionRegistry.setState({ activeGlobalTabId: null })
@@ -97,8 +88,8 @@ describe('EnvironmentsSettings — global', () => {
 
   it.each([
     { label: 'Max running', value: '5', patch: { maxRunning: 5 } },
-    { label: 'CPUs', value: '4', patch: { cpus: 4 } },
-    { label: 'Memory (GB)', value: '8', patch: { memoryGb: 8 } },
+    { label: 'CPU per environment', value: '4', patch: { cpus: 4 } },
+    { label: 'Memory per environment', value: '8', patch: { memoryGb: 8 } },
   ])('saves $label as a number when the box loses focus', async ({ label, value, patch }) => {
     render(<EnvironmentsSettings />)
     const box = await screen.findByLabelText(label)
@@ -120,69 +111,34 @@ describe('EnvironmentsSettings — global', () => {
   })
 })
 
-function openOneSessionInCoupon(): void {
-  const project = projectFixture({
-    id: 'p1',
-    workspaceId: 'ws-1',
-    worktreePath: '/wt/coupon',
-    gitBranch: 'feat/coupon',
-  })
-  useWorkspaceStore.setState({
-    workspaces: [workspaceFixture({ id: 'ws-1', name: 'storefront' })],
-    projectsByWorkspaceId: new Map([['ws-1', [project]]]),
-  })
-  useSessionStore.setState({
-    sessions: new Map([['s1', terminalSessionOf({ id: 's1', projectId: 'p1' })]]),
-  })
-}
-
 describe('EnvironmentsSettings — running environments', () => {
-  it('lists each environment that is not down, by branch, workspace, state and session count', () => {
-    openOneSessionInCoupon()
+  it('counts the running and the failed environments', () => {
     resetStore(useEnvironmentsStore, {
       environments: [
         environment('/wt/coupon', 'up'),
+        environment('/repos/rate-limits', 'starting'),
         environment('/repos/partmgr', 'failed'),
         environment('/repos/old', 'down'),
       ],
     })
     render(<EnvironmentsSettings />)
-    const list = screen.getByRole('list', { name: 'Running environments' })
-    expect(
-      within(list)
-        .getAllByRole('listitem')
-        .map((item) => item.textContent)
-    ).toEqual([
-      expect.stringContaining('feat/coupon · storefront · up · 1 session'),
-      expect.stringContaining('partmgr · failed · 0 sessions'),
-    ])
+    expect(screen.getByText('2 running')).toBeTruthy()
+    expect(screen.getByText('and 1 failed')).toBeTruthy()
   })
-})
 
-describe('EnvironmentsSettings — the Environments link and the empty list', () => {
-  it('opens the Environments screen from the link and closes Settings', async () => {
+  it('leaves out the failed count when none failed', () => {
+    resetStore(useEnvironmentsStore, { environments: [environment('/repos/old', 'down')] })
+    render(<EnvironmentsSettings />)
+    expect(screen.getByText('0 running')).toBeTruthy()
+    expect(screen.queryByText(/failed/)).toBeNull()
+  })
+
+  it('opens the Environments screen and closes Settings', async () => {
     useSettingsPanel.getState().open('terminal')
     render(<EnvironmentsSettings />)
     await userEvent.click(screen.getByRole('button', { name: 'Open Environments' }))
     expect(useExtensionRegistry.getState().activeGlobalTabId).toBe('core.environments')
     expect(useSettingsPanel.getState().section).toBeNull()
-  })
-
-  it('says so when no environment is running', () => {
-    resetStore(useEnvironmentsStore, { environments: [environment('/repos/old', 'down')] })
-    render(<EnvironmentsSettings />)
-    expect(screen.getByText('No environment is running.')).toBeTruthy()
-  })
-})
-
-describe('EnvironmentsSettings — stopping a running environment', () => {
-  it('stops an environment only after the question is answered', async () => {
-    resetStore(useEnvironmentsStore, { environments: [environment('/repos/partmgr', 'up')] })
-    render(<EnvironmentsSettings />)
-    await userEvent.click(screen.getByRole('button', { name: 'Stop' }))
-    expect(down).not.toHaveBeenCalled()
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Stop' }))
-    expect(down).toHaveBeenCalledWith({ worktree: '/repos/partmgr' })
   })
 })
 

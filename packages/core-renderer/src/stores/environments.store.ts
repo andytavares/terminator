@@ -3,13 +3,17 @@ import type { Environment } from '../../../core-shared/src/schemas/environment.s
 
 // The environments main keeps, one per worktree, as the window shows them.
 
+export type EnvironmentPanelTab = 'network' | 'log' | 'ports'
+
 interface EnvironmentsState {
   environments: Environment[]
   /** The worktree whose panel is open, if any. */
   panelWorktree: string | null
+  panelTab: EnvironmentPanelTab
   load: () => Promise<void>
   subscribe: () => () => void
-  openPanel: (worktree: string) => void
+  /** Opens on `tab`, else on Network when the gateway refused something, else on Log. */
+  openPanel: (worktree: string, tab?: EnvironmentPanelTab) => void
   closePanel: () => void
 }
 
@@ -17,9 +21,10 @@ function api(): Partial<Window['electronAPI']['environments']> {
   return window.electronAPI?.environments ?? {}
 }
 
-export const useEnvironmentsStore = create<EnvironmentsState>((set) => ({
+export const useEnvironmentsStore = create<EnvironmentsState>((set, get) => ({
   environments: [],
   panelWorktree: null,
+  panelTab: 'log',
   load: async () => {
     try {
       const result = await api().list?.()
@@ -33,7 +38,10 @@ export const useEnvironmentsStore = create<EnvironmentsState>((set) => ({
     if (typeof on !== 'function') return () => {}
     return on((environments) => set({ environments }))
   },
-  openPanel: (worktree) => set({ panelWorktree: worktree }),
+  openPanel: (worktree, tab) => {
+    const blocked = environmentForWorktree(get().environments, worktree)?.blocked ?? 0
+    set({ panelWorktree: worktree, panelTab: tab ?? (blocked > 0 ? 'network' : 'log') })
+  },
   closePanel: () => set({ panelWorktree: null }),
 }))
 

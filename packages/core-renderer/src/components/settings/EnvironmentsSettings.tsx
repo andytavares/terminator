@@ -3,12 +3,14 @@ import { Button, Checkbox } from '@terminator/extension-ui'
 import { useSettingsStore } from '../../stores/settings.store'
 import { useSettingsPanel } from '../../stores/settings-panel.store'
 import { useExtensionRegistry } from '../../extensions/registry'
-import { StopEnvironmentButton } from '../environments/StopEnvironmentButton'
-import { useEnvironmentRows } from '../environments/EnvironmentsScreen'
-import type { EnvironmentRow } from '../environments/environment-rows'
+import { useEnvironmentsStore } from '../../stores/environments.store'
 import { parsePatterns } from './patterns'
-import type { EnvironmentsSettings as Value } from '../../../../core-shared/src/schemas/environment.schema'
+import {
+  isRunningEnvironment,
+  type EnvironmentsSettings as Value,
+} from '../../../../core-shared/src/schemas/environment.schema'
 import './SettingsPanel.css'
+import './EnvironmentsSettings.css'
 
 /** Why environments cannot run here, in words from main; null when they can or are turned off. */
 function useUnavailableReason(enabled: boolean): string | null {
@@ -53,46 +55,25 @@ export function EnvironmentsSettings(): React.JSX.Element | null {
   )
 }
 
-/** Every environment that holds a place under Max running, each with a way to stop it. */
+/** How many environments run and failed, with the way to the screen that manages them. */
 function RunningEnvironments(): React.JSX.Element {
-  const rows = useEnvironmentRows(false)
+  const environments = useEnvironmentsStore((s) => s.environments)
+  const running = environments.filter(isRunningEnvironment).length
+  const failed = environments.filter((e) => e.state === 'failed').length
   return (
-    <>
-      <h4 className="settings-section__label">Running environments</h4>
-      {rows.length === 0 && <p className="settings-section__empty">No environment is running.</p>}
-      <ul aria-label="Running environments" className="qa-settings-list">
-        {rows.map((row) => (
-          <RunningEnvironment key={row.worktree} row={row} />
-        ))}
-      </ul>
-      <Button variant="ghost" onClick={openEnvironmentsScreen}>
-        Open Environments
-      </Button>
-    </>
+    <div className="environments-settings__summary">
+      <span className="environments-settings__summary-text">
+        <b>{`${running} running`}</b>
+        {failed > 0 && <span className="settings-section__hint">{`and ${failed} failed`}</span>}
+      </span>
+      <Button onClick={openEnvironmentsScreen}>Open Environments</Button>
+    </div>
   )
 }
 
 function openEnvironmentsScreen(): void {
   useSettingsPanel.getState().close()
   useExtensionRegistry.getState().setActiveGlobalTab('core.environments')
-}
-
-function RunningEnvironment({ row }: { row: EnvironmentRow }): React.JSX.Element {
-  const count = row.sessions.length
-  const parts = [
-    row.branch,
-    row.workspaceName,
-    row.state,
-    `${count} ${count === 1 ? 'session' : 'sessions'}`,
-  ]
-  return (
-    <li className="qa-settings-list__row">
-      <span className="qa-settings-list__label" title={row.worktree}>
-        {parts.filter((part) => part !== null).join(' · ')}
-      </span>
-      <StopEnvironmentButton worktree={row.worktree} />
-    </li>
-  )
 }
 
 interface FieldsProps {
@@ -103,27 +84,43 @@ interface FieldsProps {
 function EnvironmentFields({ settings, save }: FieldsProps): React.JSX.Element {
   return (
     <>
-      <NumberField
-        label="Max running"
-        field="maxRunning"
-        range={[1, 16]}
-        settings={settings}
-        save={save}
-      />
-      <NumberField label="CPUs" field="cpus" range={[1, 16]} settings={settings} save={save} />
-      <NumberField
-        label="Memory (GB)"
-        field="memoryGb"
-        range={[1, 64]}
-        settings={settings}
-        save={save}
-      />
+      <SizeFields settings={settings} save={save} />
       <AllowlistField
         label="Allowed hosts"
         hosts={settings.allowlist}
         onSave={(allowlist) => save({ allowlist })}
       />
     </>
+  )
+}
+
+/** Max running, CPU and memory side by side, their boxes on one line. */
+function SizeFields({ settings, save }: FieldsProps): React.JSX.Element {
+  return (
+    <div className="settings-section__row">
+      <NumberField
+        label="Max running"
+        field="maxRunning"
+        range={[1, 16]}
+        suffix="at once"
+        hint="At the limit, a new one waits until you stop one."
+        {...{ settings, save }}
+      />
+      <NumberField
+        label="CPU per environment"
+        field="cpus"
+        range={[1, 16]}
+        suffix="cores"
+        {...{ settings, save }}
+      />
+      <NumberField
+        label="Memory per environment"
+        field="memoryGb"
+        range={[1, 64]}
+        suffix="GB"
+        {...{ settings, save }}
+      />
+    </div>
   )
 }
 
@@ -149,30 +146,36 @@ interface NumberFieldProps {
   label: string
   field: 'maxRunning' | 'cpus' | 'memoryGb'
   range: [number, number]
+  suffix: string
+  hint?: string
   settings: Value
   save: (patch: Partial<Value>) => void
 }
 
 /** A whole number in its range, saved when the box loses focus. */
-function NumberField({ label, field, range, settings, save }: NumberFieldProps) {
+function NumberField({ label, field, range, suffix, hint, settings, save }: NumberFieldProps) {
   const [min, max] = range
   return (
     <div className="settings-section__field">
       <label className="settings-section__label">{label}</label>
-      <input
-        type="number"
-        aria-label={label}
-        className="settings-section__input"
-        min={min}
-        max={max}
-        key={settings[field]}
-        defaultValue={settings[field]}
-        onBlur={(e) => {
-          const value = Number(e.target.value)
-          const valid = Number.isInteger(value) && value >= min && value <= max
-          if (valid && value !== settings[field]) save({ [field]: value })
-        }}
-      />
+      <span className="environments-settings__number">
+        <input
+          type="number"
+          aria-label={label}
+          className="settings-section__input environments-settings__input"
+          min={min}
+          max={max}
+          key={settings[field]}
+          defaultValue={settings[field]}
+          onBlur={(e) => {
+            const value = Number(e.target.value)
+            const valid = Number.isInteger(value) && value >= min && value <= max
+            if (valid && value !== settings[field]) save({ [field]: value })
+          }}
+        />
+        <span className="environments-settings__suffix">{suffix}</span>
+      </span>
+      {hint && <span className="settings-section__hint">{hint}</span>}
     </div>
   )
 }

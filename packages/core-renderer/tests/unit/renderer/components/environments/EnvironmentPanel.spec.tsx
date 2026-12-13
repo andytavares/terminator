@@ -59,7 +59,7 @@ beforeEach(() => {
     environments: { logs, egress, allowHost, reset, down },
     shell: { openExternal },
   })
-  resetStore(useEnvironmentsStore, { environments: [environment] })
+  resetStore(useEnvironmentsStore, { environments: [environment], panelTab: 'log' })
   resetStore(useSettingsStore, {
     globalSettings: {
       ...DEFAULT_GLOBAL_SETTINGS,
@@ -80,27 +80,25 @@ const renderPanel = async () => {
   return view
 }
 
+const renderOnTab = (panelTab: 'network' | 'ports') => {
+  useEnvironmentsStore.setState({ panelTab })
+  return render(<EnvironmentPanel worktree={WORKTREE} onClose={vi.fn()} />)
+}
+
 describe('EnvironmentPanel — header', () => {
-  it('names the branch, the backend and the size', async () => {
+  it('names the branch, the backend, the size and the address', async () => {
     await renderPanel()
     expect(screen.getByText('feat/coupon-rounding')).toBeTruthy()
-    expect(screen.getByText('apple-container')).toBeTruthy()
-    expect(screen.getByText('2 CPU · 4 GB')).toBeTruthy()
+    expect(screen.getByText('Apple container · 2 CPU · 4 GB · 192.168.64.7')).toBeTruthy()
   })
 
   it('says the environment is starting while it starts', async () => {
-    resetStore(useEnvironmentsStore, { environments: [{ ...environment, state: 'starting' }] })
-    await renderPanel()
-    expect(screen.getByText('Environment starting')).toBeTruthy()
-  })
-
-  it('says why the environment failed', async () => {
-    const reason = 'postCreateCommand failed (exit 1): npm ERR! 404'
     resetStore(useEnvironmentsStore, {
-      environments: [{ ...environment, state: 'failed', reason }],
+      environments: [{ ...environment, state: 'starting' }],
+      panelTab: 'log',
     })
     await renderPanel()
-    expect(screen.getByText(`Environment failed · ${reason}`)).toBeTruthy()
+    expect(screen.getByText('Starting')).toBeTruthy()
   })
 
   it('opens the preview outside the app', async () => {
@@ -110,18 +108,33 @@ describe('EnvironmentPanel — header', () => {
   })
 })
 
-describe('EnvironmentPanel — ports and blocked hosts', () => {
-  it('lists the ports', async () => {
-    await renderPanel()
-    expect(screen.getByText(':30001')).toBeTruthy()
-    expect(screen.getByText(':5432')).toBeTruthy()
+describe('EnvironmentPanel — network', () => {
+  it('lists each blocked host once with how many tries it made', async () => {
+    renderOnTab('network')
+    const row = await screen.findByRole('row', { name: /api\.stripe\.com/ })
+    expect(within(row).getByText('2')).toBeTruthy()
+    expect(screen.getAllByText('api.stripe.com')).toHaveLength(1)
   })
 
-  it('lists each blocked host once and allows it for the workspace', async () => {
-    await renderPanel()
-    expect(screen.getAllByText('api.stripe.com')).toHaveLength(1)
-    await userEvent.click(screen.getByRole('button', { name: 'Allow for this workspace' }))
+  it("adds a blocked host to the workspace's allowed hosts", async () => {
+    renderOnTab('network')
+    await userEvent.click(await screen.findByRole('button', { name: 'Allow' }))
     expect(allowHost).toHaveBeenCalledWith({ worktree: WORKTREE, host: 'api.stripe.com' })
+  })
+
+  it('says so when nothing was blocked', async () => {
+    egress.mockResolvedValue({ data: [] })
+    renderOnTab('network')
+    expect(await screen.findByText('Nothing was blocked.')).toBeTruthy()
+  })
+})
+
+describe('EnvironmentPanel — ports', () => {
+  it('opens each port on localhost outside the app', async () => {
+    renderOnTab('ports')
+    await userEvent.click(screen.getByRole('link', { name: 'localhost:5432' }))
+    expect(screen.getByRole('link', { name: 'localhost:30001' })).toBeTruthy()
+    expect(openExternal).toHaveBeenCalledWith('http://localhost:5432')
   })
 })
 
@@ -154,7 +167,10 @@ describe('EnvironmentPanel — stop', () => {
   })
 
   it('offers no Stop once the environment is down', async () => {
-    resetStore(useEnvironmentsStore, { environments: [{ ...environment, state: 'down' }] })
+    resetStore(useEnvironmentsStore, {
+      environments: [{ ...environment, state: 'down' }],
+      panelTab: 'log',
+    })
     await renderPanel()
     expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull()
   })
@@ -171,6 +187,19 @@ describe('EnvironmentPanel — log tail', () => {
     await waitFor(() => expect(logs.mock.calls.length).toBeGreaterThan(before))
   })
 
+  it('stops reading while Following is off', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    await renderPanel()
+    await userEvent.click(screen.getByRole('button', { name: 'Following' }))
+    const before = logs.mock.calls.length
+    await act(async () => {
+      vi.advanceTimersByTime(LOG_REFRESH_MS * 2)
+    })
+    expect(logs.mock.calls.length).toBe(before)
+  })
+})
+
+describe('EnvironmentPanel — closing', () => {
   it('stops reading when it closes', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
     const { unmount } = await renderPanel()
