@@ -228,7 +228,10 @@ interface SessionState {
   ) => void
   isSessionBusy: (sessionId: string) => boolean
   isProjectBusy: (projectId: string) => boolean
+  /** The operator's own name for the tab. */
   renameSession: (sessionId: string, title: string) => void
+  /** Names the tab from its first prompt, unless the operator named it or it opened with a name. */
+  nameAutomatically: (sessionId: string, title: string, link?: TerminalSession['titleLink']) => void
 
   /** The split of the tab on screen; null when that tab shows alone. */
   getPaneLayout: (projectId: string) => PaneNode | null
@@ -283,6 +286,26 @@ function patchView(
 type SetSessions = StoreApi<SessionState>['setState']
 type GetSessions = StoreApi<SessionState>['getState']
 type SessionData = Pick<SessionState, 'sessions' | 'terminalInstances' | 'projectViews'>
+
+// A new chat's tab is called Chat until its first message names it.
+const PLACEHOLDER_TITLE = /^(Terminal \d+|Chat)$/
+
+/** Whether the app may name the tab: it still has the name it got by default, or one the app gave it. */
+function namedAutomatically(session: TerminalSession): boolean {
+  if (session.titleSource !== undefined) return session.titleSource === 'automatic'
+  return PLACEHOLDER_TITLE.test(session.tabTitle)
+}
+
+function automaticName(
+  s: Pick<SessionState, 'sessions'>,
+  sessionId: string,
+  name: { title: string; link?: TerminalSession['titleLink'] }
+): Partial<SessionState> {
+  const session = s.sessions.get(sessionId)
+  if (session === undefined || !namedAutomatically(session)) return s
+  const patch = { tabTitle: name.title, titleSource: 'automatic' as const, titleLink: name.link }
+  return patchSession(s, sessionId, patch) ?? s
+}
 
 /** The request's title, or the project's next "Terminal N", counting it. */
 function resolveTitle(set: SetSessions, get: GetSessions, request: NewSessionRequest): string {
@@ -544,7 +567,6 @@ function lifecycleSlice(
   | 'moveSession'
   | 'reorderSessions'
   | 'handleProcessExit'
-  | 'renameSession'
 > {
   return {
     createSession: (request) => createSession(set, get, request),
@@ -560,8 +582,23 @@ function lifecycleSlice(
     reorderSessions: (projectId, orderedIds) =>
       set((s) => patchView(s, projectId, { order: orderedIds })),
     handleProcessExit: (sessionId) => set((s) => exitedSession(s, sessionId)),
+  }
+}
+
+/** The tab's name: the operator's own, or one the app gives it from its first prompt. */
+function titleSlice(set: SetSessions): Slice<'renameSession' | 'nameAutomatically'> {
+  return {
     renameSession: (sessionId, title) =>
-      set((s) => patchSession(s, sessionId, { tabTitle: title }) ?? s),
+      set(
+        (s) =>
+          patchSession(s, sessionId, {
+            tabTitle: title,
+            titleSource: 'operator',
+            titleLink: undefined,
+          }) ?? s
+      ),
+    nameAutomatically: (sessionId, title, link) =>
+      set((s) => automaticName(s, sessionId, { title, link })),
   }
 }
 
@@ -749,6 +786,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   projectViews: new Map(),
   focusRequest: null,
   ...lifecycleSlice(set, get),
+  ...titleSlice(set),
   ...activitySlice(set),
   ...terminalSlice(set),
   ...bellSlice(set),

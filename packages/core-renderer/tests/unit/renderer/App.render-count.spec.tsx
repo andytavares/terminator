@@ -73,6 +73,7 @@ const system: SystemMetrics = {
 function stubElectronApi(): void {
   installElectronApi({
     schedules: { onRun: () => () => {} },
+    sessions: { onNamed: () => () => {} },
     terminal: { onProcessExit: () => () => {}, input: () => {} },
     notifications: { list: async () => [], onPush: () => () => {} },
     extensionBridge: { on: () => () => {} },

@@ -17,6 +17,7 @@ import { useChatContextStore, type ChatRoot } from '../../../../src/stores/chat-
 import { useWorkspaceStore } from '../../../../src/stores/workspace.store'
 import { useSessionStore } from '../../../../src/stores/session.store'
 import { useTaskStore } from '../../../../src/stores/task.store'
+import { useSettingsStore } from '../../../../src/stores/settings.store'
 import { useExtensionRegistry } from '../../../../src/extensions/registry'
 import { electronApiOf } from '../../../../../test-support/src/electron-api'
 import {
@@ -25,6 +26,7 @@ import {
   workspaceFixture,
 } from '../../../../../test-support/src/renderer-stores'
 import { SCRATCH_PROJECT_ID, type Project } from '../../../../../core-shared/src/types/index'
+import { DEFAULT_GLOBAL_SETTINGS } from '../../../../../core-shared/src/schemas/settings.schema'
 import type { ElectronAPI } from '../../../../../core-shared/src/electron-api/api-type'
 import { task } from '../home/fixtures'
 
@@ -44,6 +46,7 @@ const git = {
   listWorktrees: vi.fn<ElectronAPI['git']['listWorktrees']>(),
 }
 const homeBranchName = { get: vi.fn<ElectronAPI['homeBranchName']['get']>() }
+const sessions = { suggestName: vi.fn<ElectronAPI['sessions']['suggestName']>() }
 const closeSession = vi.fn()
 
 beforeEach(() => {
@@ -57,7 +60,11 @@ beforeEach(() => {
   git.listBranches.mockResolvedValue({ branches: [] })
   git.listWorktrees.mockResolvedValue({ worktrees: [] })
   homeBranchName.get.mockResolvedValue({ text: 'feat/rate-limits' })
-  vi.stubGlobal('window', { electronAPI: electronApiOf({ agents, git, homeBranchName }) })
+  sessions.suggestName.mockReturnValue(new Promise(() => {}))
+  vi.stubGlobal('window', {
+    electronAPI: electronApiOf({ agents, git, homeBranchName, sessions }),
+  })
+  useSettingsStore.setState({ globalSettings: DEFAULT_GLOBAL_SETTINGS })
   closeSession.mockResolvedValue(undefined)
   useSessionStore.setState({ ...useSessionStore.getInitialState(), closeSession })
   useChatContextStore.setState({ chats: new Map() })
@@ -161,22 +168,87 @@ describe('sendFirstMessage — no folders attached', () => {
   })
 })
 
-describe('sendFirstMessage — names the chat for its first message', () => {
-  /** The chat tab chat-1 in the session list, still named Chat. */
-  const chatTab = (): void => {
-    chatWith([])
-    const tab = terminalSessionOf({ id: 'chat-1', projectId: SCRATCH_PROJECT_ID, tabTitle: 'Chat' })
-    useSessionStore.setState({ sessions: new Map([['chat-1', tab]]) })
-  }
-  const chatTitle = () => useSessionStore.getState().sessions.get('chat-1')?.tabTitle
+/** The chat tab chat-1 in the session list, still named Chat. */
+const chatTab = (): void => {
+  chatWith([])
+  const tab = terminalSessionOf({ id: 'chat-1', projectId: SCRATCH_PROJECT_ID, tabTitle: 'Chat' })
+  useSessionStore.setState({ sessions: new Map([['chat-1', tab]]) })
+}
+const chatTitle = () => useSessionStore.getState().sessions.get('chat-1')?.tabTitle
 
-  it('takes the first line of the message as the tab title', async () => {
+/** Names tabs from their first prompt set to `on`. */
+const nameFromPrompt = (on: boolean): void =>
+  useSettingsStore.setState({
+    globalSettings: {
+      ...DEFAULT_GLOBAL_SETTINGS,
+      ui: { ...DEFAULT_GLOBAL_SETTINGS.ui, nameSessionsFromPrompt: on },
+    },
+  })
+
+const PR_LINK = 'https://github.com/acme/api/pull/490'
+
+describe('sendFirstMessage — names the chat from its first message', () => {
+  it('names the tab with a short name at once, then with the suggested one', async () => {
+    chatTab()
+    const pr = {
+      name: 'Add rate limits',
+      source: { kind: 'gh' as const, title: 'Add rate limits to the gateway', url: PR_LINK },
+    }
+    let answer: (reply: { data: typeof pr }) => void = () => {}
+    sessions.suggestName.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    await sendFirstMessage('chat-1', `Can you look at ${PR_LINK}`)
+    expect(chatTitle()).toBe('PR #490')
+    expect(sessions.suggestName).toHaveBeenCalledWith({ text: `Can you look at ${PR_LINK}` })
+    answer({ data: pr })
+    await expect.poll(chatTitle).toBe('Add rate limits')
+    expect(useSessionStore.getState().sessions.get('chat-1')?.titleLink).toEqual({
+      title: 'Add rate limits to the gateway',
+      url: PR_LINK,
+    })
+  })
+
+  it('never leaves the link itself in the title of a message that starts with one', async () => {
+    chatTab()
+    await sendFirstMessage('chat-1', 'https://docs.example.com/guides/rate-limits?ref=chat')
+    expect(chatTitle()).not.toContain('http')
+  })
+})
+
+describe('sendFirstMessage — a name suggested after the operator renamed the tab', () => {
+  it('keeps the name the operator gave the tab', async () => {
+    chatTab()
+    let answer: (reply: { data: { name: string; source: { kind: 'prompt' } } }) => void = () => {}
+    const reply = new Promise<Parameters<typeof answer>[0]>((resolve) => (answer = resolve))
+    sessions.suggestName.mockReturnValue(reply)
+    await sendFirstMessage('chat-1', 'Add a per-client rate limit to the gateway')
+    useSessionStore.getState().renameSession('chat-1', 'Gateway')
+    answer({ data: { name: 'Gateway rate limits', source: { kind: 'prompt' } } })
+    await reply
+    expect(chatTitle()).toBe('Gateway')
+  })
+})
+
+describe('sendFirstMessage — a first message of attached context only', () => {
+  it('keeps the chat named Chat and asks for no name', async () => {
+    chatTab()
+    const citation = { entryIndex: 0, quote: 'a monad', comment: 'Explain this' }
+    await sendFirstMessage('chat-1', promptWithContext('', { sessions: [], citations: [citation] }))
+    expect(chatTitle()).toBe('Chat')
+    expect(sessions.suggestName).not.toHaveBeenCalled()
+  })
+})
+
+describe('sendFirstMessage — naming from the first message turned off', () => {
+  it('takes the first line of the message as the tab title and asks for no name', async () => {
+    nameFromPrompt(false)
     chatTab()
     await sendFirstMessage('chat-1', '  Add a per-client rate limit\nto the gateway')
     expect(chatTitle()).toBe('Add a per-client rate limit')
+    expect(sessions.suggestName).not.toHaveBeenCalled()
   })
 
   it('names the chat for the typed text, not the context attached after it', async () => {
+    nameFromPrompt(false)
     chatTab()
     const citation = { entryIndex: 0, quote: 'a monad', comment: 'Explain this' }
     const text = promptWithContext('', { sessions: [], citations: [citation] })
@@ -185,6 +257,7 @@ describe('sendFirstMessage — names the chat for its first message', () => {
   })
 
   it('cuts a long first line to 80 characters', async () => {
+    nameFromPrompt(false)
     chatTab()
     await sendFirstMessage('chat-1', 'x'.repeat(81))
     expect(chatTitle()).toBe('x'.repeat(80))

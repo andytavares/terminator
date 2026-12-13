@@ -172,6 +172,55 @@ describe('useSessionStore — renameSession', () => {
   })
 })
 
+const namedTab = () => useSessionStore.getState().sessions.get('sess-1')
+const seedTab = (patch: Partial<TerminalSession>) =>
+  useSessionStore.setState({ sessions: new Map([['sess-1', makeSession(patch)]]) })
+
+describe('useSessionStore — nameAutomatically names a tab nobody named', () => {
+  setUpUseSessionStore()
+
+  it('names a tab that still has its Terminal N name, keeping the link it came from', () => {
+    seedTab({ tabTitle: 'Terminal 3' })
+    const link = { title: 'Add rate limits', url: 'https://github.com/acme/api/pull/490' }
+    useSessionStore.getState().nameAutomatically('sess-1', 'PR #490', link)
+    expect(namedTab()).toMatchObject({
+      tabTitle: 'PR #490',
+      titleSource: 'automatic',
+      titleLink: link,
+    })
+  })
+
+  it('names a new chat tab that is still called Chat', () => {
+    seedTab({ tabTitle: 'Chat' })
+    useSessionStore.getState().nameAutomatically('sess-1', 'Rate limits')
+    expect(namedTab()?.tabTitle).toBe('Rate limits')
+  })
+
+  it('replaces its own earlier automatic name', () => {
+    seedTab({ tabTitle: 'Terminal 3' })
+    useSessionStore.getState().nameAutomatically('sess-1', 'PR #490')
+    useSessionStore.getState().nameAutomatically('sess-1', 'Add rate limits')
+    expect(namedTab()?.tabTitle).toBe('Add rate limits')
+  })
+})
+
+describe('useSessionStore — nameAutomatically keeps a name that was chosen', () => {
+  setUpUseSessionStore()
+
+  it('keeps the name the operator gave the tab', () => {
+    seedTab({ tabTitle: 'Terminal 3' })
+    useSessionStore.getState().renameSession('sess-1', 'Gateway work')
+    useSessionStore.getState().nameAutomatically('sess-1', 'Rate limits')
+    expect(namedTab()).toMatchObject({ tabTitle: 'Gateway work', titleSource: 'operator' })
+  })
+
+  it('keeps a name the tab opened with', () => {
+    seedTab({ tabTitle: 'Resume review' })
+    useSessionStore.getState().nameAutomatically('sess-1', 'Rate limits')
+    expect(namedTab()?.tabTitle).toBe('Resume review')
+  })
+})
+
 describe('useSessionStore — closeSession', () => {
   setUpUseSessionStore()
 

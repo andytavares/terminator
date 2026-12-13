@@ -84,6 +84,17 @@ test('Cmd+Option+N opens a chat under Scratch, and its first message gets a repl
   await expect.poll(() => promptsSent(handle.userDataDir)).toEqual(['Hello'])
 })
 
+test('a chat whose first message is only a link is named without the link itself', async () => {
+  const { page } = handle
+  await page.keyboard.press('ControlOrMeta+Alt+KeyN')
+  await expect(page.getByRole('heading', { name: GREETING })).toBeVisible()
+
+  await sendMessage(page, 'http://127.0.0.1:9/notes/rate-limits')
+  const scratch = page.getByRole('group', { name: 'Scratch' })
+  await expect(scratch).toContainText('127.0.0.1')
+  await expect(scratch).not.toContainText('http')
+})
+
 test('the greeting of a new chat sits in the same centred column as the composer', async () => {
   const { page } = handle
   await page.keyboard.press('ControlOrMeta+Alt+KeyN')

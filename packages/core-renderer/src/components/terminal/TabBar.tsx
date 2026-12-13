@@ -425,6 +425,13 @@ export function TabStateIcon({ session }: { session: TerminalSession }): React.J
   )
 }
 
+/** The tab's whole name, a tab bar cuts it short, and the page an automatic name came from. */
+function nameTooltip({ tabTitle, titleLink }: TerminalSession): string {
+  const from = titleLink?.title === undefined ? [] : [`From: ${titleLink.title}`]
+  const url = titleLink?.url === undefined ? [] : [titleLink.url]
+  return [tabTitle, ...from, ...url].join('\n')
+}
+
 /** The tab's name and its own ticket key, or the editor open on it. */
 function TabLabel({ session, editing, factsById }: SessionTabProps): React.JSX.Element {
   if (editing.note.id === session.id) {
@@ -436,7 +443,9 @@ function TabLabel({ session, editing, factsById }: SessionTabProps): React.JSX.E
   const key = ownLinkKey(factsById.get(session.id))
   return (
     <>
-      <span className="tab-bar__title">{session.tabTitle}</span>
+      <span className="tab-bar__title" title={nameTooltip(session)}>
+        {session.tabTitle}
+      </span>
       {key !== null && <span className="tab-bar__key">{key}</span>}
     </>
   )

@@ -335,6 +335,31 @@ describe('TabBar — calls onSelectProjectTab with tab id when extension tab is 
   })
 })
 
+describe('TabBar — the name tooltip', () => {
+  it('shows the full name, the page it came from and its link', () => {
+    const link = {
+      title: 'Add rate limits to the gateway',
+      url: 'https://github.com/acme/api/pull/490',
+    }
+    seedSessions(
+      [session('ses-1', { tabTitle: 'PR #490', titleSource: 'automatic', titleLink: link })],
+      'ses-1'
+    )
+    renderTabBar()
+    expect(screen.getByText('PR #490').getAttribute('title')).toBe(
+      'PR #490\nFrom: Add rate limits to the gateway\nhttps://github.com/acme/api/pull/490'
+    )
+  })
+
+  it('shows only the full name of a tab the operator named', () => {
+    seedSessions([session('ses-1', { tabTitle: 'Gateway rate limits and retries' })], 'ses-1')
+    renderTabBar()
+    expect(screen.getByText('Gateway rate limits and retries').getAttribute('title')).toBe(
+      'Gateway rate limits and retries'
+    )
+  })
+})
+
 describe('TabBar — double-click on session title shows rename input', () => {
   it('double-click on session title shows rename input', async () => {
     const user = userEvent.setup()

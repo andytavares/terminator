@@ -61,6 +61,7 @@ describe('useInitialLoad: the Home feed', () => {
     const feedChanged = pushedEvent<[MergedHomeFeed]>()
     installElectronApi({
       schedules: { onRun: () => () => {} },
+      sessions: { onNamed: () => () => {} },
       terminal: { onProcessExit: () => () => {} },
       extension: { onCommandsChanged: () => () => {} },
       homeFeed: {

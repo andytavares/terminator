@@ -259,6 +259,7 @@ function coreParts(data: MainData, events: MainEvents, sent: MainSent) {
       getWorkspace: async (id: string) => ({ settings: mainSettings.getWorkspaceSettings(id) }),
       updateGlobal: sent.updateGlobal,
     },
+    sessions: { onNamed: () => () => {} },
   }
 }
 

@@ -2,6 +2,7 @@ import type { AgentStarted } from '@terminator/extension-sdk'
 import { useChatContextStore, type ChatContext, type ChatRoot } from '../stores/chat-context.store'
 import { useWorkspaceStore } from '../stores/workspace.store'
 import { useSessionStore } from '../stores/session.store'
+import { useSettingsStore } from '../stores/settings.store'
 import { useTaskStore } from '../stores/task.store'
 import { useExtensionRegistry } from '../extensions/registry'
 import { recordUse } from '../usage/record'
@@ -17,6 +18,7 @@ import {
 import { checkRepos } from '../components/home/across-repos'
 import { splitAttachedContext } from '../components/agent/attached-context'
 import { promptBranch } from '../../../core-shared/src/home/branch-name'
+import { quickName } from '../../../core-shared/src/session-names'
 import { SCRATCH_PROJECT_ID, type Workspace } from '../../../core-shared/src/types/index'
 import type { QueuedMessage } from '../../../core-shared/src/schemas/agents.schema'
 
@@ -75,6 +77,24 @@ function forgetWhenClosed(sessionId: string): void {
 const firstLineTitle = (text: string): string =>
   splitAttachedContext(text).text.trim().split('\n')[0].slice(0, TASK_TITLE_LENGTH) || TITLE
 
+/** Names the tab from what was typed: a short name at once, then the one main suggests, unless
+ *  the operator renamed the tab meanwhile. Off in settings, the first line as before. */
+function nameChat(sessionId: string, text: string): void {
+  const sessions = useSessionStore.getState()
+  if (useSettingsStore.getState().globalSettings?.ui?.nameSessionsFromPrompt === false) {
+    sessions.renameSession(sessionId, firstLineTitle(text))
+    return
+  }
+  const typed = splitAttachedContext(text).text
+  sessions.nameAutomatically(sessionId, quickName(typed))
+  if (typed.trim() === '') return
+  void window.electronAPI.sessions.suggestName({ text: typed }).then((reply) => {
+    if (!('data' in reply)) return
+    const { title, url } = reply.data.source
+    useSessionStore.getState().nameAutomatically(sessionId, reply.data.name, { title, url })
+  })
+}
+
 function sendPrompt(sessionId: string, text: string, images?: ChatImage[]): void {
   void window.electronAPI.agents.prompt({ sessionId, text, images })
 }
@@ -95,7 +115,7 @@ export async function sendFirstMessage(
     return problem
   }
   sendPrompt(sessionId, text, images)
-  useSessionStore.getState().renameSession(sessionId, firstLineTitle(text))
+  nameChat(sessionId, text)
   useChatContextStore.getState().forget(sessionId)
   return null
 }
