@@ -1,0 +1,19 @@
+tests/e2e/core-ipc.spec.ts
+  s_b758ce121414d2::t_81e9b2f91040b6 95-99,224-226,241
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ce15a3fa7a316100cdb6f088b9c9aef0dd71be21",
+  "prompts": {},
+  "sessions": {
+    "s_b758ce121414d2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "89125179-9193-4146-8a07-9f82a5191c85",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
