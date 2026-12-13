@@ -1,0 +1,45 @@
+docs/ARCHITECTURE.md
+  s_b758ce121414d2::t_066abd84f0ed1e 385-388
+docs/EXTENSION-DEVELOPMENT.md
+  s_b758ce121414d2::t_95f21bbd5178f5 98
+docs/adr/169-the-app-band-takes-a-short-caption.md
+  s_b758ce121414d2::t_aeb895f6fc9bd6 1-27
+packages/core-renderer/src/components/sidebar/AppBand.css
+  s_b758ce121414d2::t_524af489dc6e11 9-14,24,56,103-105,108-110
+packages/core-renderer/src/components/sidebar/AppBand.tsx
+  s_b758ce121414d2::t_249845eb4335c1 64
+packages/core-renderer/src/extensions/loader.ts
+  s_b758ce121414d2::t_fd08c68abf4ea0 45
+packages/core-renderer/src/extensions/registry.ts
+  s_b758ce121414d2::t_54bc01ba789b33 20-21
+packages/core-renderer/src/shell/core-tabs.tsx
+  s_b758ce121414d2::t_dcbb1b3c1535c2 106
+packages/core-renderer/tests/unit/renderer/components/AppBand.spec.tsx
+  s_b758ce121414d2::t_ca84940f7c2d46 65-79
+packages/core-renderer/tests/unit/renderer/extensions/loader.spec.ts
+  s_b758ce121414d2::t_128790511c41c0 322-333
+packages/core-renderer/tests/unit/renderer/shell/core-tabs.spec.tsx
+  s_b758ce121414d2::t_3001f98d806dbb 101-105
+packages/core-shared/src/schemas/extension.schema.ts
+  s_b758ce121414d2::t_05f9213485b7ad 35,38
+packages/core-shared/src/types/index.ts
+  s_b758ce121414d2::t_888700109b5426 149
+packages/core-shared/tests/unit/shared/schemas/extension.schema.spec.ts
+  s_b758ce121414d2::t_cb03e62c48e1dd 118-133
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b04343ee822b8b495f3ac43d76d3b1ed22707b0e",
+  "prompts": {},
+  "sessions": {
+    "s_b758ce121414d2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "89125179-9193-4146-8a07-9f82a5191c85",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
