@@ -86,7 +86,6 @@ function applyAskReport(file: string): void {
   try {
     const report = parseAskReport(JSON.parse(fs.readFileSync(claimed, 'utf8')))
     if (report === null) return
-    noteFirstPrompt(report)
     const inTurn = turnChangeOf(report)
     if (inTurn !== null) setTurn(report.terminal, inTurn)
     if (inTurn === false) void recordAgentOutputs(report.terminal)
@@ -95,6 +94,7 @@ function applyAskReport(file: string): void {
       asks.set(report.terminal, change.ask)
       announce(report.terminal, change.ask)
     } else if (change.kind === 'clear') clearAsk(report.terminal)
+    noteFirstPrompt(report)
   } catch {
     // Not a report, or unreadable: nothing to record.
   } finally {

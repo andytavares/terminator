@@ -212,3 +212,15 @@ describe('the ask watcher and the first prompt of a terminal', () => {
     expect(firstPrompts).toEqual([['s1', 'fix the flaky login test']])
   })
 })
+
+describe('the ask watcher — a first-prompt listener that fails', () => {
+  it('still records the turn when a first-prompt listener throws', async () => {
+    const mod = await load()
+    mod.onFirstPrompt(() => {
+      throw new Error('settings not loaded')
+    })
+    stop = mod.startAskWatcher()
+    write('s1', { event: 'prompt', prompt: 'fix the flaky login test' })
+    await eventually(() => expect(turns).toEqual([['s1', true]]))
+  })
+})

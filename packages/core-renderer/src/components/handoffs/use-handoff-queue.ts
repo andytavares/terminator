@@ -78,11 +78,12 @@ function rowFrom(queue: HandoffQueue, step: 1 | -1): Handoff | undefined {
 }
 
 /** Marks the handoff done and moves the selection to the row after it, or else before it. */
-function markDoneAndMoveOn(queue: HandoffQueue, handoff: Handoff): void {
-  if (handoff.status === 'done' || unfinishedAfter(handoff, queue.all).length > 0) return
+function markDoneAndMoveOn(queue: HandoffQueue, handoff: Handoff): boolean {
+  if (handoff.status === 'done' || unfinishedAfter(handoff, queue.all).length > 0) return false
   const at = queue.shown.indexOf(handoff)
   select(queue.shown[at + 1] ?? queue.shown[at - 1])
   markHandoffDone(handoff)
+  return true
 }
 
 export type HandoffKey = 'down' | 'up' | 'done' | 'open' | 'copy' | 'reopen' | 'filter' | 'undo'
@@ -118,8 +119,7 @@ export interface HandoffKeyActions {
 export function useHandoffActions({ queue, openSessionOf, focusFilter }: HandoffKeyActions) {
   const lastDone = useRef<Handoff | null>(null)
   const markDone = (handoff: Handoff): void => {
-    lastDone.current = handoff
-    markDoneAndMoveOn(queue, handoff)
+    if (markDoneAndMoveOn(queue, handoff)) lastDone.current = handoff
   }
   const { reopen } = useHandoffsStore.getState()
   const onSelected = (act: (handoff: Handoff) => void) => () => {
@@ -141,7 +141,7 @@ export function useHandoffActions({ queue, openSessionOf, focusFilter }: Handoff
   return { markDone, run }
 }
 
-/** The keydown handler for the screen's root: keys act unless the operator is typing. */
+/** The keydown handler for the queue and the reader: keys act unless the operator is typing. */
 export function onHandoffKeyDown(run: Record<HandoffKey, () => void>) {
   return (event: React.KeyboardEvent): void => {
     if (event.metaKey || event.ctrlKey || event.altKey || isTextField(event.target)) return

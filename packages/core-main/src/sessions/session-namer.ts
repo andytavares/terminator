@@ -25,21 +25,23 @@ export interface NamerCommand {
   command: string
   args: string[]
   timeoutMs: number
-  env: NodeJS.ProcessEnv
+  unsetEnv?: string[]
 }
 
 /** @internal Specs pass fakes; nothing is spawned or fetched. */
 export interface SessionNamerDeps {
   run: (command: NamerCommand) => Promise<{ exitCode: number; stdout: string }>
-  fetch: (url: string, init: { signal: AbortSignal }) => Promise<Response>
+  fetch: (url: string, init: { signal: AbortSignal; credentials: 'omit' }) => Promise<Response>
 }
 
 // gh and claude are found on the login-shell PATH: a Dock launch has only /usr/bin:/bin.
-// Empty input closes stdin, which `claude -p` would otherwise wait on.
+// The env is copied only after that PATH is in place. Empty input closes stdin, which
+// `claude -p` would otherwise wait on.
 const defaultDeps: SessionNamerDeps = {
-  run: async (command) => {
+  run: async ({ unsetEnv = [], ...shape }) => {
     await loginShellPathReady()
-    const { env, ...shape } = command
+    const env = { ...process.env }
+    for (const name of unsetEnv) delete env[name]
     const result = await runTextCommand({ ...shape, cwd: os.homedir(), input: '' }, env)
     return { exitCode: result.didNotRun ? 127 : result.exitCode, stdout: result.stdout }
   },
@@ -51,7 +53,7 @@ async function githubTitle(link: string, deps: SessionNamerDeps): Promise<string
   if (item === null) return null
   const args = [item.kind, 'view', link, '--json', 'title', '-q', '.title']
   const result = await deps
-    .run({ command: 'gh', args, timeoutMs: LINK_TIMEOUT_MS, env: process.env })
+    .run({ command: 'gh', args, timeoutMs: LINK_TIMEOUT_MS })
     .catch(() => null)
   const title = result?.exitCode === 0 ? result.stdout.trim() : ''
   return title === '' ? null : title
@@ -101,7 +103,10 @@ export function titleOfPage(html: string): string | null {
 
 async function pageTitle(link: string, deps: SessionNamerDeps): Promise<string | null> {
   try {
-    const response = await deps.fetch(link, { signal: AbortSignal.timeout(LINK_TIMEOUT_MS) })
+    const response = await deps.fetch(link, {
+      signal: AbortSignal.timeout(LINK_TIMEOUT_MS),
+      credentials: 'omit',
+    })
     return response.status >= 400 ? null : titleOfPage(await readHead(response))
   } catch {
     return null
@@ -132,8 +137,6 @@ async function nameFromClaude(
   title: string | undefined,
   deps: SessionNamerDeps
 ): Promise<string | null> {
-  const env = { ...process.env }
-  delete env.TERMINATOR_SESSION_ID
   const args = [
     '-p',
     '--model',
@@ -142,7 +145,12 @@ async function nameFromClaude(
     summaryInstruction(prompt, title),
   ]
   const result = await deps
-    .run({ command: 'claude', args, timeoutMs: SUMMARY_TIMEOUT_MS, env })
+    .run({
+      command: 'claude',
+      args,
+      timeoutMs: SUMMARY_TIMEOUT_MS,
+      unsetEnv: ['TERMINATOR_SESSION_ID'],
+    })
     .catch(() => null)
   return result?.exitCode === 0 ? isGoodName(result.stdout) : null
 }

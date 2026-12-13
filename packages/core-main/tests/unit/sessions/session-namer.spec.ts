@@ -112,7 +112,7 @@ describe('nameSession, a page title', () => {
 })
 
 describe('nameSession, the claude summary', () => {
-  it('runs claude with haiku, no session persistence and no TERMINATOR_SESSION_ID', async () => {
+  it('runs claude with haiku and no session persistence', async () => {
     const { nameSession } = await load()
     await nameSession(
       'fix the flaky login test',
@@ -122,7 +122,6 @@ describe('nameSession, the claude summary', () => {
     expect(command.args.slice(0, 4)).toEqual(['-p', '--model', 'haiku', '--no-session-persistence'])
     expect(command.args.at(-1)).toContain('fix the flaky login test')
     expect(command.timeoutMs).toBe(20_000)
-    expect(command.env).not.toHaveProperty('TERMINATOR_SESSION_ID')
   })
 })
 

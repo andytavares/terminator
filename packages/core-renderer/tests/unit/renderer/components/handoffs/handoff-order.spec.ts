@@ -8,6 +8,7 @@ import {
 import { fact } from '../../sidebar/fixtures/facts'
 import type { Handoff } from '../../../../../../core-shared/src/schemas/handoff.schema'
 import type { SessionFacts } from '../../../../../src/sidebar/session-facts'
+import { blockerNumberOf } from '../../../../../src/components/handoffs/use-handoff-queue'
 
 const handoff = (id: string, createdAt: string, overrides: Partial<Handoff> = {}): Handoff => ({
   id,
@@ -123,5 +124,18 @@ describe('handoffsOfSessions', () => {
   it('keeps no shell-filed handoff for a session with no agent', () => {
     const shell = fact({ sessionId: 'term-1', agent: null })
     expect(handoffsOfSessions([handoff('from-shell', '1')], [shell])).toEqual([])
+  })
+})
+
+describe('blockerNumberOf', () => {
+  it('numbers the handoff a waiting one is after, and drops it once that one is done', () => {
+    const install = handoff('install', '2026-12-12T07:00:00.000Z')
+    const seed = handoff('seed', '2026-12-12T08:00:00.000Z')
+    const merge = handoff('merge', '2026-12-12T09:00:00.000Z', { after: ['seed'] })
+    const all = [install, seed, merge]
+    expect(blockerNumberOf(merge, all, orderHandoffs(all))).toBe(2)
+    const seedDone = { ...seed, status: 'done' as const, doneAt: '2026-12-12T10:00:00.000Z' }
+    const afterSeed = [install, seedDone, merge]
+    expect(blockerNumberOf(merge, afterSeed, orderHandoffs(afterSeed))).toBeNull()
   })
 })

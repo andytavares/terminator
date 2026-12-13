@@ -106,6 +106,41 @@ describe('HandoffsScreen, keys', () => {
     await user.keyboard('k')
     expect(selectedRow()).toBe('Run the seed script')
   })
+
+  it('leaves the selection alone when the arrows move the Arrange switch', async () => {
+    const user = userEvent.setup()
+    resetStore(useHandoffsStore, { handoffs: threeInOrder() })
+    render(<HandoffsScreen />)
+    await user.click(screen.getByRole('button', { name: 'Run the seed script' }))
+    await user.click(screen.getByRole('radio', { name: 'Order' }))
+    await user.keyboard('{ArrowDown}')
+    expect(selectedRow()).toBe('Run the seed script')
+  })
+})
+
+describe('HandoffsScreen, Z', () => {
+  it('reopens the handoff E just marked done', async () => {
+    const user = userEvent.setup()
+    resetStore(useHandoffsStore, { handoffs: threeInOrder() })
+    render(<HandoffsScreen />)
+    await user.click(screen.getByRole('button', { name: 'Run the seed script' }))
+    await user.keyboard('ez')
+    expect(reopen).toHaveBeenCalledWith({ id: 'seed' })
+  })
+
+  it('reopens nothing when E did nothing, as on a done handoff', async () => {
+    const user = userEvent.setup()
+    resetStore(useHandoffsStore, {
+      handoffs: [
+        handoff('old', 'Approve the token', { status: 'done', doneAt: '2026-12-11T09:00:00.000Z' }),
+      ],
+    })
+    render(<HandoffsScreen />)
+    await user.click(screen.getByRole('radio', { name: /^Done/ }))
+    await user.click(screen.getByRole('button', { name: 'Approve the token' }))
+    await user.keyboard('ez')
+    expect(reopen).not.toHaveBeenCalled()
+  })
 })
 
 describe('HandoffsScreen, E', () => {

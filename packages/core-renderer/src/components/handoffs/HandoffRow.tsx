@@ -29,6 +29,11 @@ function rowSubLine({ handoff, showPlace }: Pick<HandoffRowProps, 'handoff' | 's
   return [...place, handoff.status === 'done' ? doneBy : null].filter(Boolean).join(' · ')
 }
 
+/** A done handoff counts its age from when it was done, an open one from when it was filed. */
+function ageFrom(handoff: Handoff): string {
+  return handoff.status === 'done' && handoff.doneAt !== null ? handoff.doneAt : handoff.createdAt
+}
+
 function handoffRowClass({ handoff, blockerNumber, selected }: HandoffRowProps): string {
   const classes = ['handoff-row']
   if (selected) classes.push('handoff-row--selected')
@@ -54,7 +59,7 @@ export function HandoffRow(props: HandoffRowProps): React.JSX.Element {
         {handoff.status === 'done' ? <Check /> : number}
       </span>
       <span className="handoff-row__title">{handoff.title}</span>
-      <span className="handoff-row__age">{compactAge(now - Date.parse(handoff.createdAt))}</span>
+      <span className="handoff-row__age">{compactAge(now - Date.parse(ageFrom(handoff)))}</span>
       <span className="handoff-row__sub">
         {blockerNumber !== null && (
           <span className="handoff-row__lock">

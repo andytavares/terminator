@@ -36,8 +36,8 @@ const environment: Environment = {
   startedAt: null,
 }
 
-const blockedEvent = (host: string) => ({
-  at: '2026-12-11T10:00:00Z',
+const blockedEvent = (host: string, at = '2026-12-11T10:00:00Z') => ({
+  at,
   host,
   method: 'POST',
   path: '/charge',
@@ -114,6 +114,22 @@ describe('EnvironmentPanel — network', () => {
     const row = await screen.findByRole('row', { name: /api\.stripe\.com/ })
     expect(within(row).getByText('2')).toBeTruthy()
     expect(screen.getAllByText('api.stripe.com')).toHaveLength(1)
+  })
+})
+
+describe('EnvironmentPanel — network times', () => {
+  it("shows when each host's newest try was", async () => {
+    egress.mockResolvedValue({
+      data: [
+        blockedEvent('api.stripe.com', '2026-12-11T10:00:00Z'),
+        blockedEvent('api.stripe.com', '2026-12-11T10:05:00Z'),
+        blockedEvent('api.stripe.com', '2026-12-11T09:55:00Z'),
+      ],
+    })
+    renderOnTab('network')
+    const row = await screen.findByRole('row', { name: /api\.stripe\.com/ })
+    const newest = new Date('2026-12-11T10:05:00Z').toLocaleString()
+    expect(within(row).getByTitle(newest)).toBeTruthy()
   })
 
   it("adds a blocked host to the workspace's allowed hosts", async () => {

@@ -192,6 +192,7 @@ interface BodyProps {
   queue: HandoffQueue
   facts: SessionFacts[]
   markDone: (handoff: Handoff) => void
+  onKeyDown: (event: React.KeyboardEvent) => void
 }
 
 function SelectedReader({ queue, facts, markDone }: BodyProps): React.JSX.Element | null {
@@ -214,7 +215,7 @@ function HandoffsBody(props: BodyProps): React.JSX.Element {
   const { queue } = props
   if (queue.listed.length === 0) return <EmptyQueue queue={queue} />
   return (
-    <div className="handoffs-screen__body">
+    <div className="handoffs-screen__body" onKeyDown={props.onKeyDown}>
       <section className="handoffs-screen__queue" aria-label="Queue">
         <div className="handoffs-screen__rows">
           <QueueList queue={queue} />
@@ -239,9 +240,14 @@ export function HandoffsScreen(): React.JSX.Element {
   })
   useEffect(() => () => useHandoffsStore.getState().focus(null), [])
   return (
-    <div className="wall handoffs-screen" onKeyDown={onHandoffKeyDown(run)}>
+    <div className="wall handoffs-screen">
       <HandoffsBar queue={queue} inputRef={filterRef} />
-      <HandoffsBody queue={queue} facts={facts} markDone={markDone} />
+      <HandoffsBody
+        queue={queue}
+        facts={facts}
+        markDone={markDone}
+        onKeyDown={onHandoffKeyDown(run)}
+      />
     </div>
   )
 }

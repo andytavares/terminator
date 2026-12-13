@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import type { SessionNameSuggestion } from '../../../../core-shared/src/session-names'
+import { quickName, type SessionNameSuggestion } from '../../../../core-shared/src/session-names'
 import { eventually } from '../../../../test-support/src/eventually'
 
 type Handler = (event: unknown, payload?: unknown) => unknown
@@ -64,11 +64,17 @@ describe('sessions:suggest-name', () => {
 })
 
 describe('sessions:named', () => {
-  it("sends the name of a terminal's first prompt to the window", async () => {
+  it("sends the quick name of a terminal's first prompt at once, then the namer's name", async () => {
     await register()
     watcher.firstPrompt!('terminal-7', 'review PR 490')
+    expect(sent).toEqual([
+      [
+        'sessions:named',
+        { sessionId: 'terminal-7', name: quickName('review PR 490'), source: { kind: 'prompt' } },
+      ],
+    ])
     await eventually(() =>
-      expect(sent).toEqual([['sessions:named', { sessionId: 'terminal-7', ...NAMED }]])
+      expect(sent.at(-1)).toEqual(['sessions:named', { sessionId: 'terminal-7', ...NAMED }])
     )
   })
 
