@@ -143,6 +143,7 @@ const handoffWith = (id: string, status: Handoff['status']): Handoff => ({
   status,
   doneAt: null,
   doneBy: null,
+  ticked: [],
 })
 
 describe('useCoreTabs — the Handoffs tab in the app band', () => {

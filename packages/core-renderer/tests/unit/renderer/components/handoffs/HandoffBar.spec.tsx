@@ -39,6 +39,7 @@ const handoff = (id: string, title: string, overrides: Partial<Handoff> = {}): H
   status: 'open',
   doneAt: null,
   doneBy: null,
+  ticked: [],
   ...overrides,
 })
 

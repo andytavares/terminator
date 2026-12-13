@@ -479,6 +479,7 @@ const SEED_HANDOFF: Handoff = {
   status: 'open',
   doneAt: null,
   doneBy: null,
+  ticked: [],
 }
 
 describe('HomeScreen — Handoffs on the Classic desk', () => {

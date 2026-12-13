@@ -37,6 +37,7 @@ function memoryStore(): HandoffStore {
         status: 'open',
         doneAt: null,
         doneBy: null,
+        ticked: [],
       }
       rows.set(handoff.id, handoff)
       return handoff
@@ -48,6 +49,7 @@ function memoryStore(): HandoffStore {
       rows.set(id, changed)
       return changed
     },
+    setTicked: async (id) => rows.get(id) ?? null,
     onChanged: () => {},
   }
 }

@@ -59,7 +59,7 @@ type HandoffInput = z.infer<typeof HandoffInputSchema>
 
 type HandoffStatus = 'open' | 'done'
 
-/** A handoff as stored: what the agent sent, who sent it from where, and whether it is done. */
+/** A handoff as stored: what the agent sent, who sent it from where, which steps are ticked, and whether it is done. */
 export interface Handoff extends HandoffInput {
   id: string
   claudeSessionId: string | null
@@ -71,9 +71,17 @@ export interface Handoff extends HandoffInput {
   status: HandoffStatus
   doneAt: string | null
   doneBy: 'operator' | 'agent' | null
+  /** Indexes of the steps the operator has ticked, sorted. Ticks never complete the handoff. */
+  ticked: number[]
 }
 
 export const HandoffIdInputSchema = z.object({ id: Text })
+
+export const HandoffTickInputSchema = z.object({
+  id: Text,
+  step: z.number().int().min(0),
+  ticked: z.boolean(),
+})
 
 export const ListHandoffsInputSchema = z.object({
   /** Every session's handoffs, not only the caller's. */

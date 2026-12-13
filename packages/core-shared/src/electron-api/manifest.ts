@@ -121,7 +121,11 @@ import type {
   Environment,
   WorktreeInputSchema,
 } from '../schemas/environment.schema'
-import type { Handoff, HandoffIdInputSchema } from '../schemas/handoff.schema'
+import type {
+  Handoff,
+  HandoffIdInputSchema,
+  HandoffTickInputSchema,
+} from '../schemas/handoff.schema'
 import type { AgentAsk } from '../agent-sessions/ask'
 import type { AttentionInterval, AttentionMeasures } from '../home/attention-measures'
 import type { MeasuresInputSchema, RecordStateInputSchema } from '../schemas/attention.schema'
@@ -2648,6 +2652,19 @@ export const ELECTRON_API_MANIFEST = [
       signature<
         (
           input: z.input<typeof HandoffIdInputSchema>
+        ) => Promise<{ data: Handoff } | { error: string; message: string }>
+      >(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'handoffs.tick',
+    kind: 'invoke',
+    channel: 'handoffs:tick',
+    mcp: false, // the agent tools are caller-scoped: mcp/handoff-tools.ts
+    signature:
+      signature<
+        (
+          input: z.input<typeof HandoffTickInputSchema>
         ) => Promise<{ data: Handoff } | { error: string; message: string }>
       >(),
     remote: 'omit',

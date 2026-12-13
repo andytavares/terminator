@@ -27,6 +27,7 @@ const mergePr: Handoff = {
   status: 'open',
   doneAt: null,
   doneBy: null,
+  ticked: [],
 }
 
 const rotateKey: Handoff = {

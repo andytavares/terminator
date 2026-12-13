@@ -31,6 +31,7 @@ const handoff = (id: string, createdAt: string, overrides: Partial<Handoff> = {}
   status: 'open',
   doneAt: null,
   doneBy: null,
+  ticked: [],
   ...overrides,
 })
 
