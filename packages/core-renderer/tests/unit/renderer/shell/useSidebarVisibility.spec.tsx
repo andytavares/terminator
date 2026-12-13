@@ -63,7 +63,7 @@ describe('useSidebarVisibility', () => {
   })
 })
 
-// Task Vault declares `ownNavigation`; Notes does not.
+// Task Vault declares `ownNavigation`; Remote Control does not.
 const registerTabs = () =>
   useExtensionRegistry.setState({
     globalTabs: new Map([
@@ -76,7 +76,10 @@ const registerTabs = () =>
           ownNavigation: true,
         },
       ],
-      ['terminator.notepad', { id: 'terminator.notepad', label: 'Notes', component: () => null }],
+      [
+        'terminator.remote-control',
+        { id: 'terminator.remote-control', label: 'Remote Control', component: () => null },
+      ],
     ]),
   })
 
@@ -90,7 +93,7 @@ describe("useSidebarVisibility — an extension's global tab", () => {
   })
 
   it('keeps the project tree on a tab without its own navigation', () => {
-    showTab('terminator.notepad')
+    showTab('terminator.remote-control')
     render(<Shell />)
     expect(hasTree()).toBe(true)
   })

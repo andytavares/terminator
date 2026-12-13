@@ -10,7 +10,8 @@
     "globalTab": {
       "label": "Notes",
       "icon": "file",
-      "view": "main"
+      "view": "main",
+      "ownNavigation": true
     },
     "windowViews": [
       {

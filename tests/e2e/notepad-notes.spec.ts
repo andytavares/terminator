@@ -35,6 +35,7 @@ test.afterAll(async () => {
 
 test("a note is written, discussed, read through its outline and shaped by Notepad's settings", async () => {
   await runSteps([
+    ['Notes hides the branch tree while it shows', notesHidesTheBranchTree],
     ['a note is written, organised and retired', aNoteIsWrittenOrganisedAndRetired],
     ['a note is discussed in comments anchored to its text', aNoteIsDiscussedInComments],
     [
@@ -47,6 +48,10 @@ test("a note is written, discussed, read through its outline and shaped by Notep
     ],
   ])
 })
+
+async function notesHidesTheBranchTree(): Promise<void> {
+  await expect(handle.page.locator('.unified-sidebar--hidden')).toHaveCount(1)
+}
 
 async function aNoteIsWrittenOrganisedAndRetired(): Promise<void> {
   await test.step('a note created from New is listed and stored', createdNoteIsStored)
