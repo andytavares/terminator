@@ -40,6 +40,7 @@ import {
   createWorktree,
   removeWorktree,
   getChangeStats,
+  repoRootOfCommonDir,
 } from '../../../src/git/git-service'
 
 beforeEach(() => {
@@ -370,5 +371,23 @@ describe('getChangeStats — edge cases', () => {
   it('ignores malformed rows rather than producing NaN', async () => {
     mockResolve(['3\t1\tok.ts', 'garbage', ''].join('\n'))
     expect(await getChangeStats('/repo')).toEqual({ added: 3, removed: 1, files: 1 })
+  })
+})
+
+describe('repoRootOfCommonDir', () => {
+  it("names a checkout's own folder when git's shared data is its .git folder", () => {
+    expect(repoRootOfCommonDir('/Users/me/repos/agent-manager/.git')).toBe(
+      '/Users/me/repos/agent-manager'
+    )
+  })
+
+  it("names a bare repository's own folder", () => {
+    expect(repoRootOfCommonDir('/Users/me/repos/app.git')).toBe('/Users/me/repos/app.git')
+  })
+
+  it("names a submodule's own data folder, not the folder that holds it", () => {
+    expect(repoRootOfCommonDir('/Users/me/repos/app/.git/modules/sub')).toBe(
+      '/Users/me/repos/app/.git/modules/sub'
+    )
   })
 })

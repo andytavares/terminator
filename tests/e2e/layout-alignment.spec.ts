@@ -129,7 +129,7 @@ const ENVIRONMENTS: Environment[] = [
     id: 'retry-budget',
     state: 'up',
     worktree:
-      '/Users/demo/code/storefront/.claude/worktrees/checkout-gateway-rate-limits-and-retry-budget',
+      '/Users/demo/code/storefront/.claude/worktrees/checkout_gateway_rate_limits_and_retry_budget',
     repoRoot: '/Users/demo/code/storefront',
   }),
 ]
@@ -513,7 +513,7 @@ async function environmentPathsShowWhole(): Promise<void> {
   await openScreen(page, 'Environments')
   await showSegment(page, 'Show', /^All/)
   await expect(
-    page.getByRole('row', { name: 'checkout-gateway-rate-limits-and-retry-budget' })
+    page.getByRole('row', { name: 'checkout_gateway_rate_limits_and_retry_budget' })
   ).toBeVisible()
 
   expect(await measure(page, clippedPaths, '.environments-screen__path')).toEqual([])
@@ -530,7 +530,10 @@ async function panelTabFaults(page: Page, tab: 'Network' | 'Log' | 'Ports'): Pro
 async function panelTabsHoldTheirButtons(): Promise<void> {
   const { page } = handle
   await openScreen(page, 'Environments')
-  await page.getByRole('button', { name: 'Open panel' }).click()
+  await page
+    .getByRole('row', { name: 'storefront-checkout' })
+    .getByRole('button', { name: 'Open panel' })
+    .click()
   const network = await panelTabFaults(page, 'Network')
   const log = await panelTabFaults(page, 'Log')
   const ports = await panelTabFaults(page, 'Ports')

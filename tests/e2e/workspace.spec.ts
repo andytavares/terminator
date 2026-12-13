@@ -57,7 +57,8 @@ async function overviewClosesOnSidebarClick(): Promise<void> {
 }
 
 async function extensionClosesOnSidebarClick(): Promise<void> {
-  await bandEntry('Notes').click()
+  // Remote Control keeps the branch tree; Notes and Task Vault hide it while they show.
+  await bandEntry('Remote Control').click()
   await expect(handle.page.locator('[data-extension-panel]')).toHaveCount(1)
   await clickSidebarSearch()
   await expect(handle.page.locator('[data-extension-panel]')).toHaveCount(0)

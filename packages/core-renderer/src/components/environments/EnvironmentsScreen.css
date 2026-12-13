@@ -124,6 +124,9 @@
 }
 
 .environments-screen__path {
+  min-width: 0;
+  /* Breaks inside a folder name only when it is wider than the column, so no part is cut. */
+  overflow-wrap: anywhere;
   font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
   color: var(--tm-text-faint);
