@@ -81,7 +81,7 @@ describe('HandoffBar', () => {
 })
 
 describe('HandoffBar, Show and Hide', () => {
-  it('opens the full steps of each handoff with Show and folds them with Hide', async () => {
+  it('opens the reader of each handoff with Show and folds them with Hide', async () => {
     const user = userEvent.setup()
     resetStore(useHandoffsStore, {
       handoffs: [
@@ -96,7 +96,7 @@ describe('HandoffBar, Show and Hide', () => {
       'Run the seed script',
       'Merge PR #491',
     ])
-    expect(screen.getAllByText('Done when: The data is seeded.')).toHaveLength(2)
+    expect(screen.getAllByText('Done when The data is seeded.')).toHaveLength(2)
     await user.click(screen.getByRole('button', { name: 'Hide' }))
     expect(screen.queryByRole('article')).toBeNull()
   })

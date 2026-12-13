@@ -1,0 +1,271 @@
+.handoff-reader {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  color: var(--tm-text-primary);
+  font-size: var(--tm-font-size-sm);
+}
+
+.handoff-reader__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-width: 760px;
+  padding: 20px 28px 16px;
+  overflow-y: auto;
+}
+
+.handoff-reader__title {
+  margin: 0;
+  font-size: var(--tm-font-size-lg);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.handoff-reader__session {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 14px;
+  color: var(--tm-text-secondary);
+}
+
+.handoff-reader__dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tm-text-faint);
+}
+
+.handoff-reader__dot--live {
+  background: var(--tm-success);
+}
+
+.handoff-reader__session-words,
+.handoff-reader__banner-words,
+.handoff-reader__footer-words {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.handoff-reader__why {
+  margin: 0 0 18px;
+  color: var(--tm-text-secondary);
+}
+
+.handoff-reader__banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 8px 12px;
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-radius-sm);
+}
+
+.handoff-reader__banner > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--tm-success);
+}
+
+.handoff-reader__progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-xs);
+}
+
+.handoff-reader__track {
+  flex: none;
+  width: 90px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--tm-track);
+}
+
+.handoff-reader__track > i {
+  display: block;
+  height: 100%;
+  background: var(--tm-success);
+}
+
+.handoff-reader__steps {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.handoff-reader__footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 28px;
+  border-top: 1px solid var(--tm-border);
+  color: var(--tm-text-secondary);
+}
+
+.handoff-reader__footer-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--tm-text-muted);
+}
+
+/* One step on the rail: the numbered checkbox, then what to do. */
+.handoff-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.handoff-step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 28px;
+  bottom: -14px;
+  left: 12px;
+  width: 1px;
+  background: var(--tm-border-strong);
+}
+
+.handoff-step__tick {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid var(--tm-border-control);
+  border-radius: 50%;
+  background: var(--tm-bg-base);
+  font-size: var(--tm-font-size-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.handoff-step__tick input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.handoff-step__tick:focus-within {
+  outline: 2px solid var(--tm-accent);
+  outline-offset: 1px;
+}
+
+.handoff-step__tick svg {
+  width: 13px;
+  height: 13px;
+}
+
+.handoff-step--ticked .handoff-step__tick {
+  border-color: var(--tm-success);
+  color: var(--tm-success);
+}
+
+.handoff-step__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.handoff-step__action {
+  padding-top: 3px;
+  font-weight: 500;
+}
+
+.handoff-step--ticked .handoff-step__body {
+  opacity: 0.6;
+}
+
+.handoff-step--ticked .handoff-step__action {
+  text-decoration: line-through;
+}
+
+.handoff-step__place,
+.handoff-step__command {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.handoff-step__place {
+  color: var(--tm-text-secondary);
+}
+
+.handoff-step__place-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.handoff-step__place-words {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The command scrolls inside its block; it never breaks mid-flag. */
+.handoff-step__command .tmui-code-block {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.handoff-step__command .tmui-code-block > code {
+  white-space: pre;
+}
+
+.handoff-step__checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.handoff-step__check {
+  display: grid;
+  gap: 2px;
+  padding: 7px 9px;
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-radius-sm);
+  color: var(--tm-text-secondary);
+}
+
+.handoff-step__check b {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--tm-font-size-xs);
+  font-weight: 500;
+}
+
+.handoff-step__check svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+.handoff-step__check--expect b {
+  color: var(--tm-success);
+}
+
+.handoff-step__check--if-not b {
+  color: var(--tm-warning);
+}

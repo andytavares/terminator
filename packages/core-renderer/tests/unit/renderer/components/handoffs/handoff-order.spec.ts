@@ -84,7 +84,7 @@ describe('unfinishedAfter', () => {
     const merge = handoff('merge-pr', '2026-12-12T10:00:00Z', {
       after: ['install-proxy', 'approved', 'gone'],
     })
-    expect(unfinishedAfter(merge, [install, approved, merge])).toEqual(['Install iron-proxy'])
+    expect(unfinishedAfter(merge, [install, approved, merge])).toEqual([install])
   })
 })
 

@@ -3,6 +3,7 @@ import { MessageCircleQuestion, CircleCheck } from 'lucide-react'
 import { AskRow, QueueKeyHints, useFocusWithin } from './YourMove'
 import { threadOfAsk } from '../../home/ask-threads'
 import { useListedOnHome } from './asks-on-home'
+import { QuietHeadline } from './QuietDesk'
 import type { AskHandlers, DeskCursor } from './use-desk-controller'
 import type { DeskState } from './useDeskModel'
 import './YourMove.css'
@@ -26,7 +27,7 @@ function NothingNeedsYou({ running }: { running: number }): React.JSX.Element {
     <div className="quiet">
       <CircleCheck aria-hidden="true" className="quiet__icon" />
       <span>
-        <b>Nothing needs you.</b>{' '}
+        <QuietHeadline />{' '}
         {running > 0 && `${running} ${running === 1 ? 'agent is' : 'agents are'} running.`}
       </span>
     </div>

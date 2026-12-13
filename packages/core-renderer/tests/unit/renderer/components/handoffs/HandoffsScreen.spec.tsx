@@ -3,7 +3,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HandoffsScreen } from '../../../../../src/components/handoffs/HandoffsScreen'
+import { ToastContainer } from '../../../../../src/components/ToastContainer'
 import { useHandoffsStore } from '../../../../../src/stores/handoffs.store'
+import { useToastStore } from '../../../../../src/stores/toast.store'
 import { useSessionStore } from '../../../../../src/stores/session.store'
 import { useSessionRecordsStore } from '../../../../../src/stores/session-records.store'
 import { resetStore } from '../../../../../../test-support/src/renderer-stores'
@@ -11,6 +13,8 @@ import { installElectronApi } from '../../../../../../test-support/src/electron-
 import type { Handoff } from '../../../../../../core-shared/src/schemas/handoff.schema'
 
 const listRecords = vi.fn()
+const complete = vi.fn()
+const reopen = vi.fn()
 
 const handoff = (id: string, title: string, overrides: Partial<Handoff> = {}): Handoff => ({
   id,
@@ -38,20 +42,35 @@ const handoff = (id: string, title: string, overrides: Partial<Handoff> = {}): H
   ...overrides,
 })
 
-const cardTitles = () =>
-  screen.getAllByRole('article').map((card) => within(card).getAllByRole('button')[0].textContent)
+const queueTitles = () =>
+  within(screen.getByRole('region', { name: 'Queue' }))
+    .getAllByRole('button')
+    .map((row) => row.getAttribute('aria-label'))
+
+const selectedRow = () =>
+  within(screen.getByRole('region', { name: 'Queue' }))
+    .getAllByRole('button')
+    .find((row) => row.getAttribute('aria-current') === 'true')
+    ?.getAttribute('aria-label')
+
+const threeInOrder = () => [
+  handoff('install', 'Install iron-proxy', { createdAt: '2026-12-12T07:00:00.000Z' }),
+  handoff('seed', 'Run the seed script', { createdAt: '2026-12-12T08:00:00.000Z' }),
+  handoff('merge', 'Merge PR #488', { createdAt: '2026-12-12T09:00:00.000Z' }),
+]
 
 beforeEach(() => {
   vi.clearAllMocks()
   listRecords.mockResolvedValue({ data: [] })
-  installElectronApi({ sessionRecords: { list: listRecords } })
+  installElectronApi({ sessionRecords: { list: listRecords }, handoffs: { complete, reopen } })
   resetStore(useHandoffsStore)
+  resetStore(useToastStore)
   resetStore(useSessionStore)
   resetStore(useSessionRecordsStore)
 })
 
-describe('HandoffsScreen', () => {
-  it('lists open handoffs in the order to do them, with the count', () => {
+describe('HandoffsScreen, the queue', () => {
+  it('lists open handoffs in the order to do them, and counts the ones that wait on another', () => {
     resetStore(useHandoffsStore, {
       handoffs: [
         handoff('merge', 'Merge PR #488', {
@@ -63,31 +82,119 @@ describe('HandoffsScreen', () => {
       ],
     })
     render(<HandoffsScreen />)
-    expect(screen.getByText('2 open, in the order to do them')).toBeTruthy()
-    expect(cardTitles()).toEqual([
-      expect.stringContaining('Install iron-proxy'),
-      expect.stringContaining('Merge PR #488'),
-    ])
+    expect(screen.getByText('2 to do, 1 waits on another')).toBeTruthy()
+    expect(queueTitles()).toEqual(['Install iron-proxy', 'Merge PR #488'])
+    expect(screen.getByText('After 1')).toBeTruthy()
+  })
+
+  it('narrows the queue to the titles that contain the filter, in any case', async () => {
+    resetStore(useHandoffsStore, { handoffs: threeInOrder() })
+    render(<HandoffsScreen />)
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Filter handoffs' }), 'SEED')
+    expect(queueTitles()).toEqual(['Run the seed script'])
+  })
+})
+
+describe('HandoffsScreen, keys', () => {
+  it('moves the selection down with J and up with K', async () => {
+    const user = userEvent.setup()
+    resetStore(useHandoffsStore, { handoffs: threeInOrder() })
+    render(<HandoffsScreen />)
+    await user.click(screen.getByRole('button', { name: 'Install iron-proxy' }))
+    await user.keyboard('jj')
+    expect(selectedRow()).toBe('Merge PR #488')
+    await user.keyboard('k')
+    expect(selectedRow()).toBe('Run the seed script')
+  })
+})
+
+describe('HandoffsScreen, E', () => {
+  it('marks the selected handoff done with E and selects the next one', async () => {
+    const user = userEvent.setup()
+    complete.mockImplementation(async ({ id }: { id: string }) => {
+      const handoffs = useHandoffsStore.getState().handoffs
+      useHandoffsStore.setState({
+        handoffs: handoffs.map((h) => (h.id === id ? { ...h, status: 'done' as const } : h)),
+      })
+    })
+    resetStore(useHandoffsStore, { handoffs: threeInOrder() })
+    render(<HandoffsScreen />)
+    await user.click(screen.getByRole('button', { name: 'Run the seed script' }))
+    await user.keyboard('e')
+    expect(complete).toHaveBeenCalledWith({ id: 'seed' })
+    expect(queueTitles()).toEqual(['Install iron-proxy', 'Merge PR #488'])
+    expect(selectedRow()).toBe('Merge PR #488')
+  })
+})
+
+describe('HandoffsScreen, the filter key', () => {
+  it('focuses the filter with / and takes the letters typed there as the filter, not as keys', async () => {
+    const user = userEvent.setup()
+    resetStore(useHandoffsStore, { handoffs: threeInOrder() })
+    render(<HandoffsScreen />)
+    await user.click(screen.getByRole('button', { name: 'Install iron-proxy' }))
+    await user.keyboard('/')
+    expect(screen.getByRole('searchbox', { name: 'Filter handoffs' }).matches(':focus')).toBe(true)
+    await user.keyboard('seed')
+    expect(queueTitles()).toEqual(['Run the seed script'])
+    expect(complete).not.toHaveBeenCalled()
+  })
+})
+
+describe('HandoffsScreen, undo', () => {
+  it('says which handoff was marked done, and Undo in the toast reopens it', async () => {
+    const user = userEvent.setup()
+    resetStore(useHandoffsStore, { handoffs: threeInOrder() })
+    render(
+      <>
+        <HandoffsScreen />
+        <ToastContainer />
+      </>
+    )
+    await user.click(screen.getByRole('button', { name: /^Mark done/ }))
+    expect(screen.getByText('Marked done: Install iron-proxy')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(reopen).toHaveBeenCalledWith({ id: 'install' })
+  })
+})
+
+describe('HandoffsScreen, a handoff that waits on another', () => {
+  it('shows what it waits on and offers no Mark done', async () => {
+    const user = userEvent.setup()
+    resetStore(useHandoffsStore, {
+      handoffs: [
+        handoff('install', 'Install iron-proxy', { createdAt: '2026-12-12T07:00:00.000Z' }),
+        handoff('merge', 'Merge PR #488', { after: ['install'] }),
+      ],
+    })
+    render(<HandoffsScreen />)
+    await user.click(screen.getByRole('button', { name: 'Merge PR #488' }))
+    expect(screen.getByText('Waits on: Install iron-proxy')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Mark done/ })).toBeNull()
   })
 })
 
 describe('HandoffsScreen, Done', () => {
-  it('shows the done handoffs with Reopen when Done is chosen', async () => {
+  it('counts the handoffs done in the last 30 days and lists them newest first', async () => {
+    const now = Date.now()
+    const daysAgo = (days: number) => new Date(now - days * 86_400_000).toISOString()
     resetStore(useHandoffsStore, {
       handoffs: [
         handoff('install', 'Install iron-proxy'),
-        handoff('old', 'Approve the token', { status: 'done', doneAt: '2026-12-12T07:00:00.000Z' }),
+        handoff('old', 'Approve the token', { status: 'done', doneAt: daysAgo(2) }),
+        handoff('new', 'Merge PR 487', { status: 'done', doneAt: daysAgo(1) }),
+        handoff('ancient', 'Rotate the key', { status: 'done', doneAt: daysAgo(40) }),
       ],
     })
     render(<HandoffsScreen />)
-    await userEvent.click(screen.getByRole('radio', { name: 'Done 1' }))
-    expect(cardTitles()).toEqual([expect.stringContaining('Approve the token')])
-    expect(screen.getByRole('button', { name: 'Reopen' })).toBeTruthy()
+    await userEvent.click(screen.getByRole('radio', { name: 'Done 3' }))
+    expect(screen.getByText('2 done in the last 30 days')).toBeTruthy()
+    expect(queueTitles()).toEqual(['Merge PR 487', 'Approve the token', 'Rotate the key'])
   })
 })
 
 describe('HandoffsScreen, the focused handoff', () => {
-  it('opens the first card when the focused handoff is done', () => {
+  it('selects the first handoff when the focused one is done', () => {
     resetStore(useHandoffsStore, {
       focusedId: 'old',
       handoffs: [
@@ -96,8 +203,7 @@ describe('HandoffsScreen, the focused handoff', () => {
       ],
     })
     render(<HandoffsScreen />)
-    const [first] = screen.getAllByRole('article')
-    expect(within(first).getAllByRole('button')[0].getAttribute('aria-expanded')).toBe('true')
+    expect(selectedRow()).toBe('Install iron-proxy')
   })
 
   it('forgets the focused handoff when the screen closes, so the next focus opens it', () => {
@@ -109,32 +215,22 @@ describe('HandoffsScreen, the focused handoff', () => {
     unmount()
     expect(useHandoffsStore.getState().focusedId).toBeNull()
   })
-
-  it('says there is nothing to do when no handoff is open', () => {
-    render(<HandoffsScreen />)
-    expect(screen.getByText('Nothing to do. Agents put steps for you here.')).toBeTruthy()
-  })
 })
 
-describe('HandoffsScreen, Done order', () => {
-  it('lists the most recently done handoff first', async () => {
+describe('HandoffsScreen, empty', () => {
+  it('says there is nothing to do and offers the done ones', async () => {
     resetStore(useHandoffsStore, {
-      handoffs: [
-        handoff('old', 'Approve the token', { status: 'done', doneAt: '2026-12-12T07:00:00.000Z' }),
-        handoff('new', 'Merge PR 487', { status: 'done', doneAt: '2026-12-12T08:00:00.000Z' }),
-      ],
+      handoffs: [handoff('old', 'Approve the token', { status: 'done', doneAt: null })],
     })
     render(<HandoffsScreen />)
-    await userEvent.click(screen.getByRole('radio', { name: 'Done 2' }))
-    expect(cardTitles()).toEqual([
-      expect.stringContaining('Merge PR 487'),
-      expect.stringContaining('Approve the token'),
-    ])
+    expect(screen.getByRole('heading', { name: 'No handoffs to do' })).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Show done (1)' }))
+    expect(queueTitles()).toEqual(['Approve the token'])
   })
 })
 
 describe('HandoffsScreen, By session', () => {
-  it('groups the handoffs under their session, named by workspace and branch or else the folder', async () => {
+  it('heads each group with its session, named by workspace and branch or else the folder', async () => {
     resetStore(useHandoffsStore, {
       handoffs: [
         handoff('install', 'Install iron-proxy', { claudeSessionId: 'claude-1' }),
@@ -147,7 +243,10 @@ describe('HandoffsScreen, By session', () => {
     })
     render(<HandoffsScreen />)
     await userEvent.click(screen.getByRole('radio', { name: 'By session' }))
-    const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
-    expect(headings).toEqual(['api-gateway · rate-limits', '/repos/storefront'])
+    const queue = screen.getByRole('region', { name: 'Queue' })
+    const headings = within(queue)
+      .getAllByRole('heading', { level: 3 })
+      .map((h) => h.textContent)
+    expect(headings).toEqual(['api-gateway · rate-limits 1', '/repos/storefront 1'])
   })
 })

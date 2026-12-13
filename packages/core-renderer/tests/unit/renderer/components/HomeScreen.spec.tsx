@@ -490,7 +490,7 @@ describe('HomeScreen — Handoffs on the Classic desk', () => {
     const band = screen.getByRole('region', { name: 'Your move' })
     const section = screen.getByRole('region', { name: 'Handoffs' })
     expect(band.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(within(section).getByRole('article', { name: 'Run the seed script' })).toBeTruthy()
+    expect(within(section).getByRole('button', { name: 'Run the seed script' })).toBeTruthy()
   })
 })
 

@@ -543,7 +543,7 @@ const handoff = (id: string, title: string, overrides: Partial<Handoff> = {}): H
 })
 
 describe('Home — the Handoffs section', () => {
-  it('lists the open handoffs after Needs you, in order, with only the first one opened', () => {
+  it('lists the open handoffs after Needs you, in order, with the next step only under the first', () => {
     state.facts = [asking()]
     resetStore(useHandoffsStore, {
       handoffs: [
@@ -559,13 +559,12 @@ describe('Home — the Handoffs section', () => {
       needsYou.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy()
     expect(within(section).getByRole('heading', { name: 'Handoffs · 2' })).toBeTruthy()
-    const titles = within(section).getAllByRole('button', { expanded: true })
-    expect(titles.map((title) => title.textContent)).toEqual(['Run the seed script'])
+    const rows = within(section).getAllByRole('listitem')
     expect(
-      within(section)
-        .getAllByRole('article')
-        .map((card) => card.getAttribute('aria-label'))
+      rows.map((row) => within(row).getAllByRole('button')[0].getAttribute('aria-label'))
     ).toEqual(['Run the seed script', 'Merge PR #491'])
+    expect(within(rows[0]).getByText(/^Next: /)).toBeTruthy()
+    expect(within(rows[1]).queryByText(/^Next: /)).toBeNull()
   })
 })
 

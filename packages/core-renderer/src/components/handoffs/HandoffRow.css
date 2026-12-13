@@ -1,0 +1,118 @@
+.handoff-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 2px 8px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--tm-radius-sm);
+  background: none;
+  color: var(--tm-text-primary);
+  font: inherit;
+  font-size: var(--tm-font-size-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.handoff-row:hover {
+  background: var(--tm-bg-card-hover);
+}
+
+.handoff-row:focus-visible {
+  outline: 2px solid var(--tm-accent);
+  outline-offset: -2px;
+}
+
+.handoff-row--selected {
+  background: var(--tm-bg-card-hover);
+  box-shadow: inset 2px 0 0 var(--tm-accent);
+}
+
+.handoff-row__number {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border: 1px solid var(--tm-border-strong);
+  border-radius: 50%;
+  color: var(--tm-text-secondary);
+  font-size: var(--tm-font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.handoff-row__number svg {
+  width: 12px;
+  height: 12px;
+}
+
+.handoff-row--selected .handoff-row__number {
+  border-color: var(--tm-accent);
+  background: var(--tm-accent);
+  color: var(--tm-text-primary);
+}
+
+.handoff-row--waits .handoff-row__number {
+  border-style: dashed;
+}
+
+.handoff-row--waits .handoff-row__title {
+  color: var(--tm-text-secondary);
+}
+
+.handoff-row--done .handoff-row__number {
+  border-color: var(--tm-success);
+  color: var(--tm-success);
+}
+
+.handoff-row__title {
+  min-width: 0;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.handoff-row__age {
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.handoff-row__sub {
+  grid-column: 2 / 4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-xs);
+}
+
+.handoff-row__sub:empty {
+  display: none;
+}
+
+.handoff-row__lock {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--tm-warning);
+}
+
+.handoff-row__lock svg {
+  width: 12px;
+  height: 12px;
+}
+
+.handoff-row__place {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

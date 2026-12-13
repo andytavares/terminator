@@ -1,11 +1,13 @@
 import React, { useState } from 'react'
 import { ListChecks } from 'lucide-react'
 import { Button } from '@terminator/extension-ui'
+import { plural } from '@terminator/extension-sdk/plain'
 import type { Handoff } from '../../../../core-shared/src/schemas/handoff.schema'
 import type { SessionFacts } from '../../sidebar/session-facts'
 import { useSessionFacts } from '../session/useSessionFacts'
 import { useHandoffsStore } from '../../stores/handoffs.store'
-import { HandoffCard } from './HandoffCard'
+import { HandoffReader } from './HandoffReader'
+import { markHandoffDone } from './handoff-actions'
 import { handoffsOfSessions, orderHandoffs, unfinishedAfter } from './handoff-order'
 import './HandoffBar.css'
 
@@ -31,13 +33,14 @@ interface HandoffBarCardsProps {
 function HandoffBarCards({ open, all, session }: HandoffBarCardsProps): React.JSX.Element {
   return (
     <div className="handoff-bar__cards">
-      {open.map((handoff) => (
-        <HandoffCard
+      {open.map((handoff, index) => (
+        <HandoffReader
           key={handoff.id}
           handoff={handoff}
           session={session}
-          waitsOn={unfinishedAfter(handoff, all)}
-          initiallyOpen
+          waitsOn={unfinishedAfter(handoff, all).map((h) => h.title)}
+          nextTitle={open[index + 1]?.title ?? null}
+          onMarkDone={() => markHandoffDone(handoff)}
         />
       ))}
     </div>
@@ -53,7 +56,7 @@ export function HandoffBar({ sessionId }: { sessionId: string }): React.JSX.Elem
     <section className="handoff-bar" aria-label="Handoffs from this session">
       <div className="handoff-bar__row">
         <ListChecks aria-hidden="true" className="handoff-bar__icon" />
-        <b>{`${open.length} ${open.length === 1 ? 'handoff' : 'handoffs'} from this session`}</b>
+        <b>{`${open.length} ${plural(open.length, 'handoff')} from this session`}</b>
         <span className="handoff-bar__next">{nextWords(open)}</span>
         <Button size="sm" onClick={() => setShown(!shown)}>
           {shown ? 'Hide' : 'Show'}
