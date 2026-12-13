@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fact } from '../../sidebar/fixtures/facts'
 import { resetStore } from '../../../../../../test-support/src/renderer-stores'
+import { installElectronApi } from '../../../../../../test-support/src/electron-api'
 import type { Handoff } from '../../../../../../core-shared/src/schemas/handoff.schema'
 import type { SessionFacts } from '../../../../../src/sidebar/session-facts'
 
@@ -99,5 +100,18 @@ describe('HandoffBar, Show and Hide', () => {
     expect(screen.getAllByText('Done when The data is seeded.')).toHaveLength(2)
     await user.click(screen.getByRole('button', { name: 'Hide' }))
     expect(screen.queryByRole('article')).toBeNull()
+  })
+})
+
+describe('HandoffBar, Mark done', () => {
+  it('marks the handoff done from its reader', async () => {
+    const user = userEvent.setup()
+    const complete = vi.fn()
+    installElectronApi({ handoffs: { complete } })
+    resetStore(useHandoffsStore, { handoffs: [handoff('seed', 'Run the seed script')] })
+    render(<HandoffBar sessionId="term-1" />)
+    await user.click(screen.getByRole('button', { name: 'Show' }))
+    await user.click(screen.getByRole('button', { name: /^Mark done/ }))
+    expect(complete).toHaveBeenCalledWith({ id: 'seed' })
   })
 })

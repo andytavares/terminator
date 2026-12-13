@@ -1,11 +1,12 @@
 import React from 'react'
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HomeHandoffs } from '../../../../../src/components/handoffs/HomeHandoffs'
 import { useHandoffsStore } from '../../../../../src/stores/handoffs.store'
 import { useExtensionRegistry } from '../../../../../src/extensions/registry'
 import { resetStore } from '../../../../../../test-support/src/renderer-stores'
+import { installElectronApi } from '../../../../../../test-support/src/electron-api'
 import type { Handoff } from '../../../../../../core-shared/src/schemas/handoff.schema'
 
 const handoff = (id: string, title: string, createdAt: string): Handoff => ({
@@ -33,7 +34,11 @@ const handoff = (id: string, title: string, createdAt: string): Handoff => ({
   ticked: [],
 })
 
+const complete = vi.fn()
+
 beforeEach(() => {
+  complete.mockReset()
+  installElectronApi({ handoffs: { complete } })
   resetStore(useExtensionRegistry)
   resetStore(useHandoffsStore, {
     handoffs: [
@@ -55,5 +60,11 @@ describe('HomeHandoffs', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Open' }))
     expect(useHandoffsStore.getState().focusedId).toBe('merge')
     expect(useExtensionRegistry.getState().activeGlobalTabId).toBe('core.handoffs')
+  })
+
+  it('marks the first handoff done from Home', async () => {
+    render(<HomeHandoffs />)
+    await userEvent.click(screen.getByRole('button', { name: 'Mark done' }))
+    expect(complete).toHaveBeenCalledWith({ id: 'merge' })
   })
 })

@@ -285,3 +285,49 @@ describe('HandoffsScreen, By session', () => {
     expect(headings).toEqual(['api-gateway · rate-limits 1', '/repos/storefront 1'])
   })
 })
+
+describe('HandoffsScreen, C', () => {
+  it('copies the command of the first step not yet ticked with C', async () => {
+    const user = userEvent.setup()
+    const seed = handoff('seed', 'Run the seed script', {
+      steps: [
+        {
+          action: 'Build',
+          where: { kind: 'mac-terminal' },
+          command: 'npm run build',
+          expect: 'Built',
+          ifNot: 'Tell the agent',
+        },
+        {
+          action: 'Seed',
+          where: { kind: 'mac-terminal' },
+          command: 'npm run seed -- --dry-run',
+          expect: 'Seeded',
+          ifNot: 'Tell the agent',
+        },
+      ],
+      ticked: [0],
+    })
+    resetStore(useHandoffsStore, { handoffs: [seed] })
+    render(<HandoffsScreen />)
+    await user.click(screen.getByRole('button', { name: 'Run the seed script' }))
+    await user.keyboard('c')
+    expect(await navigator.clipboard.readText()).toBe('npm run seed -- --dry-run')
+  })
+})
+
+describe('HandoffsScreen, R', () => {
+  it('reopens the selected done handoff with R', async () => {
+    const user = userEvent.setup()
+    resetStore(useHandoffsStore, {
+      handoffs: [
+        handoff('old', 'Approve the token', { status: 'done', doneAt: '2026-12-11T09:00:00.000Z' }),
+      ],
+    })
+    render(<HandoffsScreen />)
+    await user.click(screen.getByRole('radio', { name: /^Done/ }))
+    await user.click(screen.getByRole('button', { name: 'Approve the token' }))
+    await user.keyboard('r')
+    expect(reopen).toHaveBeenCalledWith({ id: 'old' })
+  })
+})

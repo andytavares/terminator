@@ -258,6 +258,20 @@ describe('EnvironmentsScreen — opening the panel', () => {
       panelTab: 'network',
     })
   })
+})
+
+describe('EnvironmentsScreen — the Log tab', () => {
+  it('opens the panel on its Log tab from a failed row', async () => {
+    resetStore(useEnvironmentsStore, {
+      environments: [environment(COUPON, { state: 'failed', reason: 'npm ERR! ENOTFOUND' })],
+    })
+    render(<EnvironmentsScreen />)
+    await userEvent.click(screen.getByRole('button', { name: 'Show log' }))
+    expect(useEnvironmentsStore.getState()).toMatchObject({
+      panelWorktree: COUPON,
+      panelTab: 'log',
+    })
+  })
 
   it('opens the panel on its Log tab from a starting row', async () => {
     resetStore(useEnvironmentsStore, { environments: [environment(COUPON, { state: 'starting' })] })

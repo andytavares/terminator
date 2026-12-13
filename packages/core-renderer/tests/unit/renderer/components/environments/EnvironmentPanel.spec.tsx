@@ -227,3 +227,13 @@ describe('EnvironmentPanel — closing', () => {
     expect(logs.mock.calls.length).toBe(before)
   })
 })
+
+describe('EnvironmentPanel — log copy', () => {
+  it('copies the log it shows', async () => {
+    const user = userEvent.setup()
+    await renderPanel()
+    await screen.findByText(/listening on 3000/)
+    await user.click(screen.getByRole('button', { name: 'Copy' }))
+    expect(await navigator.clipboard.readText()).toBe('app | listening on 3000')
+  })
+})
