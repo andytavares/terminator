@@ -26,6 +26,13 @@ describe('parseAskReport', () => {
     expect(report({ event: 'prompt', notificationType: undefined }).event).toBe('prompt')
   })
 
+  it('carries the text of a prompt, and an empty one when the hook wrote none', () => {
+    expect(report({ event: 'prompt', prompt: 'fix the login test' }).prompt).toBe(
+      'fix the login test'
+    )
+    expect(report({ event: 'prompt' }).prompt).toBe('')
+  })
+
   it('keeps a notification without a type', () => {
     expect(report({ notificationType: undefined }).notificationType).toBeNull()
   })

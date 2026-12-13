@@ -71,6 +71,8 @@ export const GlobalSettingsSchema = z.object({
       showMetricsBar: z.boolean().optional(),
       /** Home lists all work itself, so the project tree stays out of its way; ⌘B shows it. */
       hideSidebarOnHome: z.boolean().default(true),
+      /** A session is named from its first prompt (session-names.ts, sessions/session-namer.ts). */
+      nameSessionsFromPrompt: z.boolean().default(true),
       showUsageTab: z.boolean().default(true),
       homeLayout: HomeLayoutSchema.default('tasks'),
       sidebarMode: SidebarModeSchema.default('tree'),
@@ -85,6 +87,7 @@ export const GlobalSettingsSchema = z.object({
       hasSeenWelcome: false,
       editor: '',
       hideSidebarOnHome: true,
+      nameSessionsFromPrompt: true,
       showUsageTab: true,
       homeLayout: 'tasks',
       sidebarMode: 'tree',

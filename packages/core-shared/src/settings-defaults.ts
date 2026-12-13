@@ -13,6 +13,7 @@ export function defaultGlobalSettings(defaultShell: string): GlobalSettings {
       hasSeenWelcome: false,
       editor: '',
       hideSidebarOnHome: true,
+      nameSessionsFromPrompt: true,
       showUsageTab: true,
       homeLayout: 'tasks',
       sidebarMode: 'tree',

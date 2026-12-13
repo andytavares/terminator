@@ -67,6 +67,7 @@ import { createHandoffStore, type HandoffStore } from './handoffs/handoff-store.
 import { startHandoffContextWriter } from './handoffs/handoff-context.js'
 import { projectIdHolding } from './handoffs/handoff-place.js'
 import { registerHandoffHandlers } from './ipc/handoffs.ipc.js'
+import { registerSessionNameHandlers } from './ipc/sessions.ipc.js'
 import { notificationManager } from './notifications/notification-manager.js'
 import type { Handoff } from '../../core-shared/src/schemas/handoff.schema.js'
 import type { ToolProvider } from './mcp/tool-types.js'
@@ -396,6 +397,13 @@ function registerExtensionViewChannels(): void {
   registerFramePortChannel(frameBridge, (id) => extensionHost.whenActivated(id))
 }
 
+/** What the Claude hook reports about each terminal: asks, turns, and the first prompt's name. */
+function registerHookReportHandlers(getWindow: () => BrowserWindow | null): void {
+  registerAgentAskHandlers(getWindow)
+  registerAgentTurnHandlers(getWindow)
+  registerSessionNameHandlers({ getWindow })
+}
+
 /** Workspaces, terminals, settings, extensions, git, integrations and session records. */
 function registerSessionHandlers(): OutputRelay {
   registerWorkspaceHandlers()
@@ -412,8 +420,7 @@ function registerSessionHandlers(): OutputRelay {
   registerGitHandlers()
   registerIntegrationsHandlers(() => mainWindow)
   registerSessionRecordsHandlers(() => mainWindow)
-  registerAgentAskHandlers(() => mainWindow)
-  registerAgentTurnHandlers(() => mainWindow)
+  registerHookReportHandlers(() => mainWindow)
   startAgentService(broadcastToWindows)
   registerAgentsHandlers()
   registerTaskHandlers(() => mainWindow)

@@ -183,3 +183,32 @@ describe('the ask watcher and what an agent made', () => {
     expect(recordAgentOutputs).not.toHaveBeenCalledWith('s1')
   })
 })
+
+describe('the ask watcher and the first prompt of a terminal', () => {
+  it('tells its listeners the first prompt of each terminal, once', async () => {
+    const mod = await load()
+    const firstPrompts: Array<[string, string]> = []
+    mod.onFirstPrompt((id, prompt) => firstPrompts.push([id, prompt]))
+    stop = mod.startAskWatcher()
+    write('s1', { event: 'prompt', prompt: 'fix the flaky login test' })
+    write('s1', { event: 'prompt', prompt: 'now run it again' })
+    write('s2', { event: 'prompt', prompt: 'review PR 490' })
+    await eventually(() => expect(turns).toHaveLength(2))
+    expect(firstPrompts).toEqual([
+      ['s1', 'fix the flaky login test'],
+      ['s2', 'review PR 490'],
+    ])
+  })
+
+  it('waits for a prompt with text: an empty one names nothing', async () => {
+    const mod = await load()
+    const firstPrompts: Array<[string, string]> = []
+    mod.onFirstPrompt((id, prompt) => firstPrompts.push([id, prompt]))
+    stop = mod.startAskWatcher()
+    write('s1', { event: 'prompt' })
+    write('s1', { event: 'stop' })
+    write('s1', { event: 'prompt', prompt: 'fix the flaky login test' })
+    await eventually(() => expect(turns).toHaveLength(3))
+    expect(firstPrompts).toEqual([['s1', 'fix the flaky login test']])
+  })
+})

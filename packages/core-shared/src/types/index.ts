@@ -78,6 +78,10 @@ export interface TerminalSession {
   id: string
   projectId: string
   tabTitle: string
+  /** Who named the tab, when someone did after it opened: the operator, or the app from its first prompt. */
+  titleSource?: 'operator' | 'automatic'
+  /** The page or pull request an automatic name came from. */
+  titleLink?: { title?: string; url?: string }
   status: SessionStatus
   type: SessionType
   scrollbackLimit: number

@@ -75,6 +75,7 @@ function recordAsk(payload, event) {
     event,
     message: typeof payload.message === 'string' ? payload.message : '',
     notificationType: typeof payload.notification_type === 'string' ? payload.notification_type : null,
+    prompt: event === 'prompt' && typeof payload.prompt === 'string' ? payload.prompt.slice(0, 4000) : '',
     at: new Date().toISOString(),
   })
 }

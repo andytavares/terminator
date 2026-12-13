@@ -331,7 +331,13 @@ describe('the hook script, an ask, executed — a prompt', () => {
       terminal: 's1',
       event: 'prompt',
       message: '',
+      prompt: 'do it',
     })
+  })
+
+  it('keeps the first 4000 characters of a long prompt', async () => {
+    const { asks } = await runAsk({ hook_event_name: 'UserPromptSubmit', prompt: 'x'.repeat(5000) })
+    expect(onlyReport(asks).prompt).toHaveLength(4000)
   })
 })
 
@@ -351,6 +357,11 @@ describe('the hook script, an ask, executed — input it cannot use', () => {
     ['empty input', '', { TERMINATOR_SESSION_ID: 's1' }],
     ['another event', { hook_event_name: 'SessionStart' }, { TERMINATOR_SESSION_ID: 's1' }],
     ['a terminal this app does not own', NOTIFICATION, { TERMINATOR_SESSION_ID: '' }],
+    [
+      'a prompt outside a terminal of this app, like the namer’s own claude -p',
+      { hook_event_name: 'UserPromptSubmit', prompt: 'name this session' },
+      { TERMINATOR_SESSION_ID: '' },
+    ],
   ])('is silent and writes nothing for %s', async (_label, payload, env) => {
     const { out, files } = await runAsk(payload, env)
     expect(out).toBe('')
