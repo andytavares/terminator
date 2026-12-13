@@ -1,0 +1,20 @@
+tests/e2e/layout-alignment.spec.ts
+  s_30ecb9566010a2::t_3861528ba1e13d 414-420,424
+  s_30ecb9566010a2::t_f9f5230d9376d7 425-426
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d76b61e9c22e01569dae6e0121704a747fd1092b",
+  "prompts": {},
+  "sessions": {
+    "s_30ecb9566010a2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b94fd29f-03ca-46c5-9c4e-e43f6ddbf635",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
