@@ -17,6 +17,8 @@ export interface GlobalTabRegistration {
   sortOrder?: number
   /** Set from the manifest: the view has its own navigation column, so the branch tree hides. */
   ownNavigation?: boolean
+  /** The short name written under the icon in the app band; `label` stays the accessible name. */
+  caption?: string
   /** Resolved manifest `view` param, used to tell this surface from the extension's others. */
   view?: string
 }

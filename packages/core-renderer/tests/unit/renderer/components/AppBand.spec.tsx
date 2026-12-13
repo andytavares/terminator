@@ -48,12 +48,6 @@ describe('AppBand — one labelled home for app-level surfaces (US4)', () => {
     ])
   })
 
-  it('writes the short labels Actions and Alerts while keeping their full names', () => {
-    renderBand({ globalTabs: [], onOpenQuickActions: vi.fn(), onBellClick: vi.fn() })
-    expect(screen.getByRole('button', { name: 'Quick actions (⌘P)' }).textContent).toBe('Actions')
-    expect(screen.getByRole('button', { name: 'Notifications' }).textContent).toBe('Alerts')
-  })
-
   it('hides the icon from assistive technology — the label carries it', () => {
     renderBand()
     expect(isInaccessible(screen.getByTestId('i-overview'))).toBe(true)
@@ -65,6 +59,21 @@ describe('AppBand — one labelled home for app-level surfaces (US4)', () => {
     // eslint-disable-next-line testing-library/no-node-access -- the glyph is an aria-hidden SVG with no role, name or test id
     const icon = screen.getByRole('button', { name: 'Task Vault' }).querySelector('svg')
     expect(icon?.classList.contains('lucide-puzzle')).toBe(true)
+  })
+})
+
+describe('AppBand — short captions under the icon (ADR 169)', () => {
+  it('writes the short labels Actions and Alerts while keeping their full names', () => {
+    renderBand({ globalTabs: [], onOpenQuickActions: vi.fn(), onBellClick: vi.fn() })
+    expect(screen.getByRole('button', { name: 'Quick actions (⌘P)' }).textContent).toBe('Actions')
+    expect(screen.getByRole('button', { name: 'Notifications' }).textContent).toBe('Alerts')
+  })
+
+  it("writes a tab's caption under its icon while its label stays the name and tooltip", () => {
+    const environments = { id: 'env', label: 'Environments', caption: 'Envs', component: noop }
+    renderBand({ globalTabs: [environments] })
+    const entry = screen.getByRole('button', { name: 'Environments' })
+    expect([entry.title, entry.textContent]).toEqual(['Environments', 'Envs'])
   })
 })
 

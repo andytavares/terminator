@@ -6,11 +6,12 @@
  * the sidebar is hidden, and a vertical strip grows with the number of
  * extensions instead of competing with the list for horizontal room.
  *
- * Each icon has its label written under it again, at 11px rather than the old
- * 8px (ADR 161, amending the feature-034 density change). Icons alone could not
- * be named without hovering once the band reached eight entries. The labels cost
- * the rail 24px of width; the accessible name and tooltip still carry the full
- * name. Both contribution contracts are unchanged.
+ * Each icon has its caption written under it, at 11px rather than the old 8px
+ * (ADR 161, amending the feature-034 density change). Icons alone could not be
+ * named without hovering once the band reached eight entries. A caption wraps at
+ * spaces to two lines, then ends in an ellipsis; a tab may give a short caption
+ * such as "Envs" (ADR 169). The entry's 4px side padding keeps the 3px active
+ * bar off the text. The accessible name and tooltip still carry the full name.
  */
 .app-band {
   flex: none;
@@ -20,7 +21,7 @@
   gap: 2px;
   width: 64px;
   box-sizing: border-box;
-  padding: 7px 4px;
+  padding: 7px 2px;
   background: var(--tm-bg-surface);
   border-right: 1px solid var(--tm-border);
   overflow-y: auto;
@@ -52,7 +53,7 @@
   gap: 3px;
   position: relative;
   min-width: 0;
-  padding: 6px 2px 5px;
+  padding: 6px 4px 5px;
   border: 0;
   border-radius: var(--tm-radius-xs, 4px);
   background: transparent;
@@ -99,10 +100,14 @@
 }
 
 .app-band__label {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: center;
   font-size: var(--tm-font-size-xs);
   line-height: 1.2;
 }

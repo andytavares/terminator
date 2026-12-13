@@ -32,8 +32,10 @@ const QuickActionsGroupSchema = z.object({
 export const ExtensionContributesSchema = z
   .object({
     // ownNavigation: the view has its own navigation column, so the branch tree hides while it shows.
+    // caption: the short name under the icon in the app band; label stays the accessible name.
     globalTab: SurfaceContributionSchema.extend({
       ownNavigation: z.boolean().optional(),
+      caption: z.string().min(1).optional(),
     }).optional(),
     workspaceTab: SurfaceContributionSchema.optional(),
     projectTab: SurfaceContributionSchema.optional(),

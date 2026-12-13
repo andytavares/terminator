@@ -98,7 +98,11 @@ describe('useCoreTabs — the Environments tab in the app band', () => {
   it('hides the Environments tab when environments are off, and shows it when they are on', () => {
     setEnvironmentsEnabled(false)
     renderHook(() => useCoreTabs(() => {}))
-    expect(environmentsTab()).toMatchObject({ label: 'Environments', hidden: true })
+    expect(environmentsTab()).toMatchObject({
+      label: 'Environments',
+      caption: 'Envs',
+      hidden: true,
+    })
     act(() => setEnvironmentsEnabled(true))
     expect(environmentsTab()?.hidden).toBe(false)
   })

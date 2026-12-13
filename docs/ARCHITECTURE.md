@@ -382,9 +382,10 @@ UnifiedSidebar (packages/core-renderer/src/components/sidebar/UnifiedSidebar.tsx
 │   ├── AppBand — every app-level surface as one compact row of icons: core's
 │   │     Home and Overview, the `contributes.globalTab` entries, and the
 │   │     notification bell pushed to the
-│   │     far edge. Icons only; the 8px text label became the accessible name
-│   │     and tooltip it duplicated. Both contribution contracts unchanged —
-│   │     only the render target and density moved (ADR 033, then FR-036).
+│   │     far edge. Each entry writes its caption under its icon, wrapping to
+│   │     two lines in the 64px band; a tab's optional `caption` (else its
+│   │     `label`) is the text, and `label` stays the accessible name and
+│   │     tooltip (ADR 033, ADR 161, ADR 169).
 │   └── search row — search, FilterMenu, DisplayMenu, "+ repo". These act on
 │         the list below, which is why they sit here and not in the band.
 ├── [list] RepoList (SidebarList.tsx) — the repos in drawn order, repo drag
