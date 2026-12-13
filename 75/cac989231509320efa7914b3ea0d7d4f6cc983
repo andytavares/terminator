@@ -1,0 +1,35 @@
+docs/user-guide/USER-GUIDE.md
+  s_2a3e239c5f7c04::t_a238843ec4dc60 787
+packages/core-main/src/environments/environment-service.ts
+  s_2a3e239c5f7c04::t_51775ecbd7b835 18-24,83-84,229,244-246,357,360,390,392,421-435
+packages/core-main/tests/unit/environments/environment-service.spec.ts
+  s_2a3e239c5f7c04::t_1bfb397bb58aea 16,18,63-64,73,75,86,88-89,558-565,572,574-579,581,583-597
+  s_2a3e239c5f7c04::t_f905a936a4adc6 557,566-571,573
+  s_2a3e239c5f7c04::t_78a94213806887 580,582,598
+  s_2a3e239c5f7c04::t_ed7fbd7b92af7b 599
+packages/core-main/tests/unit/environments/apple-container.spec.ts
+  s_2a3e239c5f7c04::t_4e2fe761d0c0eb 102-111,113-123
+  s_2a3e239c5f7c04::t_490a89a892592b 112
+packages/core-main/src/mcp/environment-tools.ts
+  s_2a3e239c5f7c04::t_7be6879cb9fa75 69
+packages/core-main/src/environments/runtime/types.ts
+  s_2a3e239c5f7c04::t_51775ecbd7b835 29-30
+packages/core-main/src/environments/runtime/apple-container.ts
+  s_2a3e239c5f7c04::t_51775ecbd7b835 106-111,114-119,136,155
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "75cac989231509320efa7914b3ea0d7d4f6cc983",
+  "prompts": {},
+  "sessions": {
+    "s_2a3e239c5f7c04": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2e693a12-7bcc-405b-8695-47b7a795fc64",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
