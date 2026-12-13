@@ -1,0 +1,25 @@
+tests/e2e/agent-view.spec.ts
+  s_2a3e239c5f7c04::t_12e1b3963d3ffa 200
+  s_2a3e239c5f7c04::t_7e613547f77c60 56-58,201-211
+  s_2a3e239c5f7c04::t_a05b1197d72a17 212-213
+packages/core-renderer/src/components/agent/Composer.css
+  s_2a3e239c5f7c04::t_12e1b3963d3ffa 4-5,12
+tests/e2e/agent-view.entry.tsx
+  s_2a3e239c5f7c04::t_7e613547f77c60 5,24,97-100,115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "dc0027deb0b433003222aee1bac5bf04e72fd9b9",
+  "prompts": {},
+  "sessions": {
+    "s_2a3e239c5f7c04": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2e693a12-7bcc-405b-8695-47b7a795fc64",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
