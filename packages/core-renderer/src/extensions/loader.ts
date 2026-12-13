@@ -42,6 +42,7 @@ function registerFullTabs(ext: Extension, contributes: Contributes, registry: Re
       sortOrder: 1,
       view: viewParam,
       ownNavigation: globalTab.ownNavigation,
+      caption: globalTab.caption,
     })
   }
   if (workspaceTab) {

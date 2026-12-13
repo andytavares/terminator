@@ -1,5 +1,5 @@
 import { access, readFile, realpath, rm, stat } from 'fs/promises'
-import { dirname, join, resolve } from 'path'
+import { basename, dirname, join, resolve } from 'path'
 import type { Branch, WorktreeInfo } from '../../../core-shared/src/types/index.js'
 import type { ChangeStats, WorktreeFailure } from '../../../core-shared/src/schemas/git.schema.js'
 import { runTextCommand } from '../shell/command-runner.js'
@@ -152,6 +152,12 @@ export async function getGitRoot(dirPath: string): Promise<string> {
 /** The folder that holds the repository's shared git data, the same for a checkout and its worktrees. */
 export async function getGitCommonDir(dirPath: string): Promise<string> {
   return realpath(resolve(dirPath, await git(['rev-parse', '--git-common-dir'], dirPath)))
+}
+
+/** The repository's own folder, from its shared git data: a checkout's .git folder gives the
+ * checkout; a bare repository or a submodule's data folder is its own. */
+export function repoRootOfCommonDir(commonDir: string): string {
+  return basename(commonDir) === '.git' ? dirname(commonDir) : commonDir
 }
 
 /** The branch of the worktree at `cwd`, or null when `cwd` is `projectFolder`'s own checkout, is in

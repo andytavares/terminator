@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { EnvironmentsScreen } from '../../../../../src/components/environments/EnvironmentsScreen'
 import { useEnvironmentsStore } from '../../../../../src/stores/environments.store'
@@ -22,6 +22,7 @@ import { DEFAULT_GLOBAL_SETTINGS } from '../../../../../../core-shared/src/schem
 import type { Environment } from '../../../../../../core-shared/src/schemas/environment.schema'
 
 const COUPON = '/wt/coupon'
+const FIX_FLAG = '/Users/me/repos/cli-flow/.claude/worktrees/fix-flag'
 const MINUTE_MS = 60_000
 
 const stopAll = vi.fn()
@@ -83,6 +84,7 @@ beforeEach(() => {
     environments: { stopAll, down, up, reset, logs },
     shell: { openExternal },
     sessionRecords: { list: listRecords },
+    app: { getInfo: vi.fn().mockResolvedValue({ homeDir: '/Users/me' }) },
   })
   resetStore(useEnvironmentsStore, { environments: [] })
   resetStore(useSettingsStore, {
@@ -197,6 +199,43 @@ describe('EnvironmentsScreen — rows', () => {
       within(screen.getByRole('row', { name: 'feat/coupon' })).getByText('Firewall on')
     ).toBeTruthy()
     expect(within(screen.getByRole('row', { name: 'legacy' })).getByText('Proxy only')).toBeTruthy()
+  })
+})
+
+const fixFlagOutsideEveryWorkspace = () =>
+  resetStore(useEnvironmentsStore, {
+    environments: [environment(FIX_FLAG, { repoRoot: '/Users/me/repos/cli-flow' })],
+  })
+
+describe('EnvironmentsScreen — repo and path', () => {
+  it('names the repo on a chip when no workspace holds the worktree', () => {
+    fixFlagOutsideEveryWorkspace()
+    render(<EnvironmentsScreen />)
+    const row = screen.getByRole('row', { name: 'fix-flag' })
+    expect(within(row).getByText('cli-flow', { selector: '.tmui-chip' })).toBeTruthy()
+  })
+
+  it('shows the whole path, with home as ~', async () => {
+    fixFlagOutsideEveryWorkspace()
+    render(<EnvironmentsScreen />)
+    const path = screen.getByTitle(FIX_FLAG)
+    await waitFor(() =>
+      expect(path.textContent).toBe('~/repos/cli-flow/.claude/worktrees/fix-flag')
+    )
+  })
+})
+
+describe('EnvironmentsScreen — path highlights', () => {
+  it('makes the repo folder and the last folder brighter than the rest', () => {
+    fixFlagOutsideEveryWorkspace()
+    render(<EnvironmentsScreen />)
+    const path = screen.getByTitle(FIX_FLAG)
+    const classOf = (segment: string) => within(path).getByText(segment).className
+    expect([classOf('cli-flow'), classOf('fix-flag'), classOf('worktrees')]).toEqual([
+      'environments-screen__path-key',
+      'environments-screen__path-key',
+      '',
+    ])
   })
 })
 
@@ -353,6 +392,15 @@ describe('EnvironmentsScreen — sessions', () => {
     expect(terminal.textContent).toContain('needs you')
   })
 
+  it('puts the session name and state in the session button title', () => {
+    resetStore(useEnvironmentsStore, { environments: [environment(COUPON)] })
+    openTerminalNeedingYou()
+    render(<EnvironmentsScreen />)
+    expect(screen.getByRole('button', { name: /zsh/ }).title).toBe('zsh — needs you')
+  })
+})
+
+describe('EnvironmentsScreen — no session', () => {
   it('says none is open when no session uses the environment', () => {
     resetStore(useEnvironmentsStore, { environments: [environment(COUPON)] })
     render(<EnvironmentsScreen />)

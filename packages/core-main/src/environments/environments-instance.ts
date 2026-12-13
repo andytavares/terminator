@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { app, type BrowserWindow } from 'electron'
 import { decrypt, encrypt } from '../storage/keychain.js'
 import { logger } from '../logger.js'
+import { getGitCommonDir, repoRootOfCommonDir } from '../git/git-service.js'
 import { getAppDb } from '../db/index.js'
 import { registerEnvironmentHandlers } from '../ipc/environments.ipc.js'
 import { notificationManager } from '../notifications/notification-manager.js'
@@ -63,6 +64,7 @@ function buildService(stateDir: string, egressGateway: EgressGateway): Environme
     gateway: egressGateway,
     store: createEnvironmentStore(getAppDb()),
     readEnvSpec,
+    repoRootOf: (worktree) => getGitCommonDir(worktree).then(repoRootOfCommonDir, () => null),
     ensureCa: () => ensureCa(join(stateDir, 'ca')),
     settings: () => getGlobalSettings().environments,
     workspace: createWorkspacePolicy({

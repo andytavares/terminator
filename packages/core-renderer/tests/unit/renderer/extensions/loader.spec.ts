@@ -319,3 +319,15 @@ describe('initExtensions — a global tab with its own navigation', () => {
     expect(registryState().globalTabs.get('com.test.ext')?.ownNavigation).toBe(true)
   })
 })
+
+describe('initExtensions — a global tab with a short caption', () => {
+  it('carries caption from the manifest onto the global tab', async () => {
+    await callInit([
+      {
+        id: 'com.test.ext',
+        contributes: { globalTab: { label: 'Remote Control', caption: 'Remote' } },
+      },
+    ])
+    expect(registryState().globalTabs.get('com.test.ext')?.caption).toBe('Remote')
+  })
+})

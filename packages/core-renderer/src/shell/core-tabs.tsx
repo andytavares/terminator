@@ -103,6 +103,7 @@ function useEnvironmentsTab(): void {
     return useExtensionRegistry.getState().registerGlobalTab({
       id: 'core.environments',
       label: 'Environments',
+      caption: 'Envs',
       icon: createElement(Box),
       badgeLabel: 'running',
       component: () => (

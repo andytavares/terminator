@@ -1,5 +1,5 @@
 import type React from 'react'
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import type { Workspace } from '../../../../core-shared/src/types/index'
 import { useExtensionRegistry } from '../../extensions/registry'
@@ -13,6 +13,7 @@ import type { BranchRow as BranchRowData } from '../../sidebar/branch-rows'
 import { mergeReorder } from '../../sidebar/manual-order'
 import type { WorkItem } from '../../sidebar/work-item'
 import { useDismissSurfaceOnClick } from '../../hooks/useDismissSurfaceOnClick'
+import { useHomeDir } from '../../hooks/useHomeDir'
 import { useSessionFacts } from '../session/useSessionFacts'
 import { SidebarHeader } from './SidebarHeader'
 import { FilterMenu } from './FilterMenu'
@@ -294,18 +295,7 @@ function useSessionLinks() {
 
 /** Home directory and editor name, from main, so paths and menus read naturally. */
 function useMachineFacts() {
-  /** Home directory, so a repo's path reads as `~/repos/app` rather than in full. */
-  const [homeDir, setHomeDir] = useState<string | undefined>(undefined)
-  const editorName = useEditorName()
-
-  useEffect(() => {
-    void window.electronAPI?.app
-      ?.getInfo?.()
-      .then((info) => setHomeDir(info.homeDir))
-      .catch(() => setHomeDir(undefined))
-  }, [])
-
-  return { homeDir, editorName }
+  return { homeDir: useHomeDir(), editorName: useEditorName() }
 }
 
 interface ContextInput {

@@ -88,6 +88,7 @@ describe('environmentRows — the environment', () => {
       url: 'http://localhost:30001',
       blocked: 2,
       reason: null,
+      repoRoot: null,
       sessions: [
         {
           sessionId: 's-coupon',
@@ -160,6 +161,52 @@ describe('environmentRows — branch and workspace with no session', () => {
       facts: [],
     })
     expect(row).toMatchObject({ branch: 'orphan', workspaceName: null, workspaceColor: null })
+  })
+})
+
+describe('environmentRows — workspace by folder', () => {
+  const cliFlow = {
+    id: 'ws-cli-flow',
+    name: 'cli-flow',
+    color: '#c60',
+    folderPath: '/repos/cli-flow',
+  } as Workspace
+  const byFolder = { ...base, workspaces: [shop, cliFlow], facts: [] }
+
+  it('takes the workspace whose folder holds a worktree no project has', () => {
+    const [row] = environmentRows({
+      ...byFolder,
+      environments: [environment({ worktree: '/repos/cli-flow/.claude/worktrees/fix-flag' })],
+    })
+    expect(row).toMatchObject({
+      branch: 'fix-flag',
+      workspaceName: 'cli-flow',
+      workspaceColor: '#c60',
+    })
+  })
+
+  it('does not take a workspace whose folder only shares a prefix with the worktree', () => {
+    const [row] = environmentRows({
+      ...byFolder,
+      environments: [environment({ worktree: '/repos/cli-flow-old' })],
+    })
+    expect(row).toMatchObject({ workspaceName: null, workspaceColor: null })
+  })
+})
+
+describe('environmentRows — repo root', () => {
+  it('carries the repo root the environment reports', () => {
+    const [row] = environmentRows({
+      ...base,
+      environments: [environment({ repoRoot: '/repos/shop' })],
+      facts: [],
+    })
+    expect(row.repoRoot).toBe('/repos/shop')
+  })
+
+  it('has no repo root when the environment reports none', () => {
+    const [row] = environmentRows({ ...base, environments: [environment()], facts: [] })
+    expect(row.repoRoot).toBeNull()
   })
 })
 

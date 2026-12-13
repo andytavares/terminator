@@ -115,3 +115,19 @@ describe('ExtensionContributesSchema — a global tab with its own navigation', 
     expect(result.success).toBe(false)
   })
 })
+
+describe('ExtensionContributesSchema — a global tab with a short caption', () => {
+  it('keeps caption on the global tab', () => {
+    const result = ExtensionContributesSchema.parse({
+      globalTab: { label: 'Remote Control', caption: 'Remote' },
+    })
+    expect(result.globalTab).toEqual({ label: 'Remote Control', caption: 'Remote' })
+  })
+
+  it('rejects an empty caption', () => {
+    const result = ExtensionContributesSchema.safeParse({
+      globalTab: { label: 'Remote Control', caption: '' },
+    })
+    expect(result.success).toBe(false)
+  })
+})

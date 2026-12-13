@@ -61,7 +61,7 @@ function TabEntry({
   return (
     <Entry
       label={entryLabel(tab)}
-      caption={tab.label}
+      caption={tab.caption ?? tab.label}
       icon={tab.icon}
       active={active}
       badge={tab.badge}

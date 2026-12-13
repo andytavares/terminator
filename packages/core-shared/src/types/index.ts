@@ -146,7 +146,7 @@ interface ExtensionSurfaceContribution {
 }
 
 interface ExtensionContributes {
-  globalTab?: ExtensionSurfaceContribution & { ownNavigation?: boolean }
+  globalTab?: ExtensionSurfaceContribution & { ownNavigation?: boolean; caption?: string }
   workspaceTab?: ExtensionSurfaceContribution
   projectTab?: ExtensionSurfaceContribution
   sidebarPanel?: ExtensionSurfaceContribution
