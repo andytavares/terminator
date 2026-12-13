@@ -1,0 +1,29 @@
+packages/core-main/src/environments/environments-instance.ts
+  s_b758ce121414d2::t_1ef8f367ea5a29 1,5,67
+packages/core-main/src/git/git-service.ts
+  s_b758ce121414d2::t_b5fdd2be1d77d2 2,157-162
+packages/core-main/tests/unit/git/git-service.spec.ts
+  s_b758ce121414d2::t_683756dc59f782 43,376-393
+packages/core-renderer/src/components/environments/EnvironmentsScreen.css
+  s_b758ce121414d2::t_6e6942451ae4a5 127-129
+tests/e2e/layout-alignment.spec.ts
+  s_b758ce121414d2::t_0513a4415dc2a2 132,516,533-536
+tests/e2e/workspace.spec.ts
+  s_b758ce121414d2::t_3402198935ea5c 60-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f516eb008681fa2ea875f8bfeb267a9c2fe6787b",
+  "prompts": {},
+  "sessions": {
+    "s_b758ce121414d2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "89125179-9193-4146-8a07-9f82a5191c85",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
