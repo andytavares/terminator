@@ -171,7 +171,7 @@ export function CaptureModal(): React.JSX.Element | null {
   if (!modal.show) return null
   const action = captureAction(modal)
   return createPortal(
-    <Dialog title="Capture to Inbox" placement="top" onDismiss={modal.close} actions={[action]}>
+    <Dialog title="Capture to Inbox" onDismiss={modal.close} actions={[action]}>
       <div className="capture-modal__palette">
         <SmartTaskInput
           autoFocus

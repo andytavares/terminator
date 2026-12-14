@@ -379,7 +379,7 @@ async function exportTo(format: 'Sidecar JSON' | 'Inline HTML' | 'Both'): Promis
   await answerNextOpenDialog(handle, folder)
   await dialog.getByRole('button', { name: 'Choose folder' }).click()
   await expect(dialog.getByLabel('Destination folder')).toHaveValue(folder)
-  await dialog.getByRole('button', { name: format }).click()
+  await dialog.getByRole('radio', { name: format }).click()
   await dialog.getByRole('button', { name: 'Export 4 notes' }).click()
   await expect(dialog).toContainText('Last export:')
   await dialog.getByRole('button', { name: 'Cancel' }).click()
@@ -457,7 +457,10 @@ async function exportStartsOnSettings(): Promise<void> {
   await notepad.getByRole('button', { name: 'Export', exact: true }).first().click()
   const dialog = exportDialog()
   await expect(dialog.getByLabel('Destination folder')).toHaveValue(folder)
-  await expect(dialog.getByRole('button', { name: 'Inline HTML' })).toHaveClass(/--active/)
+  await expect(dialog.getByRole('radio', { name: 'Inline HTML' })).toHaveAttribute(
+    'aria-checked',
+    'true'
+  )
   await dialog.getByRole('button', { name: 'Export 4 notes' }).click()
   await expect(dialog).toContainText('Last export:')
   await dialog.getByRole('button', { name: 'Cancel' }).click()

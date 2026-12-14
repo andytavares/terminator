@@ -329,7 +329,7 @@ async function surfaceReadsWell(surface: Surface): Promise<void> {
 /** A project with a task, its card open, as the project card's add row is seen. */
 async function projectCardWithATask(vault: ExtensionView): Promise<string[]> {
   await goToSection(vault, 'Projects')
-  await vault.getByRole('button', { name: '+ New project' }).click()
+  await vault.getByRole('button', { name: 'New project' }).click()
   const form = vault.locator('.create-project-form')
   await expect(form).toBeVisible()
   const found = await misalignedOn(vault, 'Task Vault: new project form')
@@ -346,7 +346,7 @@ async function projectCardWithATask(vault: ExtensionView): Promise<string[]> {
 /** Today with a task, its add row open, then the task in edit. */
 async function todayWithATask(vault: ExtensionView): Promise<string[]> {
   await goToSection(vault, 'Today')
-  await vault.getByRole('button', { name: 'Add task', exact: true }).click()
+  await vault.getByRole('button', { name: /^Add task/ }).click()
   const input = vault.locator('.daily-log__add-row input')
   await input.fill('Call the printer')
   await input.press('Enter')

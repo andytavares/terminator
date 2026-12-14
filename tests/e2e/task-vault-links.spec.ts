@@ -8,13 +8,7 @@ import {
   projectGroup,
 } from './helpers'
 import { invokeChannel, type ExtensionView } from './extension-page'
-import {
-  dailyLogTaskRow,
-  openVault,
-  pressRowAction,
-  storedTask,
-  type StoredTask,
-} from './task-vault-harness'
+import { chooseRowMenuItem, openVault, storedTask, type StoredTask } from './task-vault-harness'
 
 // Linking tasks and projects to terminal sessions, and jumping from a task to
 // the terminal it is linked to. The steps run in order on one task and one
@@ -37,7 +31,7 @@ test.beforeAll(async () => {
   await addAndSelectProject(handle.page, 'Vault Links', 'beta')
   vault = await openVault(handle)
   await invokeChannel(vault, 'task-vault:projects:create', { name: 'Release' })
-  await vault.getByRole('button', { name: 'Add task', exact: true }).click()
+  await vault.getByRole('button', { name: /^Add task/ }).click()
   await vault.locator('.daily-log__add-row input').fill('Deploy the fix')
   await vault.locator('.daily-log__add-row input').press('Enter')
   await expect(vault.locator('.daily-log__add-row')).toHaveCount(0)
@@ -49,19 +43,9 @@ test.afterAll(async () => {
 
 /** A task is linked to the terminal picked for it. */
 async function linkTaskToTerminal(): Promise<void> {
-  await pressRowAction(
-    dailyLogTaskRow(vault, 'Deploy the fix').getByRole('button', {
-      name: 'Link to terminal session',
-    })
-  )
+  await chooseRowMenuItem(vault, 'Deploy the fix', 'Link to terminal')
   await pickAlpha(vault.locator('.daily-log__link-picker select'))
 
-  await dailyLogTaskRow(vault, 'Deploy the fix').hover()
-  await expect(
-    dailyLogTaskRow(vault, 'Deploy the fix').getByRole('button', {
-      name: 'Jump to linked terminal',
-    })
-  ).toBeVisible()
   await expect
     .poll(async () => {
       const stored = (await storedTask(vault, 'Deploy the fix')) as StoredTask & {
@@ -76,11 +60,8 @@ async function linkTaskToTerminal(): Promise<void> {
 async function jumpToTerminal(): Promise<void> {
   // The vault covers the main area, so no branch is on screen and none is marked.
   await expect(handle.page.locator('.branch-row--selected')).toHaveCount(0)
-  await pressRowAction(
-    dailyLogTaskRow(vault, 'Deploy the fix').getByRole('button', {
-      name: 'Jump to linked terminal',
-    })
-  )
+  // Once linked, the menu offers the jump in place of the link.
+  await chooseRowMenuItem(vault, 'Deploy the fix', 'Jump to linked terminal')
 
   await expect(projectGroup(handle.page, 'alpha')).toHaveClass(/branch-row--selected/)
 }
@@ -95,7 +76,8 @@ async function linkProjectToTerminal(): Promise<void> {
     .getByRole('button', { name: 'Projects', exact: true })
     .click()
   const card = vault.locator('.projects-browser__card', { hasText: 'Release' })
-  await card.getByRole('button', { name: 'Link…' }).click()
+  await card.getByRole('button', { name: 'More actions' }).click()
+  await vault.getByRole('menuitem', { name: 'Link to terminal…' }).click()
   await pickAlpha(card.locator('.projects-browser__link-picker select'))
 
   await expect(card.getByTitle('Linked')).toBeVisible()

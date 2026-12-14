@@ -42,9 +42,4 @@ describe('CaptureModal parsing', () => {
       'Opens from anywhere with ⌘⇧O'
     )
   })
-
-  it('opens near the top, like a launcher', () => {
-    render(<CaptureModal />)
-    expect(screen.getByRole('dialog').classList.contains('tmui-modal--top')).toBe(true)
-  })
 })

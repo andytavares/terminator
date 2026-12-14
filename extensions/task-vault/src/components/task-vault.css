@@ -3468,7 +3468,7 @@ h2.daily-log__date {
 .inbox-view__capture-hint {
   font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
-  color: var(--tm-text-faint);
+  color: var(--tm-text-muted);
 }
 
 .daily-log__list .daily-log__task,
@@ -3554,7 +3554,8 @@ h2.daily-log__date {
 }
 
 .daily-log__task:hover .daily-log__task-actions,
-.daily-log__task:focus-within .daily-log__task-actions {
+.daily-log__task:focus-within .daily-log__task-actions,
+.daily-log__task-actions:has(.daily-log__row-menu) {
   opacity: 1;
   pointer-events: auto;
 }
@@ -3615,7 +3616,7 @@ h2.daily-log__date {
   padding: 4px 10px 8px;
   font-size: var(--tm-font-size-xs);
   font-weight: 600;
-  color: var(--tm-text-faint);
+  color: var(--tm-text-muted);
 }
 
 .vault-sidebar__badge {

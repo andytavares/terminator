@@ -20,10 +20,10 @@ test.beforeAll(async () => {
   handle = await launchApp()
   vault = await openVault(handle)
   // An empty day offers "Add task", which opens the add row; once the day has a task the row
-  // closes after each add and "+ Add task" opens it again.
-  await vault.getByRole('button', { name: 'Add task', exact: true }).click()
+  // closes after each add and "Add to today" opens it again.
+  await vault.getByRole('button', { name: /^Add task/ }).click()
   await addTaskInOpenRow('Water the plants')
-  await vault.getByRole('button', { name: '+ Add task', exact: true }).click()
+  await vault.getByRole('button', { name: 'Add to today' }).click()
   await addTaskInOpenRow('Back up the laptop')
 })
 
@@ -43,8 +43,8 @@ function dataTools() {
 }
 
 /** Opens the dialog, which every step starts closed (each one that opens it also closes it). */
-async function openVaultDataTools(tab: 'Export & import' | 'Database'): Promise<void> {
-  await vault.getByRole('button', { name: 'Data tools (export / import)' }).click()
+async function openVaultDataTools(tab: 'Export and import' | 'Database'): Promise<void> {
+  await vault.getByRole('button', { name: 'Data tools' }).click()
   await dataTools().getByRole('tab', { name: tab }).click()
   await expectCentredInWindow(dataTools(), `Task Vault: Data tools, ${tab}`)
 }
@@ -112,10 +112,12 @@ async function refuseSchemaChange(): Promise<void> {
 
 /** Export JSON downloads every task, project and area. */
 async function exportJson(): Promise<void> {
-  await openVaultDataTools('Export & import')
+  await openVaultDataTools('Export and import')
   exportFile = join(mkdtempSync(join(tmpdir(), 'vault-export-')), 'vault.json')
   const saved = saveNextDownload(exportFile)
-  await dataTools().getByRole('button', { name: 'Export JSON' }).click()
+  await dataTools()
+    .getByRole('button', { name: /^Export to JSON/ })
+    .click()
   await saved
 
   await expect(dataTools()).toContainText('Exported successfully.')
@@ -161,7 +163,7 @@ async function reinitialiseInSettings(): Promise<void> {
 /** Import JSON brings back what was exported. */
 async function importJson(): Promise<void> {
   await vault.bringToFront()
-  await openVaultDataTools('Export & import')
+  await openVaultDataTools('Export and import')
   await dataTools().locator('input[type="file"]').setInputFiles(exportFile)
 
   await expect(dataTools()).toContainText(/Imported \d+ records successfully\./)

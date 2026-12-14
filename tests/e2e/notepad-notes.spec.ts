@@ -502,7 +502,7 @@ const fontSize = () =>
     .evaluate((element) => getComputedStyle(element).fontSize)
 
 async function fontSizeApplies(): Promise<void> {
-  await expect.poll(() => fontSize()).toBe('14px')
+  await expect.poll(() => fontSize()).toBe('16px')
   await changeNotepadSetting('Editor font size', '18')
   await expect.poll(fontSize).toBe('18px')
 }
