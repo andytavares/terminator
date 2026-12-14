@@ -53,6 +53,10 @@ function rowToTaskTests() {
 }
 
 function rowToTaskBasicFieldsTests() {
+  it('carries when the task was captured', () => {
+    expect(rowToTask(baseTaskRow()).createdAt).toBe('2099-01-01T00:00:00.000Z')
+  })
+
   it('maps a minimal task row correctly', () => {
     const task = rowToTask(baseTaskRow())
     expect(task.id).toBe('task-1')

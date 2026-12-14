@@ -68,6 +68,8 @@ export function formatDayHeading(iso: string): string {
   })
 }
 
+const DAY_MS = 86_400_000
+
 const NEAR_DAYS: Record<number, string> = { [-1]: 'Yesterday', 0: 'Today', 1: 'Tomorrow' }
 
 /** A due date as a person says it: "Tomorrow", "Tue 15", or "Tue 15 Dec" outside this month. */
@@ -76,12 +78,24 @@ export function formatDueWords(iso: string, today: Date = new Date()): string {
   const [y, m, d] = iso.split('-').map(Number)
   const due = new Date(y, m - 1, d)
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate())
-  const days = Math.round((due.getTime() - start.getTime()) / 86_400_000)
+  const days = Math.round((due.getTime() - start.getTime()) / DAY_MS)
   if (NEAR_DAYS[days]) return NEAR_DAYS[days]
   const sameMonth = due.getMonth() === start.getMonth() && due.getFullYear() === start.getFullYear()
   const weekday = due.toLocaleDateString('en-US', { weekday: 'short' })
   if (sameMonth) return `${weekday} ${d}`
   return `${weekday} ${d} ${due.toLocaleDateString('en-US', { month: 'short' })}`
+}
+
+/** How long ago a task was captured, by calendar day: "Today", "3 days ago", "2 months ago". */
+export function capturedAgo(iso: string, now: Date = new Date()): string {
+  const captured = new Date(iso)
+  const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  const days = Math.round((startOf(now) - startOf(captured)) / DAY_MS)
+  if (days <= 0) return 'Today'
+  if (days === 1) return 'Yesterday'
+  if (days < 21) return `${days} days ago`
+  if (days < 60) return `${Math.floor(days / 7)} weeks ago`
+  return `${Math.floor(days / 30)} months ago`
 }
 
 export function formatCheckInterval(value: string): string {

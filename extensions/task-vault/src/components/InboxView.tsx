@@ -9,7 +9,7 @@ import { useVaultStore } from '../stores/vault.store'
 import { useVaultDataStore } from '../stores/vault-data.store'
 import { useIndexReload, useVaultKeys } from './vault-hooks'
 import { Button, IconButton, Kbd } from '@terminator/extension-ui'
-import { invokeVault } from './daily-log-format'
+import { capturedAgo, invokeVault } from './daily-log-format'
 import { localDate } from '../utils/local-date'
 
 type InboxOutcome = { tasks?: IndexedTask[] } | { error: string }
@@ -335,6 +335,7 @@ function ItemRow(props: RowProps): React.JSX.Element {
       </span>
       <span className="daily-log__task-meta" role="group" aria-label="Details">
         <TaskTags task={item} />
+        {item.createdAt && <span>{capturedAgo(item.createdAt)}</span>}
       </span>
       <ItemActionButtons actions={actions} onFile={() => setFiling(true)} />
       {filing && (

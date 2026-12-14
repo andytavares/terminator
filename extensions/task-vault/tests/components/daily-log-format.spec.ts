@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { formatDayHeading, formatDueWords } from '../../src/components/daily-log-format'
+import {
+  capturedAgo,
+  formatDayHeading,
+  formatDueWords,
+} from '../../src/components/daily-log-format'
 
 describe('formatDueWords', () => {
   const today = new Date(2026, 11, 14)
@@ -22,5 +26,24 @@ describe('formatDayHeading', () => {
 
   it('shows a due date typed in free text as it was typed', () => {
     expect(formatDayHeading('friday')).toBe('friday')
+  })
+})
+
+describe('capturedAgo', () => {
+  const now = new Date(2026, 11, 14, 9, 0)
+  const at = (month: number, day: number, hour = 12) =>
+    new Date(2026, month, day, hour).toISOString()
+
+  it('counts calendar days, not 24-hour spans', () => {
+    expect(
+      [at(11, 14, 8), at(11, 13, 23), at(11, 11), at(11, 1)].map((iso) => capturedAgo(iso, now))
+    ).toEqual(['Today', 'Yesterday', '3 days ago', '13 days ago'])
+  })
+
+  it('says weeks from three weeks on, and months from two months on', () => {
+    expect([at(10, 20), at(9, 1)].map((iso) => capturedAgo(iso, now))).toEqual([
+      '3 weeks ago',
+      '2 months ago',
+    ])
   })
 })

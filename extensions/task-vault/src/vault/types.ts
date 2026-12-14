@@ -51,6 +51,8 @@ export interface IndexedTask {
   recurrenceEndCount?: number
   recurrenceCompletedCount?: number
   todaySince?: string
+  /** When the task was captured, as an ISO instant. */
+  createdAt?: string
 }
 
 export interface IndexedProject {

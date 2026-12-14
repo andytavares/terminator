@@ -43,6 +43,7 @@ describe('InboxView list', inboxListTests)
 describe('InboxView items', inboxItemTests)
 describe('InboxView processing', inboxProcessingTests)
 describe('InboxView clarify key and labels', inboxClarifyKeyTests)
+describe('InboxView rows', inboxRowTests)
 
 function inboxListTests() {
   describe('listing', inboxListListingTests)
@@ -193,7 +194,9 @@ function inboxClarifyKeyTests() {
     await user.keyboard('c')
     expect(await screen.findByText('Clarifying 1 of 2')).toBeTruthy()
   })
+}
 
+function inboxRowTests() {
   it('files a row under a new project made from the File to picker', async () => {
     const user = userEvent.setup()
     render(<InboxView />)
@@ -206,6 +209,16 @@ function inboxClarifyKeyTests() {
         newProjectName: 'Move',
       })
     )
+  })
+
+  it('shows how long ago each item was captured', async () => {
+    const fiveDaysAgo = new Date(Date.now() - 5 * 86_400_000).toISOString()
+    bridge.responses['task-vault:vault:get-inbox'] = {
+      tasks: [task('i3', 'Book dentist', { createdAt: fiveDaysAgo })],
+    }
+    render(<InboxView />)
+    const details = await screen.findByRole('group', { name: 'Details' })
+    expect(details.textContent).toContain('5 days ago')
   })
 
   it('names the capture field and offers File to on each row', async () => {
