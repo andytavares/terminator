@@ -1,0 +1,75 @@
+extensions/notepad/src/components/NoteOutline.tsx
+  s_4e6c0303b52e1b::t_dbf343d61c1ee0 5,50-51,53,56,59-64,69
+extensions/notepad/src/editor/NoteEditor.tsx
+  s_4e6c0303b52e1b::t_1c74f5ebf0d12d 169-170,231,284-307
+  s_4e6c0303b52e1b::t_a18cfb08cfaed3 308-309
+extensions/notepad/src/components/notepad.css
+  s_4e6c0303b52e1b::t_b046447e6e2412 703-725
+  s_4e6c0303b52e1b::t_341e7e908be258 1931-1934
+  s_4e6c0303b52e1b::t_dbf343d61c1ee0 243-247
+  s_4e6c0303b52e1b::t_9c164437349eb4 1879-1880,1911
+  s_4e6c0303b52e1b::t_86591875cfe9cd 726
+extensions/notepad/src/stores/editor.store.ts
+  s_4e6c0303b52e1b::t_dbf343d61c1ee0 11-12,19,28,30,36
+extensions/notepad/src/components/NoteBreadcrumb.tsx
+  s_4e6c0303b52e1b::t_36e486334522f1 1-25
+extensions/notepad/src/editor/outline.ts
+  s_4e6c0303b52e1b::t_f6c404a190109e 77-78
+  s_4e6c0303b52e1b::t_dbf343d61c1ee0 69-76,79
+extensions/notepad/tests/integration/ipc/diagrams.ipc.spec.ts
+  s_4e6c0303b52e1b::t_69f8b3e37469d4 26,49-62
+extensions/notepad/src/ipc/notes.ipc.ts
+  s_4e6c0303b52e1b::t_e9385bcfe7ed4b 8,45,55,63-64
+extensions/notepad/src/components/DiagramView.tsx
+  s_4e6c0303b52e1b::t_c6dec43bd98852 2,15,387,392-394,402-417,444,446-450,505
+  s_4e6c0303b52e1b::t_341e7e908be258 527,531,581-589,594-601,612
+  s_4e6c0303b52e1b::t_ee50119b2b9a23 590-593,616
+  s_4e6c0303b52e1b::t_661494e53d8349 388-391
+extensions/notepad/src/components/NoteWindowView.tsx
+  s_4e6c0303b52e1b::t_1c74f5ebf0d12d 283,305
+tests/e2e/notepad-library.spec.ts
+  s_4e6c0303b52e1b::t_df58c1d972dbd2 157-158
+extensions/notepad/src/components/NotepadView.tsx
+  s_4e6c0303b52e1b::t_36e486334522f1 16
+  s_4e6c0303b52e1b::t_1c74f5ebf0d12d 601,611
+extensions/notepad/src/ipc/folders.ipc.ts
+  s_4e6c0303b52e1b::t_e9385bcfe7ed4b 89-97,105
+extensions/notepad/tests/integration/ipc/notes.ipc.spec.ts
+  s_4e6c0303b52e1b::t_69f8b3e37469d4 33,381-403
+extensions/notepad/src/ipc/diagrams.ipc.ts
+  s_4e6c0303b52e1b::t_e9385bcfe7ed4b 5,11,21,27-28
+extensions/notepad/tests/components/DiagramView.spec.tsx
+  s_4e6c0303b52e1b::t_6e7fcefaafb37a 3,85,125,145,151-165,167,169-185,187-188,190
+  s_4e6c0303b52e1b::t_d1f47e97edbed1 23
+  s_4e6c0303b52e1b::t_661494e53d8349 146-150,166,168,186,204
+  s_4e6c0303b52e1b::t_8db038eeccc75b 33,36,189,191-203
+  s_4e6c0303b52e1b::t_33c851751fbc56 205
+extensions/notepad/src/components/QuickCreateOverlay.tsx
+  s_4e6c0303b52e1b::t_661494e53d8349 7,335-360
+  s_4e6c0303b52e1b::t_213142de0c9800 8,114,142,149,151,162,170,178,300,317-334
+  s_4e6c0303b52e1b::t_0ededf134a9729 361
+extensions/notepad/tests/components/QuickCreateOverlay.spec.tsx
+  s_4e6c0303b52e1b::t_842844cfdddbf8 24,128,186,213-219,226-245,249-262,264,266-271
+  s_4e6c0303b52e1b::t_69c5b3f4bdd4fa 221,246-248
+  s_4e6c0303b52e1b::t_661494e53d8349 220,222-225,263,265,272
+extensions/notepad/tests/components/NoteOutline.spec.tsx
+  s_4e6c0303b52e1b::t_016160a57a8f7f 37-72
+extensions/notepad/tests/unit/editor/outline.spec.ts
+  s_4e6c0303b52e1b::t_b6dc17549b348d 2,5-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "823ed2a621a35bbc04a5a7fb2fe2b09c1f2b6cfc",
+  "prompts": {},
+  "sessions": {
+    "s_4e6c0303b52e1b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "df231b91-22aa-4feb-aa7a-3b11f07eeafe",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
