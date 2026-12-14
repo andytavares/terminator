@@ -1,5 +1,12 @@
 import React, { useState, useCallback, useEffect } from 'react'
-import { Button, Dialog } from '@terminator/extension-ui'
+import { Folder } from 'lucide-react'
+import {
+  Button,
+  Checkbox,
+  Dialog,
+  SegmentedControl,
+  type SegmentedOption,
+} from '@terminator/extension-ui'
 import { useNotesStore } from '../stores/notes.store'
 import type { NoteListItem } from '../db/types'
 import { recordUsage } from '@terminator/extension-sdk/renderer'
@@ -35,11 +42,11 @@ interface OptionFieldProps {
   update: OptionsUpdate
 }
 
-interface ToggleRowProps {
+interface CheckRowProps {
   label: string
   description: string
   checked: boolean
-  onToggle: () => void
+  onChange: (checked: boolean) => void
 }
 
 const DEFAULT_OPTIONS: ExportOptions = {
@@ -94,10 +101,6 @@ function useExportSettings(setOptions: React.Dispatch<React.SetStateAction<Expor
   }, [setOptions])
 }
 
-function segmentClass(active: boolean): string {
-  return `notepad-segmented__btn${active ? ' notepad-segmented__btn--active' : ''}`
-}
-
 function noteCountLabel(count: number): string {
   return `${count} ${count === 1 ? 'note' : 'notes'}`
 }
@@ -111,9 +114,13 @@ function useExportCounts(options: ExportOptions) {
   return { scopeCount, diagramCount }
 }
 
-export function ExportDialog({ onClose, noteId }: ExportDialogProps): React.JSX.Element {
+/** The note the preview shows: the selected one, or the first in the list. */
+function usePreviewNote(noteId: string | undefined): NoteListItem | undefined {
   const { notes } = useNotesStore()
-  const previewNote = noteId ? notes.find((n) => n.id === noteId) : notes[0]
+  return noteId ? notes.find((n) => n.id === noteId) : notes[0]
+}
+
+export function ExportDialog({ onClose, noteId }: ExportDialogProps): React.JSX.Element {
   const [options, setOptions] = useState<ExportOptions>(DEFAULT_OPTIONS)
   const updateOptions: OptionsUpdate = (patch) =>
     setOptions((previous) => ({ ...previous, ...patch }))
@@ -122,10 +129,14 @@ export function ExportDialog({ onClose, noteId }: ExportDialogProps): React.JSX.
 
   const { scopeCount, diagramCount } = useExportCounts(options)
   const exportLabel = running ? 'Exporting…' : `Export ${noteCountLabel(scopeCount)}`
+  const exportSummary = exportResult
+    ? lastExportText(exportResult)
+    : pendingExportText(scopeCount, diagramCount)
 
   return (
     <Dialog
-      title="Export to markdown"
+      title="Export to Markdown"
+      size="wide"
       onDismiss={onClose}
       actions={[
         { label: 'Cancel', onSelect: onClose },
@@ -133,13 +144,28 @@ export function ExportDialog({ onClose, noteId }: ExportDialogProps): React.JSX.
       ]}
     >
       <div className="notepad-export-dialog__body">
-        <ExportOptionFields options={options} update={updateOptions} noteId={noteId} />
-        {previewNote && <ExportPreview note={previewNote} options={options} />}
+        <div className="notepad-export-dialog__options">
+          <ExportOptionFields options={options} update={updateOptions} noteId={noteId} />
+        </div>
+        <PreviewColumn note={usePreviewNote(noteId)} options={options} summary={exportSummary} />
       </div>
-      <p className="notepad-export-dialog__footer-meta">
-        {exportResult ? lastExportText(exportResult) : pendingExportText(scopeCount, diagramCount)}
-      </p>
     </Dialog>
+  )
+}
+
+interface PreviewColumnProps {
+  note: NoteListItem | undefined
+  options: ExportOptions
+  summary: string
+}
+
+function PreviewColumn({ note, options, summary }: PreviewColumnProps): React.JSX.Element {
+  return (
+    <div className="notepad-export-dialog__preview-column">
+      <div className="notepad-export-dialog__field-label">Preview of the first file</div>
+      {note && <ExportPreview note={note} options={options} />}
+      <p className="notepad-export-dialog__footer-meta">{summary}</p>
+    </div>
   )
 }
 
@@ -210,26 +236,26 @@ function ExportOptionFields(props: OptionFieldProps & { noteId?: string }): Reac
 function ExportToggles({ options, update }: OptionFieldProps): React.JSX.Element {
   return (
     <>
+      <CommentFormatField options={options} update={update} />
       {options.scope === 'all' && (
-        <ToggleRow
+        <CheckRow
           label="Include diagrams"
-          description="(saved as .excalidraw files in diagrams/)"
+          description="Saved as .excalidraw files in diagrams/"
           checked={options.includeDiagrams}
-          onToggle={() => update({ includeDiagrams: !options.includeDiagrams })}
+          onChange={(includeDiagrams) => update({ includeDiagrams })}
         />
       )}
-      <ToggleRow
-        label="Include YAML frontmatter"
-        description="(id, title, tags, dates)"
+      <CheckRow
+        label="Include YAML front matter"
+        description="id, title, tags and dates"
         checked={options.includeFrontmatter}
-        onToggle={() => update({ includeFrontmatter: !options.includeFrontmatter })}
+        onChange={(includeFrontmatter) => update({ includeFrontmatter })}
       />
-      <CommentFormatField options={options} update={update} />
-      <ToggleRow
-        label="Overwrite existing by id"
-        description="(idempotent re-export)"
+      <CheckRow
+        label="Overwrite earlier exports"
+        description="Matched by note ID, so a re-export updates in place"
         checked={options.overwriteById}
-        onToggle={() => update({ overwriteById: !options.overwriteById })}
+        onChange={(overwriteById) => update({ overwriteById })}
       />
     </>
   )
@@ -246,8 +272,9 @@ function FolderField({ options, update }: OptionFieldProps): React.JSX.Element {
   }
   return (
     <div className="notepad-export-dialog__field">
-      <div className="notepad-export-dialog__field-label">Destination folder</div>
+      <div className="notepad-export-dialog__field-label">Destination</div>
       <div className="notepad-export-dialog__folder-row">
+        <Folder className="notepad-export-dialog__folder-icon" aria-hidden="true" />
         <input
           className="tmui-input notepad-export-dialog__folder-input"
           value={options.folder}
@@ -266,80 +293,73 @@ function FolderField({ options, update }: OptionFieldProps): React.JSX.Element {
 function ScopeField(props: OptionFieldProps & { noteId?: string }): React.JSX.Element {
   const { options, update, noteId } = props
   const { notes } = useNotesStore()
+  const scopes: SegmentedOption<ExportScope>[] = [
+    { value: 'all', label: `All notes (${notes.filter((n) => !n.archivedAt).length})` },
+    ...(noteId ? [{ value: 'note' as const, label: 'Selected (1)' }] : []),
+  ]
   return (
     <div className="notepad-export-dialog__field">
-      <div className="notepad-export-dialog__field-label">Scope</div>
-      <div className="notepad-segmented notepad-export-dialog__scope-tabs">
-        <button
-          className={segmentClass(options.scope === 'all')}
-          onClick={() => update({ scope: 'all' })}
-        >
-          All notes ({notes.filter((n) => !n.archivedAt).length})
-        </button>
-        {noteId && (
-          <button
-            className={segmentClass(options.scope === 'note')}
-            onClick={() => update({ scope: 'note' })}
-          >
-            Selected (1)
-          </button>
-        )}
-      </div>
-    </div>
-  )
-}
-
-function ToggleRow(props: ToggleRowProps): React.JSX.Element {
-  const { label, description, checked, onToggle } = props
-  return (
-    <div className="notepad-export-dialog__toggle-row">
-      <span>
-        {label} <span className="notepad-export-dialog__toggle-desc">{description}</span>
-      </span>
-      <button
-        className={`notepad-toggle${checked ? ' notepad-toggle--on' : ''}`}
-        onClick={onToggle}
-        role="switch"
-        aria-checked={checked}
-        aria-label={label}
+      <div className="notepad-export-dialog__field-label">Notes</div>
+      <SegmentedControl
+        label="Notes"
+        options={scopes}
+        value={options.scope}
+        onChange={(scope) => update({ scope })}
       />
     </div>
   )
 }
 
+function CheckRow({ label, description, checked, onChange }: CheckRowProps): React.JSX.Element {
+  return (
+    <div className="notepad-export-dialog__check-row">
+      <Checkbox label={label} checked={checked} onChange={onChange} />
+      <span className="notepad-export-dialog__check-text">
+        {label}
+        <span className="notepad-export-dialog__check-description">{description}</span>
+      </span>
+    </div>
+  )
+}
+
+const COMMENT_FORMAT_OPTIONS: readonly SegmentedOption<CommentFormat>[] = COMMENT_FORMATS.map(
+  (format) => ({ value: format, label: COMMENT_FORMAT_LABELS[format] })
+)
+
 function CommentFormatField({ options, update }: OptionFieldProps): React.JSX.Element {
   return (
-    <div className="notepad-export-dialog__toggle-row">
-      <span>Export comments</span>
-      <div className="notepad-segmented">
-        {(['sidecar', 'inline', 'both'] as CommentFormat[]).map((f) => (
-          <button
-            key={f}
-            className={segmentClass(options.commentFormat === f)}
-            onClick={() => update({ commentFormat: f })}
-          >
-            {COMMENT_FORMAT_LABELS[f]}
-          </button>
-        ))}
-      </div>
+    <div className="notepad-export-dialog__field">
+      <div className="notepad-export-dialog__field-label">Comments</div>
+      <SegmentedControl
+        label="Export comments"
+        options={COMMENT_FORMAT_OPTIONS}
+        value={options.commentFormat}
+        onChange={(commentFormat) => update({ commentFormat })}
+      />
     </div>
   )
 }
 
 function ExportPreview(props: { note: NoteListItem; options: ExportOptions }): React.JSX.Element {
   const { note, options } = props
+  const frontMatter = options.includeFrontmatter
+    ? [`id: ${note.id.slice(0, 8)}…`, `title: ${note.title}`, `tags: [${note.tags.join(', ')}]`]
+    : []
   return (
     <div className="notepad-export-dialog__preview">
-      <div className="notepad-export-dialog__preview-line notepad-export-dialog__preview-filename">
+      <div className="notepad-export-dialog__preview-filename">
         {previewSlug(note.title, note.id)}
       </div>
-      <div className="notepad-export-dialog__preview-line">---</div>
-      {options.includeFrontmatter && (
-        <div className="notepad-export-dialog__preview-line">
-          id: {note.id.slice(0, 8)}… · title: {note.title} · tags: [{note.tags.join(', ')}]
-        </div>
+      {frontMatter.length > 0 && (
+        <>
+          <div>---</div>
+          {frontMatter.map((line) => (
+            <div key={line}>{line}</div>
+          ))}
+          <div>---</div>
+        </>
       )}
-      <div className="notepad-export-dialog__preview-line">---</div>
+      <div className="notepad-export-dialog__preview-heading">{`# ${note.title}`}</div>
     </div>
   )
 }

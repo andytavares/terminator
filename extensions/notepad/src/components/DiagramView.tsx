@@ -546,15 +546,33 @@ function usePinPlacement(
   }
 }
 
+type CanvasTheme = 'light' | 'dark'
+
+function documentTheme(): CanvasTheme {
+  return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
+}
+
+/** The app's theme, kept current as the html element's data-theme changes. */
+function useDocumentTheme(): CanvasTheme {
+  const [theme, setTheme] = useState(documentTheme)
+  useEffect(() => {
+    const observer = new MutationObserver(() => setTheme(documentTheme()))
+    observer.observe(document.documentElement, { attributeFilter: ['data-theme'] })
+    return () => observer.disconnect()
+  }, [])
+  return theme
+}
+
 function ExcalidrawArea(props: Omit<DiagramCanvasProps, 'commenting'>) {
   const { diagramId, doc, canvas } = props
+  const theme = useDocumentTheme()
   if (!doc.loaded) return null
   if (doc.loadError) return <div className="diagram-view__load-error">{doc.loadError}</div>
   return (
     <Suspense fallback={<div className="diagram-view__loading">Loading canvas…</div>}>
       <ExcalidrawComponent
         key={diagramId}
-        theme="dark"
+        theme={theme}
         initialData={{
           elements: doc.initialScene.elements ?? [],
           appState: doc.initialScene.appState ?? {},

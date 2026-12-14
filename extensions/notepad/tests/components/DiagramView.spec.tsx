@@ -19,6 +19,7 @@ const APP_STATE = {
 const canvas = vi.hoisted(() => ({
   onChange: null as null | ((elements: unknown[], state: unknown) => void),
   initialData: null as unknown,
+  theme: null as unknown,
 }))
 
 vi.mock('@excalidraw/excalidraw', async () => {
@@ -27,7 +28,9 @@ vi.mock('@excalidraw/excalidraw', async () => {
     onChange: (elements: unknown[], state: unknown) => void
     excalidrawAPI: (api: unknown) => void
     initialData: unknown
+    theme: unknown
   }) {
+    canvas.theme = props.theme
     canvas.onChange = props.onChange
     canvas.initialData = props.initialData
     useEffect(() => {
@@ -79,7 +82,10 @@ beforeEach(() => {
   useNotesStore.setState({ diagrams: [LISTED], diagramCache: {} })
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  document.documentElement.removeAttribute('data-theme')
+})
 
 async function openDiagram(comments: DiagramComment[] = []) {
   bridge.responses['terminator.notepad:diagrams.get'] = {
@@ -90,6 +96,21 @@ async function openDiagram(comments: DiagramComment[] = []) {
   await eventually(() => expect(screen.getByTestId('excalidraw')).toBeTruthy())
   return view
 }
+
+describe('DiagramView theme', () => {
+  it('draws the canvas light when the app is in the light theme', async () => {
+    document.documentElement.setAttribute('data-theme', 'light')
+    await openDiagram()
+    expect(canvas.theme).toBe('light')
+  })
+
+  it('follows the app theme when it changes while the diagram is open', async () => {
+    await openDiagram()
+    expect(canvas.theme).toBe('dark')
+    act(() => document.documentElement.setAttribute('data-theme', 'light'))
+    await eventually(() => expect(canvas.theme).toBe('light'))
+  })
+})
 
 describe('DiagramView loading', () => {
   it('opens the diagram with its title, tags and scene, and caches the scene', async () => {

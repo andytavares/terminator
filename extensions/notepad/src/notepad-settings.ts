@@ -1,7 +1,7 @@
 /** The bounds and defaults the settings page declares, and the views apply. */
 export const NOTEPAD_SETTING_BOUNDS = {
   autosaveMs: { default: 800, min: 100, max: 10_000 },
-  editorFontSize: { default: 14, min: 8, max: 32 },
+  editorFontSize: { default: 16, min: 8, max: 32 },
 } as const
 
 export interface NotepadSettings {

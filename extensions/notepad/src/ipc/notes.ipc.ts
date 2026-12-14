@@ -4,6 +4,7 @@ import { noPayload, type ExtensionDB, type ExtensionAPI } from '@terminator/exte
 import { notepadChannels, IdPayload } from './register'
 import { rowToNote, type NoteRow } from '../db/mappers'
 import { noteTitle } from '../db/note-title'
+import { notePreview } from '../db/plain-text'
 
 /** Upserts the tags and makes them the note's whole tag set; safe within an open transaction. */
 export async function reconcileTags(
@@ -135,7 +136,7 @@ function toNoteListItem(r: NoteListRow) {
     createdAt: r.created_at,
     archivedAt: r.archived_at,
     tags: splitTagNames(r.tags),
-    bodyPreview: r.body.slice(0, 120),
+    bodyPreview: notePreview(r.body),
     sortOrder: r.sort_order ?? 0,
     folderId: r.folder_id ?? null,
   }

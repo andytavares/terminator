@@ -32,6 +32,11 @@ const dummyNote: NoteListItem = {
   folderId: null,
 }
 
+/** Whether the comment format or scope option of this name is the chosen one. */
+function isChosen(name: string): boolean {
+  return screen.getByRole('radio', { name }).getAttribute('aria-checked') === 'true'
+}
+
 describe('ExportDialog', exportDialogTests)
 describe('ExportDialog settings', exportDialogSettingsTests)
 
@@ -51,6 +56,16 @@ function exportDialogTests() {
   describe('comment format', exportDialogCommentFormatTests)
   describe('export button', exportDialogExportButtonTests)
   describe('running', exportDialogRunningTests)
+  describe('preview', exportDialogPreviewTests)
+}
+
+function exportDialogPreviewTests() {
+  it('previews the front matter with one field per line', () => {
+    useNotesStore.setState({ notes: [{ ...dummyNote, tags: ['platform', 'design'] }] })
+    render(<ExportDialog onClose={vi.fn()} />)
+    expect(screen.getByText('title: Note 1')).toBeTruthy()
+    expect(screen.getByText('tags: [platform, design]')).toBeTruthy()
+  })
 }
 
 function exportDialogPickingFolderTests() {
@@ -71,12 +86,12 @@ function exportDialogScopeTests() {
   ])('labels the all-notes scope tab $label from the store', ({ notes, label }) => {
     useNotesStore.setState({ notes })
     render(<ExportDialog onClose={vi.fn()} />)
-    expect(screen.getByText(label)).toBeTruthy()
+    expect(screen.getByRole('radio', { name: label })).toBeTruthy()
   })
 
   it('shows "Selected (1)" tab when noteId prop is provided', () => {
     render(<ExportDialog onClose={vi.fn()} noteId="n1" />)
-    expect(screen.getByText('Selected (1)')).toBeDefined()
+    expect(screen.getByRole('radio', { name: 'Selected (1)' })).toBeDefined()
   })
 
   it('does not show "Selected (1)" tab without noteId prop', () => {
@@ -87,14 +102,14 @@ function exportDialogScopeTests() {
 
 function exportDialogOptionsTests() {
   it.each([
-    { label: 'Include YAML frontmatter', payload: { includeFrontmatter: false } },
-    { label: 'Overwrite existing by id', payload: { overwriteById: false } },
+    { label: 'Include YAML front matter', payload: { includeFrontmatter: false } },
+    { label: 'Overwrite earlier exports', payload: { overwriteById: false } },
     { label: 'Include diagrams', payload: { includeDiagrams: false } },
   ])('turning off $label sends $payload to export.run', async ({ label, payload }) => {
     const user = userEvent.setup()
     mockInvoke.mockResolvedValueOnce({ data: { exported: 0 } })
     render(<ExportDialog onClose={vi.fn()} />)
-    await user.click(screen.getByRole('switch', { name: label }))
+    await user.click(screen.getByRole('checkbox', { name: label }))
     await user.click(screen.getByRole('button', { name: 'Export 0 notes' }))
     await waitFor(() =>
       expect(mockInvoke).toHaveBeenCalledWith(
@@ -110,7 +125,7 @@ function exportDialogCommentFormatTests() {
     const user = userEvent.setup()
     mockInvoke.mockResolvedValueOnce({ data: { exported: 0 } })
     render(<ExportDialog onClose={vi.fn()} />)
-    await user.click(screen.getByRole('button', { name: 'Both' }))
+    await user.click(screen.getByRole('radio', { name: 'Both' }))
     await user.click(screen.getByRole('button', { name: 'Export 0 notes' }))
     await waitFor(() =>
       expect(mockInvoke).toHaveBeenCalledWith(
@@ -185,7 +200,7 @@ function exportDialogSettingsChosenTests() {
     render(<ExportDialog onClose={vi.fn()} />)
 
     await screen.findByDisplayValue('/tmp/my-notes')
-    expect(screen.getByRole('button', { name: 'Inline HTML' }).className).toContain('--active')
+    expect(isChosen('Inline HTML')).toBe(true)
     await userEvent.setup().click(screen.getByRole('button', { name: 'Export 1 note' }))
     await waitFor(() =>
       expect(mockInvoke).toHaveBeenCalledWith(
@@ -208,7 +223,7 @@ function exportDialogSettingsUnusableTests() {
 
     // The folder shows once the settings are applied, so the format below was read too.
     await screen.findByDisplayValue('/tmp/my-notes')
-    expect(screen.getByRole('button', { name: 'Sidecar JSON' }).className).toContain('--active')
+    expect(isChosen('Sidecar JSON')).toBe(true)
   })
 
   it('keeps the default folder when Settings holds a blank export path', async () => {
@@ -220,9 +235,7 @@ function exportDialogSettingsUnusableTests() {
     })
     render(<ExportDialog onClose={vi.fn()} />)
 
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Inline HTML' }).className).toContain('--active')
-    )
+    await waitFor(() => expect(isChosen('Inline HTML')).toBe(true))
     expect(screen.getByLabelText<HTMLInputElement>('Destination folder').value).toBe(
       '~/Documents/Terminator Notes'
     )

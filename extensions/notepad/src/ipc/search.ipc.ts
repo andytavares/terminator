@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { ExtensionDB, ExtensionAPI } from '@terminator/extension-sdk'
 import { notepadChannels } from './register'
 import type { SearchResult } from '../db/types'
+import { plainMarkdown } from '../db/plain-text'
 
 const searchSchema = z.object({
   query: z.string(),
@@ -143,7 +144,7 @@ export async function searchNotes(
   const data: SearchResult[] = rows.map((r) => ({
     id: r.id,
     title: r.title,
-    snippet: makeSnippet(r.body, textQuery),
+    snippet: makeSnippet(plainMarkdown(r.body), textQuery),
     tags: r.tags ? r.tags.split(',').filter(Boolean) : [],
     updatedAt: r.updated_at,
     archivedAt: r.archived_at,

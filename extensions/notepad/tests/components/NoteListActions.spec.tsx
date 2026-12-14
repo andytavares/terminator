@@ -166,12 +166,48 @@ function noteListFoldersSectionsTests() {
     render(<NoteList />)
     const work = screen.getByRole('group', { name: 'Work' })
     expect(within(work).getByText('Filed')).toBeDefined()
-    expect(screen.getByText('Empty')).toBeTruthy()
     await user.click(screen.getByLabelText('Collapse Work'))
     expect(screen.queryByText('Filed')).toBeNull()
     expect(screen.getByLabelText('Expand Work')).toBeTruthy()
   })
+
+  it('shows an empty folder without an "Empty" row', () => {
+    render(<NoteList />)
+    const home = screen.getByRole('group', { name: 'Home' })
+    expect(within(home).getByLabelText('Collapse Home').textContent).toContain('0')
+    expect(within(home).queryByText('Empty')).toBeNull()
+  })
+
+  it('lists the folders before the loose notes', () => {
+    render(<NoteList />)
+    const home = screen.getByRole('group', { name: 'Home' })
+    const loose = rowTitled('Loose')
+    expect(home.compareDocumentPosition(loose) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
 }
+
+describe('NoteList rows', () => {
+  it("shows a note's preview line, update time and tags", () => {
+    useNotesStore.setState({
+      notes: [
+        noteItem('n1', 'Rate limit design', {
+          bodyPreview: 'Every API gets a bucket.',
+          tags: ['platform'],
+        }),
+      ],
+    })
+    render(<NoteList />)
+    const row = rowTitled('Rate limit design')
+    expect(within(row).getByText('Every API gets a bucket.')).toBeDefined()
+    expect(within(row).getByText('#platform')).toBeDefined()
+  })
+
+  it('says "Diagram" as the preview of a diagram row', () => {
+    useNotesStore.setState({ diagrams: [diagram('d1', 'Gateway flow')] })
+    render(<NoteList />)
+    expect(within(rowTitled('Gateway flow')).getByText('Diagram')).toBeDefined()
+  })
+})
 
 function noteListFoldersRenamingDeletingTests() {
   it('renames a folder from its context menu', async () => {

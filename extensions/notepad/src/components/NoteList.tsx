@@ -1,16 +1,22 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  Archive,
+  ArchiveRestore,
   Check,
   ChevronDown,
   ChevronRight,
   Download,
   Folder as FolderIcon,
+  FolderInput,
+  FolderOutput,
   Pencil,
+  SquarePen,
+  Trash2,
   Plus,
   Tag as TagIcon,
   X,
 } from 'lucide-react'
-import { Button, ConfirmDialog, EmptyState, Menu, Popover } from '@terminator/extension-ui'
+import { Button, ConfirmDialog, EmptyState, Kbd, Menu, Popover } from '@terminator/extension-ui'
 import { loadLibrary, useNotesStore } from '../stores/notes.store'
 import { useFilterStore } from '../stores/filter.store'
 import {
@@ -94,6 +100,7 @@ interface RowDragContext {
 
 interface MenuItemProps {
   onClick: () => void
+  icon: typeof Archive
   danger?: boolean
   children: React.ReactNode
 }
@@ -321,7 +328,7 @@ function NoteSearchBox(): React.JSX.Element {
         value={searchQuery}
         onChange={(e) => setQuery(e.target.value)}
       />
-      <kbd className="notepad-search-kbd">⌘⇧F</kbd>
+      <Kbd>⌘⇧F</Kbd>
     </div>
   )
 }
@@ -449,11 +456,11 @@ function ActiveItems(props: { view: ListView; folders: Folder[] }): React.JSX.El
   const { view, folders } = props
   return (
     <>
+      {!view.model.isFiltering &&
+        folders.map((folder) => <FolderSection key={folder.id} folder={folder} view={view} />)}
       {view.model.rootActiveItems.map((entry) => (
         <ListRow key={entry.item.id} entry={entry} view={view} />
       ))}
-      {!view.model.isFiltering &&
-        folders.map((folder) => <FolderSection key={folder.id} folder={folder} view={view} />)}
     </>
   )
 }
@@ -503,7 +510,6 @@ function FolderItems(props: { items: MixedItem[]; view: ListView }): React.JSX.E
   const { items, view } = props
   return (
     <div className="notepad-folder-items">
-      {items.length === 0 && <div className="notepad-folder-empty">Empty</div>}
       {items.map((entry) => (
         <ListRow key={entry.item.id} entry={entry} view={view} />
       ))}
@@ -593,7 +599,7 @@ function ListFooter(): React.JSX.Element {
         Export
       </Button>
       <Button variant="primary" size="sm" icon={Plus} onClick={() => setShowQuickCreate(true)}>
-        New <kbd className="tmui-kbd">⌘⇧N</kbd>
+        New <Kbd>⌘⇧N</Kbd>
       </Button>
     </div>
   )
@@ -638,7 +644,7 @@ function FolderDeleteConfirm(props: { ui: ListUi; folderId: string }): React.JSX
   )
 }
 
-function MenuItem({ onClick, danger, children }: MenuItemProps): React.JSX.Element {
+function MenuItem({ onClick, icon: Icon, danger, children }: MenuItemProps): React.JSX.Element {
   const modifier = danger ? ' notepad-context-menu__item--danger' : ''
   return (
     <button
@@ -647,6 +653,7 @@ function MenuItem({ onClick, danger, children }: MenuItemProps): React.JSX.Eleme
       className={'notepad-context-menu__item' + modifier}
       onClick={onClick}
     >
+      <Icon aria-hidden="true" />
       {children}
     </button>
   )
@@ -673,20 +680,36 @@ function ItemContextMenu({ ui }: MenuProps): React.JSX.Element | null {
       at={{ x: menu.x, y: menu.y }}
       onDismiss={() => ui.setContextMenu(null)}
     >
-      <MenuItem onClick={itemMenuAction(ui, editItem)}>Edit title &amp; tags</MenuItem>
-      <MenuItem onClick={itemMenuAction(ui, (m) => void toggleArchived(m.item, m.isArchived))}>
-        {menu.isArchived ? 'Restore' : 'Archive'}
+      <MenuItem icon={SquarePen} onClick={itemMenuAction(ui, editItem)}>
+        Edit title &amp; tags
       </MenuItem>
-      {menu.isArchived && (
+      <ArchiveItems ui={ui} isArchived={menu.isArchived} />
+      {!menu.isArchived && <FolderMoves ui={ui} menu={menu} />}
+    </Menu>
+  )
+}
+
+/** Archive or restore, and for an archived item, delete for good. */
+function ArchiveItems(props: { ui: ListUi; isArchived: boolean }): React.JSX.Element {
+  const { ui, isArchived } = props
+  return (
+    <>
+      <MenuItem
+        icon={isArchived ? ArchiveRestore : Archive}
+        onClick={itemMenuAction(ui, (m) => void toggleArchived(m.item, m.isArchived))}
+      >
+        {isArchived ? 'Restore' : 'Archive'}
+      </MenuItem>
+      {isArchived && (
         <MenuItem
+          icon={Trash2}
           danger={true}
           onClick={itemMenuAction(ui, (m) => void deleteForGood(m.item, true))}
         >
           Delete
         </MenuItem>
       )}
-      {!menu.isArchived && <FolderMoves ui={ui} menu={menu} />}
-    </Menu>
+    </>
   )
 }
 
@@ -704,10 +727,11 @@ function FolderContextMenu({ ui }: MenuProps): React.JSX.Element | null {
       at={{ x: menu.x, y: menu.y }}
       onDismiss={() => ui.setFolderContextMenu(null)}
     >
-      <MenuItem onClick={closeMenuThen(() => ui.setRenamingFolderId(menu.folderId))}>
+      <MenuItem icon={Pencil} onClick={closeMenuThen(() => ui.setRenamingFolderId(menu.folderId))}>
         Rename
       </MenuItem>
       <MenuItem
+        icon={Trash2}
         danger={true}
         onClick={closeMenuThen(() => ui.setFolderDeletePending(menu.folderId))}
       >
@@ -727,11 +751,15 @@ function FolderMoves(props: { ui: ListUi; menu: ContextMenuState }): React.JSX.E
   return (
     <>
       <div className="notepad-context-menu__separator" />
-      {inFolder && <MenuItem onClick={moveItemTo(null)}>Remove from folder</MenuItem>}
+      {inFolder && (
+        <MenuItem icon={FolderOutput} onClick={moveItemTo(null)}>
+          Remove from folder
+        </MenuItem>
+      )}
       {folders
         .filter((f) => f.id !== menu.folderId)
         .map((f) => (
-          <MenuItem key={f.id} onClick={moveItemTo(f.id)}>
+          <MenuItem key={f.id} icon={FolderInput} onClick={moveItemTo(f.id)}>
             Move to {f.name}
           </MenuItem>
         ))}

@@ -2,10 +2,12 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import React from 'react'
 import { cleanup, render, screen } from '@testing-library/react'
 import { EditorView } from '@codemirror/view'
-import { syntaxTree } from '@codemirror/language'
+import { highlightingFor, syntaxTree } from '@codemirror/language'
+import { tags } from '@lezer/highlight'
 import {
   NoteEditor,
   applyAnchors,
+  noteHighlightStyle,
   setEditorHoverAnchor,
   type SelectionAnchor,
 } from '../../src/editor/NoteEditor'
@@ -150,3 +152,24 @@ function highlightTests() {
     expect(screen.getByText('three').dataset.commentId).toBe('kept')
   })
 }
+
+describe('syntax colours', () => {
+  function ruleFor(tag: Parameters<typeof highlightingFor>[1][number]): string {
+    const { view } = renderEditor({ initialDoc: '# Title' })
+    const className = highlightingFor(view.state, [tag])
+    const rules = noteHighlightStyle.module?.getRules() ?? ''
+    return rules.split('\n').find((rule) => className && rule.includes(`.${className}`)) ?? ''
+  }
+
+  it('draws headings in the primary text colour, not a syntax colour', () => {
+    expect(ruleFor(tags.heading1)).toContain('var(--tm-text-primary)')
+  })
+
+  it('draws code keywords in the theme keyword token', () => {
+    expect(ruleFor(tags.keyword)).toContain('var(--tm-syntax-keyword)')
+  })
+
+  it('draws code numbers in the theme number token', () => {
+    expect(ruleFor(tags.number)).toContain('var(--tm-syntax-number)')
+  })
+})

@@ -75,6 +75,16 @@ describe('QuickCreateOverlay focus', () => {
   })
 })
 
+describe('QuickCreateOverlay export name', () => {
+  it('names the Markdown file a note exports as, from its title', async () => {
+    const user = userEvent.setup()
+    useNotesStore.setState({ showQuickCreate: true })
+    render(<QuickCreateOverlay />)
+    await user.type(screen.getByPlaceholderText('Title'), 'Rate limit design')
+    expect(screen.getByText('Exports as rate-limit-design.md')).toBeTruthy()
+  })
+})
+
 describe('QuickCreateOverlay kind', () => {
   it('offers what to create as one choice, Note first', () => {
     useNotesStore.setState({ showQuickCreate: true })
@@ -111,7 +121,7 @@ describe('QuickCreateOverlay saving a note', () => {
     const user = userEvent.setup()
     await openWithKind(user, 'Note')
     await user.type(screen.getByPlaceholderText(/title/i), 'Plan')
-    await user.type(screen.getByPlaceholderText('# add tag…'), 'Big Idea')
+    await user.type(screen.getByPlaceholderText('Add tag'), 'Big Idea')
     await user.click(screen.getByRole('button', { name: /save/i }))
     await waitFor(() => expect(useNotesStore.getState().showQuickCreate).toBe(false))
     expect(invokedWith('terminator.notepad:notes.create')).toEqual([
@@ -151,14 +161,14 @@ describe('QuickCreateOverlay usage', () => {
   it('does not count Enter in an empty tag input', async () => {
     const user = userEvent.setup()
     await openWithKind(user, 'Note')
-    await user.type(screen.getByPlaceholderText('# add tag…'), '{Enter}')
+    await user.type(screen.getByPlaceholderText('Add tag'), '{Enter}')
     expect(mockRecord).not.toHaveBeenCalled()
   })
 
   it('counts a tag added with Enter', async () => {
     const user = userEvent.setup()
     await openWithKind(user, 'Note')
-    await user.type(screen.getByPlaceholderText('# add tag…'), 'idea{Enter}')
+    await user.type(screen.getByPlaceholderText('Add tag'), 'idea{Enter}')
     expect(mockRecord).toHaveBeenCalledWith('tag')
   })
 })

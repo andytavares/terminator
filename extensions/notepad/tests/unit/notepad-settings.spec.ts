@@ -13,7 +13,7 @@ describe('notepadSettingsFrom', () => {
   })
 
   it('starts from 800 ms and 14 px when nothing is stored', () => {
-    expect(notepadSettingsFrom({})).toEqual({ autosaveMs: 800, editorFontSize: 14 })
+    expect(notepadSettingsFrom({})).toEqual({ autosaveMs: 800, editorFontSize: 16 })
   })
 
   it('keeps each within the bounds its setting declares', () => {
@@ -30,7 +30,7 @@ describe('notepadSettingsFrom', () => {
   it('takes an emptied or unreadable field as its default', () => {
     expect(notepadSettingsFrom({ [AUTOSAVE]: '', [FONT_SIZE]: 'big' })).toEqual({
       autosaveMs: 800,
-      editorFontSize: 14,
+      editorFontSize: 16,
     })
   })
 })
