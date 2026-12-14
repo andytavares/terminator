@@ -62,6 +62,11 @@ const BROKEN_POLICIES = [
     breaks: (copy: Workflows) => (copy.text['ci.yml'] += '\n  npx playwright test --retries=2\n'),
   },
   {
+    broken: 'a build that ignores its warnings',
+    rule: /^ci\.yml builds only through scripts\/build-without-warnings\.mjs/,
+    breaks: (copy: Workflows) => copy.ci.jobs.e2e.steps?.push({ run: 'npm run build' }),
+  },
+  {
     broken: 'a job on macOS that runs on Ubuntu',
     rule: /^Only mac-start, package run on macos-26/,
     breaks: (copy: Workflows) => (copy.ci.jobs.check['runs-on'] = 'macos-26'),
