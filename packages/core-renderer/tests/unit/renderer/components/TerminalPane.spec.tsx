@@ -22,6 +22,14 @@ vi.mock('../../../../src/components/terminal/LeafPane', () => ({
   ),
 }))
 
+vi.mock('../../../../src/components/agent/LazyAgentView', () => ({
+  LazyAgentView: ({ sessionId }: { sessionId: string }) => (
+    <div data-context-drop={sessionId}>
+      <textarea className="agent-composer__input" aria-label="Message" />
+    </div>
+  ),
+}))
+
 const mockGetSessions = vi.fn()
 const mockGetActive = vi.fn()
 const mockGetInstance = vi.fn()
@@ -417,6 +425,40 @@ describe('TerminalPane — focusRequest — does not take focus again when a mod
     expect(mockFocus).not.toHaveBeenCalled()
     await act(async () => dialog.remove())
     expect(mockFocus).toHaveBeenCalledTimes(1)
+  })
+})
+
+/** ses-1 shown alone as an agent tab: it has no terminal instance, only its composer. */
+function showAgentSes1(): void {
+  const session = terminalSessionOf({ id: 'ses-1', projectId: 'proj-1' })
+  mockGetSessions.mockReturnValue([{ id: 'ses-1', tabTitle: 'T', type: 'human' }])
+  mockGetActive.mockReturnValue('ses-1')
+  seedWithFocusRequest({ sessionId: 'ses-1', nonce: 1 })
+  useSessionStore.setState({ sessions: new Map([['ses-1', { ...session, surface: 'agent' }]]) })
+}
+
+describe('TerminalPane — focusRequest — an agent tab', () => {
+  it("puts the caret in the agent tab's composer", () => {
+    withRaf()
+    showAgentSes1()
+    render(<TerminalPane projectId="proj-1" />)
+    expect(screen.getByRole('textbox', { name: 'Message' }).matches(':focus')).toBe(true)
+  })
+
+  it('leaves the composer unfocused while a modal is open', () => {
+    withRaf()
+    openModal()
+    showAgentSes1()
+    render(<TerminalPane projectId="proj-1" />)
+    expect(screen.getByRole('textbox', { name: 'Message' }).matches(':focus')).toBe(false)
+  })
+
+  it('puts the caret back in the composer when the window regains focus', () => {
+    showAgentSes1()
+    useSessionStore.setState({ focusRequest: null })
+    render(<TerminalPane projectId="proj-1" />)
+    fireEvent.focus(window)
+    expect(screen.getByRole('textbox', { name: 'Message' }).matches(':focus')).toBe(true)
   })
 })
 

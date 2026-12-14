@@ -40,6 +40,7 @@ import { useChatContextStore } from '../../stores/chat-context.store'
 import { sendFirstMessage } from '../../terminal/chat'
 import { readBase64 } from '../../../../core-shared/src/read-base64'
 import type { QueuedMessage } from '../../../../core-shared/src/schemas/agents.schema'
+import { focusComposer } from './focus-composer'
 import './Composer.css'
 
 type PromptImage = NonNullable<QueuedMessage['images']>[number]
@@ -750,8 +751,7 @@ function useDraftHandle(
   useImperativeHandle(ref, () => ({
     fill: (text) => {
       draft.set(text)
-      const zone = `[data-context-drop=${JSON.stringify(sessionId)}]`
-      document.querySelector<HTMLTextAreaElement>(`${zone} .agent-composer__input`)?.focus()
+      focusComposer(sessionId)
     },
     isEmpty: () => !hasDraft(draft),
   }))
