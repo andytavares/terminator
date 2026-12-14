@@ -1,0 +1,21 @@
+packages/core-renderer/tests/unit/packages/extension-ui/dialog.spec.tsx
+  s_4e6c0303b52e1b::t_e30db2dcb15f43 53-59
+packages/extension-ui/src/Dialog.tsx
+  s_4e6c0303b52e1b::t_86b371b6412732 46-47,67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8e709fbf52acde959e4687b47dd0d7d0366af3bc",
+  "prompts": {},
+  "sessions": {
+    "s_4e6c0303b52e1b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "df231b91-22aa-4feb-aa7a-3b11f07eeafe",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
