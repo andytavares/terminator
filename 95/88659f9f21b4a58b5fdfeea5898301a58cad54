@@ -1,0 +1,58 @@
+extensions/task-vault/tests/components/DailyLogPage.spec.tsx
+  s_4e6c0303b52e1b::t_93baf515f10038 104
+  s_4e6c0303b52e1b::t_dedfc3d36d8b1d 64,74
+  s_4e6c0303b52e1b::t_06b7249cb4f16f 93-97
+  s_4e6c0303b52e1b::t_e0d2ec8836a31c 98-100
+extensions/task-vault/src/components/TaskDetailPanel.tsx
+  s_4e6c0303b52e1b::t_170d9613420635 262
+extensions/task-vault/src/components/InboxProcessor.tsx
+  s_4e6c0303b52e1b::t_2a19aec626a402 21,84
+extensions/task-vault/tests/components/daily-log-format.spec.ts
+  s_4e6c0303b52e1b::t_52ce3d2df8612d 1-26
+extensions/task-vault/tests/components/TaskVaultView.spec.tsx
+  s_4e6c0303b52e1b::t_f66f857cf669ea 437-443,447-455
+  s_4e6c0303b52e1b::t_75492025f5914c 99,444-446
+extensions/task-vault/tests/components/InboxView.spec.tsx
+  s_4e6c0303b52e1b::t_022d8b1564c8dd 197-210
+extensions/task-vault/src/components/ProjectsBrowser.tsx
+  s_4e6c0303b52e1b::t_4b3a2ef07f3352 1014-1025
+extensions/task-vault/src/components/task-vault.css
+  s_4e6c0303b52e1b::t_77fd8552211d8a 416-427,3623,3625-3626
+  s_4e6c0303b52e1b::t_170d9613420635 3397
+extensions/task-vault/src/components/DailyLog.tsx
+  s_4e6c0303b52e1b::t_f7a1d282e182a9 54-55,61,213,215,217,227-229,441,474,476-480
+  s_4e6c0303b52e1b::t_44b5a39e8e38ec 471
+extensions/task-vault/tests/components/TaskDetailPanel.spec.tsx
+  s_4e6c0303b52e1b::t_170d9613420635 198
+extensions/task-vault/src/components/TaskVaultView.tsx
+  s_4e6c0303b52e1b::t_d01a8972521ac2 122
+  s_4e6c0303b52e1b::t_b987718727fe7c 769
+extensions/task-vault/src/components/VaultSidebar.tsx
+  s_4e6c0303b52e1b::t_b987718727fe7c 2-3,5,17-18,20-21,23,26,49
+extensions/task-vault/src/components/InboxView.tsx
+  s_4e6c0303b52e1b::t_e6e85f84d161ba 4
+  s_4e6c0303b52e1b::t_2a19aec626a402 267-273,344
+extensions/task-vault/tests/components/DailyLog.spec.tsx
+  s_4e6c0303b52e1b::t_06b7249cb4f16f 156,163,187,196,220,227
+extensions/task-vault/src/components/daily-log-format.ts
+  s_4e6c0303b52e1b::t_d01a8972521ac2 57,59,62,75
+  s_4e6c0303b52e1b::t_9739c74dfb296f 58
+extensions/task-vault/tests/components/ProjectsBrowser.spec.tsx
+  s_4e6c0303b52e1b::t_05588f3ef9a0ce 129-130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9588659f9f21b4a58b5fdfeea5898301a58cad54",
+  "prompts": {},
+  "sessions": {
+    "s_4e6c0303b52e1b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "df231b91-22aa-4feb-aa7a-3b11f07eeafe",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
