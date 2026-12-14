@@ -2,7 +2,7 @@ import React, { useMemo } from 'react'
 import { PanelRightClose } from 'lucide-react'
 import { IconButton } from '@terminator/extension-ui'
 import { useEditorStore } from '../stores/editor.store'
-import { parseOutline, type OutlineHeading } from '../editor/outline'
+import { currentHeadingIndex, parseOutline, type OutlineHeading } from '../editor/outline'
 import { recordUsage } from '@terminator/extension-sdk/renderer'
 
 interface NoteOutlineProps {
@@ -47,17 +47,26 @@ interface OutlineItemsProps {
 }
 
 function OutlineItems({ headings, onSelect }: OutlineItemsProps): React.JSX.Element {
+  const readingPos = useEditorStore((s) => s.readingPos)
+  const setReadingPos = useEditorStore((s) => s.setReadingPos)
   const topLevel = Math.min(...headings.map((h) => h.level))
+  const current = currentHeadingIndex(headings, readingPos)
   return (
     <div className="notepad-outline__items">
-      {headings.map((heading) => (
+      {headings.map((heading, index) => (
         <button
           key={heading.from}
-          className="notepad-outline__item"
+          className={
+            index === current
+              ? 'notepad-outline__item notepad-outline__item--current'
+              : 'notepad-outline__item'
+          }
+          aria-current={index === current ? 'location' : undefined}
           style={{ ['--outline-depth' as string]: heading.level - topLevel }}
           title={heading.text}
           onClick={() => {
             recordUsage('outline')
+            setReadingPos(heading.from)
             onSelect(heading.from)
           }}
         >

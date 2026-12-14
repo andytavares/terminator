@@ -4,8 +4,8 @@ import { FileText, Folder, Shapes, Tag, X } from 'lucide-react'
 import { useNotesStore } from '../stores/notes.store'
 import { NoteEditor } from '../editor/NoteEditor'
 import { noteTitle } from '../db/note-title'
-import type { DiagramListItem } from '../db/types'
-import { Button, Kbd, ModalShell, SegmentedControl } from '@terminator/extension-ui'
+import type { DiagramListItem, Folder as FolderItem } from '../db/types'
+import { Button, Kbd, Menu, MenuItem, ModalShell, SegmentedControl } from '@terminator/extension-ui'
 import { tagEditing, withTag } from './tagEditing'
 import { recordUsage } from '@terminator/extension-sdk/renderer'
 
@@ -111,6 +111,7 @@ interface NewNote {
   title: string
   body: string
   tags: string[]
+  folderId: string | null
 }
 
 async function createNoteAndRelist(note: NewNote): Promise<void> {
@@ -138,16 +139,16 @@ async function createDiagramAndOpen(diagram: Omit<NewNote, 'body'>): Promise<voi
 
 /** Creates the folder, diagram or note the draft describes. */
 async function saveQuickNote(draft: QuickCreateDraft): Promise<void> {
-  const { type, title, body } = draft
+  const { type, title, body, folderId } = draft
   // Includes a tag still in the input: onBlur fires before onClick, but React 18
   // batching means its setTags may not have applied yet.
   const tags = withTag(draft.tags, draft.tagInput)
   if (type === 'folder') {
     await createFolderAndRelist(title.trim())
   } else if (type === 'diagram') {
-    await createDiagramAndOpen({ title: title.trim() || 'Untitled diagram', tags })
+    await createDiagramAndOpen({ title: title.trim() || 'Untitled diagram', tags, folderId })
   } else {
-    await createNoteAndRelist({ title: title.trim() || noteTitle(body), body, tags })
+    await createNoteAndRelist({ title: title.trim() || noteTitle(body), body, tags, folderId })
   }
 }
 
@@ -158,6 +159,7 @@ function useQuickCreateDraft() {
   const [body, setBody] = useState('')
   const [tags, setTags] = useState<string[]>([])
   const [tagInput, setTagInput] = useState('')
+  const [folderId, setFolderId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
   const close = useCallback(() => {
@@ -165,6 +167,7 @@ function useQuickCreateDraft() {
     setBody('')
     setTags([])
     setTagInput('')
+    setFolderId(null)
     setSaving(false)
     setType('note')
     setShowQuickCreate(false)
@@ -172,7 +175,7 @@ function useQuickCreateDraft() {
 
   return {
     ...{ type, setType, title, setTitle, body, setBody },
-    ...{ tags, setTags, tagInput, setTagInput, saving, setSaving, close },
+    ...{ tags, setTags, tagInput, setTagInput, folderId, setFolderId, saving, setSaving, close },
   }
 }
 
@@ -294,6 +297,7 @@ function QuickCreateFooter({ draft, onSave }: SaveProps): React.JSX.Element {
   const { addTag, removeTag, handleTagKeyDown } = useTagEditing(draft)
   return (
     <div className="notepad-quick-create__footer">
+      {draft.type !== 'folder' && <FolderChip draft={draft} />}
       {draft.type !== 'folder' && (
         <TagChipBar
           tags={draft.tags}
@@ -307,6 +311,51 @@ function QuickCreateFooter({ draft, onSave }: SaveProps): React.JSX.Element {
       )}
       <FooterActions draft={draft} onSave={onSave} />
     </div>
+  )
+}
+
+/** Picks the folder a new note or diagram goes in; "Notes" is no folder. */
+function FolderChip({ draft }: DraftProps): React.JSX.Element {
+  const folders = useNotesStore((s) => s.folders)
+  const [open, setOpen] = useState(false)
+  const name = folders.find((f) => f.id === draft.folderId)?.name ?? 'Notes'
+  return (
+    <div className="notepad-quick-create__folder">
+      <button
+        type="button"
+        className="notepad-quick-create__folder-chip"
+        aria-label={`Folder: ${name}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <Folder aria-hidden="true" />
+        {name}
+      </button>
+      {open && <FolderMenu folders={folders} draft={draft} onClose={() => setOpen(false)} />}
+    </div>
+  )
+}
+
+interface FolderMenuProps extends DraftProps {
+  folders: FolderItem[]
+  onClose: () => void
+}
+
+function FolderMenu({ folders, draft, onClose }: FolderMenuProps): React.JSX.Element {
+  const pick = (folderId: string | null) => () => {
+    draft.setFolderId(folderId)
+    onClose()
+  }
+  return (
+    <Menu label="Folder" onDismiss={onClose}>
+      <MenuItem onSelect={pick(null)}>Notes</MenuItem>
+      {folders.map((folder) => (
+        <MenuItem key={folder.id} onSelect={pick(folder.id)}>
+          {folder.name}
+        </MenuItem>
+      ))}
+    </Menu>
   )
 }
 

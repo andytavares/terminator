@@ -34,6 +34,42 @@ function noteOutlineTests() {
   describe('listing headings', noteOutlineListingHeadingsTests)
   describe('selecting', noteOutlineSelectingTests)
   describe('updating', noteOutlineUpdatingTests)
+  describe('reading position', noteOutlineReadingPositionTests)
+}
+
+function currentHeadings(): string[] {
+  return screen
+    .getAllByRole('button')
+    .filter((el) => el.getAttribute('aria-current') === 'location')
+    .map((el) => el.textContent ?? '')
+}
+
+function noteOutlineReadingPositionTests() {
+  it('marks the heading whose section the reader is in', () => {
+    setBody(BODY)
+    useEditorStore.setState({ readingPos: BODY.indexOf('### Install') + 3 })
+    render(<NoteOutline onSelect={vi.fn()} onClose={vi.fn()} />)
+    expect(currentHeadings()).toEqual(['Install'])
+  })
+
+  it('moves the mark as the reader scrolls on', () => {
+    setBody(BODY)
+    useEditorStore.setState({ readingPos: 0 })
+    render(<NoteOutline onSelect={vi.fn()} onClose={vi.fn()} />)
+    expect(currentHeadings()).toEqual(['Title'])
+
+    act(() => useEditorStore.setState({ readingPos: BODY.indexOf('## Usage') }))
+    expect(currentHeadings()).toEqual(['Usage'])
+  })
+
+  it('marks a heading as soon as it is clicked', async () => {
+    const user = userEvent.setup()
+    setBody(BODY)
+    useEditorStore.setState({ readingPos: 0 })
+    render(<NoteOutline onSelect={vi.fn()} onClose={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: 'Setup' }))
+    expect(currentHeadings()).toEqual(['Setup'])
+  })
 }
 
 function noteOutlineListingHeadingsTests() {

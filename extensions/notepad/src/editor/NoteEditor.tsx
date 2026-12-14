@@ -166,6 +166,8 @@ interface NoteEditorProps {
   onChange: (doc: string) => void
   onAnchorsReady?: (getView: () => EditorView | null) => void
   onSelectionChange?: (sel: SelectionAnchor | null) => void
+  /** Called with the document offset at the top of the visible area as it changes. */
+  onReadingPosChange?: (pos: number) => void
   readOnly?: boolean
   /** When true, show the raw markdown instead of the live-preview rendering. */
   sourceMode?: boolean
@@ -226,6 +228,7 @@ function createEditorView(parent: HTMLElement, props: NoteEditorProps, wiring: E
         wiring.preview.of(previewExtension(props.sourceMode)),
         wiring.readOnly.of(readOnlyExtension(props.readOnly)),
         changeListener(props.onChange, wiring.onSelectionChangeRef),
+        props.onReadingPosChange ? readingPosReporter(props.onReadingPosChange) : NO_EXTENSIONS,
         EDITOR_THEME,
       ],
     }),
@@ -276,6 +279,32 @@ function changeListener(
     if (!cb) return
     cb(selectionAnchorOf(update.view))
   })
+}
+
+/**
+ * Reports the line at the top of the scroller's visible area. The read goes
+ * through `requestMeasure` because it reads layout, which CodeMirror batches
+ * into its measure phase rather than forcing a reflow mid-update.
+ */
+function readingPosReporter(onReadingPosChange: (pos: number) => void): Extension {
+  let lastPos = -1
+  const measure = (view: EditorView) =>
+    view.requestMeasure({
+      key: onReadingPosChange,
+      read: () => view.scrollDOM.getBoundingClientRect().top - view.documentTop,
+      write: (height) => {
+        const pos = view.lineBlockAtHeight(height).from
+        if (pos === lastPos) return
+        lastPos = pos
+        onReadingPosChange(pos)
+      },
+    })
+  return [
+    EditorView.domEventObservers({ scroll: (_event, view) => measure(view) }),
+    EditorView.updateListener.of((update) => {
+      if (update.docChanged || update.selectionSet || update.viewportChanged) measure(update.view)
+    }),
+  ]
 }
 
 function selectionAnchorOf(view: EditorView): SelectionAnchor | null {

@@ -240,6 +240,11 @@
   color: var(--tm-text-primary);
 }
 
+.notepad-outline__item--current {
+  border-left: 2px solid var(--tm-accent-text);
+  color: var(--tm-text-primary);
+}
+
 .notepad-outline__empty {
   padding: 0 12px 10px;
   font-size: var(--tm-font-size-xs);
@@ -693,6 +698,30 @@
   flex: 1;
   min-width: 0;
   color: var(--tm-text-secondary);
+}
+
+.notepad-quick-create__folder {
+  flex-shrink: 0;
+}
+
+.notepad-quick-create__folder-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 12px;
+  background: var(--tm-accent-dim);
+  color: var(--tm-accent-text);
+  font-family: var(--tm-font-ui);
+  font-size: var(--tm-font-size-sm);
+  cursor: pointer;
+}
+
+.notepad-quick-create__folder-chip svg {
+  width: 13px;
+  height: 13px;
 }
 
 .notepad-quick-create__tag-icon {
@@ -1839,25 +1868,6 @@ input[type='checkbox'].notepad-task-checkbox {
   overflow: hidden;
 }
 
-.diagram-view__toolbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 16px 0 24px;
-  border-bottom: 1px solid var(--tm-overlay);
-  height: 48px;
-  flex-shrink: 0;
-}
-
-.diagram-view__title-area {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  overflow: hidden;
-}
-
 .diagram-view__title-btn {
   display: flex;
   align-items: center;
@@ -1866,9 +1876,8 @@ input[type='checkbox'].notepad-task-checkbox {
   border: none;
   padding: 2px 4px;
   border-radius: 4px;
-  font-size: var(--tm-font-size-md);
-  font-weight: 500;
-  color: var(--tm-text-primary);
+  font-size: inherit;
+  color: inherit;
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
@@ -1899,8 +1908,7 @@ input[type='checkbox'].notepad-task-checkbox {
   border: 1px solid var(--tm-accent);
   border-radius: 4px;
   padding: 2px 6px;
-  font-size: var(--tm-font-size-md);
-  font-weight: 500;
+  font-size: inherit;
   color: var(--tm-text-primary);
   outline: none;
   font-family: inherit;
@@ -1916,15 +1924,14 @@ input[type='checkbox'].notepad-task-checkbox {
   max-width: 180px;
 }
 
-.diagram-view__save-status {
-  font-size: var(--tm-font-size-xs);
-  color: var(--tm-text-muted);
-}
-
 .diagram-view__canvas {
   position: relative;
   flex: 1;
   overflow: hidden;
+  background-color: var(--tm-bg-surface);
+  background-image: radial-gradient(circle, var(--tm-border-strong) 1px, transparent 1.5px);
+  background-size: var(--dot-gap, 20px) var(--dot-gap, 20px);
+  background-position: var(--dot-x, 0) var(--dot-y, 0);
 }
 
 .diagram-view__canvas--comment-mode {

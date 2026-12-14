@@ -23,6 +23,7 @@ import {
   registerDiagramsIpcHandlers,
 } from '../../../src/ipc/diagrams.ipc'
 import { reorderItems } from '../../../src/ipc/notes.ipc'
+import { createFolder } from '../../../src/ipc/folders.ipc'
 import type { ExtensionDB } from '@terminator/extension-sdk'
 
 let db: ExtensionDB
@@ -44,6 +45,20 @@ describe('createDiagram', () => {
   it('creates with provided title', async () => {
     const result = await createDiagram(db, { title: 'My flowchart' })
     expect((result as { data: { title: string } }).data.title).toBe('My flowchart')
+  })
+
+  it('files the new diagram in the folder it names', async () => {
+    const folder = await createFolder(db, { name: 'Work' })
+    const folderId = (folder as { data: { id: string } }).data.id
+    await createDiagram(db, { title: 'Filed', folderId })
+    const listed = await listDiagrams(db, {})
+    expect((listed as { data: { folderId: string | null }[] }).data[0].folderId).toBe(folderId)
+  })
+
+  it('refuses a folder that does not exist, and creates nothing', async () => {
+    const result = await createDiagram(db, { title: 'Lost', folderId: 'missing' })
+    expect(result).toEqual({ error: 'FOLDER_NOT_FOUND' })
+    expect(await listDiagrams(db, {})).toEqual({ data: [] })
   })
 })
 

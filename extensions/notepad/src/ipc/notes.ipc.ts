@@ -5,6 +5,7 @@ import { notepadChannels, IdPayload } from './register'
 import { rowToNote, type NoteRow } from '../db/mappers'
 import { noteTitle } from '../db/note-title'
 import { notePreview } from '../db/plain-text'
+import { isUnknownFolder } from './folders.ipc'
 
 /** Upserts the tags and makes them the note's whole tag set; safe within an open transaction. */
 export async function reconcileTags(
@@ -41,6 +42,7 @@ const CreateNotePayload = z
     title: z.string().optional(),
     body: z.string().optional(),
     tags: z.array(z.string()).optional(),
+    folderId: z.string().nullable().optional(),
   })
   .strict()
   .default({})
@@ -50,6 +52,7 @@ export async function createNote(
   db: ExtensionDB,
   args: z.infer<typeof CreateNotePayload>
 ): Promise<Record<string, unknown>> {
+  if (await isUnknownFolder(db, args.folderId)) return { error: 'FOLDER_NOT_FOUND' }
   const body = args.body ?? ''
   const title = args.title?.trim() || noteTitle(body)
   const id = randomUUID()
@@ -57,8 +60,8 @@ export async function createNote(
 
   await db.transaction(async (tx) => {
     await tx.run(
-      `INSERT INTO notes (id, title, body, created_at, updated_at) VALUES (?, ?, ?, ?, ?)`,
-      [id, title, body, now, now]
+      `INSERT INTO notes (id, title, body, folder_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
+      [id, title, body, args.folderId ?? null, now, now]
     )
     await reconcileTags(tx, id, args.tags ?? [])
   })

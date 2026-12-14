@@ -1,7 +1,31 @@
 import { describe, it, expect } from 'vitest'
-import { parseOutline } from '../../../src/editor/outline'
+import { parseOutline, currentHeadingIndex } from '../../../src/editor/outline'
 
 describe('parseOutline', parseOutlineTests)
+describe('currentHeadingIndex', currentHeadingIndexTests)
+
+function currentHeadingIndexTests() {
+  const headings = parseOutline('intro\n# One\ntext\n## Two\ntext')
+  const one = headings[0].from
+  const two = headings[1].from
+
+  it('marks the first heading while the reader is still above it', () => {
+    expect(currentHeadingIndex(headings, 0)).toBe(0)
+  })
+
+  it('marks a heading once the reader reaches its line', () => {
+    expect(currentHeadingIndex(headings, two)).toBe(1)
+  })
+
+  it('keeps the last heading passed while reading its section', () => {
+    expect(currentHeadingIndex(headings, two - 1)).toBe(0)
+    expect(currentHeadingIndex(headings, one + 1)).toBe(0)
+  })
+
+  it('marks nothing in a note with no headings', () => {
+    expect(currentHeadingIndex([], 10)).toBe(-1)
+  })
+}
 
 function parseOutlineTests() {
   describe('headings', parseOutlineHeadingsTests)

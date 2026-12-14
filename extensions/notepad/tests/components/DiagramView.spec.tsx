@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, cleanup, act } from '@testing-library/react'
+import { render, screen, cleanup, act, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { installNotepadBridge, eventually } from './helpers/note-surface'
 import type { DiagramComment, DiagramListItem } from '../../src/db/types'
@@ -20,6 +20,7 @@ const canvas = vi.hoisted(() => ({
   onChange: null as null | ((elements: unknown[], state: unknown) => void),
   initialData: null as unknown,
   theme: null as unknown,
+  onScrollChange: (() => {}) as (scrollX: number, scrollY: number, zoom: { value: number }) => void,
 }))
 
 vi.mock('@excalidraw/excalidraw', async () => {
@@ -29,8 +30,10 @@ vi.mock('@excalidraw/excalidraw', async () => {
     excalidrawAPI: (api: unknown) => void
     initialData: unknown
     theme: unknown
+    onScrollChange: (scrollX: number, scrollY: number, zoom: { value: number }) => void
   }) {
     canvas.theme = props.theme
+    canvas.onScrollChange = props.onScrollChange
     canvas.onChange = props.onChange
     canvas.initialData = props.initialData
     useEffect(() => {
@@ -79,7 +82,7 @@ const LISTED: DiagramListItem = {
 beforeEach(() => {
   bridge = installNotepadBridge()
   canvas.onChange = null
-  useNotesStore.setState({ diagrams: [LISTED], diagramCache: {} })
+  useNotesStore.setState({ diagrams: [LISTED], diagramCache: {}, folders: [] })
 })
 
 afterEach(() => {
@@ -119,7 +122,7 @@ describe('DiagramView loading', () => {
     expect(screen.getByText('#arch')).toBeTruthy()
     expect(canvas.initialData).toEqual({
       elements: [{ id: 'e1' }],
-      appState: { scrollX: 1 },
+      appState: expect.objectContaining({ scrollX: 1 }),
       scrollToContent: true,
     })
     expect(useNotesStore.getState().diagramCache.d1).toBe(SCENE)
@@ -136,6 +139,67 @@ describe('DiagramView loading', () => {
     bridge.responses['terminator.notepad:diagrams.get'] = { data: null }
     render(<DiagramView diagramId="d1" />)
     await eventually(() => expect(screen.getByText('Diagram not found.')).toBeTruthy())
+  })
+})
+
+describe('DiagramView header', () => {
+  describe('breadcrumb', diagramViewBreadcrumbTests)
+  describe('status and actions', diagramViewHeaderStatusTests)
+})
+
+function diagramViewBreadcrumbTests() {
+  it('shows where the diagram lives: its folder, then its title', async () => {
+    useNotesStore.setState({
+      diagrams: [{ ...LISTED, folderId: 'f-design' }],
+      folders: [{ id: 'f-design', name: 'Design', sortOrder: 0, createdAt: '2026-01-01' }],
+    })
+    await openDiagram()
+    const crumb = screen.getByRole('navigation', { name: 'Breadcrumb' })
+    expect(crumb.textContent).toBe('Design/Flow')
+  })
+
+  it('says Notes in the breadcrumb for a diagram in no folder', async () => {
+    await openDiagram()
+    const crumb = screen.getByRole('navigation', { name: 'Breadcrumb' })
+    expect(within(crumb).getByText('Notes')).toBeTruthy()
+  })
+}
+
+function diagramViewHeaderStatusTests() {
+  it('says Saved once a drawing is saved', async () => {
+    await openDiagram()
+    expect(screen.queryByText('Saved')).toBeNull()
+    act(() => canvas.onChange?.([{ id: 'e2' }], APP_STATE))
+    expect(await screen.findByText('Saved')).toBeTruthy()
+  })
+
+  it('keeps the Comment button named Comment, and pressed while placing', async () => {
+    const user = userEvent.setup()
+    await openDiagram()
+    const comment = screen.getByRole('button', { name: 'Comment' })
+    expect(comment.getAttribute('aria-pressed')).toBe('false')
+    await user.click(comment)
+    expect(screen.getByRole('button', { name: 'Comment' }).getAttribute('aria-pressed')).toBe(
+      'true'
+    )
+  })
+}
+
+describe('DiagramView canvas grid', () => {
+  it("leaves Excalidraw's grid mode alone, so shapes do not snap, and clears its background", async () => {
+    await openDiagram()
+    const appState = (canvas.initialData as { appState: Record<string, unknown> }).appState
+    expect(appState.viewBackgroundColor).toBe('transparent')
+    expect(appState.gridModeEnabled).toBeUndefined()
+  })
+
+  it('moves and scales the dots with the canvas as it pans and zooms', async () => {
+    await openDiagram()
+    act(() => canvas.onScrollChange(100, -40, { value: 2 }))
+    const surface = screen.getByTestId('diagram-canvas')
+    expect(
+      ['--dot-x', '--dot-y', '--dot-gap'].map((name) => surface.style.getPropertyValue(name))
+    ).toEqual(['200px', '-80px', '40px'])
   })
 })
 

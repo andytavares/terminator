@@ -13,6 +13,7 @@ import { useEditorStore } from '../stores/editor.store'
 import { useCommentsStore } from '../stores/comments.store'
 import { NoteList } from './NoteList'
 import { NoteOutline } from './NoteOutline'
+import { NoteBreadcrumb } from './NoteBreadcrumb'
 import { DiagramView } from './DiagramView'
 import { ExportDialog } from './ExportDialog'
 import { SearchOverlay } from './SearchOverlay'
@@ -504,22 +505,6 @@ function NotepadToolbar(props: { toggles: PanelToggles; noteId: string }): React
   )
 }
 
-/** Where the open note lives: its folder, or "Notes" at the root, then its title. */
-function NoteBreadcrumb({ noteId }: { noteId: string }): React.JSX.Element {
-  const { notes, diagrams, folders } = useNotesStore()
-  const item = notes.find((n) => n.id === noteId) ?? diagrams.find((d) => d.id === noteId)
-  const folder = folders.find((f) => f.id === item?.folderId)
-  return (
-    <nav className="notepad-view__crumb" aria-label="Breadcrumb">
-      <span>{folder?.name ?? 'Notes'}</span>
-      <span className="notepad-view__crumb-separator" aria-hidden="true">
-        /
-      </span>
-      <span className="notepad-view__crumb-title">{item?.title ?? ''}</span>
-    </nav>
-  )
-}
-
 function PanelToggleButtons({ toggles }: { toggles: PanelToggles }): React.JSX.Element {
   const { showOutline, showComments } = toggles
   return (
@@ -613,7 +598,7 @@ interface LoadedNoteEditorProps {
 /** The editor on the loaded note's body, with its comment overlays. */
 function LoadedNoteEditor({ session, readingMode, onGoToComment }: LoadedNoteEditorProps) {
   const { draft, hover } = session
-  const { bodyDraft, previewMode } = useEditorStore()
+  const { bodyDraft, previewMode, setReadingPos } = useEditorStore()
   const { onChange, onAnchorsReady } = editorCallbacks(session)
   return (
     <>
@@ -623,6 +608,7 @@ function LoadedNoteEditor({ session, readingMode, onGoToComment }: LoadedNoteEdi
         onChange={onChange}
         onAnchorsReady={onAnchorsReady}
         onSelectionChange={draft.onSelectionChange}
+        onReadingPosChange={setReadingPos}
         readOnly={readingMode}
         sourceMode={!previewMode}
       />
