@@ -1,0 +1,36 @@
+extensions/task-vault/tests/vault/mappers.spec.ts
+  s_4e6c0303b52e1b::t_9fc063a2656ce4 56-59
+extensions/task-vault/src/vault/types.ts
+  s_4e6c0303b52e1b::t_81a46c133d424d 54-55
+extensions/task-vault/tests/components/daily-log-format.spec.ts
+  s_4e6c0303b52e1b::t_9fc063a2656ce4 2-4,6,31-33,36-38,40-43,45-48
+  s_4e6c0303b52e1b::t_e524cca87fa5a7 34,39,44
+  s_4e6c0303b52e1b::t_47b96e91bcfb3e 5,35,49
+extensions/task-vault/tests/components/InboxView.spec.tsx
+  s_4e6c0303b52e1b::t_35157a6f23d031 214-223
+  s_4e6c0303b52e1b::t_508c58bed85b47 46,197,199
+extensions/task-vault/src/components/InboxView.tsx
+  s_4e6c0303b52e1b::t_fe6026e8ec9cc2 338
+  s_4e6c0303b52e1b::t_a425c6d94c40e3 12
+extensions/task-vault/src/vault/mappers.ts
+  s_4e6c0303b52e1b::t_81a46c133d424d 107
+extensions/task-vault/src/components/daily-log-format.ts
+  s_4e6c0303b52e1b::t_81a46c133d424d 89-100
+  s_4e6c0303b52e1b::t_bc337ff1f29d35 71-72,81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fea8a37a9b3376a61dfcdcbf000f992cf182b515",
+  "prompts": {},
+  "sessions": {
+    "s_4e6c0303b52e1b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "df231b91-22aa-4feb-aa7a-3b11f07eeafe",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
