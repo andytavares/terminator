@@ -194,6 +194,20 @@ function inboxClarifyKeyTests() {
     expect(await screen.findByText('Clarifying 1 of 2')).toBeTruthy()
   })
 
+  it('files a row under a new project made from the File to picker', async () => {
+    const user = userEvent.setup()
+    render(<InboxView />)
+    await user.click((await screen.findAllByRole('button', { name: 'File to…' }))[1])
+    await user.type(await screen.findByPlaceholderText(/Search/), 'Move')
+    await user.click(await screen.findByText('Create project "Move"'))
+    await eventually(() =>
+      expect(bridge.calls('task-vault:vault:process-inbox-item')[0]).toMatchObject({
+        taskId: 'i2',
+        newProjectName: 'Move',
+      })
+    )
+  })
+
   it('names the capture field and offers File to on each row', async () => {
     render(<InboxView />)
     expect(await screen.findByPlaceholderText('Capture a thought')).toBeTruthy()

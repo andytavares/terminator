@@ -413,6 +413,18 @@
   margin: 0;
 }
 
+.projects-browser__name-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  min-width: 0;
+}
+
+.projects-browser__stale-badge {
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-warning);
+}
+
 .projects-browser__someday-badge {
   font-size: var(--tm-font-size-xs);
   color: var(--tm-text-muted);
@@ -3382,7 +3394,7 @@ h2.daily-log__date {
 .daily-log__date-title {
   margin: 0;
   font-family: var(--tm-font-ui);
-  font-size: var(--tm-font-size-xl);
+  font-size: var(--tm-font-size-display);
   font-weight: 600;
   color: var(--tm-text-primary);
 }
@@ -3607,20 +3619,11 @@ h2.daily-log__date {
 }
 
 .vault-sidebar__badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
-  background: var(--tm-accent);
-  color: var(--tm-text-muted);
-  font-size: var(--tm-font-size-xs);
-  font-weight: 700;
-  animation: tv-badge-pulse 2.5s ease-in-out infinite;
   margin-left: auto;
+  color: var(--tm-text-muted);
   font-family: var(--tm-font-mono);
+  font-size: var(--tm-font-size-sm);
+  font-weight: 500;
 }
 
 .vault-sidebar__capture {
@@ -3777,16 +3780,6 @@ h2.daily-log__date {
 .inbox-processor__option-text small {
   font-size: var(--tm-font-size-sm);
   color: var(--tm-text-muted);
-}
-
-@keyframes tv-badge-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--tm-accent) 30%, transparent);
-  }
-  50% {
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--tm-accent) 0%, transparent);
-  }
 }
 
 .task-vault-view__list:has(.smart-input__dropdown) .daily-log__list {

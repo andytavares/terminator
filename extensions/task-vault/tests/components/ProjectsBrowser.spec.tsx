@@ -126,6 +126,8 @@ function listCardTests() {
     expect(within(projectCardNamed('Launch')).getByText('2 open')).toBeTruthy()
     expect(within(projectCardNamed('Garden')).getByText('No next action')).toBeTruthy()
     expect(within(projectCardNamed('Boat')).getByText('someday')).toBeTruthy()
+    expect(within(projectCardNamed('Boat')).getByText('Inactive')).toBeTruthy()
+    expect(within(projectCardNamed('Garden')).queryByText('Inactive')).toBeNull()
   })
 
   it('promotes a someday project to active', async () => {

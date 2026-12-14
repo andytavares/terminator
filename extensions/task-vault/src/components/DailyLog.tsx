@@ -51,11 +51,14 @@ interface DailyLogProps {
 interface AddTaskRowProps {
   onAdd: (text: string) => Promise<void>
   composer: Toggle
+  /** "today", or the day on screen in words. */
+  dayName: string
 }
 
 interface EmptyDayProps {
   onAdd: () => void
   onOpenInbox?: () => void
+  dayName: string
 }
 
 interface DayProps {
@@ -207,11 +210,11 @@ function useAddTask(onAdd: AddTaskRowProps['onAdd'], composer: Toggle) {
   return { text, setText, adding, submit: submitNewTask }
 }
 
-function ComposerOpener({ onOpen }: { onOpen: () => void }): React.JSX.Element {
+function ComposerOpener({ onOpen, dayName }: { onOpen: () => void; dayName: string }) {
   return (
-    <button className="daily-log__composer" aria-label="Add to today" onClick={onOpen}>
+    <button className="daily-log__composer" aria-label={`Add to ${dayName}`} onClick={onOpen}>
       <Plus className="tm-icon" aria-hidden="true" />
-      <span className="daily-log__composer-placeholder">Add to today</span>
+      <span className="daily-log__composer-placeholder">Add to {dayName}</span>
       <span className="daily-log__composer-hint">@project +context #area due:</span>
       <Kbd>N</Kbd>
     </button>
@@ -221,7 +224,9 @@ function ComposerOpener({ onOpen }: { onOpen: () => void }): React.JSX.Element {
 function AddTaskRow(props: AddTaskRowProps): React.JSX.Element {
   const { composer } = props
   const add = useAddTask(props.onAdd, composer)
-  if (!composer.on) return <ComposerOpener onOpen={() => composer.set(true)} />
+  if (!composer.on) {
+    return <ComposerOpener onOpen={() => composer.set(true)} dayName={props.dayName} />
+  }
   return (
     <div className="daily-log__add-row">
       <SmartTaskInput
@@ -433,7 +438,7 @@ function EmptyDay(props: EmptyDayProps): React.JSX.Element {
   return (
     <EmptyState
       icon={NotebookPen}
-      heading="Today's page is empty"
+      heading={props.dayName === 'today' ? "Today's page is empty" : `${props.dayName} is empty`}
       description="Write what you plan to work on, or pull something across from the inbox."
       actions={[
         { label: 'Add task', tone: 'primary', shortcut: 'N', onSelect: props.onAdd },
@@ -463,11 +468,16 @@ function DayTasks({ parts, list }: PartsProps): React.JSX.Element {
   const composer = useToggle(false)
   const doneExpanded = useToggle()
   useVaultKeys({ n: () => composer.set(true) })
+  const dayName = day.isToday ? 'today' : formatDayHeading(day.log.date)
   return (
     <>
-      <AddTaskRow onAdd={(text) => addDayTask(day, text)} composer={composer} />
+      <AddTaskRow onAdd={(text) => addDayTask(day, text)} composer={composer} dayName={dayName} />
       {parts.isEmptyDay && !composer.on && (
-        <EmptyDay onAdd={() => composer.set(true)} onOpenInbox={day.onOpenInbox} />
+        <EmptyDay
+          onAdd={() => composer.set(true)}
+          onOpenInbox={day.onOpenInbox}
+          dayName={dayName}
+        />
       )}
       <div className="daily-log__list">
         <TodayTasks parts={parts} list={list} />

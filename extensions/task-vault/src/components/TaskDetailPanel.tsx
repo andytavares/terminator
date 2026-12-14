@@ -259,7 +259,7 @@ function factsOf(task: IndexedTask): Fact[] {
     fact('Context', [task.context && `+${task.context}`, 'None']),
     fact('Due', [task.dueDate && formatDayHeading(task.dueDate), 'None'], Calendar),
     fact('Repeat', [repeat, 'Never']),
-    fact('Terminal', [linked, 'Not linked'], Link),
+    fact('Terminal', [linked, 'Link a terminal'], Link),
   ]
 }
 

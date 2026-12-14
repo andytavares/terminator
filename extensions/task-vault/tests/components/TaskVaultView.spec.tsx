@@ -96,6 +96,7 @@ describe('TaskVaultView data tools', dataToolsTests)
 describe('TaskVaultView import', importTests)
 describe('CaptureModal', captureTests)
 describe('TaskVaultView sidebar', sidebarTests)
+describe('TaskVaultView sidebar actions', sidebarActionTests)
 
 function viewLoadingTests() {
   it('loads today, the inbox count, contexts, and someday tasks', async () => {
@@ -431,6 +432,25 @@ function sidebarTests() {
     const nav = within(screen.getByRole('navigation', { name: 'Task Vault' }))
     expect(nav.getByRole('button', { name: /^Today\s*2$/ })).toBeTruthy()
     expect(nav.getByRole('button', { name: /^Inbox\s*3$/ })).toBeTruthy()
+  })
+
+  it('drops the Today count while another day is on screen', async () => {
+    await renderVaultView()
+    const nav = within(screen.getByRole('navigation', { name: 'Task Vault' }))
+    await nav.findByRole('button', { name: /^Today\s*2$/ })
+    act(() => useVaultNavStore.setState({ viewingDate: '2020-01-01' }))
+    expect(nav.getByRole('button', { name: /^Today$/ })).toBeTruthy()
+  })
+}
+
+function sidebarActionTests() {
+  it('opens Data tools from the sidebar on every view', async () => {
+    const user = userEvent.setup()
+    await renderVaultView()
+    act(() => useVaultNavStore.setState({ activeView: 'archive' }))
+    const nav = within(screen.getByRole('navigation', { name: 'Task Vault' }))
+    await user.click(nav.getByRole('button', { name: 'Data tools' }))
+    expect(screen.getByRole('dialog', { name: 'Data tools' })).toBeTruthy()
   })
 
   it('opens the capture palette from the Capture button', async () => {

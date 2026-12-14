@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Clock, FolderInput, Sun, Trash2, X } from 'lucide-react'
 import type { IndexedTask } from '../vault/types'
-import { InboxProcessor } from './InboxProcessor'
+import { InboxProcessor, fileToNew, type Decision } from './InboxProcessor'
 import { FileToPicker } from './FileToPicker'
 import { TaskTags } from './DailyLogTaskRow'
 import { SmartTaskInput } from './SmartTaskInput'
@@ -264,6 +264,13 @@ function useItemActions({ item, onRefresh }: ItemProps) {
     },
     toBacklog: () => fileTo({ action: 'someday' }, loadSomeday),
     fileUnder: (destination: string) => fileTo({ action: 'file', destination }, loadToday),
+    fileUnderNew: (kind: 'project' | 'area', name: string) =>
+      fileToNew(
+        ({ dest, newProjectName }: Decision) =>
+          fileTo({ action: 'file', destination: dest, newProjectName }, loadToday),
+        kind,
+        name
+      ),
     toToday: () => fileTo({ action: 'file', destination: `daily/${localDate()}.md` }, loadToday),
   }
 }
@@ -334,7 +341,7 @@ function ItemRow(props: RowProps): React.JSX.Element {
         <FileToPicker
           prefilledQuery={item.project ?? item.area ?? ''}
           onSelect={(filePath) => void actions.fileUnder(filePath)}
-          onSelectNew={() => setFiling(false)}
+          onSelectNew={(kind, name) => void actions.fileUnderNew(kind, name)}
           onClose={() => setFiling(false)}
         />
       )}

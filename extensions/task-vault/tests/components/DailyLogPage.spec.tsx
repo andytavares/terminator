@@ -61,7 +61,7 @@ describe('DailyLog page: composer', () => {
   it('opens the composer at the top of the list on N', async () => {
     const user = userEvent.setup()
     renderDailyLog(task('t1', 'Write'))
-    expect(buttonNamed('Add to today')).toBeTruthy()
+    expect(buttonNamed('Add to Monday 5 January')).toBeTruthy()
     await user.keyboard('n')
     expect(screen.getByLabelText('Task text')).toBeTruthy()
   })
@@ -71,7 +71,7 @@ describe('DailyLog page: composer', () => {
     renderDailyLog(task('t1', 'Write'))
     await user.dblClick(screen.getByText('Write'))
     await user.type(screen.getByLabelText('Task text'), 'n')
-    expect(screen.getByRole('button', { name: 'Add to today' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add to Monday 5 January' })).toBeTruthy()
   })
 })
 
@@ -90,10 +90,18 @@ describe('DailyLog page: groups', () => {
   })
 })
 
+describe('DailyLog page: names the day it adds to', () => {
+  it('says today on today', () => {
+    renderDailyLog(task('t1', 'Write'), { log: { ...dayOf(), tasks: [] }, isToday: true })
+    expect(screen.getByRole('button', { name: 'Add to today' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: "Today's page is empty" })).toBeTruthy()
+  })
+})
+
 describe('DailyLog page: empty day', () => {
   it('says the page is empty and offers Add task with its key and Open inbox', () => {
     renderDailyLog(task('t1', 'Write'), { log: { ...dayOf(), tasks: [] } })
-    expect(screen.getByRole('heading', { name: "Today's page is empty" })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Monday 14 December is empty' })).toBeTruthy()
     expect(
       screen.getByText('Write what you plan to work on, or pull something across from the inbox.')
     ).toBeTruthy()

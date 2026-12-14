@@ -153,14 +153,14 @@ function sectionTestsPart2() {
 function emptyDayTests() {
   it('shows one empty state on a day with no tasks and no backlog', () => {
     renderLog({ log: logOf([]), onOpenInbox: vi.fn() })
-    expect(screen.getAllByRole('heading', { name: "Today's page is empty" })).toHaveLength(1)
+    expect(screen.getAllByRole('heading', { name: 'Monday 5 January is empty' })).toHaveLength(1)
     expect(screen.queryByText('No backlog items.')).toBeNull()
     expect(screen.queryByRole('meter')).toBeNull()
   })
 
   it('is not empty while the backlog holds something', () => {
     renderLog({ log: logOf([]), somedayTasks: [task('s', 'Later')] })
-    expect(screen.queryByText("Today's page is empty")).toBeNull()
+    expect(screen.queryByText('Monday 5 January is empty')).toBeNull()
   })
 }
 
@@ -184,7 +184,7 @@ function emptyDayActionTests() {
 async function openAddRow() {
   const user = userEvent.setup()
   const props = renderLog()
-  await user.click(screen.getByRole('button', { name: 'Add to today' }))
+  await user.click(screen.getByRole('button', { name: 'Add to Monday 5 January' }))
   return { user, props }
 }
 
@@ -193,7 +193,7 @@ function addTaskTests() {
     const { user, props } = await openAddRow()
     await user.type(screen.getByLabelText('Task text'), '  Ship it ')
     await user.click(screen.getByRole('button', { name: 'Add' }))
-    expect(await screen.findByRole('button', { name: 'Add to today' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Add to Monday 5 January' })).toBeTruthy()
     expect(bridge.calls('task-vault:vault:add-task')).toEqual([
       { filePath: 'daily/2026-01-05.md', text: 'Ship it' },
     ])
@@ -217,14 +217,14 @@ function addRowClosingTests() {
     const { user } = await openAddRow()
     await user.type(screen.getByLabelText('Task text'), '{Escape}')
     expect(screen.queryByLabelText('Task text')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Add to today' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add to Monday 5 January' })).toBeTruthy()
   })
 
   it('closes the add row with Cancel', async () => {
     const { user } = await openAddRow()
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByLabelText('Task text')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Add to today' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add to Monday 5 January' })).toBeTruthy()
   })
 }
 

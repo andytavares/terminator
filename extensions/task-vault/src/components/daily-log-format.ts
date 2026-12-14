@@ -54,8 +54,12 @@ export const RECURRENCE_INTERVALS: { value: string; label: string }[] = [
 
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]
 
+// A due date can be free text ("due:friday"), which is shown as typed.
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+
 /** The day as one heading: "Monday 14 December". */
 export function formatDayHeading(iso: string): string {
+  if (!ISO_DATE.test(iso)) return iso
   const [y, m, d] = iso.split('-').map(Number)
   return new Date(y, m - 1, d).toLocaleDateString('en-GB', {
     weekday: 'long',
@@ -68,6 +72,7 @@ const NEAR_DAYS: Record<number, string> = { [-1]: 'Yesterday', 0: 'Today', 1: 'T
 
 /** A due date as a person says it: "Tomorrow", "Tue 15", or "Tue 15 Dec" outside this month. */
 export function formatDueWords(iso: string, today: Date = new Date()): string {
+  if (!ISO_DATE.test(iso)) return iso
   const [y, m, d] = iso.split('-').map(Number)
   const due = new Date(y, m - 1, d)
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate())

@@ -1011,13 +1011,18 @@ function ProjectMore(props: CardProps & { link: ProjectLink }): React.JSX.Elemen
 function CardHeader({ project, browser, link }: CardProps & { link: ProjectLink }) {
   return (
     <div className="projects-browser__card-header">
-      <ProjectName project={project} browser={browser} />
-      {project.status === 'archived' && (
-        <span className="projects-browser__archived-badge">archived</span>
-      )}
-      {project.status === 'someday' && (
-        <span className="projects-browser__someday-badge">someday</span>
-      )}
+      <span className="projects-browser__name-cell">
+        <ProjectName project={project} browser={browser} />
+        {project.status === 'archived' && (
+          <span className="projects-browser__archived-badge">archived</span>
+        )}
+        {project.status === 'someday' && (
+          <span className="projects-browser__someday-badge">someday</span>
+        )}
+        {project.isStale && project.nextActionCount > 0 && (
+          <span className="projects-browser__stale-badge">Inactive</span>
+        )}
+      </span>
       <ProjectAreaBadge project={project} onUpdated={browser.list.load} />
       <NextAction project={project} />
       <DeadlineControl project={project} browser={browser} />

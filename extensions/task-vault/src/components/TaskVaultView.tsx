@@ -7,7 +7,6 @@ import {
   Inbox,
   Layers,
   ListFilter,
-  Settings,
   Upload,
 } from 'lucide-react'
 import { createPortal } from 'react-dom'
@@ -57,7 +56,6 @@ interface ToolbarProps {
   availableContexts: string[]
   showCalendar: boolean
   onToggleCalendar: () => void
-  onDataTools: () => void
 }
 
 interface DailyProps {
@@ -119,11 +117,9 @@ function useCaptureModal() {
   return { show: showCaptureModal, text, setText, capturing, close, capture: captureTyped }
 }
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
-
 /** The due date as the chip says it: the day in words, or the value as typed. */
 function dueWords(due: string): string {
-  return `Due ${ISO_DATE.test(due) ? formatDayHeading(due) : due}`
+  return `Due ${formatDayHeading(due)}`
 }
 
 /** What the capture will store, from the same tag parser the vault uses. */
@@ -646,7 +642,6 @@ function DayTools(props: ToolbarProps): React.JSX.Element {
         pressed={props.showCalendar}
         onClick={props.onToggleCalendar}
       />
-      <IconButton icon={Settings} label="Data tools" onClick={props.onDataTools} />
     </>
   )
 }
@@ -771,7 +766,7 @@ export function TaskVaultView(): React.JSX.Element {
   return (
     <div className="task-vault-view">
       {showDataTools && <DataToolsModal onClose={() => setShowDataTools(false)} />}
-      <VaultSidebar />
+      <VaultSidebar onDataTools={() => setShowDataTools(true)} />
       <div className="task-vault-view__content">
         <MainPanel
           selection={selection}
@@ -781,7 +776,6 @@ export function TaskVaultView(): React.JSX.Element {
               availableContexts={availableContexts}
               showCalendar={showCalendar}
               onToggleCalendar={() => setShowCalendar((v) => !v)}
-              onDataTools={() => setShowDataTools(true)}
             />
           }
         />

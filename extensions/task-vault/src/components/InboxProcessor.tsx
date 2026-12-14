@@ -18,7 +18,7 @@ interface InboxProcessorProps {
 }
 
 /** Where an item goes: an action, and for filing, a destination or a new project. */
-interface Decision {
+export interface Decision {
   action: string
   dest?: string
   newProjectName?: string
@@ -81,7 +81,7 @@ function useInboxQueue(props: InboxProcessorProps) {
 }
 
 /** Files to a new area (created first, in the path form resolveSource expects) or a new project. */
-async function fileToNew(
+export async function fileToNew(
   decide: (d: Decision) => Promise<void>,
   kind: 'project' | 'area',
   name: string

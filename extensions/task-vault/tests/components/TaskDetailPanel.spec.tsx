@@ -195,7 +195,7 @@ function detailFactsTests() {
       '+deep',
       'Tuesday 15 December',
       'Never',
-      'Not linked',
+      'Link a terminal',
     ])
     await screen.findByText('it')
   })
