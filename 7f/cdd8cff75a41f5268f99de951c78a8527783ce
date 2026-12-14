@@ -1,0 +1,28 @@
+packages/core-renderer/tests/unit/renderer/components/TerminalPane.spec.tsx
+  s_4e6c0303b52e1b::t_86439a5a207674 25-32,431-460,462
+  s_4e6c0303b52e1b::t_508f4a7a7543b4 461,463-464
+packages/core-renderer/src/components/agent/Composer.tsx
+  s_4e6c0303b52e1b::t_5fdd467455d62e 43,754
+packages/core-renderer/src/components/agent/cite.tsx
+  s_4e6c0303b52e1b::t_22508a64c771bf 7
+packages/core-renderer/src/components/agent/focus-composer.ts
+  s_4e6c0303b52e1b::t_4c20d2bf85ba5c 1-5
+packages/core-renderer/src/components/terminal/TerminalPane.tsx
+  s_4e6c0303b52e1b::t_bdbae0298e18a5 16,25-31,142,152
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7fcdd8cff75a41f5268f99de951c78a8527783ce",
+  "prompts": {},
+  "sessions": {
+    "s_4e6c0303b52e1b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "df231b91-22aa-4feb-aa7a-3b11f07eeafe",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
