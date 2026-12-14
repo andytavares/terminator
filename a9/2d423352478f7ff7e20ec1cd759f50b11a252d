@@ -1,0 +1,32 @@
+extensions/task-vault/tests/integration/ipc/vault-handlers.ipc.spec.ts
+  s_4e6c0303b52e1b::t_9d0d1eb603bd2d 398,452,475
+  s_4e6c0303b52e1b::t_c38630ea82282a 453,455-474,476
+  s_4e6c0303b52e1b::t_86439a5a207674 20,454
+  s_4e6c0303b52e1b::t_7a67f621d4a47b 477-478
+extensions/task-vault/tests/vault/tags.spec.ts
+  s_4e6c0303b52e1b::t_c38630ea82282a 52-63
+extensions/task-vault/tests/integration/ipc/capture.ipc.spec.ts
+  s_4e6c0303b52e1b::t_70299c9fda6007 110-125,127-131
+  s_4e6c0303b52e1b::t_6e91ab28033346 109
+extensions/task-vault/src/ipc/vault-capture.ts
+  s_4e6c0303b52e1b::t_d7d8413ee0da6a 61-63
+  s_4e6c0303b52e1b::t_3fa8dccde032da 52-53
+extensions/task-vault/src/vault/tags.ts
+  s_4e6c0303b52e1b::t_d7d8413ee0da6a 7,57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a92d423352478f7ff7e20ec1cd759f50b11a252d",
+  "prompts": {},
+  "sessions": {
+    "s_4e6c0303b52e1b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "df231b91-22aa-4feb-aa7a-3b11f07eeafe",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
