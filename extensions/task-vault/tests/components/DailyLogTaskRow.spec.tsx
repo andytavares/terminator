@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { screen, cleanup, act } from '@testing-library/react'
+import { screen, cleanup, act, within } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { installVaultBridge, eventually, task } from './helpers/bridge'
-import { buttonNamed, lastNotice, renderDailyLog } from './helpers/daily-log'
+import { buttonNamed, chooseRowAction, lastNotice, renderDailyLog } from './helpers/daily-log'
 
 vi.mock('../../src/utils/notify', () => ({ notify: vi.fn() }))
 vi.mock('../../src/components/SmartTaskInput', () => import('./helpers/input-stubs'))
@@ -148,7 +148,7 @@ function openActionTests() {
   it('sends a task to the backlog', async () => {
     const user = userEvent.setup()
     const { props } = renderDailyLog(task('t1', 'Write'), { onSelectTask: vi.fn() })
-    await user.click(buttonNamed('Send to backlog'))
+    await chooseRowAction(user, 'Send to backlog')
     await eventually(() => expect(props.onRefresh).toHaveBeenCalled())
     expect(bridge.calls('task-vault:vault:process-inbox-item')).toEqual([
       { taskId: 't1', action: 'someday' },
@@ -159,7 +159,7 @@ function openActionTests() {
   it('archives a task with a notice that leads back to it', async () => {
     const user = userEvent.setup()
     const { props } = renderDailyLog(task('t1', 'Write'), { onSelectTask: vi.fn() })
-    await user.click(buttonNamed('Archive task'))
+    await chooseRowAction(user, 'Archive')
     await eventually(() => expect(props.onRefresh).toHaveBeenCalled())
     expect(bridge.calls('task-vault:vault:cancel-task')).toEqual([{ taskId: 't1' }])
     const [type, message, options] = lastNotice()!
@@ -173,7 +173,7 @@ function firstSubtaskTests() {
   it('adds the first subtask inline', async () => {
     const user = userEvent.setup()
     const { props } = renderDailyLog(task('t1', 'Write'), { onSelectTask: vi.fn() })
-    await user.click(buttonNamed('Add subtask'))
+    await chooseRowAction(user, 'Add subtask')
     expect(buttonNamed('Add')).toHaveProperty('disabled', true)
     await user.type(screen.getByLabelText('Subtask…'), ' step ')
     await user.click(buttonNamed('Add'))
@@ -185,7 +185,7 @@ function firstSubtaskTests() {
   it('adds nothing when Enter is pressed on a blank first subtask', async () => {
     const user = userEvent.setup()
     renderDailyLog(task('t1', 'Write'), { onSelectTask: vi.fn() })
-    await user.click(buttonNamed('Add subtask'))
+    await chooseRowAction(user, 'Add subtask')
     await user.type(screen.getByLabelText('Subtask…'), '{Enter}')
     expect(screen.getByLabelText('Subtask…')).toBeTruthy()
     expect(bridge.calls('task-vault:vault:add-subtask')).toEqual([])
@@ -199,7 +199,7 @@ function firstSubtaskTestsPart2() {
   ])('closes the first subtask row on %s', async (_how, close) => {
     const user = userEvent.setup()
     renderDailyLog(task('t1', 'Write'), { onSelectTask: vi.fn() })
-    await user.click(buttonNamed('Add subtask'))
+    await chooseRowAction(user, 'Add subtask')
     await close(user)
     expect(screen.queryByLabelText('Subtask…')).toBeNull()
   })
@@ -209,7 +209,7 @@ function migrateTests() {
   it('migrates to a chosen day', async () => {
     const user = userEvent.setup()
     const { props } = renderDailyLog(task('t1', 'Write'), { onSelectTask: vi.fn() })
-    await user.click(buttonNamed('Migrate to another day'))
+    await user.click(buttonNamed('Move'))
     expect(buttonNamed('Move')).toHaveProperty('disabled', true)
     await user.type(screen.getByLabelText('date picker'), '2026-01-09')
     await user.click(buttonNamed('Move'))
@@ -220,7 +220,7 @@ function migrateTests() {
   it('closes the migrate picker without moving', async () => {
     const user = userEvent.setup()
     const { props } = renderDailyLog(task('t1', 'Write'), { onSelectTask: vi.fn() })
-    await user.click(buttonNamed('Migrate to another day'))
+    await user.click(buttonNamed('Move'))
     await user.click(buttonNamed('Cancel move'))
     expect(screen.queryByLabelText('date picker')).toBeNull()
     expect(props.onTaskMigrate).not.toHaveBeenCalled()
@@ -237,7 +237,7 @@ const blockedTask = () =>
 function blockedTests() {
   it('shows why a blocked task is blocked, with no checkbox', () => {
     renderDailyLog(blockedTask(), { onSelectTask: vi.fn() })
-    expect(screen.getByTitle('Check in: 2 days').textContent).toBe('⊘ waiting')
+    expect(screen.getByRole('note', { name: 'Blocked because' }).textContent).toBe('waiting')
     expect(screen.getByRole('img', { name: 'blocked' })).toBeTruthy()
     expect(screen.queryByTitle('Mark done')).toBeNull()
   })
@@ -256,7 +256,7 @@ function blockedTestsPart2() {
   it('opens the subtask row under a blocked task', async () => {
     const user = userEvent.setup()
     renderDailyLog(task('t1', 'Write', { status: 'blocked' }), { onSelectTask: vi.fn() })
-    await user.click(buttonNamed('Add subtask'))
+    await chooseRowAction(user, 'Add subtask')
     expect(screen.getByLabelText('Subtask…')).toHaveProperty('value', '')
   })
 
@@ -265,7 +265,7 @@ function blockedTestsPart2() {
     const { props } = renderDailyLog(task('t1', 'Write', { status: 'blocked' }), {
       onSelectTask: vi.fn(),
     })
-    await user.click(buttonNamed('Archive task'))
+    await chooseRowAction(user, 'Archive')
     await eventually(() => expect(props.onRefresh).toHaveBeenCalled())
     expect(bridge.calls('task-vault:vault:cancel-task')).toEqual([{ taskId: 't1' }])
   })
@@ -316,10 +316,10 @@ function metaTests() {
       { onSelectTask: vi.fn() }
     )
     const row = screen.getByRole('group', { name: 'Write' })
-    expect(row.textContent).toContain('@p+c#adue:2026-02-01⊘ why')
-    expect(
-      screen.getByTitle(`Check in: ${new Date('2026-03-01T09:00').toLocaleString()}`)
-    ).toBeTruthy()
+    expect(within(row).getByRole('group', { name: 'Details' }).textContent).toBe(
+      `pa+cSun 1 FebCheck in ${new Date('2026-03-01T09:00').toLocaleString()}`
+    )
+    expect(within(row).getByRole('note', { name: 'Blocked because' }).textContent).toBe('why')
     expect(screen.getByTitle('Repeats: Weekly · Mon, Fri at 1:05 PM')).toBeTruthy()
   })
 }
@@ -333,7 +333,6 @@ function metaTestsPart2() {
       onSelectTask: vi.fn(),
     })
     expect(screen.getByTitle('Repeats: Daily at 12:30 AM')).toBeTruthy()
-    expect(buttonNamed('Recurrence: Daily')).toBeTruthy()
   })
 
   it('names an unknown rule as itself, and a reason without a check-in plainly', () => {
@@ -342,6 +341,7 @@ function metaTestsPart2() {
       { onSelectTask: vi.fn() }
     )
     expect(screen.getByTitle('Repeats: yearly')).toBeTruthy()
-    expect(screen.getByText('⊘ r').hasAttribute('title')).toBe(false)
+    expect(screen.getByRole('note', { name: 'Blocked because' }).textContent).toBe('r')
+    expect(screen.queryByText(/^Check in/)).toBeNull()
   })
 }

@@ -32,7 +32,10 @@ function renderLog(overrides: Partial<Props> = {}) {
 }
 
 const taskRowElements = () =>
-  screen.queryAllByRole('group').map((row) => row.getAttribute('aria-label'))
+  screen
+    .queryAllByRole('group')
+    .map((row) => row.getAttribute('aria-label'))
+    .filter((name) => name !== 'Details')
 
 beforeEach(() => {
   setLocalClock('UTC', '2026-01-15T12:00:00.000Z')
@@ -72,9 +75,8 @@ describe('DailyLog backlog editing, cancelling', backlogEditCancelTests)
 function headingTests() {
   it('shows the date and marks today with a badge instead of a Today button', () => {
     renderLog({ isToday: true, onPrevDay: vi.fn(), onNextDay: vi.fn(), onGoToToday: vi.fn() })
-    expect(screen.getByText('Monday, January 5')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Monday 5 January')
     expect(screen.getByText('Today')).toBeTruthy()
-    expect(screen.getByText('2026')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Today' })).toBeNull()
   })
 
@@ -109,22 +111,14 @@ function dayNavigationTests() {
 }
 
 function sectionTests() {
-  it('counts done tasks, fills the bar, and lists active before finished', () => {
+  it('counts done tasks on the meter and lists active before finished', () => {
     renderLog({
       log: logOf([task('d', 'Done one', { status: 'done' }), task('o', 'Open one')]),
     })
-    expect(screen.getByText('1/2')).toBeTruthy()
-    const progress = screen.getByRole('progressbar', { name: 'Tasks done' })
-    expect(progress.getAttribute('aria-valuenow')).toBe('50')
+    expect(screen.getByRole('meter', { name: '1 of 2 done' }).getAttribute('aria-valuenow')).toBe(
+      '1'
+    )
     expect(taskRowElements()).toEqual(['Open one', 'Done one'])
-    expect(screen.getByRole('separator')).toBeTruthy()
-  })
-
-  it('marks the bar complete when everything is done', () => {
-    renderLog({ log: logOf([task('d', 'Done', { status: 'done' })]) })
-    const progress = screen.getByRole('progressbar', { name: 'Tasks done' })
-    expect(progress.getAttribute('aria-valuenow')).toBe('100')
-    expect(screen.queryByRole('separator')).toBeNull()
   })
 }
 
@@ -159,16 +153,14 @@ function sectionTestsPart2() {
 function emptyDayTests() {
   it('shows one empty state on a day with no tasks and no backlog', () => {
     renderLog({ log: logOf([]), onOpenInbox: vi.fn() })
-    expect(screen.getByText('Nothing logged today')).toBeTruthy()
-    expect(screen.queryByText('+ Add task')).toBeNull()
+    expect(screen.getAllByRole('heading', { name: "Today's page is empty" })).toHaveLength(1)
     expect(screen.queryByText('No backlog items.')).toBeNull()
-    expect(screen.queryByRole('progressbar', { name: 'Tasks done' })).toBeNull()
+    expect(screen.queryByRole('meter')).toBeNull()
   })
 
   it('is not empty while the backlog holds something', () => {
     renderLog({ log: logOf([]), somedayTasks: [task('s', 'Later')] })
-    expect(screen.queryByText('Nothing logged today')).toBeNull()
-    expect(screen.getByText('+ Add task')).toBeTruthy()
+    expect(screen.queryByText("Today's page is empty")).toBeNull()
   })
 }
 
@@ -184,7 +176,7 @@ function emptyDayActionTests() {
   it('opens the add row from the empty state', async () => {
     const user = userEvent.setup()
     renderLog({ log: logOf([]), onOpenInbox: vi.fn() })
-    await user.click(screen.getByRole('button', { name: 'Add task' }))
+    await user.click(screen.getByRole('button', { name: /^Add task/ }))
     expect(screen.getByLabelText('Task text')).toBeTruthy()
   })
 }
@@ -192,7 +184,7 @@ function emptyDayActionTests() {
 async function openAddRow() {
   const user = userEvent.setup()
   const props = renderLog()
-  await user.click(screen.getByText('+ Add task'))
+  await user.click(screen.getByRole('button', { name: 'Add to today' }))
   return { user, props }
 }
 
@@ -201,7 +193,7 @@ function addTaskTests() {
     const { user, props } = await openAddRow()
     await user.type(screen.getByLabelText('Task text'), '  Ship it ')
     await user.click(screen.getByRole('button', { name: 'Add' }))
-    expect(await screen.findByText('+ Add task')).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Add to today' })).toBeTruthy()
     expect(bridge.calls('task-vault:vault:add-task')).toEqual([
       { filePath: 'daily/2026-01-05.md', text: 'Ship it' },
     ])
@@ -225,14 +217,14 @@ function addRowClosingTests() {
     const { user } = await openAddRow()
     await user.type(screen.getByLabelText('Task text'), '{Escape}')
     expect(screen.queryByLabelText('Task text')).toBeNull()
-    expect(screen.getByText('+ Add task')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add to today' })).toBeTruthy()
   })
 
   it('closes the add row with Cancel', async () => {
     const { user } = await openAddRow()
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByLabelText('Task text')).toBeNull()
-    expect(screen.getByText('+ Add task')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add to today' })).toBeTruthy()
   })
 }
 

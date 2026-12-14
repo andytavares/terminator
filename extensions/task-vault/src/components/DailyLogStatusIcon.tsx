@@ -1,5 +1,5 @@
 import React from 'react'
-import { ArrowRightCircle, CheckCircle2, Circle, MinusCircle, OctagonAlert } from 'lucide-react'
+import { ArrowRightCircle, CheckCircle2, Circle, CirclePause, MinusCircle } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { IndexedTask } from '../vault/types'
 
@@ -13,7 +13,7 @@ const STATUS_ICONS: Partial<Record<IndexedTask['status'], LucideIcon>> = {
   cancelled: MinusCircle,
   migrated: ArrowRightCircle,
   'in-progress': Circle,
-  blocked: OctagonAlert,
+  blocked: CirclePause,
 }
 
 /** The task's status as an icon; any other status reads as open. */

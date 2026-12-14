@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, cleanup, act } from '@testing-library/react'
+import { render, screen, cleanup, act, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { installVaultBridge, eventually, task, dayFromToday } from './helpers/bridge'
 import { setLocalClock } from '../support/clock'
@@ -10,7 +10,7 @@ const seen: Record<string, Record<string, unknown>> = {}
 function stubComponent(name: string) {
   return (props: Record<string, unknown>) => {
     seen[name] = props
-    return <div data-testid={name} />
+    return <div data-testid={name}>{props.tools as React.ReactNode}</div>
   }
 }
 vi.mock('../../src/components/DailyLog', () => ({ DailyLog: stubComponent('daily') }))
@@ -95,6 +95,7 @@ describe('TaskVaultView toolbar', toolbarTests)
 describe('TaskVaultView data tools', dataToolsTests)
 describe('TaskVaultView import', importTests)
 describe('CaptureModal', captureTests)
+describe('TaskVaultView sidebar', sidebarTests)
 
 function viewLoadingTests() {
   it('loads today, the inbox count, contexts, and someday tasks', async () => {
@@ -295,7 +296,7 @@ function toolbarTests() {
     await user.click(screen.getByLabelText('+desk'))
     expect(filter.textContent).toContain('2 contexts')
     await user.click(screen.getByRole('button', { name: 'Clear' }))
-    expect(filter.textContent).toContain('Filter')
+    expect(filter.textContent).toContain('All contexts')
   })
 
   it('hides the calendar when its toolbar button is pressed', async () => {
@@ -317,7 +318,7 @@ function toolbarTests() {
 async function openDataToolsMenu() {
   const user = userEvent.setup()
   await renderVaultView()
-  await user.click(screen.getByRole('button', { name: 'Data tools (export / import)' }))
+  await user.click(screen.getByRole('button', { name: 'Data tools' }))
   return user
 }
 
@@ -327,11 +328,21 @@ function stubDownload() {
 }
 
 function dataToolsTests() {
+  it('offers export and import as two tiles that say what each does', async () => {
+    await openDataToolsMenu()
+    expect(screen.getByRole('button', { name: /^Export to JSON/ }).textContent).toContain(
+      'Saves every task, project and area to one file, for backup or moving machines.'
+    )
+    expect(screen.getByRole('button', { name: /^Import from JSON/ }).textContent).toContain(
+      'Merges records by ID. Data you already have is not overwritten.'
+    )
+  })
+
   it('exports the vault as a JSON download', async () => {
     const click = stubDownload()
     bridge.responses['task-vault:vault:export-json'] = { version: 1 }
     const user = await openDataToolsMenu()
-    await user.click(screen.getByRole('button', { name: 'Export JSON' }))
+    await user.click(screen.getByRole('button', { name: /^Export to JSON/ }))
     expect(await screen.findByText('Exported successfully.')).toBeTruthy()
     expect(click).toHaveBeenCalledTimes(1)
   })
@@ -340,7 +351,7 @@ function dataToolsTests() {
     const click = stubDownload()
     bridge.responses['task-vault:vault:export-json'] = { error: 'locked' }
     const user = await openDataToolsMenu()
-    await user.click(screen.getByRole('button', { name: 'Export JSON' }))
+    await user.click(screen.getByRole('button', { name: /^Export to JSON/ }))
     expect(await screen.findByText('Export failed: locked')).toBeTruthy()
     expect(click).not.toHaveBeenCalled()
   })
@@ -407,5 +418,25 @@ function captureTests() {
   it('renders nothing while the capture modal is hidden', () => {
     render(<CaptureModal />)
     expect(screen.queryByRole('textbox')).toBeNull()
+  })
+}
+
+function sidebarTests() {
+  it('counts open tasks on Today and items on Inbox', async () => {
+    bridge.responses['task-vault:vault:get-inbox'] = {
+      tasks: [task('i1', 'a'), task('i2', 'b'), task('i3', 'c')],
+    }
+    await renderVaultView()
+    await screen.findByText('3')
+    const nav = within(screen.getByRole('navigation', { name: 'Task Vault' }))
+    expect(nav.getByRole('button', { name: /^Today\s*2$/ })).toBeTruthy()
+    expect(nav.getByRole('button', { name: /^Inbox\s*3$/ })).toBeTruthy()
+  })
+
+  it('opens the capture palette from the Capture button', async () => {
+    const user = userEvent.setup()
+    await renderVaultView()
+    await user.click(screen.getByRole('button', { name: /^Capture/ }))
+    expect(useVaultNavStore.getState().showCaptureModal).toBe(true)
   })
 }

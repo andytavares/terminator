@@ -1,8 +1,8 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { render, screen, cleanup, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { installVaultBridge, eventually } from './helpers/bridge'
+import { installVaultBridge, eventually, task } from './helpers/bridge'
 
 import { TaskDetailPanel } from '../../src/components/TaskDetailPanel'
 
@@ -31,6 +31,8 @@ const editButtons = () => screen.getAllByRole('button', { name: 'Edit' })
 const textarea = () => screen.getByRole('textbox') as HTMLTextAreaElement
 
 describe('TaskDetailPanel loading', detailLoadingTests)
+describe('TaskDetailPanel facts', detailFactsTests)
+describe('TaskDetailPanel subtasks', detailSubtasksTests)
 describe('TaskDetailPanel load errors', detailLoadErrorTests)
 describe('TaskDetailPanel editing', editingTests)
 describe('TaskDetailPanel keys', detailKeysTests)
@@ -41,8 +43,8 @@ function detailLoadingTests() {
     renderDetailPanel()
     expect(screen.getByText('Loading…')).toBeTruthy()
     expect((await screen.findByText('it')).tagName).toBe('STRONG')
-    expect(screen.getByText('- [ ] Criterion one')).toBeTruthy()
-    expect(screen.getByText('Acceptance criteria')).toBeTruthy()
+    expect(screen.getByText('- [ ] One result a reviewer can check')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Acceptance criteria' })).toBeTruthy()
   })
 }
 
@@ -168,5 +170,52 @@ function detailCancelTests() {
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.getByText('docs')).toBeTruthy()
     expect(bridge.calls('task-vault:vault:save-task-detail')).toEqual([])
+  })
+}
+
+function detailFactsTests() {
+  it('lists the facts, with the gaps said plainly', async () => {
+    const launch = task('t1', 'Launch', {
+      project: 'Rate limits',
+      context: 'deep',
+      dueDate: '2026-12-15',
+      terminatorLinks: [],
+    })
+    render(<TaskDetailPanel taskId="t1" taskText="Launch" task={launch} onClose={vi.fn()} />)
+    const facts = within(screen.getByRole('group', { name: 'Facts' }))
+    expect(facts.getAllByRole('term').map((term) => term.textContent)).toEqual([
+      'Project',
+      'Context',
+      'Due',
+      'Repeat',
+      'Terminal',
+    ])
+    expect(facts.getAllByRole('definition').map((value) => value.textContent)).toEqual([
+      'Rate limits',
+      '+deep',
+      'Tuesday 15 December',
+      'Never',
+      'Not linked',
+    ])
+    await screen.findByText('it')
+  })
+}
+
+function detailSubtasksTests() {
+  it('lists the subtasks with how many are done', async () => {
+    const launch = task('t1', 'Launch', {
+      subtasks: [
+        task('s1', 'Read the middleware', { status: 'done' }),
+        task('s2', 'Pick burst size'),
+      ],
+    })
+    render(<TaskDetailPanel taskId="t1" taskText="Launch" task={launch} onClose={vi.fn()} />)
+    const subtasks = within(screen.getByRole('region', { name: 'Subtasks' }))
+    expect(subtasks.getByText('1/2')).toBeTruthy()
+    expect(subtasks.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Read the middleware',
+      'Pick burst size',
+    ])
+    await screen.findByText('it')
   })
 }

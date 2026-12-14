@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { useCloseOnOutsidePress } from '@terminator/extension-ui'
+import { Kbd, useCloseOnOutsidePress } from '@terminator/extension-ui'
+import { Plus } from 'lucide-react'
 import { DateTimePicker } from './DateTimePicker'
 import { recordUsage } from '@terminator/extension-sdk/renderer'
 
@@ -26,6 +27,8 @@ interface ActiveTrigger {
 interface DropdownOption {
   label: string
   value: string
+  /** Shown at the right: a project's area. */
+  detail?: string
   isCreate?: boolean
 }
 
@@ -60,8 +63,8 @@ const optionCache: {
 
 function namedOptions(result: unknown, key: 'projects' | 'areas'): DropdownOption[] | null {
   if (!result || typeof result !== 'object' || !(key in result)) return null
-  const rows = (result as Record<string, { name: string }[]>)[key]
-  return rows.map((row) => ({ label: row.name, value: row.name }))
+  const rows = (result as Record<string, { name: string; area?: string }[]>)[key]
+  return rows.map((row) => ({ label: row.name, value: row.name, detail: row.area }))
 }
 
 function contextOptions(settings: unknown): DropdownOption[] {
@@ -279,6 +282,8 @@ interface OptionProps {
   opt: DropdownOption
   selected: boolean
   triggerChar: string
+  /** What a create option makes: "project" or "area". */
+  kind: string
   onChoose: () => void
   onHover: () => void
 }
@@ -301,14 +306,14 @@ function OptionButton(props: OptionProps): React.JSX.Element {
     >
       {opt.isCreate ? (
         <>
-          <span className="smart-input__option-create-icon">+</span>
-          Create "{triggerChar}
-          {opt.label}"
+          <Plus className="tm-icon-sm" aria-hidden="true" />
+          {`Create ${props.kind} \u201c${opt.label}\u201d`}
         </>
       ) : (
         <>
           <span className="smart-input__option-trigger">{triggerChar}</span>
-          {opt.label}
+          <span className="smart-input__option-label">{opt.label}</span>
+          {opt.detail && <em className="smart-input__option-detail">{opt.detail}</em>}
         </>
       )}
     </button>
@@ -326,10 +331,15 @@ function SuggestionList({ t, active }: { t: Triggers; active: ActiveTrigger }) {
           opt={opt}
           selected={i === t.selectedIdx}
           triggerChar={active.triggerChar}
+          kind={active.type}
           onChoose={() => void t.choose(opt)}
           onHover={() => t.setSelectedIdx(i)}
         />
       ))}
+      <p className="smart-input__keys">
+        <Kbd>↑</Kbd>
+        <Kbd>↓</Kbd> choose <Kbd>Tab</Kbd> insert <Kbd>Esc</Kbd> close
+      </p>
     </>
   )
 }

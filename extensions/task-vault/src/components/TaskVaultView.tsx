@@ -1,9 +1,21 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { CalendarDays, ChevronDown, Download, Settings, Upload } from 'lucide-react'
+import {
+  Calendar,
+  CalendarDays,
+  Download,
+  Folder,
+  Inbox,
+  Layers,
+  ListFilter,
+  Settings,
+  Upload,
+} from 'lucide-react'
 import { createPortal } from 'react-dom'
 import {
   Button,
+  Chip,
   Dialog,
+  Kbd,
   IconButton,
   Tab,
   TabList,
@@ -27,7 +39,8 @@ import { CalendarDrawer } from './CalendarDrawer'
 import { SmartTaskInput } from './SmartTaskInput'
 import { TaskDetailPanel } from './TaskDetailPanel'
 import { DatabaseAdmin } from './DatabaseAdmin'
-import { invokeVault, makeTaskNavHandler } from './daily-log-format'
+import { formatDayHeading, invokeVault, makeTaskNavHandler } from './daily-log-format'
+import { extractTags } from '../vault/tags'
 import { localDate } from '../utils/local-date'
 
 interface NavigationTarget {
@@ -106,27 +119,78 @@ function useCaptureModal() {
   return { show: showCaptureModal, text, setText, capturing, close, capture: captureTyped }
 }
 
-export function CaptureModal(): React.JSX.Element | null {
-  const modal = useCaptureModal()
-  if (!modal.show) return null
-  const action = {
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+
+/** The due date as the chip says it: the day in words, or the value as typed. */
+function dueWords(due: string): string {
+  return `Due ${ISO_DATE.test(due) ? formatDayHeading(due) : due}`
+}
+
+/** What the capture will store, from the same tag parser the vault uses. */
+function ParsedChips({ text }: { text: string }): React.JSX.Element {
+  const tags = extractTags(text)
+  return (
+    <ul className="capture-modal__parsed" aria-label="Parsed from the text">
+      {tags.dueDate && (
+        <li>
+          <Chip icon={<Calendar className="tm-icon-sm" />}>{dueWords(tags.dueDate)}</Chip>
+        </li>
+      )}
+      {tags.project && (
+        <li>
+          <Chip icon={<Folder className="tm-icon-sm" />}>{tags.project}</Chip>
+        </li>
+      )}
+      {tags.context && (
+        <li>
+          <Chip>+{tags.context}</Chip>
+        </li>
+      )}
+      {tags.area && (
+        <li>
+          <Chip icon={<Layers className="tm-icon-sm" />}>{tags.area}</Chip>
+        </li>
+      )}
+      <li className="capture-modal__destination">
+        <Chip icon={<Inbox className="tm-icon-sm" />}>Goes to the inbox</Chip>
+      </li>
+    </ul>
+  )
+}
+
+type CaptureState = ReturnType<typeof useCaptureModal>
+
+function captureAction(modal: CaptureState) {
+  return {
     label: modal.capturing ? '…' : 'Capture',
     tone: 'primary' as const,
     disabled: modal.capturing || !modal.text.trim(),
     shortcut: '↵',
     onSelect: () => void modal.capture(),
   }
+}
+
+export function CaptureModal(): React.JSX.Element | null {
+  const modal = useCaptureModal()
+  if (!modal.show) return null
+  const action = captureAction(modal)
   return createPortal(
-    <Dialog title="Capture to Inbox" onDismiss={modal.close} actions={[action]}>
-      <SmartTaskInput
-        autoFocus
-        value={modal.text}
-        onChange={modal.setText}
-        onSubmit={modal.capture}
-        onCancel={modal.close}
-        disabled={modal.capturing}
-        placeholder="Task text… @project #area +context due:YYYY-MM-DD"
-      />
+    <Dialog title="Capture to Inbox" placement="top" onDismiss={modal.close} actions={[action]}>
+      <div className="capture-modal__palette">
+        <SmartTaskInput
+          autoFocus
+          value={modal.text}
+          onChange={modal.setText}
+          onSubmit={modal.capture}
+          onCancel={modal.close}
+          disabled={modal.capturing}
+          placeholder="Capture a thought"
+        />
+        <ParsedChips text={modal.text} />
+        <p className="capture-modal__hint">
+          Opens from anywhere with <Kbd>⌘⇧O</Kbd>
+        </p>
+      </div>
     </Dialog>,
     document.body
   )
@@ -200,45 +264,56 @@ function useDataTransfer() {
 
 function StatusLine({ status }: { status: string | null }): React.JSX.Element | null {
   if (!status) return null
-  const color = status.includes('failed') ? 'var(--tm-danger)' : 'var(--tm-success)'
-  return <p style={{ fontSize: 12, color, margin: 0 }}>{status}</p>
-}
-
-const ROW_BUTTON = { display: 'flex', alignItems: 'center', gap: 6 }
-
-function ExportButton({ transfer }: { transfer: Transfer }): React.JSX.Element {
+  const failed = status.includes('failed')
   return (
-    <Button
-      variant="primary"
-      icon={Download}
-      onClick={transfer.exportJson}
-      disabled={transfer.exporting}
-      style={ROW_BUTTON}
-    >
-      {transfer.exporting ? 'Exporting…' : 'Export JSON'}
-    </Button>
+    <p className={`tv-data-tools__status${failed ? ' tv-data-tools__status--failed' : ''}`}>
+      {status}
+    </p>
   )
 }
 
-function TransferButtons({ transfer }: { transfer: Transfer }): React.JSX.Element {
+interface TileProps {
+  icon: React.ElementType
+  title: string
+  detail: string
+  disabled: boolean
+  onSelect: () => void
+}
+
+function TransferTile({ icon: Icon, title, detail, disabled, onSelect }: TileProps) {
+  return (
+    <button className="tv-data-tools__tile" onClick={onSelect} disabled={disabled}>
+      <Icon className="tm-icon-lg" aria-hidden="true" />
+      <b>{title}</b>
+      <small>{detail}</small>
+    </button>
+  )
+}
+
+function TransferTiles({ transfer }: { transfer: Transfer }): React.JSX.Element {
   const fileInputRef = useRef<HTMLInputElement>(null)
   return (
-    <div style={{ display: 'flex', gap: 8 }}>
-      <ExportButton transfer={transfer} />
-      <Button
+    <div className="tv-data-tools__tiles">
+      <TransferTile
+        icon={Download}
+        title={transfer.exporting ? 'Exporting…' : 'Export to JSON'}
+        detail="Saves every task, project and area to one file, for backup or moving machines."
+        disabled={transfer.exporting}
+        onSelect={() => void transfer.exportJson()}
+      />
+      <TransferTile
         icon={Upload}
-        onClick={() => fileInputRef.current?.click()}
+        title={transfer.importing ? 'Importing…' : 'Import from JSON'}
+        detail="Merges records by ID. Data you already have is not overwritten."
         disabled={transfer.importing}
-        style={ROW_BUTTON}
-      >
-        {transfer.importing ? 'Importing…' : 'Import JSON'}
-      </Button>
+        onSelect={() => fileInputRef.current?.click()}
+      />
       <input
         ref={fileInputRef}
         type="file"
         aria-label="Vault JSON file"
         accept=".json"
-        style={{ display: 'none' }}
+        hidden
         onChange={(e) => void transfer.importChosen(e.target)}
       />
     </div>
@@ -248,15 +323,8 @@ function TransferButtons({ transfer }: { transfer: Transfer }): React.JSX.Elemen
 function ExportImportPanel(): React.JSX.Element {
   const transfer = useDataTransfer()
   return (
-    <div
-      className="capture-modal__body"
-      style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
-    >
-      <p style={{ fontSize: 12, color: 'var(--tm-text-muted)', margin: 0 }}>
-        Export everything to JSON for backup or migration. Import merges records by ID — existing
-        data is not overwritten.
-      </p>
-      <TransferButtons transfer={transfer} />
+    <div className="tv-data-tools__panel">
+      <TransferTiles transfer={transfer} />
       <StatusLine status={transfer.status} />
     </div>
   )
@@ -266,16 +334,14 @@ function DataToolsTabs(props: DataToolsTabsProps): React.JSX.Element {
   return (
     <TabsRoot selectedId={props.tab} onSelect={props.onSelect}>
       <TabList label="Data tools">
-        <Tab id="data">Export &amp; import</Tab>
+        <Tab id="data">Export and import</Tab>
         <Tab id="admin">Database</Tab>
       </TabList>
       <TabPanel id="data">
         <ExportImportPanel />
       </TabPanel>
       <TabPanel id="admin">
-        <div className="capture-modal__body" style={{ padding: 0 }}>
-          <DatabaseAdmin onWrite={props.onWrite} />
-        </div>
+        <DatabaseAdmin onWrite={props.onWrite} />
       </TabPanel>
     </TabsRoot>
   )
@@ -496,7 +562,7 @@ function useDailyActions() {
 
 /** Filter label: "Filter", the one context, or how many are chosen. */
 function filterLabel(selected: string[]): string {
-  if (selected.length === 0) return 'Filter'
+  if (selected.length === 0) return 'All contexts'
   if (selected.length === 1) return `+${selected[0]}`
   return `${selected.length} contexts`
 }
@@ -548,11 +614,11 @@ function ContextFilter({ availableContexts }: { availableContexts: string[] }): 
         aria-label="Filter by context"
         variant={selectedContexts.length > 0 ? 'secondary' : 'ghost'}
         size="sm"
+        icon={ListFilter}
         onClick={() => setOpen((v) => !v)}
         title="Filter"
       >
         {filterLabel(selectedContexts)}
-        <ChevronDown className="tm-icon-sm" />
       </Button>
       {open && (
         <Popover
@@ -568,33 +634,20 @@ function ContextFilter({ availableContexts }: { availableContexts: string[] }): 
   )
 }
 
-/** Every view toggle is an IconButton, whose label is required: the toggles once carried `title`
- *  alone, and a tooltip is not a label and never appears for keyboard or touch. */
-function VaultToolbar(props: ToolbarProps): React.JSX.Element {
-  const { activeView } = useVaultStore()
+/** The day header's tools. Every toggle is an IconButton, whose label is required: a tooltip is
+ *  not a label and never appears for keyboard or touch. */
+function DayTools(props: ToolbarProps): React.JSX.Element {
   return (
-    <div className="task-vault-view__toolbar-row">
-      <div className="task-vault-view__toolbar">
-        <div className="task-vault-view__toolbar-right">
-          <ContextFilter availableContexts={props.availableContexts} />
-          {activeView === 'daily' && (
-            <IconButton
-              icon={CalendarDays}
-              label="Calendar"
-              pressed={props.showCalendar}
-              className="task-vault-view__tools-btn"
-              onClick={props.onToggleCalendar}
-            />
-          )}
-          <IconButton
-            icon={Settings}
-            label="Data tools (export / import)"
-            className="task-vault-view__tools-btn"
-            onClick={props.onDataTools}
-          />
-        </div>
-      </div>
-    </div>
+    <>
+      <ContextFilter availableContexts={props.availableContexts} />
+      <IconButton
+        icon={CalendarDays}
+        label="Calendar"
+        pressed={props.showCalendar}
+        onClick={props.onToggleCalendar}
+      />
+      <IconButton icon={Settings} label="Data tools" onClick={props.onDataTools} />
+    </>
   )
 }
 
@@ -617,7 +670,20 @@ function dayRefresh(store: ReturnType<typeof useVaultStore>, actions: DailyActio
   }
 }
 
-function DailyArea({ selection }: DailyProps): React.JSX.Element {
+/** The backlog under the day: its tasks and what can be done with them. */
+function backlogProps(store: ReturnType<typeof useVaultStore>, actions: DailyActions) {
+  return {
+    somedayTasks: store.somedayTasks,
+    onPickUpToday: actions.pickUpToday,
+    onDeleteBacklogTask: actions.deleteBacklogTask,
+    onRefreshBacklog: store.loadSomeday,
+  }
+}
+
+function DailyArea({
+  selection,
+  tools,
+}: DailyProps & { tools: React.ReactNode }): React.JSX.Element {
   const store = useVaultStore()
   const { todayLog, error } = store
   const actions = useDailyActions()
@@ -637,11 +703,10 @@ function DailyArea({ selection }: DailyProps): React.JSX.Element {
       onNextDay={actions.nextDay}
       onGoToToday={store.loadToday}
       isToday={actions.isToday}
-      somedayTasks={store.somedayTasks}
-      onPickUpToday={actions.pickUpToday}
-      onDeleteBacklogTask={actions.deleteBacklogTask}
-      onRefreshBacklog={store.loadSomeday}
+      {...backlogProps(store, actions)}
       staleDaysThreshold={store.staleDaysThreshold}
+      onOpenInbox={() => store.setView('inbox')}
+      tools={tools}
     />
   )
 }
@@ -654,8 +719,10 @@ const OTHER_VIEWS: Partial<Record<VaultView, () => React.JSX.Element>> = {
 }
 
 function DetailPane({ selection }: DailyProps): React.JSX.Element | null {
+  const { todayLog, somedayTasks } = useVaultStore()
   const { id, text } = selection.selected
   if (!id) return null
+  const task = [...(todayLog?.tasks ?? []), ...somedayTasks].find((t) => t.id === id)
   return (
     <>
       <div
@@ -663,18 +730,28 @@ function DetailPane({ selection }: DailyProps): React.JSX.Element | null {
         data-testid="detail-backdrop"
         onClick={() => selection.select(null)}
       />
-      <TaskDetailPanel taskId={id} taskText={text} onClose={() => selection.select(null)} />
+      <TaskDetailPanel
+        taskId={id}
+        taskText={text}
+        task={task}
+        onClose={() => selection.select(null)}
+      />
     </>
   )
 }
 
-function MainPanel({ selection, showCalendar }: DailyProps & { showCalendar: boolean }) {
+interface MainPanelProps extends DailyProps {
+  showCalendar: boolean
+  tools: React.ReactNode
+}
+
+function MainPanel({ selection, showCalendar, tools }: MainPanelProps) {
   const { activeView } = useVaultStore()
   const Other = OTHER_VIEWS[activeView]
   return (
     <div className="task-vault-view__main">
       <div className="task-vault-view__list">
-        {activeView === 'daily' && <DailyArea selection={selection} />}
+        {activeView === 'daily' && <DailyArea selection={selection} tools={tools} />}
         {Other && <Other />}
       </div>
       {activeView === 'daily' && <DetailPane selection={selection} />}
@@ -696,13 +773,18 @@ export function TaskVaultView(): React.JSX.Element {
       {showDataTools && <DataToolsModal onClose={() => setShowDataTools(false)} />}
       <VaultSidebar />
       <div className="task-vault-view__content">
-        <VaultToolbar
-          availableContexts={availableContexts}
+        <MainPanel
+          selection={selection}
           showCalendar={showCalendar}
-          onToggleCalendar={() => setShowCalendar((v) => !v)}
-          onDataTools={() => setShowDataTools(true)}
+          tools={
+            <DayTools
+              availableContexts={availableContexts}
+              showCalendar={showCalendar}
+              onToggleCalendar={() => setShowCalendar((v) => !v)}
+              onDataTools={() => setShowDataTools(true)}
+            />
+          }
         />
-        <MainPanel selection={selection} showCalendar={showCalendar} />
       </div>
     </div>
   )

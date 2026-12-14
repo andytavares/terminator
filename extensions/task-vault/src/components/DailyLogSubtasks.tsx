@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Button, IconButton } from '@terminator/extension-ui'
-import { Pencil, Trash2, X } from 'lucide-react'
+import { Pencil, Plus, Trash2, X } from 'lucide-react'
 import type { IndexedTask } from '../vault/types'
 import { SmartTaskInput } from './SmartTaskInput'
 import { StatusIcon } from './DailyLogStatusIcon'
@@ -193,7 +193,8 @@ export function GhostAddSubtaskRow(props: GhostProps): React.JSX.Element {
   if (!draft.active) {
     return (
       <button className="daily-log__ghost-subtask" onClick={() => draft.setActive(true)}>
-        · + Add subtask…
+        <Plus className="tm-icon-sm" aria-hidden="true" />
+        Add subtask
       </button>
     )
   }

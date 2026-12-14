@@ -65,13 +65,12 @@ function calendarDrawerTests() {
   })
 
   describe('today', calendarDrawerTodayTests)
-  describe('opening a task', calendarDrawerOpeningTaskTests)
   describe('opening a task on another day', calendarDrawerOtherDayTests)
   describe('refreshing', calendarDrawerRefreshingTests)
 }
 
 function calendarDrawerTodayTests() {
-  it('loads today into the vault and lists its tasks when the today cell is clicked', async () => {
+  it('loads today into the vault and shows the week instead of repeating today', async () => {
     const user = userEvent.setup()
     const log = {
       date: TODAY,
@@ -88,31 +87,9 @@ function calendarDrawerTodayTests() {
 
     await eventually(() => expect(useVaultNavStore.getState().viewingDate).toBe(TODAY))
     expect(useVaultDataStore.getState().todayLog).toEqual(log)
-    expect(screen.getByText('Test task')).toBeTruthy()
-  })
-}
-
-function calendarDrawerOpeningTaskTests() {
-  it('invokes task-vault:open-panel with taskId when a task in the day panel is clicked', async () => {
-    const user = userEvent.setup()
-    const todayStr = TODAY
-
-    answerDays([{ date: todayStr, status: 'done', count: 1 }], {
-      date: todayStr,
-      tasks: [dayTask('task-abc', 'My task')],
-      events: [],
-      notes: [],
-      exists: true,
-    })
-
-    await renderDrawer()
-    await screen.findByText('My task')
-    await user.click(screen.getByText('My task'))
-
-    expect(mockInvoke).toHaveBeenCalledWith('task-vault:open-panel', {
-      date: todayStr,
-      taskId: 'task-abc',
-    })
+    expect(screen.getByText('This week')).toBeTruthy()
+    expect(screen.getByText('1 open')).toBeTruthy()
+    expect(screen.queryByText('Test task')).toBeNull()
   })
 }
 
@@ -140,26 +117,21 @@ function calendarDrawerOtherDayTests() {
 }
 
 function calendarDrawerRefreshingTests() {
-  it('refreshes task list when task-vault:push:index-updated fires', async () => {
-    const todayStr = TODAY
-
+  it('refreshes the picked day when task-vault:push:index-updated fires', async () => {
+    const user = userEvent.setup()
+    const otherDay = '2026-01-20'
     answerDays([], { tasks: [dayTask('t1', 'Updated task')] })
 
     await renderDrawer()
+    await user.click(await screen.findByRole('button', { name: new RegExp(`^${otherDay}`) }))
     await screen.findByText('Updated task')
 
-    // Simulate a task update broadcast
     answerDays([], { tasks: [dayTask('t1', 'Reopened task')] })
-
     await act(async () => {
       bridgeHandlers.get('task-vault:push:index-updated')?.({})
     })
 
     await screen.findByText('Reopened task')
     expect(screen.queryByText('Updated task')).toBeNull()
-
-    // Also verify today's date is still selected (selected-date not reset)
-    // The cell's label says what the day is carrying now, not just its date.
-    expect(screen.getByRole('button', { name: new RegExp(`^${todayStr}`) })).toBeTruthy()
   })
 }

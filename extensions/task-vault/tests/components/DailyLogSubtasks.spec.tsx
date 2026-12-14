@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { screen, cleanup, within } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { installVaultBridge, eventually, task } from './helpers/bridge'
-import { buttonNamed, renderDailyLog } from './helpers/daily-log'
+import { buttonNamed, chooseRowAction, renderDailyLog } from './helpers/daily-log'
 import type { IndexedTask } from '../../src/vault/types'
 
 vi.mock('../../src/utils/notify', () => ({ notify: vi.fn() }))
@@ -173,11 +173,11 @@ function ghostTests() {
   it('adds another subtask from the ghost row', async () => {
     const user = userEvent.setup()
     const { props } = renderDailyLog(withSubtasks())
-    await user.click(buttonNamed('· + Add subtask…'))
+    await user.click(buttonNamed('Add subtask'))
     expect(buttonNamed('Add')).toHaveProperty('disabled', true)
     await user.type(screen.getByLabelText('Subtask…'), ' three ')
     await user.click(buttonNamed('Add'))
-    await screen.findByRole('button', { name: '· + Add subtask…' })
+    await screen.findByRole('button', { name: 'Add subtask' })
     expect(bridge.calls('task-vault:vault:add-subtask')).toEqual([{ taskId: 'p', text: 'three' }])
     expect(props.onRefresh).toHaveBeenCalled()
   })
@@ -185,7 +185,7 @@ function ghostTests() {
   it('adds nothing when Enter is pressed on a blank ghost row', async () => {
     const user = userEvent.setup()
     renderDailyLog(withSubtasks('blocked'))
-    await user.click(buttonNamed('· + Add subtask…'))
+    await user.click(buttonNamed('Add subtask'))
     await user.type(screen.getByLabelText('Subtask…'), '{Enter}')
     expect(screen.getByLabelText('Subtask…')).toBeTruthy()
     expect(bridge.calls('task-vault:vault:add-subtask')).toEqual([])
@@ -199,15 +199,15 @@ function ghostTestsPart2() {
   ])('closes the ghost row on %s', async (_how, close) => {
     const user = userEvent.setup()
     renderDailyLog(withSubtasks('blocked'))
-    await user.click(buttonNamed('· + Add subtask…'))
+    await user.click(buttonNamed('Add subtask'))
     await close(user)
     expect(screen.queryByLabelText('Subtask…')).toBeNull()
-    expect(screen.getByRole('button', { name: '· + Add subtask…' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add subtask' })).toBeTruthy()
   })
 
   it.each(['in-progress', 'done'] as const)('offers no ghost row under a %s task', (status) => {
     renderDailyLog(withSubtasks(status))
-    expect(screen.queryByText('· + Add subtask…')).toBeNull()
+    expect(screen.queryByText('Add subtask')).toBeNull()
   })
 }
 
@@ -215,7 +215,7 @@ function linkTests() {
   it('links a session chosen by workspace, project and tab', async () => {
     const user = userEvent.setup()
     const { props } = renderDailyLog(task('t1', 'Write'))
-    await user.click(buttonNamed('Link to terminal session'))
+    await chooseRowAction(user, 'Link to terminal')
     expect(await screen.findByRole('option', { name: 'Work › App › zsh' })).toHaveProperty(
       'value',
       'sess-aaaaaaaa1'
@@ -231,7 +231,8 @@ function linkTests() {
     ])
     expect(bridge.recordUsage).toHaveBeenCalledWith('session-link')
     expect(screen.queryByRole('combobox')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Jump to linked terminal' })).toBeTruthy()
+    await user.click(buttonNamed('More actions'))
+    expect(screen.getByRole('menuitem', { name: /^Jump to linked terminal/ })).toBeTruthy()
   })
 }
 
@@ -240,7 +241,7 @@ function linkTestsPart2() {
     const user = userEvent.setup()
     bridge.responses['task-vault:links:create'] = { error: 'nope' }
     renderDailyLog(task('t1', 'Write'))
-    await user.click(buttonNamed('Link to terminal session'))
+    await chooseRowAction(user, 'Link to terminal')
     await screen.findByRole('option', { name: 'Work › App › zsh' })
     await user.selectOptions(screen.getByRole('combobox'), 'sess-aaaaaaaa1')
     await eventually(() =>
@@ -252,7 +253,8 @@ function linkTestsPart2() {
     )
     expect(bridge.recordUsage).toHaveBeenCalledWith('session-link', { failed: true })
     expect(screen.queryByRole('combobox')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Link to terminal session' })).toBeTruthy()
+    await user.click(buttonNamed('More actions'))
+    expect(screen.getByRole('menuitem', { name: /^Link to terminal/ })).toBeTruthy()
   })
 }
 
@@ -261,7 +263,7 @@ function noSessionTests() {
     const user = userEvent.setup()
     installTerminal([])
     renderDailyLog(task('t1', 'Write'))
-    await user.click(buttonNamed('Link to terminal session'))
+    await chooseRowAction(user, 'Link to terminal')
     expect(await screen.findByText('No active terminal sessions.')).toHaveProperty(
       'textContent',
       'No active terminal sessions.'
@@ -272,7 +274,7 @@ function noSessionTests() {
     const user = userEvent.setup()
     installTerminal([])
     renderDailyLog(task('t1', 'Write'))
-    await user.click(buttonNamed('Link to terminal session'))
+    await chooseRowAction(user, 'Link to terminal')
     await user.click(await screen.findByRole('button', { name: 'Close' }))
     expect(screen.queryByText('No active terminal sessions.')).toBeNull()
   })
@@ -282,7 +284,7 @@ function jumpTests() {
   it('jumps to the linked session when it is still open', async () => {
     const user = userEvent.setup()
     renderDailyLog(task('t1', 'Write', { terminatorLinks: ['sess-aaaaaaaa1'] }))
-    await user.click(buttonNamed('Jump to linked terminal'))
+    await chooseRowAction(user, 'Jump to linked terminal')
     await eventually(() =>
       expect(bridge.calls('task-vault:navigate-to-terminal')).toEqual([
         { sessionId: 'sess-aaaaaaaa1', projectId: 'pr1' },
@@ -293,7 +295,7 @@ function jumpTests() {
   it('offers to relink when the linked session is gone', async () => {
     const user = userEvent.setup()
     renderDailyLog(task('t1', 'Write', { terminatorLinks: ['gone'] }))
-    await user.click(buttonNamed('Jump to linked terminal'))
+    await chooseRowAction(user, 'Jump to linked terminal')
     expect(await screen.findByRole('combobox')).toHaveProperty('value', '')
     expect(bridge.calls('task-vault:navigate-to-terminal')).toEqual([])
   })
@@ -304,7 +306,7 @@ function jumpTestsPart2() {
     const user = userEvent.setup()
     installTerminal().mockRejectedValueOnce(new Error('down'))
     renderDailyLog(task('t1', 'Write', { terminatorLinks: ['gone'] }))
-    await user.click(buttonNamed('Jump to linked terminal'))
+    await chooseRowAction(user, 'Jump to linked terminal')
     expect(await screen.findByRole('combobox')).toBeTruthy()
     expect(bridge.calls('task-vault:navigate-to-terminal')).toEqual([])
   })
@@ -316,7 +318,7 @@ function jumpTestsPart2() {
     view.rerender(
       React.createElement(DailyLog, { ...props, log: { ...props.log, tasks: [linked] } })
     )
-    await user.click(buttonNamed('Jump to linked terminal'))
+    await chooseRowAction(user, 'Jump to linked terminal')
     await eventually(() => expect(bridge.calls('task-vault:navigate-to-terminal')).toHaveLength(1))
   })
 }
@@ -345,7 +347,7 @@ function unlistableTests() {
     })
     const reasons = await unhandledRejectionsDuring(async () => {
       renderDailyLog(task('t1', 'Write'))
-      await userEvent.setup().click(buttonNamed('Link to terminal session'))
+      await chooseRowAction(userEvent.setup(), 'Link to terminal')
     })
     expect(reasons).toEqual([])
     expect(await screen.findByText('No active terminal sessions.')).toHaveProperty(
@@ -364,7 +366,7 @@ function unlistableTestsPart2() {
     })
     const reasons = await unhandledRejectionsDuring(async () => {
       renderDailyLog(task('t1', 'Write'))
-      await userEvent.setup().click(buttonNamed('Link to terminal session'))
+      await chooseRowAction(userEvent.setup(), 'Link to terminal')
     })
     expect(reasons).toEqual([])
     expect(await screen.findByRole('option', { name: 'zsh' })).toHaveProperty(

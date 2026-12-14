@@ -25,17 +25,18 @@ test('a task is sent to the backlog from the keyboard, and the vault says so onc
     text: 'Order the badges',
   })
   const row = dailyLogTaskRow(vault, 'Order the badges')
-  const sendToBacklog = row.getByRole('button', { name: 'Send to backlog', exact: true })
+  const more = row.getByRole('button', { name: 'More actions', exact: true })
 
-  await sendToBacklog.focus()
-  await expect(sendToBacklog).toBeFocused()
+  await more.focus()
+  await expect(more).toBeFocused()
   const actions = row.locator('.daily-log__task-actions')
   await expect(actions).toHaveCSS('opacity', '1')
   await expect(actions).toHaveCSS('pointer-events', 'auto')
-  await expect(vault.locator('.tmui-tooltip')).toHaveText('Send to backlog')
+  await expect(vault.locator('.tmui-tooltip')).toHaveText('More actions')
   await expect(vault.locator('.tmui-tooltip')).toBeVisible()
 
-  await sendToBacklog.press('Enter')
+  await more.press('Enter')
+  await vault.getByRole('menuitem', { name: 'Send to backlog' }).press('Enter')
   const backlogRow = vault
     .locator('.daily-log__backlog-list > *')
     .filter({ hasText: 'Order the badges' })

@@ -3,7 +3,7 @@ import { screen, cleanup, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { installVaultBridge, eventually, task, dayFromToday } from './helpers/bridge'
 import { restoreLocalClock, setLocalClock } from '../support/clock'
-import { buttonNamed, lastNotice, renderDailyLog } from './helpers/daily-log'
+import { buttonNamed, chooseRowAction, lastNotice, renderDailyLog } from './helpers/daily-log'
 
 vi.mock('../../src/utils/notify', () => ({ notify: vi.fn() }))
 vi.mock('../../src/components/DateTimePicker', () => import('./helpers/input-stubs'))
@@ -38,11 +38,11 @@ const closeWays = [
   { way: 'a press on the backdrop', close: async () => pressOutside(modal()) },
 ]
 
-/** Renders a daily log holding `one` and opens the dialog behind the button named `opener`. */
-async function openDialog(opener: string, one = task('t1', 'Write')) {
+/** Renders a daily log holding `one` and opens the dialog behind the row menu item `opener`. */
+async function openDialog(opener: 'Mark as blocked' | 'Repeat', one = task('t1', 'Write')) {
   const user = userEvent.setup()
   const { props } = renderDailyLog(one)
-  await user.click(buttonNamed(opener))
+  await chooseRowAction(user, opener)
   return { user, props }
 }
 
@@ -149,14 +149,14 @@ function checkInTestsPart2() {
 
 function recurrenceTests() {
   it('opens a new recurrence with no Remove button and a nine o’clock time', async () => {
-    await openDialog('Set recurrence')
+    await openDialog('Repeat')
     expect(screen.getByText('Set Recurrence')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull()
     expect(screen.getByLabelText('time picker')).toHaveProperty('value', '09:00')
   })
 
   it('sets a weekly recurrence on the chosen days', async () => {
-    const { user, props } = await openDialog('Set recurrence')
+    const { user, props } = await openDialog('Repeat')
     await user.click(buttonNamed('Mon'))
     await user.click(buttonNamed('Sat'))
     expect(buttonNamed('Sat').className).toContain('--active')
@@ -171,7 +171,7 @@ function recurrenceTests() {
 
 function recurrenceTestsPart2() {
   it('keeps Save disabled for a weekly rule with no day', async () => {
-    const { user } = await openDialog('Set recurrence')
+    const { user } = await openDialog('Repeat')
     await user.click(buttonNamed('Mon'))
     await user.click(buttonNamed('Wed'))
     await user.click(buttonNamed('Fri'))
@@ -179,7 +179,7 @@ function recurrenceTestsPart2() {
   })
 
   it('drops the days and an emptied time for a daily rule', async () => {
-    const { user } = await openDialog('Set recurrence')
+    const { user } = await openDialog('Repeat')
     await user.click(buttonNamed('Daily'))
     expect(screen.queryByRole('button', { name: 'Mon' })).toBeNull()
     await user.clear(screen.getByLabelText('time picker'))
@@ -195,7 +195,7 @@ function recurrenceTestsPart2() {
 
 function recurrenceClosingTests() {
   it.each(closeWays)('closes the recurrence dialog by $way without saving', async ({ close }) => {
-    const { user } = await openDialog('Set recurrence')
+    const { user } = await openDialog('Repeat')
     await close(user)
     expect(modal()).toBeNull()
     expect(bridge.calls('task-vault:vault:set-recurrence')).toEqual([])
@@ -204,14 +204,14 @@ function recurrenceClosingTests() {
 
 function recurrenceEndTests() {
   it('keeps Save disabled for an end on a date until the date is given', async () => {
-    const { user } = await openDialog('Set recurrence')
+    const { user } = await openDialog('Repeat')
     await user.click(buttonNamed('Monthly'))
     await user.click(buttonNamed('On date'))
     expect(buttonNamed('Save')).toHaveProperty('disabled', true)
   })
 
   it('ends on the given date', async () => {
-    const { user } = await openDialog('Set recurrence')
+    const { user } = await openDialog('Repeat')
     await user.click(buttonNamed('Monthly'))
     await user.click(buttonNamed('On date'))
     await user.type(screen.getByLabelText('date picker'), '2026-12-31')
@@ -232,7 +232,7 @@ function recurrenceEndTests() {
 
 function recurrenceEndTestsPart2() {
   it('starts an end count at ten and raises a count below one to one', async () => {
-    const { user } = await openDialog('Set recurrence')
+    const { user } = await openDialog('Repeat')
     await user.click(buttonNamed('After'))
     const count = screen.getByRole('spinbutton')
     expect(count).toHaveProperty('value', '10')
@@ -242,7 +242,7 @@ function recurrenceEndTestsPart2() {
   })
 
   it('ends after the count, kept across a switch to Never and back', async () => {
-    const { user } = await openDialog('Set recurrence')
+    const { user } = await openDialog('Repeat')
     await user.click(buttonNamed('Every 2 weeks'))
     await user.click(buttonNamed('After'))
     await user.tripleClick(screen.getByRole('spinbutton'))
@@ -266,7 +266,7 @@ function recurrenceEditTests() {
       recurrenceEndType: 'after_count',
       recurrenceEndCount: 3,
     })
-    await openDialog('Recurrence: Weekly · Tue, Thu', weekly)
+    await openDialog('Repeat', weekly)
     expect(screen.getByText('Edit Recurrence')).toBeTruthy()
     expect(buttonNamed('Tue').className).toContain('--active')
     expect(buttonNamed('Mon').className).not.toContain('--active')
@@ -284,13 +284,13 @@ const monthlyUntil2027 = () =>
 
 function recurrenceEditTestsPart2() {
   it('edits an existing monthly rule with its saved end date', async () => {
-    await openDialog('Recurrence: Monthly', monthlyUntil2027())
+    await openDialog('Repeat', monthlyUntil2027())
     expect(buttonNamed('Monthly').className).toContain('--active')
     expect(screen.getByLabelText('date picker')).toHaveProperty('value', '2027-01-01')
   })
 
   it('removes an existing rule and closes', async () => {
-    const { user, props } = await openDialog('Recurrence: Monthly', monthlyUntil2027())
+    const { user, props } = await openDialog('Repeat', monthlyUntil2027())
     await user.click(buttonNamed('Remove'))
     await eventually(() => expect(props.onRefresh).toHaveBeenCalled())
     expect(bridge.calls('task-vault:vault:clear-recurrence')).toEqual([{ taskId: 't1' }])

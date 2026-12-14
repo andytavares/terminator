@@ -1,17 +1,24 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Button, IconButton } from '@terminator/extension-ui'
+import { Button, IconButton, Kbd, Menu, MenuItem } from '@terminator/extension-ui'
 import {
   Archive,
+  ArchiveRestore,
   ArrowRight,
+  Calendar,
+  Check,
+  CirclePause,
+  Clock,
+  Ellipsis,
+  Folder,
   GripVertical,
-  ListPlus,
-  OctagonAlert,
+  Hourglass,
+  Layers,
+  ListTree,
   Repeat,
   RotateCcw,
-  Sunset,
+  Terminal,
   Trash2,
   X,
-  Zap,
 } from 'lucide-react'
 import type { IndexedTask, TaskStatus } from '../vault/types'
 import { DateTimePicker } from './DateTimePicker'
@@ -27,6 +34,7 @@ import {
   draftRule,
   existingRecurrence,
   formatCheckInterval,
+  formatDueWords,
   formatRecurrenceRule,
   invokeVault,
   makeTaskNavHandler,
@@ -37,6 +45,7 @@ import {
 } from './daily-log-format'
 import type { RecurrenceDraft } from './daily-log-format'
 import { recordUsage } from '@terminator/extension-sdk/renderer'
+import { runVaultKey } from './vault-hooks'
 
 /** The drag handlers a reorderable row carries. */
 export interface DragHandlers {
@@ -261,6 +270,35 @@ function statusFlags(status: TaskStatus) {
   }
 }
 
+interface RowKeyParts {
+  isOpen: boolean
+  isBlocked: boolean
+  commands: ReturnType<typeof statusCommands> & ReturnType<typeof scheduleCommands>
+  link: ReturnType<typeof useTerminalLink>
+  subtask: ReturnType<typeof useSubtaskDraft>
+  dialogs: { setBlockOpen: (open: boolean) => void; setRecurrenceOpen: (open: boolean) => void }
+}
+
+/** The row's keys; an action the task's status does not allow is left out. */
+function rowKeys({ isOpen, isBlocked, commands, link, subtask, dialogs }: RowKeyParts) {
+  if (!isOpen && !isBlocked) return {}
+  const openOnly = (run: () => void) => (isOpen ? run : undefined)
+  return {
+    s: () => subtask.setActive(true),
+    l: () => (link.linked ? link.jump() : link.setLinking(true)),
+    r: openOnly(() => dialogs.setRecurrenceOpen(true)),
+    b: openOnly(() => dialogs.setBlockOpen(true)),
+    backlog: openOnly(() => void commands.sendToBacklog()),
+    Backspace: () => void commands.archive(),
+  }
+}
+
+function onRowKey(row: Row, e: React.KeyboardEvent): void {
+  if ((e.target as HTMLElement).closest('[role="menu"]')) return
+  const { backlog: _backlog, ...keys } = row.keys
+  runVaultKey(e, keys)
+}
+
 /** Everything a task row shows and does. */
 function useTaskRow(props: TaskRowProps) {
   const { task, onRefresh } = props
@@ -274,7 +312,20 @@ function useTaskRow(props: TaskRowProps) {
   const [blockOpen, setBlockOpen] = useState(false)
   const [recurrenceOpen, setRecurrenceOpen] = useState(false)
   const dialogs = { blockOpen, setBlockOpen, recurrenceOpen, setRecurrenceOpen }
-  return { props, task, ...flags, edit, onTextClick, commands, link, migrate, subtask, dialogs }
+  const keys = rowKeys({ ...flags, commands, link, subtask, dialogs })
+  return {
+    props,
+    task,
+    ...flags,
+    edit,
+    onTextClick,
+    commands,
+    link,
+    migrate,
+    subtask,
+    dialogs,
+    keys,
+  }
 }
 
 function statusClass(status: TaskStatus): string {
@@ -349,63 +400,65 @@ function TaskText({ row }: RowProps): React.JSX.Element {
   )
 }
 
-function TerminalLinkButton({ row }: RowProps): React.JSX.Element {
-  if (!row.link.linked) {
-    return (
-      <IconButton
-        icon={Zap}
-        label="Link to terminal session"
-        onClick={() => row.link.setLinking(true)}
-      />
-    )
-  }
-  return <IconButton icon={Zap} label="Jump to linked terminal" onClick={row.link.jump} />
+/** The row's less common actions, each with the key that runs it while focus is in the row. */
+function rowMenuEntries(row: Row) {
+  const linkLabel = row.link.linked ? 'Jump to linked terminal' : 'Link to terminal'
+  const entries = [
+    { icon: ListTree, label: 'Add subtask', key: 'S', run: row.keys.s },
+    { icon: Terminal, label: linkLabel, key: 'L', run: row.keys.l },
+    { icon: Repeat, label: 'Repeat…', key: 'R', run: row.keys.r },
+    { icon: CirclePause, label: 'Mark as blocked…', key: 'B', run: row.keys.b },
+    { icon: ArchiveRestore, label: 'Send to backlog', key: '', run: row.keys.backlog },
+    { icon: Archive, label: 'Archive', key: '⌫', run: row.keys.Backspace },
+  ]
+  return entries.filter((entry) => entry.run)
 }
 
-function AddSubtaskButton({ row }: RowProps): React.JSX.Element | null {
-  if (row.props.hasSubtasks) return null
+function RowMenu({ row, onDismiss }: RowProps & { onDismiss: () => void }): React.JSX.Element {
   return (
-    <IconButton icon={ListPlus} label="Add subtask" onClick={() => row.subtask.setActive(true)} />
+    <Menu label="Task actions" align="end" onDismiss={onDismiss} className="daily-log__row-menu">
+      {rowMenuEntries(row).map(({ icon: Icon, label, key, run }) => (
+        <MenuItem
+          key={label}
+          onSelect={() => {
+            onDismiss()
+            run?.()
+          }}
+        >
+          <Icon className="tm-icon-sm" aria-hidden="true" />
+          <span>{label}</span>
+          {key && <Kbd>{key}</Kbd>}
+        </MenuItem>
+      ))}
+    </Menu>
   )
 }
 
-function ArchiveButton({ row }: RowProps): React.JSX.Element {
+function MoreButton({ row }: RowProps): React.JSX.Element {
+  const [open, setOpen] = useState(false)
   return (
-    <IconButton icon={Archive} label="Archive task" onClick={() => void row.commands.archive()} />
+    <span className="daily-log__more">
+      <IconButton icon={Ellipsis} label="More actions" onClick={() => setOpen((v) => !v)} />
+      {open && <RowMenu row={row} onDismiss={() => setOpen(false)} />}
+    </span>
   )
 }
 
-function recurrenceLabel(task: IndexedTask): string {
-  if (!task.recurrenceRule) return 'Set recurrence'
-  return `Recurrence: ${formatRecurrenceRule(task.recurrenceRule)}`
-}
-
-function OpenActions({ row }: RowProps): React.JSX.Element {
+function OpenActions({ row }: RowProps): React.JSX.Element | null {
+  if (row.migrate.open) return null
   return (
     <span className="daily-log__task-actions">
-      <IconButton
-        icon={ArrowRight}
-        label="Migrate to another day"
-        onClick={() => row.migrate.setOpen(true)}
-      />
-      <IconButton
-        icon={Sunset}
-        label="Send to backlog"
-        onClick={() => void row.commands.sendToBacklog()}
-      />
-      <TerminalLinkButton row={row} />
-      <AddSubtaskButton row={row} />
-      <IconButton
-        icon={Repeat}
-        label={recurrenceLabel(row.task)}
-        onClick={() => row.dialogs.setRecurrenceOpen(true)}
-      />
-      <IconButton
-        icon={OctagonAlert}
-        label="Mark as blocked"
-        onClick={() => row.dialogs.setBlockOpen(true)}
-      />
-      <ArchiveButton row={row} />
+      <Button
+        size="sm"
+        icon={Check}
+        onClick={() => void completeTask(row.props.onComplete, row.task.id)}
+      >
+        Done
+      </Button>
+      <Button size="sm" icon={ArrowRight} onClick={() => row.migrate.setOpen(true)}>
+        Move
+      </Button>
+      <MoreButton row={row} />
     </span>
   )
 }
@@ -413,11 +466,10 @@ function OpenActions({ row }: RowProps): React.JSX.Element {
 function BlockedActions({ row }: RowProps): React.JSX.Element {
   return (
     <span className="daily-log__task-actions">
-      <AddSubtaskButton row={row} />
-      <Button onClick={() => void row.commands.unblock()} title="Unblock task">
+      <Button size="sm" onClick={() => void row.commands.unblock()} title="Unblock task">
         Unblock
       </Button>
-      <ArchiveButton row={row} />
+      <MoreButton row={row} />
     </span>
   )
 }
@@ -444,36 +496,46 @@ function TaskLine({ row }: RowProps): React.JSX.Element {
       {row.isOpen && <OpenActions row={row} />}
       {row.isBlocked && <BlockedActions row={row} />}
       {!row.isOpen && !row.isBlocked && <FinishedActions row={row} />}
+      <TaskMeta row={row} />
     </div>
   )
 }
 
-function TaskTags({ task }: { task: IndexedTask }): React.JSX.Element {
+function MetaItem(props: {
+  icon?: React.ElementType
+  className?: string
+  children: React.ReactNode
+}) {
+  const Icon = props.icon
+  return (
+    <span className={`daily-log__meta${props.className ? ` ${props.className}` : ''}`}>
+      {Icon && <Icon className="tm-icon-sm" aria-hidden="true" />}
+      {props.children}
+    </span>
+  )
+}
+
+export function TaskTags({ task }: { task: IndexedTask }): React.JSX.Element {
   return (
     <>
-      {task.project && (
-        <span className="daily-log__tag daily-log__tag--project">@{task.project}</span>
-      )}
-      {task.context && (
-        <span className="daily-log__tag daily-log__tag--context">+{task.context}</span>
-      )}
-      {task.area && <span className="daily-log__tag daily-log__tag--area">#{task.area}</span>}
+      {task.project && <MetaItem icon={Folder}>{task.project}</MetaItem>}
+      {task.area && <MetaItem icon={Layers}>{task.area}</MetaItem>}
+      {task.context && <MetaItem className="daily-log__meta--context">+{task.context}</MetaItem>}
       {task.dueDate && (
-        <span className="daily-log__tag daily-log__tag--due">due:{task.dueDate}</span>
+        <MetaItem icon={Calendar} className="daily-log__meta--due">
+          {formatDueWords(task.dueDate)}
+        </MetaItem>
       )}
     </>
   )
 }
 
 function BlockedReason({ task }: { task: IndexedTask }): React.JSX.Element {
-  const interval = task.blockedCheckInterval
   return (
-    <span
-      className="daily-log__blocked-reason"
-      title={interval ? `Check in: ${formatCheckInterval(interval)}` : undefined}
-    >
-      ⊘ {task.blockedReason}
-    </span>
+    <div className="daily-log__blocked-reason" role="note" aria-label="Blocked because">
+      <Hourglass className="tm-icon-sm" aria-hidden="true" />
+      <span>{task.blockedReason}</span>
+    </div>
   )
 }
 
@@ -501,17 +563,21 @@ function StaleBadge({ row }: RowProps): React.JSX.Element {
 function hasMeta(row: Row): boolean {
   const { task } = row
   const tagged = task.project || task.context || task.area || task.dueDate
-  const reason = row.isBlocked && task.blockedReason
-  return Boolean(tagged || reason || task.recurrenceRule || row.props.isStale)
+  const checkIn = row.isBlocked && task.blockedCheckInterval
+  return Boolean(tagged || checkIn || task.recurrenceRule || row.props.isStale)
 }
 
 function TaskMeta({ row }: RowProps): React.JSX.Element | null {
   const { task } = row
   if (!hasMeta(row)) return null
   return (
-    <div className="daily-log__task-meta">
+    <div className="daily-log__task-meta" role="group" aria-label="Details">
       <TaskTags task={task} />
-      {row.isBlocked && task.blockedReason && <BlockedReason task={task} />}
+      {row.isBlocked && task.blockedCheckInterval && (
+        <MetaItem icon={Clock} className="daily-log__meta--warn">
+          Check in {formatCheckInterval(task.blockedCheckInterval)}
+        </MetaItem>
+      )}
       {task.recurrenceRule && (
         <span className="daily-log__recurrence-badge" title={recurrenceTitle(task)}>
           <Repeat className="tm-icon-sm" />
@@ -543,7 +609,7 @@ function TaskBody({ row }: RowProps): React.JSX.Element {
       ) : (
         <>
           <TaskLine row={row} />
-          <TaskMeta row={row} />
+          {row.isBlocked && row.task.blockedReason && <BlockedReason task={row.task} />}
         </>
       )}
       {row.migrate.open && <MigratePicker row={row} />}
@@ -609,6 +675,7 @@ export function TaskRow(props: TaskRowProps): React.JSX.Element {
         aria-current={props.isSelected || undefined}
         className={rowClass({ row })}
         draggable={drag ? true : undefined}
+        onKeyDown={(e) => onRowKey(row, e)}
         {...drag}
       >
         {drag && <DragHandle />}

@@ -5,6 +5,7 @@ import { dayLoadLabel, isOverdue, shortDay, weekOf } from '../state/calendar-loa
 import type { Task } from '../vault/types'
 import { localDate, monthNameOf, weekdayName } from '../utils/local-date'
 import { IconButton } from '@terminator/extension-ui'
+import { formatDayHeading } from './daily-log-format'
 
 type DayData = { date: string; status: string; count: number }
 
@@ -235,7 +236,7 @@ function MonthGrid(props: GridProps): React.JSX.Element {
   )
 }
 
-/** Until a day is picked, the panel shows the week: today's tasks are already the main column. */
+/** On today, the panel shows the week: today's tasks are already the main column. */
 function WeekSummary({ dayMap, todayStr }: { dayMap: DayMap; todayStr: string }) {
   return (
     <div className="cal-drawer__week">
@@ -246,7 +247,9 @@ function WeekSummary({ dayMap, todayStr }: { dayMap: DayMap; todayStr: string })
           return (
             <li key={d} className="cal-drawer__week-row">
               <span className="cal-drawer__week-day">{shortDay(d)}</span>
-              <span className="cal-drawer__week-count">{open || '—'}</span>
+              <span className="cal-drawer__week-count">
+                {open ? `${open} open` : 'Nothing due'}
+              </span>
             </li>
           )
         })}
@@ -279,13 +282,17 @@ function DayTaskList({ day }: { day: SelectedDay }): React.JSX.Element {
 
 function DayPanel(props: { day: SelectedDay; dayMap: DayMap; todayStr: string }) {
   const { day, todayStr } = props
+  if (!day.pickedADay || day.selectedDate === todayStr) {
+    return (
+      <div className="cal-drawer__day-panel">
+        <WeekSummary dayMap={props.dayMap} todayStr={todayStr} />
+      </div>
+    )
+  }
   return (
     <div className="cal-drawer__day-panel">
-      {!day.pickedADay && <WeekSummary dayMap={props.dayMap} todayStr={todayStr} />}
-      <div className="cal-drawer__day-header" hidden={!day.pickedADay}>
-        <span className="cal-drawer__day-title">
-          {day.selectedDate === todayStr ? 'Today' : day.selectedDate}
-        </span>
+      <div className="cal-drawer__day-header">
+        <span className="cal-drawer__day-title">{formatDayHeading(day.selectedDate)}</span>
         <IconButton
           icon={ExternalLink}
           label="Open in Task Vault"

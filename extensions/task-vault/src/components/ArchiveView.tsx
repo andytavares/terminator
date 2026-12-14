@@ -6,7 +6,7 @@ import {
   ArrowRightCircle,
   Circle,
   Timer,
-  Undo2,
+  ArchiveRestore,
   type LucideIcon,
 } from 'lucide-react'
 import type { IndexedTask, IndexedProject } from '../vault/types'
@@ -20,7 +20,8 @@ import {
   TabPanel,
   TabsRoot,
 } from '@terminator/extension-ui'
-import { invokeVault } from './daily-log-format'
+import { formatDayHeading, invokeVault } from './daily-log-format'
+import { TaskTags } from './DailyLogTaskRow'
 
 interface ArchivedArea {
   id: string
@@ -157,19 +158,31 @@ function useArchive() {
   return { data, isLoading, error, days, changeWindow, actions }
 }
 
-interface TaskSectionProps {
-  title: string
+const DAILY_FILE = /(\d{4}-\d{2}-\d{2})(\.md)?$/
+
+/** The day a task was on, from its daily log's file name; '' for a task outside any day. */
+function dayOf(task: IndexedTask): string {
+  return DAILY_FILE.exec(task.filePath)?.[1] ?? ''
+}
+
+/** The tasks grouped by day, newest day first; tasks outside a day come last. */
+function tasksByDay(tasks: IndexedTask[]): [string, IndexedTask[]][] {
+  const days = new Map<string, IndexedTask[]>()
+  for (const task of tasks) days.set(dayOf(task), [...(days.get(dayOf(task)) ?? []), task])
+  return [...days.entries()].sort(([a], [b]) => (a === '' ? 1 : b === '' ? -1 : b.localeCompare(a)))
+}
+
+interface DaySectionProps {
+  day: string
   tasks: IndexedTask[]
   actions: ArchiveActions
 }
 
-function TaskSection({ title, tasks, actions }: TaskSectionProps): React.JSX.Element | null {
-  if (tasks.length === 0) return null
+function DaySection({ day, tasks, actions }: DaySectionProps): React.JSX.Element {
+  const heading = day ? formatDayHeading(day) : 'Other'
   return (
-    <section>
-      <h3 className="archive-view__section-title">
-        {title} ({tasks.length})
-      </h3>
+    <section aria-label={heading} className="archive-view__day">
+      <h3 className="archive-view__section-title">{heading}</h3>
       {tasks.map((task) => (
         <ArchiveTaskRow
           key={task.id}
@@ -181,12 +194,6 @@ function TaskSection({ title, tasks, actions }: TaskSectionProps): React.JSX.Ele
     </section>
   )
 }
-
-const TASK_SECTIONS = [
-  { status: 'done', title: 'Completed' },
-  { status: 'cancelled', title: 'Cancelled' },
-  { status: 'migrated', title: 'Migrated' },
-]
 
 interface PanelProps {
   data: ArchiveData
@@ -200,13 +207,8 @@ function TasksPanel({ data, days, actions }: PanelProps): React.JSX.Element {
       {data.tasks.length === 0 && (
         <p className="archive-view__empty">No completed tasks in the last {days} days.</p>
       )}
-      {TASK_SECTIONS.map(({ status, title }) => (
-        <TaskSection
-          key={status}
-          title={title}
-          tasks={data.tasks.filter((t) => t.status === status)}
-          actions={actions}
-        />
+      {tasksByDay(data.tasks).map(([day, tasks]) => (
+        <DaySection key={day} day={day} tasks={tasks} actions={actions} />
       ))}
     </div>
   )
@@ -295,7 +297,7 @@ function ArchiveTabs({ data }: { data: ArchiveData }): React.JSX.Element {
 function ArchiveHeader(props: { days: number; onChange: (days: number) => void }) {
   return (
     <div className="archive-view__header">
-      <h2>Archive</h2>
+      <h1>Archive</h1>
       <SegmentedControl
         label="Show the last"
         size="sm"
@@ -338,31 +340,28 @@ interface RowProps {
   onDelete: (taskId: string, text: string) => Promise<void>
 }
 
-function TaskTags({ task }: { task: IndexedTask }): React.JSX.Element {
+function TaskText({ task }: { task: IndexedTask }): React.JSX.Element {
   return (
     <span className="archive-task__text">
       {task.text}
-      {task.project && (
-        <span className="daily-log__tag daily-log__tag--project">{`@${task.project}`}</span>
-      )}
-      {task.area && <span className="daily-log__tag daily-log__tag--area">{`#${task.area}`}</span>}
+      <span className="daily-log__task-meta">
+        <TaskTags task={task} />
+      </span>
     </span>
   )
 }
 
 function ArchiveTaskRow({ task, onRestore, onDelete }: RowProps): React.JSX.Element {
-  const fileName = task.filePath.split('/').pop()?.replace('.md', '') ?? ''
   return (
     <div className="archive-task">
       <span className="archive-task__icon">
         <ArchiveStatusIcon status={task.status} />
       </span>
-      <TaskTags task={task} />
-      <span className="archive-task__meta">
-        <span className="archive-task__file">{fileName}</span>
-      </span>
+      <TaskText task={task} />
       <span className="archive-task__actions">
-        <IconButton icon={Undo2} label="Restore" size="sm" onClick={() => onRestore(task.id)} />
+        <Button size="sm" icon={ArchiveRestore} onClick={() => onRestore(task.id)}>
+          Reopen on today
+        </Button>
         <IconButton
           icon={Trash2}
           label="Delete permanently"

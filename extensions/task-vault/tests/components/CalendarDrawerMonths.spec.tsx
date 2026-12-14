@@ -93,7 +93,7 @@ function dayTests() {
     expect(useVaultDataStore.getState().todayLog?.tasks.map((t) => t.text)).toEqual(['Late'])
     expect(await screen.findByText('Late')).toBeTruthy()
     expect(screen.getByText('2026-01-09')).toBeTruthy()
-    expect(screen.getByText('2026-01-10', { selector: '.cal-drawer__day-title' })).toBeTruthy()
+    expect(screen.getByText('Saturday 10 January')).toBeTruthy()
   })
 
   it('opens the chosen day in Task Vault', async () => {
@@ -110,18 +110,17 @@ function dayTests() {
 }
 
 function emptyDayTests() {
-  it('says a day has no tasks', async () => {
+  it('shows the week on today, saying which days have nothing due', async () => {
     render(<CalendarDrawer />)
-    expect(await screen.findByText('No tasks')).toBeTruthy()
+    expect(await screen.findByText('This week')).toBeTruthy()
+    expect(screen.getAllByText('Nothing due').length).toBeGreaterThan(0)
   })
 
   it('says a day has no tasks when loading it fails', async () => {
     const user = userEvent.setup()
     render(<CalendarDrawer />)
     await user.click(await screen.findByRole('button', { name: '2026-01-11 · nothing' }))
-    expect(
-      await screen.findByText('2026-01-11', { selector: '.cal-drawer__day-title' })
-    ).toBeTruthy()
+    expect(await screen.findByText('Sunday 11 January')).toBeTruthy()
     expect(screen.getByText('No tasks')).toBeTruthy()
   })
 }
