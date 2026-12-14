@@ -242,9 +242,10 @@ jobs:
         if: steps.select.outputs.specs != ''
         run: npm ci
 
+      # A build warning fails the pull request, as it fails macOS Start on main.
       - name: Build
         if: steps.select.outputs.specs != ''
-        run: npm run build && npm run pretest:e2e
+        run: node scripts/build-without-warnings.mjs && npm run pretest:e2e
 
       # Some specs drive a plain Chromium: the browser remote renderer and the extension views.
       - name: Playwright version
@@ -314,13 +315,7 @@ jobs:
       # A warning is a failure. The ones this catches were real: a renderer
       # bundle with node:fs stubbed out, and chunks past their size budget.
       - name: npm run build
-        run: |
-          set -o pipefail
-          npm run build 2>&1 | tee build.log
-          if grep -nE '\(!\)|\[plugin |\[WARNING\]|⚠|is not exported by|externalized for browser' build.log; then
-            echo "::error::npm run build printed the warnings above"
-            exit 1
-          fi
+        run: node scripts/build-without-warnings.mjs
 
       - name: npm run preview
         run: node scripts/smoke-start.mjs preview

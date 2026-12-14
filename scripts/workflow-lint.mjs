@@ -219,6 +219,13 @@ const POLICIES = [
       ci.jobs.e2e?.strategy?.['fail-fast'] === false,
   ],
   [
+    'ci.yml builds only through scripts/build-without-warnings.mjs, so a chunk past its budget fails a pull request, not main (ADR 071)',
+    ({ ci }) =>
+      !Object.keys(ci.jobs)
+        .flatMap((job) => stepsOf(ci, job))
+        .some((step) => /npm run build(?![-\w:])/.test(step.run ?? '')),
+  ],
+  [
     "ci.yml runs `npm run check:repo` and `npm run check:packages:ci`, the pre-commit hook's tasks with coverage, so the two cannot drift (ADR 154)",
     preCommitRunsWhatCiRuns,
   ],
