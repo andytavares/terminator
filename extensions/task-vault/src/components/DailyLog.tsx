@@ -1,7 +1,15 @@
 import React, { useRef, useState } from 'react'
-import { useRecordUsageOnMount } from './vault-hooks'
-import { Button, EmptyState, IconButton } from '@terminator/extension-ui'
-import { ChevronDown, ChevronLeft, ChevronRight, CornerUpLeft, X } from 'lucide-react'
+import { useRecordUsageOnMount, useVaultKeys } from './vault-hooks'
+import { Button, Chip, EmptyState, IconButton, Kbd } from '@terminator/extension-ui'
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  CornerUpLeft,
+  NotebookPen,
+  Plus,
+  X,
+} from 'lucide-react'
 import type { DailyLog as DailyLogData, IndexedTask } from '../vault/types'
 import { SmartTaskInput } from './SmartTaskInput'
 import { TaskRow } from './DailyLogTaskRow'
@@ -14,7 +22,6 @@ import {
   formatDayHeading,
   invokeVault,
   isStaleSince,
-  modifier,
 } from './daily-log-format'
 
 interface DailyLogProps {
@@ -37,16 +44,21 @@ interface DailyLogProps {
   onDeleteBacklogTask?: (taskId: string) => Promise<void>
   onRefreshBacklog?: () => Promise<void>
   staleDaysThreshold?: number
+  /** The view's tools (filter, calendar, data tools), shown at the end of the day header. */
+  tools?: React.ReactNode
 }
 
 interface AddTaskRowProps {
   onAdd: (text: string) => Promise<void>
-  startOpen: boolean
+  composer: Toggle
+  /** "today", or the day on screen in words. */
+  dayName: string
 }
 
 interface EmptyDayProps {
   onAdd: () => void
   onOpenInbox?: () => void
+  dayName: string
 }
 
 interface DayProps {
@@ -113,8 +125,18 @@ function partitionDay(day: Day) {
     terminal: today.filter((t) => TERMINAL_STATUSES.has(t.status)),
     done: visible.filter((t) => t.status === 'done').length,
     total: visible.length,
+    states: visible.map(meterState),
     isEmptyDay: visible.length === 0 && day.somedayTasks.length === 0,
   }
+}
+
+const SEGMENT_NAMES = { done: 'Done', blocked: 'Blocked', open: 'Open' } as const
+
+/** The state a task's meter segment shows. */
+function meterState(task: IndexedTask): 'done' | 'blocked' | 'open' {
+  if (task.status === 'done') return 'done'
+  if (task.status === 'blocked') return 'blocked'
+  return 'open'
 }
 
 /** The ids with the source moved to the target's place, or null if either is not listed. */
@@ -171,35 +193,40 @@ function useTaskDrag(active: IndexedTask[], onRefresh: () => Promise<void>) {
   return { dragOverId, handlersFor: dragHandlersFor }
 }
 
-function useAddTask(onAdd: AddTaskRowProps['onAdd'], startOpen: boolean) {
+function useAddTask(onAdd: AddTaskRowProps['onAdd'], composer: Toggle) {
   const [text, setText] = useState('')
   const [adding, setAdding] = useState(false)
-  const [open, setOpen] = useState(startOpen)
   async function submitNewTask() {
     if (!text.trim()) return
     setAdding(true)
     try {
       await onAdd(text.trim())
       setText('')
-      setOpen(false)
+      composer.set(false)
     } finally {
       setAdding(false)
     }
   }
-  return { text, setText, adding, open, setOpen, submit: submitNewTask }
+  return { text, setText, adding, submit: submitNewTask }
 }
 
-function AddTaskOpener({ onOpen }: { onOpen: () => void }): React.JSX.Element {
+function ComposerOpener({ onOpen, dayName }: { onOpen: () => void; dayName: string }) {
   return (
-    <button className="daily-log__add-btn" onClick={onOpen}>
-      + Add task
+    <button className="daily-log__composer" aria-label={`Add to ${dayName}`} onClick={onOpen}>
+      <Plus className="tm-icon" aria-hidden="true" />
+      <span className="daily-log__composer-placeholder">Add to {dayName}</span>
+      <span className="daily-log__composer-hint">@project +context #area due:</span>
+      <Kbd>N</Kbd>
     </button>
   )
 }
 
 function AddTaskRow(props: AddTaskRowProps): React.JSX.Element {
-  const add = useAddTask(props.onAdd, props.startOpen)
-  if (!add.open) return <AddTaskOpener onOpen={() => add.setOpen(true)} />
+  const { composer } = props
+  const add = useAddTask(props.onAdd, composer)
+  if (!composer.on) {
+    return <ComposerOpener onOpen={() => composer.set(true)} dayName={props.dayName} />
+  }
   return (
     <div className="daily-log__add-row">
       <SmartTaskInput
@@ -207,7 +234,7 @@ function AddTaskRow(props: AddTaskRowProps): React.JSX.Element {
         value={add.text}
         onChange={add.setText}
         onSubmit={add.submit}
-        onCancel={() => add.setOpen(false)}
+        onCancel={() => composer.set(false)}
         disabled={add.adding}
       />
       <Button
@@ -218,7 +245,7 @@ function AddTaskRow(props: AddTaskRowProps): React.JSX.Element {
       >
         Add
       </Button>
-      <IconButton icon={X} label="Cancel" size="sm" onClick={() => add.setOpen(false)} />
+      <IconButton icon={X} label="Cancel" size="sm" onClick={() => composer.set(false)} />
     </div>
   )
 }
@@ -264,15 +291,11 @@ function TaskWithSubtasks(props: TaskItemProps): React.JSX.Element {
 }
 
 function DayTitle({ day }: DayProps): React.JSX.Element {
-  const { weekday, detail } = formatDayHeading(day.log.date)
   return (
-    <div className="daily-log__date-text">
-      <span className="daily-log__date-weekday">
-        {weekday}
-        {day.isToday && <span className="daily-log__today-badge">Today</span>}
-      </span>
-      <span className="daily-log__date-detail">{detail}</span>
-    </div>
+    <>
+      <h1 className="daily-log__date-title">{formatDayHeading(day.log.date)}</h1>
+      {day.isToday && <Chip>Today</Chip>}
+    </>
   )
 }
 
@@ -290,62 +313,72 @@ function BackToToday({ onGoToToday }: { onGoToToday: () => void }): React.JSX.El
   )
 }
 
-function DayHeader({ day }: DayProps): React.JSX.Element {
+function DayNav({ day }: DayProps): React.JSX.Element {
   return (
-    <div className="daily-log__date">
+    <span className="daily-log__date-nav">
       <IconButton
         icon={ChevronLeft}
         label="Previous day"
         size="sm"
-        className="daily-log__date-nav"
         onClick={() => day.onPrevDay?.()}
         disabled={!day.onPrevDay}
       />
-      <DayTitle day={day} />
-      {!day.isToday && day.onGoToToday && <BackToToday onGoToToday={day.onGoToToday} />}
       <IconButton
         icon={ChevronRight}
         label="Next day"
         size="sm"
-        className="daily-log__date-nav"
         onClick={() => day.onNextDay?.()}
         disabled={!day.onNextDay}
       />
+    </span>
+  )
+}
+
+function DayHeader({ day }: DayProps): React.JSX.Element {
+  return (
+    <header className="daily-log__date">
+      <div className="daily-log__date-text">
+        <DayTitle day={day} />
+        <DayNav day={day} />
+        {!day.isToday && day.onGoToToday && <BackToToday onGoToToday={day.onGoToToday} />}
+      </div>
+      {day.tools && <div className="daily-log__tools">{day.tools}</div>}
+    </header>
+  )
+}
+
+function DayMeter({ parts }: { parts: DayParts }): React.JSX.Element | null {
+  const { done, total, states } = parts
+  if (total === 0) return null
+  const label = `${done} of ${total} done`
+  return (
+    <div
+      className="daily-log__meter"
+      role="meter"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={total}
+      aria-valuenow={done}
+    >
+      <span className="daily-log__meter-segments">
+        {states.map((state, i) => (
+          <i
+            key={i}
+            role="img"
+            aria-label={SEGMENT_NAMES[state]}
+            className={`daily-log__meter-segment daily-log__meter-segment--${state}`}
+          />
+        ))}
+      </span>
+      <span className="daily-log__meter-label">{label}</span>
     </div>
   )
 }
 
-function TasksHeading({ parts }: { parts: DayParts }): React.JSX.Element {
-  const { done, total } = parts
-  const fill = `daily-log__progress-fill${modifier(total > 0 && done === total, 'daily-log__progress-fill--complete')}`
-  return (
-    <>
-      <div className="daily-log__section-header">
-        <h3>Tasks</h3>
-        {total > 0 && (
-          <span className="daily-log__task-count">
-            {done}/{total}
-          </span>
-        )}
-      </div>
-      {total > 0 && (
-        <div
-          className="daily-log__progress-bar"
-          role="progressbar"
-          aria-label="Tasks done"
-          aria-valuenow={(done / total) * 100}
-        >
-          <div className={fill} style={{ width: `${(done / total) * 100}%` }} />
-        </div>
-      )}
-    </>
-  )
-}
-
 /** An open-or-closed flag, open to start. Kept by the log so a section keeps it across remounts. */
-function useToggle() {
-  const [on, setOn] = useState(true)
-  return { on, toggle: () => setOn((v) => !v) }
+function useToggle(start = true) {
+  const [on, setOn] = useState(start)
+  return { on, set: setOn, toggle: () => setOn((v) => !v) }
 }
 
 function RolledOver({ tasks, list, expanded: toggle }: RolledOverProps): React.JSX.Element {
@@ -369,17 +402,33 @@ function RolledOver({ tasks, list, expanded: toggle }: RolledOverProps): React.J
   )
 }
 
+function DoneGroup({ parts, list, expanded }: PartsProps & { expanded: Toggle }) {
+  const count = parts.terminal.length
+  if (count === 0) return null
+  const Chevron = expanded.on ? ChevronDown : ChevronRight
+  return (
+    <>
+      <button
+        className="daily-log__group"
+        aria-expanded={expanded.on}
+        aria-label={`Done (${count})`}
+        onClick={expanded.toggle}
+      >
+        <Chevron className="tm-icon-sm" aria-hidden="true" />
+        <span>Done</span>
+        <em className="daily-log__group-count">{count}</em>
+      </button>
+      {expanded.on &&
+        parts.terminal.map((task) => <TaskWithSubtasks key={task.id} task={task} list={list} />)}
+    </>
+  )
+}
+
 function TodayTasks({ parts, list }: PartsProps): React.JSX.Element {
   return (
     <>
       {parts.active.map((task) => (
         <TaskWithSubtasks key={task.id} task={task} list={list} draggable />
-      ))}
-      {parts.terminal.length > 0 && parts.active.length > 0 && (
-        <div className="daily-log__done-divider" role="separator" />
-      )}
-      {parts.terminal.map((task) => (
-        <TaskWithSubtasks key={task.id} task={task} list={list} />
       ))}
     </>
   )
@@ -388,10 +437,11 @@ function TodayTasks({ parts, list }: PartsProps): React.JSX.Element {
 function EmptyDay(props: EmptyDayProps): React.JSX.Element {
   return (
     <EmptyState
-      heading="Nothing logged today"
-      description="Write what you are working on, or pull something across from the inbox."
+      icon={NotebookPen}
+      heading={props.dayName === 'today' ? "Today's page is empty" : `${props.dayName} is empty`}
+      description="Write what you plan to work on, or pull something across from the inbox."
       actions={[
-        { label: 'Add task', tone: 'primary', onSelect: props.onAdd },
+        { label: 'Add task', tone: 'primary', shortcut: 'N', onSelect: props.onAdd },
         { label: 'Open inbox', onSelect: () => props.onOpenInbox?.() },
       ]}
     />
@@ -412,19 +462,27 @@ function backlogActionsOf(day: Day) {
   }
 }
 
-/** Today's tasks, the empty state, and the add row the empty state can open. */
+/** The composer, today's tasks or the empty state, and the Done group. */
 function DayTasks({ parts, list }: PartsProps): React.JSX.Element {
   const { day } = list
-  const [forceAddOpen, setForceAddOpen] = useState(false)
-  const addTaskToDay = (text: string) => addDayTask(day, text)
-  const showAdd = !parts.isEmptyDay || forceAddOpen
+  const composer = useToggle(false)
+  const doneExpanded = useToggle()
+  useVaultKeys({ n: () => composer.set(true) })
+  const dayName = day.isToday ? 'today' : formatDayHeading(day.log.date)
   return (
     <>
-      {parts.isEmptyDay && (
-        <EmptyDay onAdd={() => setForceAddOpen(true)} onOpenInbox={day.onOpenInbox} />
+      <AddTaskRow onAdd={(text) => addDayTask(day, text)} composer={composer} dayName={dayName} />
+      {parts.isEmptyDay && !composer.on && (
+        <EmptyDay
+          onAdd={() => composer.set(true)}
+          onOpenInbox={day.onOpenInbox}
+          dayName={dayName}
+        />
       )}
-      <TodayTasks parts={parts} list={list} />
-      {showAdd && <AddTaskRow onAdd={addTaskToDay} startOpen={forceAddOpen} />}
+      <div className="daily-log__list">
+        <TodayTasks parts={parts} list={list} />
+      </div>
+      <DoneGroup parts={parts} list={list} expanded={doneExpanded} />
     </>
   )
 }
@@ -438,8 +496,8 @@ export function DailyLog(props: DailyLogProps): React.JSX.Element {
   return (
     <div className="daily-log">
       <DayHeader day={day} />
+      <DayMeter parts={parts} />
       <section className="daily-log__tasks">
-        <TasksHeading parts={parts} />
         {parts.rolledOver.length > 0 && (
           <RolledOver tasks={parts.rolledOver} list={list} expanded={rolloverExpanded} />
         )}

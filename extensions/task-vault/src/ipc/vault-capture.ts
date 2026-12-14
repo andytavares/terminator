@@ -49,8 +49,8 @@ async function insertTaggedTask(db: ExtensionDB, fullText: string, place: Placem
 async function insertCapture({ db }: IpcContext, args: z.infer<typeof CaptureRequestSchema>) {
   const { text, hintArea, hintProject } = args
   const tags: string[] = []
-  if (hintProject) tags.push(`@${hintProject}`)
-  if (hintArea) tags.push(`#${hintArea}`)
+  if (hintProject) tags.push(`@${hintProject.replace(/ /g, '-')}`)
+  if (hintArea) tags.push(`#${hintArea.replace(/ /g, '-')}`)
   const fullText = tags.length ? `${text} ${tags.join(' ')}` : text
   return insertTaggedTask(db, fullText, { source: 'inbox' })
 }
@@ -58,9 +58,9 @@ async function insertCapture({ db }: IpcContext, args: z.infer<typeof CaptureReq
 function taggedText(args: z.infer<typeof AddTaskRequestSchema>): string {
   const { text, dueDate, tags } = args
   const parts: string[] = [text]
-  if (tags?.project) parts.push(`@${tags.project}`)
-  if (tags?.context) parts.push(`+${tags.context}`)
-  if (tags?.area) parts.push(`#${tags.area}`)
+  if (tags?.project) parts.push(`@${tags.project.replace(/ /g, '-')}`)
+  if (tags?.context) parts.push(`+${tags.context.replace(/ /g, '-')}`)
+  if (tags?.area) parts.push(`#${tags.area.replace(/ /g, '-')}`)
   if (dueDate) parts.push(`due:${dueDate}`)
   return parts.join(' ')
 }

@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { X, Eye, Pencil } from 'lucide-react'
+import { X, Eye, Pencil, Folder, Calendar, Link, Circle, CircleCheck } from 'lucide-react'
 import { Button, IconButton, Markdown } from '@terminator/extension-ui'
 import { openInBrowser } from '@terminator/extension-sdk/renderer'
+import type { IndexedTask } from '../vault/types'
+import { formatDayHeading, formatRecurrenceRule } from './daily-log-format'
 
 interface TaskDetail {
   description: string
@@ -38,6 +40,8 @@ interface PreviewProps {
 interface TaskDetailPanelProps {
   taskId: string
   taskText: string
+  /** The task as the list has it, for its facts and subtasks. */
+  task?: IndexedTask
   onClose: () => void
 }
 
@@ -47,17 +51,17 @@ const SECTIONS: Section[] = [
   {
     key: 'description',
     label: 'Description',
-    placeholder: 'What does this task involve? Markdown supported.',
+    placeholder: 'What does this task involve? Markdown works.',
   },
   {
     key: 'acceptanceCriteria',
     label: 'Acceptance criteria',
-    placeholder: '- [ ] Criterion one\n- [ ] Criterion two',
+    placeholder: '- [ ] One result a reviewer can check',
   },
   {
     key: 'devHints',
     label: 'Dev hints',
-    placeholder: 'Implementation notes, links, gotchas… Markdown supported.',
+    placeholder: 'Notes, links and gotchas for whoever picks this up.',
   },
 ]
 
@@ -162,7 +166,7 @@ function SectionEditor(props: SectionEditorProps) {
   return (
     <div className="tv-detail__section">
       <div className="tv-detail__section-header">
-        <span className="tv-detail__section-label">{label}</span>
+        <h3 className="tv-detail__section-label">{label}</h3>
         <IconButton
           icon={d.editing ? Eye : Pencil}
           label={d.editing ? 'Preview' : 'Edit'}
@@ -235,30 +239,103 @@ function useTaskDetail(taskId: string) {
   return { detail, loading, error, saveField: saveField }
 }
 
-export function TaskDetailPanel({ taskId, taskText, onClose }: TaskDetailPanelProps) {
+interface Fact {
+  term: string
+  icon?: React.ElementType
+  value: string
+  muted: boolean
+}
+
+/** A fact: its value, or the gap word in muted text when the task has none. */
+function fact(term: string, [value, gap]: [string | undefined, string], icon?: React.ElementType) {
+  return { term, icon, value: value || gap, muted: !value }
+}
+
+function factsOf(task: IndexedTask): Fact[] {
+  const linked = task.terminatorLinks.length > 0 ? 'Linked' : undefined
+  const repeat = task.recurrenceRule && formatRecurrenceRule(task.recurrenceRule)
+  return [
+    fact('Project', [task.project, 'None'], Folder),
+    fact('Context', [task.context && `+${task.context}`, 'None']),
+    fact('Due', [task.dueDate && formatDayHeading(task.dueDate), 'None'], Calendar),
+    fact('Repeat', [repeat, 'Never']),
+    fact('Terminal', [linked, 'Link a terminal'], Link),
+  ]
+}
+
+function Facts({ task }: { task: IndexedTask }): React.JSX.Element {
+  return (
+    <dl className="tv-detail__facts" role="group" aria-label="Facts">
+      {factsOf(task).map(({ term, icon: Icon, value, muted }) => (
+        <React.Fragment key={term}>
+          <dt>{term}</dt>
+          <dd className={muted ? 'tv-detail__fact--muted' : undefined}>
+            {Icon && <Icon className="tm-icon-sm" aria-hidden="true" />}
+            {value}
+          </dd>
+        </React.Fragment>
+      ))}
+    </dl>
+  )
+}
+
+function Subtasks({ subtasks }: { subtasks: IndexedTask[] }): React.JSX.Element | null {
+  if (subtasks.length === 0) return null
+  const done = subtasks.filter((s) => s.status === 'done').length
+  return (
+    <section className="tv-detail__section" aria-label="Subtasks">
+      <h3 className="tv-detail__section-label">
+        Subtasks <em className="tv-detail__count">{`${done}/${subtasks.length}`}</em>
+      </h3>
+      <ul className="tv-detail__subtasks">
+        {subtasks.map((s) => (
+          <li key={s.id}>
+            {s.status === 'done' ? (
+              <CircleCheck className="tm-icon-sm" aria-hidden="true" />
+            ) : (
+              <Circle className="tm-icon-sm" aria-hidden="true" />
+            )}
+            {s.text}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function DetailSections({ taskId }: { taskId: string }): React.JSX.Element {
   const { detail, loading, error, saveField } = useTaskDetail(taskId)
+  if (loading) return <div className="tv-detail-panel__loading">Loading…</div>
+  if (error) return <div className="tv-detail-panel__error">{error}</div>
+  return (
+    <>
+      {SECTIONS.map((s) => (
+        <SectionEditor
+          key={s.key}
+          label={s.label}
+          value={detail[s.key]}
+          placeholder={s.placeholder}
+          onSave={(val) => saveField(s.key, val)}
+        />
+      ))}
+    </>
+  )
+}
+
+export function TaskDetailPanel(props: TaskDetailPanelProps) {
+  const { taskId, taskText, task, onClose } = props
   return (
     <div className="tv-detail-panel">
       <div className="tv-detail-panel__header">
-        <span className="tv-detail-panel__title" title={taskText}>
+        <h2 className="tv-detail-panel__title" title={taskText}>
           {taskText}
-        </span>
+        </h2>
         <IconButton icon={X} label="Close detail panel" size="sm" onClick={onClose} />
       </div>
       <div className="tv-detail-panel__body">
-        {loading && <div className="tv-detail-panel__loading">Loading…</div>}
-        {error && <div className="tv-detail-panel__error">{error}</div>}
-        {!loading &&
-          !error &&
-          SECTIONS.map((s) => (
-            <SectionEditor
-              key={s.key}
-              label={s.label}
-              value={detail[s.key]}
-              placeholder={s.placeholder}
-              onSave={(val) => saveField(s.key, val)}
-            />
-          ))}
+        {task && <Facts task={task} />}
+        {task && <Subtasks subtasks={task.subtasks ?? []} />}
+        <DetailSections taskId={taskId} />
       </div>
     </div>
   )

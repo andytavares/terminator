@@ -21,7 +21,7 @@ import { useNotesStore } from '../../src/stores/notes.store'
 
 afterEach(() => {
   cleanup()
-  useNotesStore.setState({ showQuickCreate: false })
+  useNotesStore.setState({ showQuickCreate: false, folders: [] })
 })
 
 describe('QuickCreateOverlay', () => {
@@ -75,6 +75,16 @@ describe('QuickCreateOverlay focus', () => {
   })
 })
 
+describe('QuickCreateOverlay export name', () => {
+  it('names the Markdown file a note exports as, from its title', async () => {
+    const user = userEvent.setup()
+    useNotesStore.setState({ showQuickCreate: true })
+    render(<QuickCreateOverlay />)
+    await user.type(screen.getByPlaceholderText('Title'), 'Rate limit design')
+    expect(screen.getByText('Exports as rate-limit-design.md')).toBeTruthy()
+  })
+})
+
 describe('QuickCreateOverlay kind', () => {
   it('offers what to create as one choice, Note first', () => {
     useNotesStore.setState({ showQuickCreate: true })
@@ -111,11 +121,11 @@ describe('QuickCreateOverlay saving a note', () => {
     const user = userEvent.setup()
     await openWithKind(user, 'Note')
     await user.type(screen.getByPlaceholderText(/title/i), 'Plan')
-    await user.type(screen.getByPlaceholderText('# add tag…'), 'Big Idea')
+    await user.type(screen.getByPlaceholderText('Add tag'), 'Big Idea')
     await user.click(screen.getByRole('button', { name: /save/i }))
     await waitFor(() => expect(useNotesStore.getState().showQuickCreate).toBe(false))
     expect(invokedWith('terminator.notepad:notes.create')).toEqual([
-      { title: 'Plan', body: '', tags: ['big-idea'] },
+      { title: 'Plan', body: '', tags: ['big-idea'], folderId: null },
     ])
     expect(invokedWith('terminator.notepad:notes.list')).toEqual([{ includeArchived: true }])
     expect(mockRecord).toHaveBeenCalledWith('note-create')
@@ -151,14 +161,14 @@ describe('QuickCreateOverlay usage', () => {
   it('does not count Enter in an empty tag input', async () => {
     const user = userEvent.setup()
     await openWithKind(user, 'Note')
-    await user.type(screen.getByPlaceholderText('# add tag…'), '{Enter}')
+    await user.type(screen.getByPlaceholderText('Add tag'), '{Enter}')
     expect(mockRecord).not.toHaveBeenCalled()
   })
 
   it('counts a tag added with Enter', async () => {
     const user = userEvent.setup()
     await openWithKind(user, 'Note')
-    await user.type(screen.getByPlaceholderText('# add tag…'), 'idea{Enter}')
+    await user.type(screen.getByPlaceholderText('Add tag'), 'idea{Enter}')
     expect(mockRecord).toHaveBeenCalledWith('tag')
   })
 })
@@ -173,7 +183,7 @@ describe('QuickCreateOverlay saving a diagram', () => {
     await user.click(screen.getByRole('button', { name: /save/i }))
     await waitFor(() => expect(useNotesStore.getState().showQuickCreate).toBe(false))
     expect(invokedWith('terminator.notepad:diagrams.create')).toEqual([
-      { title: 'Untitled diagram', tags: [] },
+      { title: 'Untitled diagram', tags: [], folderId: null },
     ])
     expect(useNotesStore.getState().selectedDiagramId).toBe('d1')
     expect(mockRecord).toHaveBeenCalledWith('diagram-create')
@@ -200,3 +210,63 @@ describe('QuickCreateOverlay saving a folder', () => {
     expect(useNotesStore.getState().showQuickCreate).toBe(true)
   })
 })
+
+const FOLDERS = [
+  { id: 'f-design', name: 'Design', sortOrder: 0, createdAt: '2026-01-01T00:00:00Z' },
+  { id: 'f-meetings', name: 'Meetings', sortOrder: 1, createdAt: '2026-01-01T00:00:00Z' },
+]
+
+describe('QuickCreateOverlay folder', () => {
+  describe('picking', quickCreateFolderPickingTests)
+  describe('unpicking', quickCreateFolderUnpickingTests)
+  describe('folder kind', quickCreateFolderKindTests)
+})
+
+function quickCreateFolderPickingTests() {
+  it('starts outside any folder, shown as Notes', async () => {
+    const user = userEvent.setup()
+    useNotesStore.setState({ folders: FOLDERS })
+    await openWithKind(user, 'Note')
+    expect(screen.getByRole('button', { name: 'Folder: Notes' })).toBeTruthy()
+  })
+
+  it('files the new note in the folder picked from the chip', async () => {
+    const user = userEvent.setup()
+    useNotesStore.setState({ folders: FOLDERS })
+    await openWithKind(user, 'Note')
+    await user.click(screen.getByRole('button', { name: 'Folder: Notes' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Meetings' }))
+    expect(screen.getByRole('button', { name: 'Folder: Meetings' })).toBeTruthy()
+    await user.type(screen.getByPlaceholderText('Title'), 'Standup{Enter}')
+    await waitFor(() => expect(useNotesStore.getState().showQuickCreate).toBe(false))
+    expect(invokedWith('terminator.notepad:notes.create')).toEqual([
+      { title: 'Standup', body: '', tags: [], folderId: 'f-meetings' },
+    ])
+  })
+}
+
+function quickCreateFolderUnpickingTests() {
+  it('takes a picked folder back out with Notes', async () => {
+    const user = userEvent.setup()
+    useNotesStore.setState({ folders: FOLDERS })
+    await openWithKind(user, 'Diagram')
+    await user.click(screen.getByRole('button', { name: 'Folder: Notes' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Design' }))
+    await user.click(screen.getByRole('button', { name: 'Folder: Design' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Notes' }))
+    await user.click(screen.getByRole('button', { name: /^save/i }))
+    await waitFor(() => expect(useNotesStore.getState().showQuickCreate).toBe(false))
+    expect(invokedWith('terminator.notepad:diagrams.create')).toEqual([
+      { title: 'Untitled diagram', tags: [], folderId: null },
+    ])
+  })
+}
+
+function quickCreateFolderKindTests() {
+  it('offers no folder chip when the new item is itself a folder', async () => {
+    const user = userEvent.setup()
+    useNotesStore.setState({ folders: FOLDERS })
+    await openWithKind(user, 'Folder')
+    expect(screen.queryByRole('button', { name: /^Folder:/ })).toBeNull()
+  })
+}

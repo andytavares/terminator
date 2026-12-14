@@ -2,6 +2,9 @@ import React, { useEffect, useState } from 'react'
 import {
   Archive,
   ArrowLeft,
+  CircleAlert,
+  Folder,
+  Plus,
   ArrowRightCircle,
   CheckCircle2,
   Circle,
@@ -14,7 +17,7 @@ import {
 import type { IndexedTask } from '../vault/types'
 import { SmartTaskInput, invalidateSmartInputCache } from './SmartTaskInput'
 import { useVaultStore } from '../stores/vault.store'
-import { Button, IconButton } from '@terminator/extension-ui'
+import { Button, IconButton, SegmentedControl } from '@terminator/extension-ui'
 import { useIndexReload, useRecordUsageOnMount } from './vault-hooks'
 import { RenameRow, TaskTextEditor, useTaskTextDraft } from './inline-edits'
 import { invokeVault } from './daily-log-format'
@@ -251,81 +254,73 @@ function CreateAreaForm({ form }: { form: CreateArea }): React.JSX.Element {
   )
 }
 
+const AREA_FILTERS: { value: StatusFilter; label: string }[] = [
+  { value: 'active', label: 'Active' },
+  { value: 'archived', label: 'Archived' },
+]
+
 function AreasHeader({ statusFilter, onFilter, onNew }: HeaderProps): React.JSX.Element {
   return (
     <div className="areas-view__header">
-      <h2>Areas</h2>
-      <div className="projects-browser__filter">
-        {(['active', 'archived'] as const).map((f) => (
-          <button
-            key={f}
-            className={`projects-browser__filter-btn${statusFilter === f ? ' projects-browser__filter-btn--active' : ''}`}
-            onClick={() => onFilter(f)}
-          >
-            {f.charAt(0).toUpperCase() + f.slice(1)}
-          </button>
-        ))}
-      </div>
+      <h1>Areas</h1>
+      <SegmentedControl
+        label="Area status"
+        size="sm"
+        options={AREA_FILTERS}
+        value={statusFilter}
+        onChange={onFilter}
+      />
       {statusFilter === 'active' && (
-        <Button variant="primary" size="sm" onClick={onNew}>
-          + New area
+        <Button variant="primary" size="sm" icon={Plus} onClick={onNew}>
+          New area
         </Button>
       )}
     </div>
   )
 }
 
-function percentDone(area: AreaData): number {
-  if (area.taskCount <= 0) return 0
-  return Math.round(((area.taskCount - area.openTaskCount) / area.taskCount) * 100)
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
+
+/** "N open", or a warning when the project has no next action. */
+function ProjectOpenCount({ project }: { project: AreaProject }): React.JSX.Element {
+  if (project.nextActionCount > 0) {
+    return <em className="areas-view__project-open">{project.nextActionCount} open</em>
+  }
+  return (
+    <em className="areas-view__project-open areas-view__project-open--none">
+      <CircleAlert className="tm-icon-sm" aria-hidden="true" />
+      No next action
+    </em>
+  )
 }
 
 function CardProjects({ projects }: { projects: AreaProject[] }): React.JSX.Element {
   return (
-    <div className="areas-view__card-projects">
-      {projects.slice(0, 3).map((p) => (
-        <span key={p.id} className="areas-view__card-project-chip">
-          {`@${p.name}`}
-          {p.nextActionCount > 0 && (
-            <span className="areas-view__card-project-actions">{p.nextActionCount}</span>
-          )}
-        </span>
+    <ul className="areas-view__card-projects">
+      {projects.map((p) => (
+        <li key={p.id} aria-label={p.name} className="areas-view__card-project">
+          <Folder className="tm-icon-sm" aria-hidden="true" />
+          <span>{p.name}</span>
+          <ProjectOpenCount project={p} />
+        </li>
       ))}
-      {projects.length > 3 && (
-        <span className="areas-view__card-project-chip areas-view__card-project-chip--more">
-          {`+${projects.length - 3}`}
-        </span>
-      )}
-    </div>
+    </ul>
   )
 }
 
 function CardStats({ area }: { area: AreaData }): React.JSX.Element {
   const projects = area.projects ?? []
   return (
-    <div>
-      <div className="areas-view__card-stats">
-        <span className="areas-view__open-count">{area.openTaskCount}</span>
-        <span className="areas-view__total-count">/ {area.taskCount} tasks</span>
+    <>
+      <div className="areas-view__card-head">
+        <span className="areas-view__card-name">{area.name}</span>
         {projects.length > 0 && (
-          <span className="areas-view__project-count">
-            · {projects.length} project{projects.length !== 1 ? 's' : ''}
-          </span>
+          <span className="areas-view__project-count">{plural(projects.length, 'project')}</span>
         )}
       </div>
-      <div
-        className="areas-view__card-progress"
-        role="progressbar"
-        aria-label="Tasks done"
-        aria-valuenow={percentDone(area)}
-      >
-        <div
-          className="areas-view__card-progress-fill"
-          style={{ width: `${percentDone(area)}%` }}
-        />
-      </div>
+      <div className="areas-view__open-count">{plural(area.openTaskCount, 'open task')}</div>
       {projects.length > 0 && <CardProjects projects={projects} />}
-    </div>
+    </>
   )
 }
 
@@ -340,7 +335,6 @@ function AreaCard({ area, actions, onOpen }: CardProps): React.JSX.Element {
       onClick={() => onOpen(area)}
       onKeyDown={(e) => e.key === 'Enter' && onOpen(area)}
     >
-      <div className="areas-view__card-name">{area.name}</div>
       <CardStats area={area} />
       <IconButton
         icon={archived ? Trash2 : Archive}
@@ -668,25 +662,12 @@ function DetailHeader(props: DetailProps): React.JSX.Element {
 
 function AreaProjectCard(props: { project: AreaProject; onOpen: (name: string) => void }) {
   const p = props.project
-  const pct = p.totalTaskCount > 0 ? Math.round((p.doneTaskCount / p.totalTaskCount) * 100) : 0
   return (
-    <div
-      className="area-detail__project-card"
-      onClick={() => props.onOpen(p.name)}
-      style={{ cursor: 'pointer' }}
-    >
-      <div className="area-detail__project-header">
-        <span className="area-detail__project-name">{`@${p.name}`}</span>
-        <span className="area-detail__project-meta">
-          {p.nextActionCount} open · {pct}% done
-        </span>
-      </div>
-      {p.totalTaskCount > 0 && (
-        <div className="areas-view__card-progress">
-          <div className="areas-view__card-progress-fill" style={{ width: `${pct}%` }} />
-        </div>
-      )}
-    </div>
+    <button className="area-detail__project-card" onClick={() => props.onOpen(p.name)}>
+      <Folder className="tm-icon-sm" aria-hidden="true" />
+      <span className="area-detail__project-name">{p.name}</span>
+      <ProjectOpenCount project={p} />
+    </button>
   )
 }
 

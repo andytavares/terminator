@@ -138,11 +138,11 @@ function inboxProcessorClarifyingTests() {
   it('walks each item through the clarify questions', async () => {
     const user = userEvent.setup()
     renderProcessor()
-    expect(screen.getByText('1 of 2')).toBeTruthy()
+    expect(screen.getByText('Clarifying 1 of 2')).toBeTruthy()
     expect(screen.getByText('@Home')).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Yes' }))
+    await user.click(screen.getByRole('button', { name: /^Yes, it/ }))
     await user.click(screen.getByRole('button', { name: 'Do now — Today' }))
-    await screen.findByText('2 of 2')
+    await screen.findByText('Clarifying 2 of 2')
     expect(bridge.recordUsage.mock.calls).toEqual([['inbox-process']])
     expect(bridge.calls('task-vault:vault:process-inbox-item')[0]).toEqual({
       taskId: 'i1',
@@ -158,21 +158,21 @@ function inboxProcessorFinishingTests() {
     const user = userEvent.setup()
     bridge.responses['task-vault:vault:process-inbox-item'] = { error: 'boom' }
     renderProcessor()
-    await user.click(screen.getByRole('button', { name: 'Trash it' }))
+    await user.click(screen.getByRole('button', { name: /^Trash it/ }))
     await eventually(() =>
       expect(bridge.recordUsage).toHaveBeenCalledWith('inbox-process', { failed: true })
     )
     await act(async () => undefined)
-    expect(screen.getByText('1 of 2')).toBeTruthy()
+    expect(screen.getByText('Clarifying 1 of 2')).toBeTruthy()
   })
 
   it('moves on from an item the vault no longer has, and finishes after the last', async () => {
     const user = userEvent.setup()
     bridge.responses['task-vault:vault:process-inbox-item'] = { error: 'STALE_ID' }
     const onDone = renderProcessor()
-    await user.click(screen.getByRole('button', { name: 'Trash it' }))
-    await screen.findByText('2 of 2')
-    await user.click(await screen.findByRole('button', { name: 'Incubate — Backlog' }))
+    await user.click(screen.getByRole('button', { name: /^Trash it/ }))
+    await screen.findByText('Clarifying 2 of 2')
+    await user.click(await screen.findByRole('button', { name: /^Someday/ }))
     await eventually(() => expect(onDone).toHaveBeenCalled())
   })
 
@@ -183,7 +183,7 @@ function inboxProcessorFinishingTests() {
 }
 
 async function openDestination(user: UserEvent) {
-  await user.click(screen.getByRole('button', { name: 'Yes' }))
+  await user.click(screen.getByRole('button', { name: /^Yes, it/ }))
   await user.click(screen.getByRole('button', { name: 'No — File it' }))
   await screen.findByPlaceholderText('Search or create project / area…')
 }
@@ -202,7 +202,7 @@ function inboxProcessorFilingExistingDestinationsTests() {
     await user.clear(searchBox())
     await user.type(searchBox(), 'gar')
     await user.click(await screen.findByText('Garden'))
-    await screen.findByText('2 of 2')
+    await screen.findByText('Clarifying 2 of 2')
     expect(bridge.calls('task-vault:vault:process-inbox-item')[0]).toMatchObject({
       action: 'file',
       destination: 'projects/Garden.md',
@@ -218,7 +218,7 @@ function inboxProcessorFilingNewDestinationsTests() {
     await user.clear(searchBox())
     await user.type(searchBox(), 'Errands')
     await user.click(await screen.findByText('Create area "Errands"'))
-    await screen.findByText('2 of 2')
+    await screen.findByText('Clarifying 2 of 2')
     expect(bridge.calls('task-vault:vault:create-area')).toEqual([{ name: 'Errands' }])
   })
 
@@ -251,7 +251,7 @@ function inboxProcessorFilingLeavingTests() {
     renderProcessor()
     await openDestination(user)
     await user.click(screen.getByRole('button', { name: 'Backlog' }))
-    await screen.findByText('2 of 2')
+    await screen.findByText('Clarifying 2 of 2')
     expect(bridge.calls('task-vault:vault:process-inbox-item')[0]).toMatchObject({
       action: 'someday',
     })
@@ -267,10 +267,10 @@ function inboxProcessorReloadTests() {
     const user = userEvent.setup()
     const onDone = vi.fn()
     const { rerender } = render(<InboxProcessor items={[FIRST, SECOND, THIRD]} onDone={onDone} />)
-    await user.click(screen.getByRole('button', { name: 'Trash it' }))
+    await user.click(screen.getByRole('button', { name: /^Trash it/ }))
     // What InboxView does when the vault broadcasts that the index changed.
     rerender(<InboxProcessor items={[SECOND, THIRD]} onDone={onDone} />)
-    await screen.findByText(/^2 of/)
+    await screen.findByText(/^Clarifying 2 of/)
     expect(screen.getByText('Write a novel')).toBeTruthy()
   })
 
@@ -278,7 +278,7 @@ function inboxProcessorReloadTests() {
     const user = userEvent.setup()
     const onDone = vi.fn()
     render(<InboxProcessor items={[FIRST]} onDone={onDone} />)
-    await user.click(screen.getByRole('button', { name: 'Incubate — Backlog' }))
+    await user.click(screen.getByRole('button', { name: /^Someday/ }))
     await eventually(() => expect(onDone).toHaveBeenCalledTimes(1))
   })
 }

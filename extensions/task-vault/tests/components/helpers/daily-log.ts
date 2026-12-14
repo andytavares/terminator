@@ -25,3 +25,12 @@ export const buttonNamed = (name: string) => screen.getByRole('button', { name }
 
 /** The arguments of the latest notice; the spec must vi.mock '../../src/utils/notify'. */
 export const lastNotice = () => vi.mocked(notify).mock.calls.at(-1)
+
+/** Opens the row's More menu and picks the action whose name starts with `name`. */
+export async function chooseRowAction(
+  user: { click: (el: Element) => Promise<void> },
+  name: string
+) {
+  await user.click(screen.getByRole('button', { name: 'More actions' }))
+  await user.click(screen.getByRole('menuitem', { name: new RegExp(`^${name}`) }))
+}

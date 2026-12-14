@@ -2,7 +2,7 @@
 // an item's title and tags.
 
 import React, { useRef, useState } from 'react'
-import { LayoutTemplate, X } from 'lucide-react'
+import { FileText, Shapes, X } from 'lucide-react'
 import { Dialog, RelativeTime } from '@terminator/extension-ui'
 import { useNotesStore } from '../stores/notes.store'
 import type { ItemKind, MixedItem } from './noteListModel'
@@ -110,36 +110,27 @@ function dragHandlers(dragProps: DragProps | undefined) {
   }
 }
 
-function ItemRowText({ entry }: { entry: MixedItem }): React.JSX.Element {
-  const tagList = entry.item.tags ?? []
-  return (
-    <>
-      <div className="notepad-note-row__title">
-        {entry.kind === 'diagram' && (
-          <LayoutTemplate className="notepad-note-row__diagram-icon tm-icon-sm" />
-        )}
-        {entry.item.title}
-      </div>
-      <div className="notepad-note-row__meta-line">
-        <span className="notepad-note-row__time">
-          <RelativeTime value={entry.item.updatedAt} />
-        </span>
-        <InlineTags tags={tagList} />
-      </div>
-    </>
-  )
+/** A search result carries a snippet instead of a preview, so its row shows none. */
+function rowPreview(entry: MixedItem): string {
+  if (entry.kind === 'diagram') return 'Diagram'
+  return 'bodyPreview' in entry.item ? entry.item.bodyPreview : ''
 }
 
-function InlineTags({ tags }: { tags: string[] }): React.JSX.Element | null {
-  if (tags.length === 0) return null
+function ItemRowText({ entry }: { entry: MixedItem }): React.JSX.Element {
+  const KindIcon = entry.kind === 'diagram' ? Shapes : FileText
+  const preview = rowPreview(entry)
   return (
     <>
-      <span className="notepad-note-row__dot">·</span>
-      <span className="notepad-note-row__tags-inline">
-        {tags
-          .slice(0, 3)
-          .map((t) => `#${t}`)
-          .join(' ')}
+      <KindIcon className="notepad-note-row__icon" aria-hidden="true" />
+      <span className="notepad-note-row__text">
+        <span className="notepad-note-row__title">{entry.item.title}</span>
+        {preview && <span className="notepad-note-row__preview">{preview}</span>}
+        <span className="notepad-note-row__meta-line">
+          <RelativeTime value={entry.item.updatedAt} />
+          {(entry.item.tags ?? []).slice(0, 3).map((tag) => (
+            <span key={tag} className="notepad-note-row__tag">{`#${tag}`}</span>
+          ))}
+        </span>
       </span>
     </>
   )

@@ -86,6 +86,15 @@ const MoveItemsToFolderPayload = z.object({
   folderId: z.string().nullable(),
 })
 
+/** True when `folderId` names a folder that does not exist; no folder at all is fine. */
+export async function isUnknownFolder(
+  db: ExtensionDB,
+  folderId: string | null | undefined
+): Promise<boolean> {
+  if (folderId == null) return false
+  return !(await db.get<{ id: string }>('SELECT id FROM folders WHERE id=?', [folderId]))
+}
+
 /** @internal */
 export async function moveItemsToFolder(
   db: ExtensionDB,
@@ -93,12 +102,7 @@ export async function moveItemsToFolder(
 ): Promise<Record<string, unknown>> {
   const { items, folderId } = args
 
-  if (folderId !== null) {
-    const folderExists = await db.get<{ id: string }>('SELECT id FROM folders WHERE id=?', [
-      folderId,
-    ])
-    if (!folderExists) return { error: 'FOLDER_NOT_FOUND' }
-  }
+  if (await isUnknownFolder(db, folderId)) return { error: 'FOLDER_NOT_FOUND' }
 
   const TABLE_MAP = { note: 'notes', diagram: 'diagrams' } as const
   await db.transaction(async (tx) => {

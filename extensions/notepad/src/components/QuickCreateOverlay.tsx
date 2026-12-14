@@ -1,11 +1,11 @@
 import './notepad.css'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { X } from 'lucide-react'
+import { FileText, Folder, Shapes, Tag, X } from 'lucide-react'
 import { useNotesStore } from '../stores/notes.store'
 import { NoteEditor } from '../editor/NoteEditor'
 import { noteTitle } from '../db/note-title'
-import type { DiagramListItem } from '../db/types'
-import { Button, ModalShell, SegmentedControl } from '@terminator/extension-ui'
+import type { DiagramListItem, Folder as FolderItem } from '../db/types'
+import { Button, Kbd, Menu, MenuItem, ModalShell, SegmentedControl } from '@terminator/extension-ui'
 import { tagEditing, withTag } from './tagEditing'
 import { recordUsage } from '@terminator/extension-sdk/renderer'
 
@@ -47,6 +47,7 @@ function TagChipBar(props: TagChipBarProps): React.JSX.Element {
   const { tags, tagInput, tagInputRef, onAddTag, onRemoveTag, onTagInput, onTagKeyDown } = props
   return (
     <div className="notepad-quick-create__tags">
+      <Tag className="notepad-quick-create__tag-icon" aria-hidden="true" />
       {tags.map((tag) => (
         <span key={tag} className="notepad-tag-chip-input__chip">
           {tag}
@@ -63,7 +64,7 @@ function TagChipBar(props: TagChipBarProps): React.JSX.Element {
       <input
         ref={tagInputRef}
         className="notepad-quick-create__tag-input"
-        placeholder="# add tag…"
+        placeholder="Add tag"
         value={tagInput}
         onChange={(e) => onTagInput(e.target.value)}
         onKeyDown={onTagKeyDown}
@@ -74,10 +75,24 @@ function TagChipBar(props: TagChipBarProps): React.JSX.Element {
 }
 
 const CREATE_KINDS = [
-  { value: 'note', label: 'Note' },
-  { value: 'diagram', label: 'Diagram' },
-  { value: 'folder', label: 'Folder' },
+  { value: 'note', label: <KindLabel icon={FileText} name="Note" />, accessibleName: 'Note' },
+  {
+    value: 'diagram',
+    label: <KindLabel icon={Shapes} name="Diagram" />,
+    accessibleName: 'Diagram',
+  },
+  { value: 'folder', label: <KindLabel icon={Folder} name="Folder" />, accessibleName: 'Folder' },
 ] as const
+
+function KindLabel(props: { icon: typeof FileText; name: string }): React.JSX.Element {
+  const Icon = props.icon
+  return (
+    <>
+      <Icon aria-hidden="true" />
+      {props.name}
+    </>
+  )
+}
 
 /** Re-lists a collection into the store; resolves to the list, if one came back. */
 async function listInto<T>(channel: string, payload: object, store: (items: T[]) => void) {
@@ -96,6 +111,7 @@ interface NewNote {
   title: string
   body: string
   tags: string[]
+  folderId: string | null
 }
 
 async function createNoteAndRelist(note: NewNote): Promise<void> {
@@ -123,16 +139,16 @@ async function createDiagramAndOpen(diagram: Omit<NewNote, 'body'>): Promise<voi
 
 /** Creates the folder, diagram or note the draft describes. */
 async function saveQuickNote(draft: QuickCreateDraft): Promise<void> {
-  const { type, title, body } = draft
+  const { type, title, body, folderId } = draft
   // Includes a tag still in the input: onBlur fires before onClick, but React 18
   // batching means its setTags may not have applied yet.
   const tags = withTag(draft.tags, draft.tagInput)
   if (type === 'folder') {
     await createFolderAndRelist(title.trim())
   } else if (type === 'diagram') {
-    await createDiagramAndOpen({ title: title.trim() || 'Untitled diagram', tags })
+    await createDiagramAndOpen({ title: title.trim() || 'Untitled diagram', tags, folderId })
   } else {
-    await createNoteAndRelist({ title: title.trim() || noteTitle(body), body, tags })
+    await createNoteAndRelist({ title: title.trim() || noteTitle(body), body, tags, folderId })
   }
 }
 
@@ -143,6 +159,7 @@ function useQuickCreateDraft() {
   const [body, setBody] = useState('')
   const [tags, setTags] = useState<string[]>([])
   const [tagInput, setTagInput] = useState('')
+  const [folderId, setFolderId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
   const close = useCallback(() => {
@@ -150,6 +167,7 @@ function useQuickCreateDraft() {
     setBody('')
     setTags([])
     setTagInput('')
+    setFolderId(null)
     setSaving(false)
     setType('note')
     setShowQuickCreate(false)
@@ -157,7 +175,7 @@ function useQuickCreateDraft() {
 
   return {
     ...{ type, setType, title, setTitle, body, setBody },
-    ...{ tags, setTags, tagInput, setTagInput, saving, setSaving, close },
+    ...{ tags, setTags, tagInput, setTagInput, folderId, setFolderId, saving, setSaving, close },
   }
 }
 
@@ -229,9 +247,7 @@ export function QuickCreateOverlay(): React.JSX.Element | null {
       onDismiss={draft.close}
     >
       <QuickCreateHeader draft={draft} />
-      <div className="notepad-quick-create__divider" />
       <TitleInput draft={draft} onSave={handleSave} />
-      <div className="notepad-quick-create__divider" />
       {draft.type === 'note' && (
         <div className="notepad-quick-create__body">
           <NoteEditor key="open" initialDoc="" onChange={draft.setBody} />
@@ -252,11 +268,6 @@ function QuickCreateHeader({ draft }: DraftProps): React.JSX.Element {
         value={draft.type}
         onChange={draft.setType}
       />
-      {draft.type === 'note' && (
-        <span className="notepad-quick-create__vault-status">
-          saved · exports as <code>{toFilenameSlug(draft.title)}</code>
-        </span>
-      )}
     </div>
   )
 }
@@ -286,6 +297,7 @@ function QuickCreateFooter({ draft, onSave }: SaveProps): React.JSX.Element {
   const { addTag, removeTag, handleTagKeyDown } = useTagEditing(draft)
   return (
     <div className="notepad-quick-create__footer">
+      {draft.type !== 'folder' && <FolderChip draft={draft} />}
       {draft.type !== 'folder' && (
         <TagChipBar
           tags={draft.tags}
@@ -297,14 +309,70 @@ function QuickCreateFooter({ draft, onSave }: SaveProps): React.JSX.Element {
           onTagKeyDown={handleTagKeyDown}
         />
       )}
-      <div className="notepad-quick-create__footer-actions">
-        <Button variant="ghost" size="sm" onClick={draft.close} disabled={draft.saving}>
-          Cancel <kbd className="tmui-kbd">Esc</kbd>
-        </Button>
-        <Button variant="primary" size="sm" onClick={() => void onSave()} disabled={draft.saving}>
-          {draft.saving ? 'Saving…' : <SaveLabel />}
-        </Button>
-      </div>
+      <FooterActions draft={draft} onSave={onSave} />
+    </div>
+  )
+}
+
+/** Picks the folder a new note or diagram goes in; "Notes" is no folder. */
+function FolderChip({ draft }: DraftProps): React.JSX.Element {
+  const folders = useNotesStore((s) => s.folders)
+  const [open, setOpen] = useState(false)
+  const name = folders.find((f) => f.id === draft.folderId)?.name ?? 'Notes'
+  return (
+    <div className="notepad-quick-create__folder">
+      <button
+        type="button"
+        className="notepad-quick-create__folder-chip"
+        aria-label={`Folder: ${name}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <Folder aria-hidden="true" />
+        {name}
+      </button>
+      {open && <FolderMenu folders={folders} draft={draft} onClose={() => setOpen(false)} />}
+    </div>
+  )
+}
+
+interface FolderMenuProps extends DraftProps {
+  folders: FolderItem[]
+  onClose: () => void
+}
+
+function FolderMenu({ folders, draft, onClose }: FolderMenuProps): React.JSX.Element {
+  const pick = (folderId: string | null) => () => {
+    draft.setFolderId(folderId)
+    onClose()
+  }
+  return (
+    <Menu label="Folder" onDismiss={onClose}>
+      <MenuItem onSelect={pick(null)}>Notes</MenuItem>
+      {folders.map((folder) => (
+        <MenuItem key={folder.id} onSelect={pick(folder.id)}>
+          {folder.name}
+        </MenuItem>
+      ))}
+    </Menu>
+  )
+}
+
+function FooterActions({ draft, onSave }: SaveProps): React.JSX.Element {
+  return (
+    <div className="notepad-quick-create__footer-actions">
+      {draft.type === 'note' && (
+        <span className="notepad-quick-create__export-name">
+          {`Exports as ${toFilenameSlug(draft.title)}`}
+        </span>
+      )}
+      <Button variant="ghost" size="sm" onClick={draft.close} disabled={draft.saving}>
+        Cancel <Kbd>Esc</Kbd>
+      </Button>
+      <Button variant="primary" size="sm" onClick={() => void onSave()} disabled={draft.saving}>
+        {draft.saving ? 'Saving…' : <SaveLabel />}
+      </Button>
     </div>
   )
 }
@@ -312,7 +380,7 @@ function QuickCreateFooter({ draft, onSave }: SaveProps): React.JSX.Element {
 function SaveLabel(): React.JSX.Element {
   return (
     <>
-      Save <kbd className="tmui-kbd">↵</kbd>
+      Save <Kbd>↵</Kbd>
     </>
   )
 }

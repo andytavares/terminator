@@ -280,7 +280,7 @@ function windowEditorCallbacks(noteWindow: NoteWindow) {
 function WindowEditorPane(props: { noteWindow: NoteWindow; note: NoteData }): React.JSX.Element {
   const { noteWindow, note } = props
   const { draft, hover, anchorTops, setActiveCommentId } = noteWindow
-  const { bodyDraft, previewMode } = useEditorStore()
+  const { bodyDraft, previewMode, setReadingPos } = useEditorStore()
   const { onChange, onAnchorsReady } = windowEditorCallbacks(noteWindow)
 
   function handleEditorMouseOver(e: React.MouseEvent<HTMLDivElement>) {
@@ -302,6 +302,7 @@ function WindowEditorPane(props: { noteWindow: NoteWindow; note: NoteData }): Re
         onChange={onChange}
         onAnchorsReady={onAnchorsReady}
         onSelectionChange={draft.onSelectionChange}
+        onReadingPosChange={setReadingPos}
         sourceMode={!previewMode}
       />
       <EditorCommentOverlays draft={draft} hover={hover} onGoToComment={setActiveCommentId} />

@@ -1,46 +1,18 @@
-/* ── Task Vault Design Tokens ────────────────────────────────────── */
-:root {
-  /* Radii that differ from the design system's. Spacing and the smaller radii are --tm-*. */
-  --tv-radius-md: 8px;
-  --tv-radius-lg: 10px;
-  --tv-radius-pill: 20px;
+/* Task Vault: one layer of rules, design-system tokens only. */
 
-  /* Tints of the design system's status colours */
-  --tv-color-danger-bg: color-mix(in srgb, var(--tm-danger) 10%, transparent);
-  --tv-color-danger-border: color-mix(in srgb, var(--tm-danger) 35%, transparent);
-  --tv-color-warning-bg: color-mix(in srgb, var(--tm-warning) 12%, transparent);
-  --tv-color-warning-border: color-mix(in srgb, var(--tm-warning) 35%, transparent);
-  --tv-color-success-bg: color-mix(in srgb, var(--tm-success) 12%, transparent);
-  --tv-color-success-border: color-mix(in srgb, var(--tm-success) 30%, transparent);
-
-  /* Status colors — always explicit, never rely on inheritance */
-  --tv-status-open: var(--tm-text-secondary);
-  --tv-status-in-progress: var(--tm-warning);
-  --tv-status-in-review: var(--tm-accent);
-  --tv-status-blocked: var(--tm-warning);
-  --tv-status-done: var(--tm-success);
-  --tv-status-migrated: var(--tm-text-muted);
-  --tv-status-cancelled: var(--tm-text-muted);
-}
-
-/* ── Task Vault Extension Styles ───────────────────────────────── */
-
-/* Force dark color-scheme on all native date/time pickers so the calendar/clock
-   icon renders light-on-dark instead of the OS default black-on-white. */
 .task-vault-view input[type='date'],
 .task-vault-view input[type='time'],
 .task-vault-view input[type='datetime-local'] {
   color-scheme: dark;
 }
 
-/* Layout */
 .task-vault-view {
   display: flex;
   height: 100%;
   overflow: hidden;
   background: var(--tm-bg-base);
   color: var(--tm-text-primary);
-  font-family: var(--tm-font-ui, sans-serif);
+  font-family: var(--tm-font-ui);
   font-size: var(--tm-font-size-md);
 }
 
@@ -67,95 +39,12 @@
   color: var(--tm-danger);
 }
 
-/* ── Vault Sidebar ─────────────────────────────────────────────── */
-.vault-sidebar {
-  display: flex;
-  flex-direction: column;
-  width: 160px;
-  flex-shrink: 0;
-  border-right: 1px solid var(--tm-border);
-  background: var(--tm-bg-surface);
-  padding: 12px 0;
-  gap: 2px;
-}
-
-.vault-sidebar__item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 8px 16px;
-  background: none;
-  border: none;
-  border-radius: 0;
-  color: var(--tm-text-secondary);
-  font-size: var(--tm-font-size-md);
-  text-align: left;
-  cursor: pointer;
-  transition:
-    background 0.1s,
-    color 0.1s;
-}
-
-.vault-sidebar__item:hover {
-  background: var(--tm-bg-elevated);
-  color: var(--tm-text-primary);
-}
-
-.vault-sidebar__item--active {
-  color: var(--tm-text-primary);
-  background: var(--tm-bg-elevated);
-  font-weight: 600;
-  border-left: 2px solid var(--tm-accent);
-  padding-left: 14px;
-}
-
-.vault-sidebar__badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
-  background: var(--tm-accent);
-  color: var(--tm-on-accent);
-  font-size: var(--tm-font-size-xs);
-  font-weight: 700;
-}
-
-/* ── Daily Log ─────────────────────────────────────────────────── */
 .daily-log {
   max-width: 720px;
 }
 
-.daily-log__date {
-  font-size: var(--tm-font-size-xl);
-  font-weight: 700;
-  margin: 0 0 20px;
-  color: var(--tm-text-primary);
-}
-
 .daily-log__tasks {
   margin-bottom: 24px;
-}
-
-.daily-log__tasks h3 {
-  font-size: var(--tm-font-size-xs);
-  font-weight: 600;
-  color: var(--tm-text-muted);
-  margin: 0 0 8px;
-}
-
-.daily-log__task {
-  position: relative;
-  background: var(--tm-bg-card);
-  display: flex;
-  align-items: center;
-  gap: var(--tm-space-2);
-  padding: var(--tm-space-2) var(--tm-space-3);
-  border-radius: var(--tm-radius-sm);
-  min-height: 34px;
 }
 
 .daily-log__task:last-child {
@@ -206,7 +95,7 @@
   justify-content: center;
   flex-shrink: 0;
   align-self: center;
-  color: var(--tv-status-open);
+  color: var(--tm-text-secondary);
   width: 22px;
   height: 22px;
   line-height: 0;
@@ -220,41 +109,10 @@
   gap: 3px;
 }
 
-.daily-log__task-line1 {
-  display: flex;
-  align-items: center;
-  min-height: 22px;
-}
-
-.daily-log__task-text {
-  flex: 1;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.daily-log__task-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 3px;
-  padding-bottom: 1px;
-}
-
 .daily-log__task-text--strikethrough {
   text-decoration: line-through;
   color: var(--tm-text-muted);
 }
-
-.daily-log__task-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-}
-
-/* A small square button in a task row's actions */
 
 .daily-log__link-picker,
 .daily-log__migrate-picker {
@@ -263,7 +121,6 @@
   gap: 4px;
 }
 
-/* The input of an inline picker */
 .daily-log__link-picker input,
 .daily-log__migrate-picker input,
 .projects-browser__link-picker input {
@@ -287,7 +144,6 @@
   border-color: var(--tm-accent);
 }
 
-/* ── Projects Browser ──────────────────────────────────────────── */
 .projects-browser {
   max-width: 720px;
 }
@@ -304,19 +160,6 @@
   padding: 20px 0;
 }
 
-.projects-browser__card {
-  background: var(--tm-bg-card);
-  border: 1px solid var(--tm-border);
-  border-radius: var(--tv-radius-md);
-  padding: var(--tm-space-3) var(--tm-space-4);
-  margin-bottom: var(--tm-space-3);
-  transition: background 0.1s;
-}
-
-.projects-browser__card:hover {
-  background: var(--tm-bg-card-hover);
-}
-
 .projects-browser__card--stale {
   border-color: color-mix(in srgb, var(--tm-warning) 25%, transparent);
 }
@@ -327,11 +170,6 @@
   gap: var(--tm-space-2);
   flex-wrap: wrap;
   margin-bottom: var(--tm-space-2);
-}
-
-.projects-browser__name {
-  font-weight: 600;
-  color: var(--tm-text-primary);
 }
 
 .projects-browser__area {
@@ -351,26 +189,9 @@
   cursor: pointer;
   padding: 0;
 }
+
 .projects-browser__deadline:hover {
   text-decoration: underline;
-}
-
-.projects-browser__deadline-add-btn {
-  font-size: var(--tm-font-size-xs);
-  color: var(--tm-text-muted);
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 0;
-  margin-left: auto;
-  opacity: 0;
-}
-.projects-browser__card-header:hover .projects-browser__deadline-add-btn,
-.projects-browser__card-header:focus-within .projects-browser__deadline-add-btn {
-  opacity: 1;
-}
-.projects-browser__deadline-add-btn:hover {
-  color: var(--tm-text-primary);
 }
 
 .projects-browser__deadline-edit {
@@ -378,14 +199,6 @@
   align-items: center;
   gap: 4px;
   margin-left: auto;
-}
-
-.projects-browser__stats {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: var(--tm-font-size-sm);
-  color: var(--tm-text-muted);
 }
 
 .projects-browser__link-picker {
@@ -407,31 +220,12 @@
   opacity: 0.7;
 }
 
-.projects-browser__stale-info {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--tm-border);
-}
-
-.projects-browser__stale-badge {
-  font-size: var(--tm-font-size-xs);
-  color: var(--tm-warning);
-  background: color-mix(in srgb, var(--tm-warning) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--tm-warning) 25%, transparent);
-  border-radius: 10px;
-  padding: 1px 8px;
-}
-
 .projects-browser__stale-actions {
   display: flex;
   gap: 6px;
   margin-left: auto;
 }
 
-/* ── Inbox Processor ───────────────────────────────────────────── */
 .inbox-processor {
   max-width: 560px;
 }
@@ -444,25 +238,12 @@
   text-align: center;
 }
 
-.inbox-processor__progress {
-  font-size: var(--tm-font-size-xs);
-  color: var(--tm-text-muted);
-  margin-bottom: 16px;
-}
-
 .inbox-processor__item {
   background: var(--tm-bg-card);
   border: 1px solid var(--tm-border);
   border-radius: var(--tm-radius-md, 10px);
   padding: 16px 18px;
   margin-bottom: 20px;
-}
-
-.inbox-processor__text {
-  font-size: var(--tm-font-size-lg);
-  font-weight: 500;
-  margin: 0;
-  color: var(--tm-text-primary);
 }
 
 .inbox-processor__step {
@@ -481,7 +262,6 @@
   flex-wrap: wrap;
 }
 
-/* A text field */
 .create-project-form__field input,
 .area-combobox input,
 .smart-input__field {
@@ -492,7 +272,6 @@
   outline: none;
 }
 
-/* ── Daily Log — CRUD additions ────────────────────────────────── */
 .daily-log__task--cancelled {
   opacity: 0.45;
 }
@@ -500,14 +279,6 @@
 .daily-log__task-text--cancelled {
   text-decoration: line-through;
   color: var(--tm-text-muted);
-}
-
-.daily-log__tag {
-  font-size: var(--tm-font-size-xs);
-  font-weight: 600;
-  border-radius: 8px;
-  padding: 1px 6px;
-  flex-shrink: 0;
 }
 
 .daily-log__tag--project {
@@ -552,41 +323,6 @@
   flex: 1;
 }
 
-/* An inline text field, already focused for typing */
-.areas-view__create-input {
-  flex: 1;
-  background: var(--tm-bg-input);
-  border: 1px solid var(--tm-accent);
-  border-radius: var(--tm-radius-xs, 4px);
-  color: var(--tm-text-primary);
-  font-size: var(--tm-font-size-md);
-  outline: none;
-}
-
-.daily-log__add-btn {
-  background: none;
-  border: 1px dashed var(--tm-border-strong);
-  border-radius: var(--tm-radius-xs, 4px);
-  color: var(--tm-text-muted);
-  font-size: var(--tm-font-size-sm);
-  padding: 6px 12px;
-  cursor: pointer;
-  width: 100%;
-  text-align: left;
-  margin-top: 6px;
-  transition:
-    background 0.1s,
-    color 0.1s,
-    border-color 0.1s;
-}
-
-.daily-log__add-btn:hover {
-  background: var(--tm-accent-dim);
-  color: var(--tm-accent-text);
-  border-color: var(--tm-accent);
-  border-style: solid;
-}
-
 .daily-log__add-row {
   display: flex;
   align-items: center;
@@ -594,7 +330,6 @@
   margin-top: 6px;
 }
 
-/* ── Inbox View ────────────────────────────────────────────────── */
 .inbox-view {
   max-width: 720px;
 }
@@ -612,15 +347,6 @@
   margin: 0;
 }
 
-.inbox-view__count {
-  font-size: var(--tm-font-size-xs);
-  color: var(--tm-text-muted);
-  background: var(--tm-bg-elevated);
-  border: 1px solid var(--tm-border);
-  border-radius: 10px;
-  padding: 2px 10px;
-}
-
 .inbox-view__loading,
 .inbox-view__error {
   color: var(--tm-text-secondary);
@@ -631,42 +357,6 @@
 .inbox-view__error {
   color: var(--tm-danger);
 }
-
-.inbox-view__capture {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 20px;
-}
-
-.inbox-view__empty {
-  text-align: center;
-  padding: 40px 0;
-  color: var(--tm-text-secondary);
-}
-
-.inbox-view__empty p {
-  margin: 4px 0;
-}
-
-.inbox-view__empty-hint {
-  font-size: var(--tm-font-size-sm);
-  color: var(--tm-text-muted);
-}
-
-.inbox-view__actions-bar {
-  margin-bottom: 16px;
-}
-
-.inbox-view__processor-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-  font-size: var(--tm-font-size-md);
-  color: var(--tm-text-secondary);
-}
-
-/* Back to the list */
 
 .inbox-view__list {
   display: flex;
@@ -681,7 +371,7 @@
   padding: var(--tm-space-3) var(--tm-space-4);
   background: var(--tm-bg-card);
   border: 1px solid var(--tm-border);
-  border-radius: var(--tv-radius-md);
+  border-radius: var(--tm-radius-md);
   transition: background 0.1s;
 }
 
@@ -694,21 +384,6 @@
   align-items: center;
   gap: var(--tm-space-2);
   width: 100%;
-}
-
-.inbox-item__text {
-  flex: 1;
-  font-size: var(--tm-font-size-md);
-  cursor: default;
-  min-width: 0;
-}
-
-.inbox-item__actions {
-  display: flex;
-  gap: 4px;
-  flex-shrink: 0;
-  align-items: center;
-  margin-left: auto;
 }
 
 .inbox-item__edit {
@@ -724,7 +399,6 @@
   line-height: 1.4;
 }
 
-/* ── Projects Browser — additions ──────────────────────────────── */
 .projects-browser__header {
   display: flex;
   align-items: center;
@@ -739,33 +413,16 @@
   margin: 0;
 }
 
-.projects-browser__filter {
+.projects-browser__name-cell {
   display: flex;
-  gap: 4px;
+  align-items: center;
+  gap: var(--tm-space-2);
+  min-width: 0;
 }
 
-.projects-browser__filter-btn {
-  background: var(--tm-bg-elevated);
-  border: 1px solid var(--tm-border-strong);
-  border-radius: var(--tm-radius-xs, 4px);
-  color: var(--tm-text-secondary);
+.projects-browser__stale-badge {
   font-size: var(--tm-font-size-xs);
-  padding: 3px 10px;
-  cursor: pointer;
-  transition:
-    background 0.1s,
-    color 0.1s;
-}
-
-.projects-browser__filter-btn:hover {
-  background: var(--tm-accent-dim);
-  color: var(--tm-accent-text);
-}
-
-.projects-browser__filter-btn--active {
-  background: var(--tm-accent);
-  color: var(--tm-on-accent);
-  border-color: var(--tm-accent);
+  color: var(--tm-warning);
 }
 
 .projects-browser__someday-badge {
@@ -787,32 +444,10 @@
   opacity: 0.7;
 }
 
-.projects-browser__footer {
-  margin-top: 10px;
-  padding-top: 8px;
-  border-top: 1px solid var(--tm-border);
-  display: flex;
-  justify-content: flex-end;
-}
-
-/* ── Project area badge controls ──────────────────────────────── */
 .projects-browser__area-wrap {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-}
-
-.projects-browser__area-assign-btn {
-  background: none;
-  border: 1px solid var(--tm-border-strong);
-  border-radius: var(--tm-radius-xs, 4px);
-  color: var(--tm-text-muted);
-  cursor: pointer;
-  font-size: var(--tm-font-size-xs);
-  padding: 1px 5px;
-  transition:
-    color 0.1s,
-    border-color 0.1s;
 }
 
 .projects-browser__area-assign-btn:hover {
@@ -821,7 +456,16 @@
 }
 
 .projects-browser__area-assign-btn {
+  background: none;
+  border: 1px solid var(--tm-border-strong);
+  border-radius: var(--tm-radius-xs, 4px);
   color: var(--tm-accent-text);
+  cursor: pointer;
+  font-size: var(--tm-font-size-xs);
+  padding: 1px 5px;
+  transition:
+    color 0.1s,
+    border-color 0.1s;
   border-color: var(--tm-accent-dim);
 }
 
@@ -838,39 +482,11 @@
   line-height: normal;
 }
 
-/* ── Project task list ─────────────────────────────────────────── */
-
-.projects-browser__task-list {
-  margin-top: 8px;
-  border: 1px solid var(--tm-border);
-  border-radius: var(--tm-radius-sm, 6px);
-}
-
-.projects-browser__task-list-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 10px;
-  background: var(--tm-bg-elevated);
-  font-size: var(--tm-font-size-xs);
-  color: var(--tm-text-muted);
-  border-bottom: 1px solid var(--tm-border);
-}
-
 .projects-browser__task-list-empty {
   padding: 10px;
   font-size: var(--tm-font-size-sm);
   color: var(--tm-text-muted);
   text-align: center;
-}
-
-.projects-browser__task-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border-bottom: 1px solid var(--tm-border);
-  font-size: var(--tm-font-size-sm);
 }
 
 .projects-browser__task-row:last-child {
@@ -903,7 +519,6 @@
   padding: 4px 0;
 }
 
-/* ── Create Project Form ───────────────────────────────────────── */
 .create-project-form {
   background: var(--tm-bg-card);
   border: 1px solid var(--tm-border-strong);
@@ -918,7 +533,6 @@
   margin: 0 0 16px;
 }
 
-/* A form error */
 .create-project-form__error,
 .areas-view__create-error {
   background: color-mix(in srgb, var(--tm-danger) 10%, transparent);
@@ -956,7 +570,6 @@
   border-color: var(--tm-accent);
 }
 
-/* ── Area Combobox ───────────────────────────────────────────── */
 .area-combobox {
   position: relative;
 }
@@ -966,7 +579,7 @@
   box-sizing: border-box;
   font-size: var(--tm-font-size-md);
   padding: 0 10px;
-  font-family: var(--tm-font-ui, sans-serif);
+  font-family: var(--tm-font-ui);
 }
 
 .area-combobox input:focus {
@@ -982,7 +595,7 @@
   background: var(--tm-bg-elevated);
   border: 1px solid var(--tm-border-strong);
   border-radius: var(--tm-radius-sm, 6px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--tm-shadow-overlay);
   list-style: none;
   margin: 0;
   padding: 4px;
@@ -1023,7 +636,6 @@
   margin-top: 16px;
 }
 
-/* ── Areas View ────────────────────────────────────────────────── */
 .areas-view {
   max-width: 720px;
 }
@@ -1052,40 +664,9 @@
 .areas-view__error {
   color: var(--tm-danger);
 }
+
 .areas-view__empty p {
   margin: 4px 0;
-}
-
-.areas-view__create-form {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 20px;
-  padding: 14px;
-  background: var(--tm-bg-card);
-  border: 1px solid var(--tm-border-strong);
-  border-radius: var(--tm-radius-sm, 6px);
-}
-
-.areas-view__create-input {
-  padding: 7px 12px;
-}
-
-.areas-view__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 12px;
-}
-
-.areas-view__card {
-  background: var(--tm-bg-card);
-  border: 1px solid var(--tm-border);
-  border-radius: var(--tv-radius-md);
-  padding: var(--tm-space-3) var(--tm-space-4);
-  cursor: pointer;
-  transition:
-    background 0.1s,
-    border-color 0.1s;
 }
 
 .areas-view__card:hover {
@@ -1093,38 +674,8 @@
   border-color: var(--tm-border-strong);
 }
 
-.areas-view__card-name {
-  font-size: var(--tm-font-size-lg);
-  font-weight: 600;
-  margin-bottom: var(--tm-space-2);
-  color: var(--tm-text-primary);
-}
-
-.areas-view__card-stats {
-  display: flex;
-  gap: var(--tm-space-2);
-  font-size: var(--tm-font-size-xs);
-}
-
-.areas-view__open-count {
-  color: var(--tm-accent-text);
-  font-weight: 600;
-}
-
-.areas-view__total-count {
-  color: var(--tm-text-muted);
-}
-
-/* ── Area Detail ───────────────────────────────────────────────── */
 .area-detail {
   max-width: 720px;
-}
-
-.area-detail__header {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 20px;
 }
 
 .area-detail__header h2 {
@@ -1151,16 +702,6 @@
   gap: 4px;
 }
 
-.area-detail__task {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  background: var(--tm-bg-card);
-  border: 1px solid var(--tm-border);
-  border-radius: var(--tm-radius-xs, 4px);
-}
-
 .area-detail__task--done {
   opacity: 0.5;
 }
@@ -1175,7 +716,6 @@
   color: var(--tm-text-muted);
 }
 
-/* ── Archive View ──────────────────────────────────────────────── */
 .archive-view {
   max-width: 720px;
 }
@@ -1215,72 +755,12 @@
   padding: 20px 0;
 }
 
-.archive-view__section-title {
-  font-size: var(--tm-font-size-xs);
-  font-weight: 600;
-  color: var(--tm-text-muted);
-  margin: 16px 0 8px;
-}
-
-.archive-task {
-  display: flex;
-  align-items: center;
-  gap: var(--tm-space-2);
-  padding: var(--tm-space-2) var(--tm-space-3);
-  border-radius: var(--tm-radius-sm);
-  font-size: var(--tm-font-size-md);
-  transition: background 120ms ease-out;
-}
-
-.archive-task:hover {
-  background: var(--tm-bg-surface);
-}
-
-.archive-task__icon {
-  font-family: var(--tm-font-mono, monospace);
-  font-size: var(--tm-font-size-xs);
-  color: var(--tm-text-muted);
-  flex-shrink: 0;
-  width: 28px;
-}
-
-.archive-task__text {
-  flex: 1;
-  color: var(--tm-text-secondary);
-}
-
-.archive-task__meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
-.archive-task__file {
-  font-size: var(--tm-font-size-xs);
-  color: var(--tm-text-muted);
-  font-family: var(--tm-font-mono, monospace);
-}
-
-.archive-view__project-card {
-  background: var(--tm-bg-card);
-  border: 1px solid var(--tm-border);
-  border-radius: var(--tm-radius-md, 10px);
-  padding: 14px 16px;
-  margin-bottom: 10px;
-}
-
 .archive-view__project-header {
   display: flex;
   align-items: center;
   gap: 10px;
   margin-bottom: 10px;
   flex-wrap: wrap;
-}
-
-.archive-view__project-name {
-  font-weight: 600;
-  color: var(--tm-text-primary);
 }
 
 .archive-view__project-area {
@@ -1291,37 +771,16 @@
   padding: 1px 7px;
 }
 
-.archive-view__project-date {
-  font-size: var(--tm-font-size-xs);
-  color: var(--tm-text-muted);
-  margin-left: auto;
-}
-
 .archive-view__project-actions {
   display: flex;
   gap: 8px;
 }
-
-/* ── Archive task row actions ──────────────────────────────────── */
-.archive-task__actions {
-  display: flex;
-  gap: 4px;
-  flex-shrink: 0;
-  margin-left: auto;
-}
-
-/* ── Area Detail — additions ───────────────────────────────────── */
 
 .area-detail__task-edit {
   display: flex;
   align-items: center;
   gap: 6px;
   flex: 1;
-}
-
-/* ── Areas View card delete button ────────────────────────────── */
-.areas-view__card {
-  position: relative;
 }
 
 .areas-view__card-delete {
@@ -1341,9 +800,6 @@
   margin-bottom: 8px;
 }
 
-/* ── Inbox Item — promotion buttons ────────────────────────────── */
-
-/* A picker that opens under an item */
 .file-to-picker {
   width: 100%;
   margin-top: 8px;
@@ -1352,8 +808,6 @@
   border-radius: var(--tm-radius-sm, 6px);
   overflow: hidden;
 }
-
-/* ── FileToPicker ──────────────────────────────────────────────── */
 
 .file-to-picker__header {
   display: flex;
@@ -1443,7 +897,6 @@
   color: var(--tm-text-muted);
 }
 
-/* ── SmartTaskInput ────────────────────────────────────────────── */
 .smart-input {
   position: relative;
   flex: 1;
@@ -1455,12 +908,7 @@
   box-sizing: border-box;
   font-size: var(--tm-font-size-md);
   padding: 7px 12px;
-  font-family: var(--tm-font-ui, sans-serif);
-}
-
-.smart-input__field:focus {
-  border-color: var(--tm-accent);
-  box-shadow: 0 0 0 2px var(--tm-accent-glow, color-mix(in srgb, var(--tm-accent) 15%, transparent));
+  font-family: var(--tm-font-ui);
 }
 
 .smart-input__field:disabled {
@@ -1476,7 +924,7 @@
   background: var(--tm-bg-elevated);
   border: 1px solid var(--tm-border-strong);
   border-radius: var(--tm-radius-sm, 6px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--tm-shadow-overlay);
   overflow: hidden;
   min-width: 200px;
   max-width: 360px;
@@ -1537,35 +985,10 @@
   gap: 8px;
 }
 
-.capture-modal {
-  background: var(--tm-bg-elevated);
-  border: 1px solid var(--tm-border);
-  border-radius: var(--tm-radius-sm, 10px);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
-  width: min(560px, 90vw);
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  overflow: hidden;
-}
-
-.capture-modal__body {
-  padding: 16px;
-}
-
-/* ── Subtasks ─────────────────────────────────────────────────── */
 .daily-log__subtasks {
   margin-left: 24px;
   border-left: 2px solid var(--tm-border);
   padding-left: 8px;
-}
-
-.daily-log__subtask {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 0;
-  font-size: var(--tm-font-size-sm);
 }
 
 .daily-log__subtask--done {
@@ -1595,18 +1018,6 @@
   outline: none;
 }
 
-.daily-log__subtask-actions {
-  display: flex;
-  gap: 2px;
-  opacity: 0;
-}
-
-.daily-log__subtask:hover .daily-log__subtask-actions,
-.daily-log__subtask:focus-within .daily-log__subtask-actions {
-  opacity: 1;
-}
-
-/* ── Area detail projects ─────────────────────────────────────── */
 .area-detail__projects {
   margin-top: 16px;
 }
@@ -1645,15 +1056,11 @@
   color: var(--tm-text-muted);
 }
 
-/* ── Selected project highlight ───────────────────────────────── */
 .projects-browser__card--selected {
   border-color: var(--tm-accent);
   box-shadow: 0 0 0 2px var(--tm-accent);
 }
 
-/* ── Restore button ───────────────────────────────────────────── */
-
-/* ── Session picker select ────────────────────────────────────── */
 .daily-log__link-picker select {
   background: var(--tm-bg-input);
   border: 1px solid var(--tm-border-strong);
@@ -1665,48 +1072,37 @@
   max-width: 200px;
 }
 
-/* ═══════════════════════════════════════════════════════════════════
-   VISUAL REFINEMENTS — refined dark productivity aesthetic
-   ═══════════════════════════════════════════════════════════════════ */
-
-/* ── Sidebar: polished rounded active state ──────────────────────── */
 .vault-sidebar {
+  display: flex;
+  flex-direction: column;
+  width: 160px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--tm-border);
+  background: var(--tm-bg-surface);
   padding: 8px 6px;
-}
-
-.vault-sidebar__item {
-  border-radius: 6px;
-  margin: 0;
-  padding: 7px 10px;
-  transition:
-    background 150ms ease-out,
-    color 150ms ease-out;
+  gap: 2px;
 }
 
 .vault-sidebar__item:hover {
   background: var(--tm-overlay-soft);
+  color: var(--tm-text-primary);
 }
 
 .vault-sidebar__item--active {
+  color: var(--tm-text-primary);
   background: color-mix(in srgb, var(--tm-accent) 13%, transparent);
+  font-weight: 600;
   border-left: 2px solid var(--tm-accent);
   padding-left: 8px;
 }
 
-/* ── Daily log: typographic hierarchy ────────────────────────────── */
-.daily-log__date {
-  font-size: var(--tm-font-size-2xl);
-  letter-spacing: -0.02em;
-}
-
 .daily-log__tasks h3 {
+  font-size: var(--tm-font-size-xs);
+  font-weight: 600;
+  color: var(--tm-text-muted);
+  margin: 0 0 8px;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--tm-border);
-}
-
-/* Task row hover with action reveal */
-.daily-log__task {
-  transition: background 120ms ease-out;
 }
 
 .daily-log__task:hover {
@@ -1714,13 +1110,14 @@
 }
 
 .daily-log__task-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
   position: absolute;
   right: 0;
   top: 50%;
   transform: translateY(-50%);
-  display: flex;
-  align-items: center;
-  gap: 2px;
   padding-left: 40px;
   background: linear-gradient(to right, transparent, var(--tm-bg-surface) 35%);
   opacity: 0;
@@ -1728,14 +1125,9 @@
   pointer-events: none;
 }
 
-.daily-log__task:hover .daily-log__task-actions,
-.daily-log__task:focus-within .daily-log__task-actions {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-/* Subtask action reveal */
 .daily-log__subtask-actions {
+  display: flex;
+  gap: 2px;
   opacity: 0;
   transition: opacity 120ms ease-out;
 }
@@ -1745,7 +1137,6 @@
   opacity: 1;
 }
 
-/* ── Unified card hover ───────────────────────────────────────────── */
 .projects-browser__card,
 .areas-view__card,
 .projects-browser__card:hover,
@@ -1753,18 +1144,10 @@
 .inbox-item:hover {
   background: var(--tm-bg-card-hover);
   border-color: var(--tm-border-strong);
-  box-shadow:
-    0 4px 16px rgba(0, 0, 0, 0.25),
-    0 1px 3px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--tm-shadow-overlay);
   transform: translateY(-1px);
 }
 
-.projects-browser__name {
-  font-size: var(--tm-font-size-lg);
-  letter-spacing: -0.01em;
-}
-
-/* ── Page header typography — unified ────────────────────────────── */
 .inbox-view__header h2,
 .projects-browser__header h2,
 .projects-browser h2,
@@ -1778,15 +1161,6 @@
   color: var(--tm-text-primary);
 }
 
-/* Section sub-headers */
-.daily-log__section-header h3,
-.archive-view__section-title {
-  font-size: var(--tm-font-size-xs);
-  font-weight: 600;
-  color: var(--tm-text-muted);
-}
-
-/* View header containers — consistent gap and spacing */
 .inbox-view__header,
 .projects-browser__header,
 .areas-view__header,
@@ -1799,7 +1173,6 @@
   flex-wrap: wrap;
 }
 
-/* ── Utility classes ─────────────────────────────────────────────── */
 .tv-muted-sm {
   font-size: var(--tm-font-size-xs);
   color: var(--tm-text-muted);
@@ -1809,69 +1182,41 @@
   margin-left: var(--tm-space-2);
 }
 
-/* ── Tags: consistent presence ───────────────────────────────────── */
 .daily-log__tag {
+  font-size: var(--tm-font-size-xs);
+  font-weight: 600;
   border-radius: 4px;
   padding: 2px 7px;
   flex-shrink: 0;
 }
 
-/* ── Dropdowns: stronger elevation ───────────────────────────────── */
 .smart-input__dropdown,
 .area-combobox__dropdown {
-  box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.5),
-    0 4px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--tm-shadow-overlay);
 }
 
-/* ── Capture modal: stronger shadow ──────────────────────────────── */
-.capture-modal {
-  box-shadow:
-    0 32px 80px rgba(0, 0, 0, 0.7),
-    0 8px 24px rgba(0, 0, 0, 0.4);
-}
-
-/* ── Focus rings: consistent glow ────────────────────────────────── */
 .smart-input__field:focus {
+  border-color: var(--tm-accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--tm-accent) 20%, transparent);
 }
 
-/* ── Add task button: more inviting ──────────────────────────────── */
-.daily-log__add-btn {
-  transition:
-    background 150ms ease-out,
-    color 150ms ease-out,
-    border-color 150ms ease-out,
-    border-style 150ms ease-out;
-}
-
-/* ── Sidebar badge: subtle pulse breathing ───────────────────────── */
-@keyframes tv-badge-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--tm-accent) 30%, transparent);
-  }
-  50% {
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--tm-accent) 0%, transparent);
-  }
-}
-
-.vault-sidebar__badge {
-  animation: tv-badge-pulse 2.5s ease-in-out infinite;
-}
-
-/* ── Section content transitions ─────────────────────────────────── */
-.projects-browser__filter-btn {
-  transition:
-    background 150ms ease-out,
-    color 150ms ease-out,
-    border-color 150ms ease-out;
-}
-
-/* ── Sidebar: icon + label layout ────────────────────────────────── */
 .vault-sidebar__item {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 7px 10px;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  color: var(--tm-text-secondary);
+  font-size: var(--tm-font-size-md);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 150ms ease-out,
+    color 150ms ease-out;
+  margin: 0;
   gap: 8px;
 }
 
@@ -1899,35 +1244,39 @@
   color: var(--tm-accent-text);
 }
 
-/* ── Task status icons ────────────────────────────────────────────── */
 .task-status {
   display: block;
   flex-shrink: 0;
 }
 
 .task-status--open {
-  color: var(--tv-status-open);
-}
-.task-status--in-progress {
-  color: var(--tv-status-in-progress);
-}
-.task-status--in-review {
-  color: var(--tv-status-in-review);
-}
-.task-status--done {
-  color: var(--tv-status-done);
-}
-.task-status--blocked {
-  color: var(--tv-status-blocked);
-}
-.task-status--migrated {
-  color: var(--tv-status-migrated);
-}
-.task-status--cancelled {
-  color: var(--tv-status-cancelled);
+  color: var(--tm-text-secondary);
 }
 
-/* ── Clickable task checkbox ──────────────────────────────────────── */
+.task-status--in-progress {
+  color: var(--tm-warning);
+}
+
+.task-status--in-review {
+  color: var(--tm-accent);
+}
+
+.task-status--done {
+  color: var(--tm-success);
+}
+
+.task-status--blocked {
+  color: var(--tm-warning);
+}
+
+.task-status--migrated {
+  color: var(--tm-text-muted);
+}
+
+.task-status--cancelled {
+  color: var(--tm-text-muted);
+}
+
 .daily-log__task-checkbox {
   display: inline-flex;
   align-items: center;
@@ -1940,7 +1289,7 @@
   border-radius: 50%;
   flex-shrink: 0;
   align-self: center;
-  color: var(--tv-status-open);
+  color: var(--tm-text-secondary);
   transition:
     background 120ms ease-out,
     transform 100ms ease-out;
@@ -1958,114 +1307,30 @@
   color: var(--tm-text-primary);
 }
 
-/* Non-clickable status marker (done/cancelled/migrated) */
-/* ── Human-readable date header ──────────────────────────────────── */
-.daily-log__date {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 28px;
-  font-size: inherit;
-  font-weight: inherit;
-}
-
 .daily-log__date-nav {
   flex-shrink: 0;
 }
 
-.daily-log__date-text {
-  flex: 1;
-}
-
-.daily-log__date-weekday {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--tm-font-size-display);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: var(--tm-text-primary);
-  line-height: 1.1;
-}
-
-.daily-log__today-badge {
-  font-size: var(--tm-font-size-xs);
-  font-weight: 500;
-  color: var(--tm-accent-text);
-  background: var(--tm-accent-dim, color-mix(in srgb, var(--tm-accent) 14%, transparent));
-  border-radius: 4px;
-  padding: 1px 6px;
-}
-
-.daily-log__date-detail {
-  display: block;
-  font-size: var(--tm-font-size-sm);
-  font-weight: 400;
-  color: var(--tm-text-muted);
-  letter-spacing: 0.02em;
-  margin-top: 3px;
-}
-
-/* ── Section header with task count ──────────────────────────────── */
-.daily-log__section-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
-}
-
-.daily-log__section-header h3 {
-  margin: 0;
-  flex: 1;
-  border-bottom: none;
-  padding-bottom: 0;
-}
-
-.daily-log__task-count {
-  font-size: var(--tm-font-size-xs);
-  font-weight: 600;
-  color: var(--tm-text-muted);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.03em;
-}
-
-/* ── Progress bar ─────────────────────────────────────────────────── */
-.daily-log__progress-bar {
-  width: 100%;
-  height: 2px;
-  background: var(--tm-border);
-  border-radius: 1px;
-  margin-bottom: 14px;
-  overflow: hidden;
-}
-
-.daily-log__progress-fill {
-  height: 100%;
-  background: var(--tm-success);
-  border-radius: 1px;
-  transition: width 500ms cubic-bezier(0.16, 1, 0.3, 1);
-  min-width: 0;
-}
-
-.daily-log__progress-fill--complete {
-  background: linear-gradient(
-    90deg,
-    var(--tm-success),
-    color-mix(in srgb, var(--tm-success) 60%, var(--tm-accent))
-  );
-}
-
-/* ── Task row: tighter gap with icon checkbox ─────────────────────── */
 .daily-log__task {
+  position: relative;
+  background: var(--tm-bg-card);
+  display: flex;
+  align-items: center;
   gap: 6px;
+  padding: var(--tm-space-2) var(--tm-space-3);
+  border-radius: var(--tm-radius-sm);
+  min-height: 34px;
+  transition: background 120ms ease-out;
 }
 
-/* ── Subtask: tighter with icon marker ───────────────────────────── */
 .daily-log__subtask {
+  display: flex;
+  align-items: center;
   gap: 4px;
+  padding: 2px 0;
+  font-size: var(--tm-font-size-sm);
 }
 
-/* ── Override old h2-targeting for date ──────────────────────────── */
 h2.daily-log__date {
   font-size: var(--tm-font-size-2xl);
   font-weight: 700;
@@ -2073,11 +1338,6 @@ h2.daily-log__date {
   margin-bottom: 24px;
 }
 
-/* ═══════════════════════════════════════════════════════════════════
-   FULL-PLUGIN AUDIT — Inbox · Projects · Areas · Archive
-   ═══════════════════════════════════════════════════════════════════ */
-
-/* ── Shared page header pattern ──────────────────────────────────── */
 .inbox-view__header h2,
 .projects-browser__header h2,
 .areas-view__header h2,
@@ -2089,7 +1349,6 @@ h2.daily-log__date {
   line-height: 1;
 }
 
-/* ── Shared section title pattern ────────────────────────────────── */
 .archive-view__section-title {
   font-size: var(--tm-font-size-xs);
   font-weight: 700;
@@ -2099,24 +1358,19 @@ h2.daily-log__date {
   border-bottom: 1px solid var(--tm-border);
 }
 
-/* ════════════════════════════════════════════════════════════════════
-   INBOX
-   ════════════════════════════════════════════════════════════════════ */
-
-/* Header: count pill more refined */
 .inbox-view__count {
   font-size: var(--tm-font-size-xs);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  background: color-mix(in srgb, var(--tm-accent) 10%, transparent);
   color: var(--tm-accent-text);
+  background: color-mix(in srgb, var(--tm-accent) 10%, transparent);
   border: 1px solid color-mix(in srgb, var(--tm-accent) 25%, transparent);
   border-radius: 20px;
   padding: 2px 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
-/* Capture area: taller, more presence */
 .inbox-view__capture {
+  display: flex;
   gap: 6px;
   margin-bottom: 24px;
   padding: 12px;
@@ -2125,22 +1379,26 @@ h2.daily-log__date {
   border-radius: 10px;
 }
 
-/* Actions bar: process button as primary CTA */
 .inbox-view__actions-bar {
   margin-bottom: 14px;
 }
 
-/* Back btn for processor mode */
-
 .inbox-item__text {
+  flex: 1;
   font-size: var(--tm-font-size-md);
+  cursor: default;
+  min-width: 0;
   line-height: 1.5;
 }
 
 .inbox-item__actions {
+  display: flex;
+  gap: 3px;
+  flex-shrink: 0;
+  align-items: center;
+  margin-left: auto;
   opacity: 0;
   transition: opacity 140ms ease-out;
-  gap: 3px;
   padding-top: 1px;
 }
 
@@ -2149,12 +1407,13 @@ h2.daily-log__date {
   opacity: 1;
 }
 
-/* Empty state: celebratory */
 .inbox-view__empty {
+  text-align: center;
+  padding: 56px 0 40px;
+  color: var(--tm-text-secondary);
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 56px 0 40px;
   gap: 6px;
 }
 
@@ -2187,95 +1446,53 @@ h2.daily-log__date {
   font-weight: 400 !important;
 }
 
-/* ════════════════════════════════════════════════════════════════════
-   PROJECTS
-   ════════════════════════════════════════════════════════════════════ */
-
-/* Filter pills: cleaner tab style */
-.projects-browser__filter {
-  gap: 2px;
-  background: var(--tm-bg-elevated);
-  border: 1px solid var(--tm-border);
-  border-radius: 8px;
-  padding: 3px;
-}
-
-.projects-browser__filter-btn {
-  border: none;
-  border-radius: 5px;
-  font-size: var(--tm-font-size-xs);
-  font-weight: 500;
-  padding: 3px 10px;
-  background: transparent;
-  color: var(--tm-text-muted);
-  transition:
-    background 120ms,
-    color 120ms;
-}
-
-.projects-browser__filter-btn:hover {
-  background: var(--tm-overlay-soft);
-  color: var(--tm-text-primary);
-}
-
-.projects-browser__filter-btn--active {
-  background: var(--tm-bg-surface);
-  color: var(--tm-text-primary);
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-}
-
-/* Create button: match the primary button pattern */
-
-/* Card: stronger visual hierarchy */
 .projects-browser__card {
+  background: var(--tm-bg-card);
+  border: 1px solid var(--tm-border);
   border-radius: 10px;
   padding: 14px 16px 12px;
+  margin-bottom: var(--tm-space-3);
+  transition: background 0.1s;
   position: relative;
 }
 
-/* Active project: left accent stripe — use inset box-shadow instead of a clipped pseudo-element */
 .projects-browser__card:hover {
+  background: var(--tm-bg-card-hover);
   box-shadow: inset 3px 0 0 color-mix(in srgb, var(--tm-accent) 40%, transparent);
 }
 
 .projects-browser__name {
-  font-size: var(--tm-font-size-lg);
   font-weight: 700;
+  color: var(--tm-text-primary);
+  font-size: var(--tm-font-size-lg);
   letter-spacing: -0.015em;
   line-height: 1.2;
 }
 
-/* Stats row: better visual grouping */
-.projects-browser__stats {
-  gap: var(--tm-space-4);
-  margin-top: var(--tm-space-1);
-}
-
-/* Stale badge: same sizing as other badges */
-.projects-browser__stale-badge {
-  font-size: var(--tm-font-size-xs);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  border-radius: 20px;
-  padding: 2px 8px;
-}
-
-/* Action buttons: refine */
-
-/* Task list inside project card */
 .projects-browser__task-list {
-  border-radius: 7px;
   margin-top: 10px;
+  border: 1px solid var(--tm-border);
+  border-radius: 7px;
 }
 
 .projects-browser__task-list-header {
-  font-size: var(--tm-font-size-xs);
-  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   padding: 5px 10px;
+  background: var(--tm-bg-elevated);
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-muted);
+  border-bottom: 1px solid var(--tm-border);
+  font-weight: 700;
 }
 
 .projects-browser__task-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--tm-border);
   font-size: var(--tm-font-size-sm);
   transition: background 100ms;
 }
@@ -2284,28 +1501,29 @@ h2.daily-log__date {
   background: var(--tm-overlay-subtle);
 }
 
-/* ════════════════════════════════════════════════════════════════════
-   AREAS
-   ════════════════════════════════════════════════════════════════════ */
-
-/* Grid cards: stronger presence */
 .areas-view__grid {
+  display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: var(--tm-space-3);
 }
 
 .areas-view__card {
-  border-radius: var(--tv-radius-md);
+  background: var(--tm-bg-card);
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-radius-md);
   padding: var(--tm-space-3) var(--tm-space-4);
+  cursor: pointer;
+  transition:
+    background 0.1s,
+    border-color 0.1s;
+  position: relative;
   min-height: 90px;
   display: flex;
   flex-direction: column;
   gap: var(--tm-space-2);
-  position: relative;
   overflow: hidden;
 }
 
-/* Top accent stripe per card */
 .areas-view__card::after {
   content: '';
   position: absolute;
@@ -2313,7 +1531,7 @@ h2.daily-log__date {
   left: 0;
   right: 0;
   height: 3px;
-  border-radius: var(--tv-radius-md) var(--tv-radius-md) 0 0;
+  border-radius: var(--tm-radius-md) var(--tm-radius-md) 0 0;
   background: color-mix(in srgb, var(--tm-accent) 30%, transparent);
   opacity: 0;
   transition: opacity 200ms;
@@ -2326,43 +1544,31 @@ h2.daily-log__date {
 .areas-view__card-name {
   font-size: var(--tm-font-size-lg);
   font-weight: 700;
-  letter-spacing: -0.015em;
   margin-bottom: 0;
+  color: var(--tm-text-primary);
+  letter-spacing: -0.015em;
   flex: 1;
 }
 
-.areas-view__card-stats {
-  gap: var(--tm-space-2);
-  flex-direction: column;
-}
-
-.areas-view__open-count {
-  font-size: var(--tm-font-size-2xl);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1;
-  color: var(--tm-accent-text);
-  font-variant-numeric: tabular-nums;
-}
-
-.areas-view__total-count {
-  font-size: var(--tm-font-size-xs);
-  color: var(--tm-text-muted);
-  letter-spacing: 0.01em;
-}
-
-/* Mini task bar under stat */
-
-/* Create form: cleaner inline */
 .areas-view__create-form {
-  border-radius: 9px;
-  padding: 12px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
   margin-bottom: 16px;
+  padding: 12px;
+  background: var(--tm-bg-card);
+  border: 1px solid var(--tm-border-strong);
+  border-radius: 9px;
 }
 
 .areas-view__create-input {
+  flex: 1;
+  background: var(--tm-bg-input);
+  border: 1px solid var(--tm-accent);
   border-radius: 6px;
+  color: var(--tm-text-primary);
   font-size: var(--tm-font-size-md);
+  outline: none;
   padding: 7px 12px;
   transition:
     border-color 150ms,
@@ -2373,16 +1579,21 @@ h2.daily-log__date {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--tm-accent) 18%, transparent);
 }
 
-/* Area detail: refined header */
 .area-detail__header {
-  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
   gap: 12px;
+  margin-bottom: 24px;
 }
 
-/* Area tasks: match today-style rows */
 .area-detail__task {
-  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   padding: 7px 10px;
+  background: var(--tm-bg-card);
+  border: 1px solid var(--tm-border);
+  border-radius: 6px;
   transition: background 120ms;
 }
 
@@ -2390,7 +1601,6 @@ h2.daily-log__date {
   background: var(--tm-overlay-subtle);
 }
 
-/* Empty areas state */
 .areas-view__empty {
   display: flex;
   flex-direction: column;
@@ -2399,11 +1609,6 @@ h2.daily-log__date {
   gap: 8px;
 }
 
-/* ════════════════════════════════════════════════════════════════════
-   ARCHIVE
-   ════════════════════════════════════════════════════════════════════ */
-
-/* Status icons */
 .archive-task__status-icon {
   display: block;
   flex-shrink: 0;
@@ -2429,22 +1634,25 @@ h2.daily-log__date {
   opacity: 0.25;
 }
 
-/* Archive task icon: proper alignment */
 .archive-task__icon {
+  font-family: var(--tm-font-mono);
+  font-size: 0;
+  color: var(--tm-text-muted);
+  flex-shrink: 0;
+  width: 20px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
   height: 20px;
-  flex-shrink: 0;
-  font-size: 0;
 }
 
-/* Archive task row: match today-view style */
 .archive-task {
-  border-radius: 5px;
-  padding: 6px 8px;
+  display: flex;
+  align-items: center;
   gap: 8px;
+  padding: 6px 8px;
+  border-radius: 5px;
+  font-size: var(--tm-font-size-md);
   transition: background 100ms;
   border-bottom: none;
 }
@@ -2454,19 +1662,17 @@ h2.daily-log__date {
 }
 
 .archive-task__text {
-  font-size: var(--tm-font-size-md);
+  flex: 1;
   color: var(--tm-text-secondary);
+  font-size: var(--tm-font-size-md);
   line-height: 1.45;
 }
 
-.archive-task__file {
-  font-size: var(--tm-font-size-xs);
-  color: var(--tm-text-muted);
-  opacity: 0.7;
-}
-
-/* Action buttons: reveal on hover */
 .archive-task__actions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+  margin-left: auto;
   opacity: 0;
   transition: opacity 120ms;
 }
@@ -2476,8 +1682,9 @@ h2.daily-log__date {
   opacity: 1;
 }
 
-/* Project cards in archive */
 .archive-view__project-card {
+  background: var(--tm-bg-card);
+  border: 1px solid var(--tm-border);
   border-radius: 10px;
   padding: 14px 16px 12px;
   margin-bottom: 8px;
@@ -2490,67 +1697,34 @@ h2.daily-log__date {
 
 .archive-view__project-card:hover {
   background: var(--tm-bg-card-hover);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+  box-shadow: var(--tm-shadow-overlay);
   transform: translateY(-1px);
   border-color: var(--tm-border-strong);
 }
 
 .archive-view__project-name {
-  font-size: var(--tm-font-size-lg);
   font-weight: 700;
+  color: var(--tm-text-primary);
+  font-size: var(--tm-font-size-lg);
   letter-spacing: -0.015em;
 }
 
 .archive-view__project-date {
   font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-muted);
+  margin-left: auto;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
 }
 
-/* ════════════════════════════════════════════════════════════════════
-   AREAS — card progress bar (needs companion TSX data attr)
-   ════════════════════════════════════════════════════════════════════ */
-
-/* Open/total fraction display */
-.areas-view__card-stats {
-  flex-direction: row;
-  gap: 6px;
-  align-items: baseline;
-}
-
 .areas-view__open-count {
-  font-size: var(--tm-font-size-xl);
+  color: var(--tm-accent-text);
   font-weight: 800;
+  font-size: var(--tm-font-size-xl);
   letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
-
-.areas-view__total-count {
-  font-size: var(--tm-font-size-xs);
-}
-
-/* Progress bar beneath stats */
-.areas-view__card-progress {
-  height: 4px;
-  width: 100%;
-  background: var(--tm-border-strong);
-  border-radius: 2px;
-  overflow: hidden;
-  margin-top: 6px;
-  flex-shrink: 0;
-  align-self: center;
-}
-
-.areas-view__card-progress-fill {
-  height: 100%;
-  background: var(--tm-accent);
-  border-radius: 2px;
-  transition: width 600ms cubic-bezier(0.16, 1, 0.3, 1);
-  min-width: 0;
-}
-
-/* ════════════════════════════════════════════════════════════════════
-   AREA CARDS — project chips
-   ════════════════════════════════════════════════════════════════════ */
 
 .areas-view__project-count {
   font-size: var(--tm-font-size-xs);
@@ -2564,47 +1738,12 @@ h2.daily-log__date {
   margin-top: 8px;
 }
 
-.areas-view__card-project-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--tm-font-size-xs);
-  padding: 1px 6px;
-  border-radius: 10px;
-  background: var(--tm-bg-elevated);
-  color: var(--tm-text-muted);
-  border: 1px solid var(--tm-border);
-}
-
-.areas-view__card-project-chip--more {
-  opacity: 0.6;
-}
-
-.areas-view__card-project-actions {
-  font-size: var(--tm-font-size-xs);
-  font-weight: 700;
-  background: var(--tm-accent);
-  color: var(--tm-on-accent);
-  border-radius: 8px;
-  padding: 0 4px;
-  min-width: 14px;
-  text-align: center;
-}
-
-/* ════════════════════════════════════════════════════════════════════
-   AREA DETAIL — project cards with progress
-   ════════════════════════════════════════════════════════════════════ */
-
 .area-detail__project-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: 100%;
 }
-
-/* ════════════════════════════════════════════════════════════════════
-   PROJECT BROWSER — task list CRUD
-   ════════════════════════════════════════════════════════════════════ */
 
 .projects-browser__add-task-row {
   display: flex;
@@ -2613,7 +1752,6 @@ h2.daily-log__date {
 }
 
 .projects-browser__task-actions {
-  /* Hidden but focusable: a keyboard user tabbing along the row reveals it (display: none could not). */
   display: flex;
   opacity: 0;
   pointer-events: none;
@@ -2645,21 +1783,6 @@ h2.daily-log__date {
   border: 1px solid var(--tm-accent);
   background: var(--tm-bg-base);
   color: var(--tm-text-primary);
-}
-
-/* ════════════════════════════════════════════════════════════════════
-   TASK VAULT — toolbar + rollover banner
-   ════════════════════════════════════════════════════════════════════ */
-
-/* .task-vault-view__toolbar rule lives at the bottom of this file */
-
-.task-vault-view__tools-btn {
-  opacity: 0.4;
-  transition: opacity 200ms;
-}
-
-.task-vault-view__tools-btn:hover {
-  opacity: 1;
 }
 
 .daily-log__rollover-header {
@@ -2700,32 +1823,6 @@ h2.daily-log__date {
   padding: 2px 0 4px;
 }
 
-/* Toolbar row — flush full-width strip at top of content area */
-.task-vault-view__toolbar-row {
-  flex-shrink: 0;
-  border-bottom: 1px solid var(--tm-border);
-  background: var(--tm-bg-surface);
-  z-index: var(--tm-layer-panel);
-  position: relative;
-}
-
-.task-vault-view__toolbar {
-  display: flex;
-  align-items: center;
-  padding: 4px 8px;
-  position: static;
-}
-
-/* Right-aligned group of controls */
-.task-vault-view__toolbar-right {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-}
-
-/* ── Context filter dropdown ──────────────────────────────────────────────── */
-
 .tv-context-filter {
   position: relative;
 }
@@ -2736,7 +1833,7 @@ h2.daily-log__date {
   border-radius: 6px;
   padding: 4px;
   min-width: 160px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--tm-shadow-overlay);
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -2781,8 +1878,6 @@ h2.daily-log__date {
   text-align: center;
 }
 
-/* ── Task vault split view (list + detail panel) ─────────────────────────── */
-
 .task-vault-view__main {
   flex: 1;
   overflow: hidden;
@@ -2799,8 +1894,6 @@ h2.daily-log__date {
   padding: 24px 32px;
 }
 
-/* ── Task detail panel ────────────────────────────────────────────────────── */
-
 .tv-detail-panel {
   position: absolute;
   right: 0;
@@ -2812,7 +1905,7 @@ h2.daily-log__date {
   flex-direction: column;
   overflow: hidden;
   background: var(--tm-bg-elevated);
-  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--tm-shadow-overlay);
   z-index: var(--tm-layer-panel);
 }
 
@@ -2859,8 +1952,6 @@ h2.daily-log__date {
 .tv-detail-panel__error {
   color: var(--tm-danger);
 }
-
-/* ── Detail section ─────────────────────────────────────────────────────── */
 
 .tv-detail__section {
   padding: 12px 0;
@@ -2947,8 +2038,6 @@ h2.daily-log__date {
   margin-left: auto;
 }
 
-/* ── Markdown rendered output ─────────────────────────────────────────────── */
-
 .tv-detail__markdown {
   font-size: var(--tm-font-size-md);
   line-height: 1.65;
@@ -2966,9 +2055,11 @@ h2.daily-log__date {
 .tv-detail__markdown h1 {
   font-size: var(--tm-font-size-lg);
 }
+
 .tv-detail__markdown h2 {
   font-size: var(--tm-font-size-md);
 }
+
 .tv-detail__markdown h3 {
   font-size: var(--tm-font-size-sm);
 }
@@ -2991,7 +2082,7 @@ h2.daily-log__date {
   background: var(--tm-bg-input);
   padding: 1px 4px;
   border-radius: 3px;
-  font-family: monospace;
+  font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
 }
 
@@ -3011,6 +2102,7 @@ h2.daily-log__date {
 .tv-detail__markdown strong {
   font-weight: 600;
 }
+
 .tv-detail__markdown em {
   font-style: italic;
 }
@@ -3023,23 +2115,6 @@ h2.daily-log__date {
 
 .tv-detail__markdown a:hover {
   opacity: 0.8;
-}
-
-/* ── Ghost subtask row ───────────────────────────────────────────────────── */
-
-.daily-log__ghost-subtask {
-  display: block;
-  width: 100%;
-  background: none;
-  border: none;
-  padding: 2px 6px;
-  font-size: var(--tm-font-size-xs);
-  color: var(--tm-text-muted);
-  text-align: left;
-  cursor: pointer;
-  opacity: 0.5;
-  border-radius: 3px;
-  margin-top: 2px;
 }
 
 .daily-log__ghost-subtask:hover {
@@ -3055,15 +2130,6 @@ h2.daily-log__date {
   margin-top: 2px;
 }
 
-/* ── Selected task highlight ─────────────────────────────────────────────── */
-
-.daily-log__task--selected {
-  background: var(--tm-accent-dim, color-mix(in srgb, var(--tm-accent) 8%, transparent));
-  border-radius: 4px;
-}
-
-/* ── Database Admin ──────────────────────────────────────────────────────── */
-
 .db-admin {
   display: flex;
   flex-direction: column;
@@ -3071,9 +2137,6 @@ h2.daily-log__date {
   padding: 14px 16px;
   max-height: 70vh;
   overflow-y: auto;
-  /* The rows below wrap, but a flex child defaults to min-width:auto and so
-     refuses to shrink below its content — which let the chip rows drive the
-     dialog wider than itself and scroll the header off sideways. */
   overflow-x: hidden;
   min-width: 0;
 }
@@ -3155,7 +2218,7 @@ h2.daily-log__date {
 .db-admin__stat-count {
   color: var(--tm-accent-text);
   font-weight: 600;
-  font-family: var(--tm-font-mono, monospace);
+  font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
 }
 
@@ -3188,7 +2251,7 @@ h2.daily-log__date {
   border-radius: 4px;
   padding: 8px 10px;
   font-size: var(--tm-font-size-sm);
-  font-family: var(--tm-font-mono, monospace);
+  font-family: var(--tm-font-mono);
   color: var(--tm-text-primary);
   resize: vertical;
   outline: none;
@@ -3208,7 +2271,7 @@ h2.daily-log__date {
   font-size: var(--tm-font-size-xs);
   color: var(--tm-text-muted);
   margin-bottom: 6px;
-  font-family: var(--tm-font-mono, monospace);
+  font-family: var(--tm-font-mono);
 }
 
 .db-admin__error {
@@ -3218,7 +2281,7 @@ h2.daily-log__date {
   border: 1px solid color-mix(in srgb, var(--tm-danger) 25%, transparent);
   border-radius: 4px;
   padding: 8px 10px;
-  font-family: var(--tm-font-mono, monospace);
+  font-family: var(--tm-font-mono);
   white-space: pre-wrap;
   word-break: break-all;
 }
@@ -3233,7 +2296,7 @@ h2.daily-log__date {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--tm-font-size-xs);
-  font-family: var(--tm-font-mono, monospace);
+  font-family: var(--tm-font-mono);
 }
 
 .db-admin__table th {
@@ -3287,7 +2350,6 @@ h2.daily-log__date {
   opacity: 0.7;
 }
 
-/* A modal shell (a native dialog): it centres this and draws the backdrop. */
 .db-admin__confirm {
   background: var(--tm-bg-base);
   border: 1px solid var(--tm-border);
@@ -3309,7 +2371,7 @@ h2.daily-log__date {
 
 .db-admin__confirm-sql {
   font-size: var(--tm-font-size-xs);
-  font-family: var(--tm-font-mono, monospace);
+  font-family: var(--tm-font-mono);
   color: var(--tm-text-muted);
   background: var(--tm-bg-elevated);
   padding: 8px 10px;
@@ -3324,34 +2386,16 @@ h2.daily-log__date {
   justify-content: flex-end;
 }
 
-/* ── Inline first-subtask add row ────────────────────────────────── */
 .daily-log__subtask-add-row--inline {
   padding-left: 28px;
   padding-bottom: 4px;
 }
-
-/* task-status--blocked covered by token block above */
 
 .daily-log__task--blocked {
   border-left: 2px solid var(--tm-border-strong);
   padding-left: 6px;
 }
 
-.daily-log__blocked-reason {
-  display: inline-block;
-  margin-left: 8px;
-  font-size: var(--tm-font-size-xs);
-  color: var(--tm-warning);
-  opacity: 0.85;
-  font-style: italic;
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: middle;
-}
-
-/* ── Drag handle ─────────────────────────────────────────────────── */
 .daily-log__drag-handle {
   display: inline-flex;
   align-items: center;
@@ -3376,19 +2420,10 @@ h2.daily-log__date {
   cursor: grabbing;
 }
 
-/* ── Drag-over target highlight ──────────────────────────────────── */
 .daily-log__task--drag-over {
   border-top: 2px solid var(--tm-accent);
 }
 
-/* ── Done-section divider ────────────────────────────────────────── */
-.daily-log__done-divider {
-  margin: 8px 0 4px;
-  border-top: 1px dashed var(--tm-border);
-  opacity: 0.6;
-}
-
-/* ── Backlog section ─────────────────────────────────────────────── */
 .daily-log__backlog-divider {
   margin: 16px 0 8px;
   border-top: 1px solid color-mix(in srgb, var(--tm-text-muted) 20%, transparent);
@@ -3474,8 +2509,6 @@ h2.daily-log__date {
   opacity: 1;
 }
 
-/* ── Block modal ─────────────────────────────────────────────────── */
-/* A modal shell (a native dialog): it centres this and draws the backdrop. */
 .daily-log__block-modal {
   background: var(--tm-bg-surface);
   border: 1px solid var(--tm-border);
@@ -3485,7 +2518,7 @@ h2.daily-log__date {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--tm-shadow-overlay);
 }
 
 .daily-log__block-modal-header {
@@ -3504,7 +2537,6 @@ h2.daily-log__date {
   color: var(--tm-text-secondary);
 }
 
-/* A field in a modal */
 .daily-log__block-modal-textarea {
   background: var(--tm-bg-base);
   border: 1px solid var(--tm-border-strong);
@@ -3513,9 +2545,6 @@ h2.daily-log__date {
   font-size: var(--tm-font-size-md);
   font-family: inherit;
   outline: none;
-}
-
-.daily-log__block-modal-textarea {
   padding: 8px;
   resize: vertical;
   transition: border-color 0.15s;
@@ -3568,7 +2597,6 @@ h2.daily-log__date {
   gap: 8px;
 }
 
-/* ── Recurrence modal layout rows ────────────────────────────────── */
 .recurrence-modal__interval-row,
 .recurrence-modal__days-row,
 .recurrence-modal__end-row {
@@ -3647,28 +2675,33 @@ h2.daily-log__date {
 .cal-dot--open {
   background: var(--tm-accent);
 }
+
 .cal-dot--progress {
   background: var(--tm-warning);
 }
+
 .cal-dot--blocked {
   background: var(--tm-warning);
 }
+
 .cal-dot--done {
   background: var(--tm-success);
 }
+
 .cal-dot--migrated {
   background: var(--tm-text-muted);
   opacity: 0.5;
 }
+
 .cal-dot--review {
   background: var(--tm-accent);
 }
+
 .cal-dot--cancelled {
   background: var(--tm-text-muted);
   opacity: 0.35;
 }
 
-/* ── Vault Sidebar Calendar Panel ─────────────────────────────── */
 .vault-cal-panel {
   display: flex;
   flex-direction: column;
@@ -3685,7 +2718,6 @@ h2.daily-log__date {
   width: 100%;
 }
 
-/* ── Calendar Panel ───────────────────────────────────────────── */
 .cal-drawer {
   width: 252px;
   flex-shrink: 0;
@@ -3799,7 +2831,6 @@ h2.daily-log__date {
   flex-wrap: wrap;
 }
 
-/* ── Drawer day panel ── */
 .cal-drawer__day-panel {
   margin-top: 12px;
   padding-top: 10px;
@@ -3864,18 +2895,23 @@ h2.daily-log__date {
 .cal-drawer__day-task--open .cal-drawer__day-task-dot {
   background: var(--tm-accent);
 }
+
 .cal-drawer__day-task--in-progress .cal-drawer__day-task-dot {
   background: var(--tm-warning);
 }
+
 .cal-drawer__day-task--blocked .cal-drawer__day-task-dot {
   background: var(--tm-warning);
 }
+
 .cal-drawer__day-task--done .cal-drawer__day-task-dot {
   background: var(--tm-success);
 }
+
 .cal-drawer__day-task--in-review .cal-drawer__day-task-dot {
   background: var(--tm-accent);
 }
+
 .cal-drawer__day-task--migrated .cal-drawer__day-task-dot,
 .cal-drawer__day-task--cancelled .cal-drawer__day-task-dot {
   background: var(--tm-text-muted);
@@ -3904,14 +2940,11 @@ h2.daily-log__date {
   flex-shrink: 0;
 }
 
-/* ── DateTimePicker ──────────────────────────────────────────────── */
-
 .dtp {
   display: inline-flex;
   position: relative;
 }
 
-/* Trigger button */
 .dtp__trigger {
   display: inline-flex;
   align-items: center;
@@ -3951,15 +2984,12 @@ h2.daily-log__date {
   text-align: left;
 }
 
-/* Popover */
 .dtp__popover {
   padding: 0;
   background: var(--tm-bg-card);
   border: 1px solid var(--tm-border-strong);
   border-radius: 12px;
-  box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--tm-shadow-overlay);
   overflow: hidden;
   min-width: 260px;
 }
@@ -3968,7 +2998,6 @@ h2.daily-log__date {
   min-width: 380px;
 }
 
-/* Time-only: compact, no empty calendar space */
 .dtp__popover--time-only {
   min-width: 0;
   width: 160px;
@@ -3992,7 +3021,6 @@ h2.daily-log__date {
   text-align: center;
 }
 
-/* Shortcuts strip */
 .dtp__shortcuts {
   display: flex;
   flex-wrap: wrap;
@@ -4023,7 +3051,6 @@ h2.daily-log__date {
   border-color: var(--tm-accent);
 }
 
-/* The chosen option. After each button's base rule, so it wins. */
 .recurrence-modal__day-btn--active,
 .interval-picker__btn--active,
 .interval-picker__btn--custom.interval-picker__btn--active,
@@ -4033,12 +3060,10 @@ h2.daily-log__date {
   color: var(--tm-accent-text);
 }
 
-/* Body: calendar + time side by side */
 .dtp__body {
   display: flex;
 }
 
-/* Calendar */
 .dtp__calendar {
   flex: 1;
   padding: 10px 12px;
@@ -4124,7 +3149,6 @@ h2.daily-log__date {
   cursor: not-allowed;
 }
 
-/* Time panel */
 .dtp__time {
   display: flex;
   flex-direction: column;
@@ -4132,7 +3156,6 @@ h2.daily-log__date {
   min-width: 100px;
 }
 
-/* AM/PM toggle */
 .dtp__ampm-toggle {
   display: flex;
   border-bottom: 1px solid var(--tm-border);
@@ -4224,7 +3247,6 @@ h2.daily-log__date {
   background: linear-gradient(135deg, var(--tm-accent), var(--tm-accent));
 }
 
-/* Footer */
 .dtp__footer {
   display: flex;
   justify-content: space-between;
@@ -4234,7 +3256,6 @@ h2.daily-log__date {
   gap: 8px;
 }
 
-/* Width variants for trigger when used as a form field */
 .dtp--full {
   display: flex;
   width: 100%;
@@ -4245,17 +3266,11 @@ h2.daily-log__date {
   width: 100%;
 }
 
-/* ════════════════════════════════════════════════════════════════════
-   AREAS VIEW — add-btn sizing & rename UI
-   ════════════════════════════════════════════════════════════════════ */
-
-/* Match button height to SmartTaskInput (~34px) */
 .area-detail__add-btn {
   height: 34px;
   flex-shrink: 0;
 }
 
-/* Rename row: inline input + Save/Cancel buttons */
 .area-detail__rename-row {
   display: flex;
   align-items: center;
@@ -4279,7 +3294,6 @@ h2.daily-log__date {
   white-space: nowrap;
 }
 
-/* Pencil icon button inside h2 — tuck close to the heading text */
 .area-detail__rename-btn {
   margin-left: 6px;
   opacity: 0;
@@ -4292,11 +3306,6 @@ h2.daily-log__date {
   opacity: 1;
 }
 
-/* ════════════════════════════════════════════════════════════════════
-   PROJECTS BROWSER — rename, add-btn, icon checkboxes
-   ════════════════════════════════════════════════════════════════════ */
-
-/* Name + pencil icon: show pencil on hover */
 .projects-browser__name-wrap {
   display: inline-flex;
   align-items: center;
@@ -4313,43 +3322,24 @@ h2.daily-log__date {
   opacity: 1;
 }
 
-/* Rename row inside card header */
-.projects-browser__rename-row {
-  flex: 1;
-  min-width: 0;
-}
-
-.projects-browser__rename-input {
-  font-size: var(--tm-font-size-lg);
-  font-weight: 600;
-}
-
-/* Add task button to match SmartTaskInput height */
 .projects-browser__add-btn {
   height: 34px;
   flex-shrink: 0;
 }
 
-/* Done-task icon: non-interactive, just decoration */
 .projects-browser__task-done-icon {
   pointer-events: none;
   opacity: 0.5;
 }
 
-/* The dialog owns the width now — this used to set its own 760px, which is
-   wider than the panel and scrolled the panel's own header off sideways. */
 .tv-data-tools[data-wide] {
   width: 100%;
 }
 
-/* A past day still holding unfinished work. Marked by an edge as well as a
-   colour, so it does not depend on hue alone. */
 .cal-drawer__cell--overdue {
   box-shadow: inset 0 -2px 0 var(--tm-danger);
 }
 
-/* The rail's default view. It used to repeat today's tasks — the same list the
-   main column is already showing. */
 .cal-drawer__week {
   padding: 8px 0 4px;
 }
@@ -4380,4 +3370,555 @@ h2.daily-log__date {
   color: var(--tm-text-muted);
   font-family: var(--tm-font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+.daily-log__date {
+  font-size: inherit;
+  font-weight: inherit;
+  margin: 0 0 28px;
+  color: var(--tm-text-primary);
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.daily-log__date-text {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.daily-log__date-title {
+  margin: 0;
+  font-family: var(--tm-font-ui);
+  font-size: var(--tm-font-size-display);
+  font-weight: 600;
+  color: var(--tm-text-primary);
+}
+
+.daily-log__date-nav,
+.daily-log__tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.daily-log__meter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 14px;
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-text-muted);
+}
+
+.daily-log__meter-segments {
+  display: flex;
+  flex: 1;
+  gap: 3px;
+}
+
+.daily-log__meter-segments i {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--tm-track);
+}
+
+.daily-log__meter-segments .daily-log__meter-segment--done {
+  background: var(--tm-success);
+}
+
+.daily-log__meter-segments .daily-log__meter-segment--blocked {
+  background: var(--tm-warning);
+}
+
+.daily-log__meter-label {
+  font-family: var(--tm-font-mono);
+}
+
+.daily-log__composer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--tm-border);
+  border-radius: 6px;
+  background: var(--tm-bg-card);
+  color: var(--tm-text-muted);
+  font: inherit;
+  cursor: text;
+}
+
+.daily-log__composer:hover {
+  border-color: var(--tm-border-strong);
+}
+
+.daily-log__composer-placeholder {
+  flex: 1;
+  text-align: left;
+}
+
+.daily-log__composer-hint,
+.inbox-view__capture-hint {
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-muted);
+}
+
+.daily-log__list .daily-log__task,
+.daily-log__task {
+  min-height: 40px;
+  padding: 6px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--tm-overlay);
+  border-radius: 0;
+  background: transparent;
+}
+
+.daily-log__task--selected {
+  background: var(--tm-accent-dim, color-mix(in srgb, var(--tm-accent) 8%, transparent));
+  border-radius: 4px;
+  box-shadow: inset 2px 0 0 var(--tm-accent);
+}
+
+.daily-log__task-line1 {
+  display: flex;
+  align-items: center;
+  min-height: 22px;
+  gap: 8px;
+}
+
+.daily-log__task-text {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.daily-log__task-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 1px;
+  margin: 0;
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-text-muted);
+}
+
+.daily-log__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.daily-log__meta--context {
+  font-family: var(--tm-font-mono);
+}
+
+.daily-log__meta--warn {
+  color: var(--tm-warning);
+}
+
+.daily-log__blocked-reason {
+  display: flex;
+  margin-left: 8px;
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-warning);
+  opacity: 0.85;
+  font-style: italic;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.daily-log__task .daily-log__task-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.daily-log__task:hover .daily-log__task-actions,
+.daily-log__task:focus-within .daily-log__task-actions,
+.daily-log__task-actions:has(.daily-log__row-menu) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.daily-log__more {
+  position: relative;
+}
+
+.daily-log__row-menu .tmui-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.daily-log__row-menu .tmui-kbd {
+  margin-left: auto;
+}
+
+.daily-log__group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 14px 4px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--tm-text-muted);
+  font: inherit;
+  font-size: var(--tm-font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.daily-log__group-count {
+  font-family: var(--tm-font-mono);
+  font-style: normal;
+  color: var(--tm-text-faint);
+}
+
+.daily-log__ghost-subtask {
+  display: inline-flex;
+  width: 100%;
+  background: none;
+  border: none;
+  padding: 2px 6px;
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-muted);
+  text-align: left;
+  cursor: pointer;
+  opacity: 0.5;
+  border-radius: 3px;
+  margin-top: 2px;
+  align-items: center;
+  gap: 6px;
+}
+
+.vault-sidebar__heading {
+  padding: 4px 10px 8px;
+  font-size: var(--tm-font-size-xs);
+  font-weight: 600;
+  color: var(--tm-text-muted);
+}
+
+.vault-sidebar__badge {
+  margin-left: auto;
+  color: var(--tm-text-muted);
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-font-size-sm);
+  font-weight: 500;
+}
+
+.vault-sidebar__capture {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--tm-border);
+  border-radius: 6px;
+  background: var(--tm-bg-card);
+  color: var(--tm-text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.vault-sidebar__capture .tmui-kbd {
+  margin-left: auto;
+}
+
+.capture-modal__palette {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.capture-modal__parsed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.capture-modal__destination {
+  color: var(--tm-text-muted);
+}
+
+.capture-modal__hint {
+  margin: 0;
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-text-muted);
+}
+
+.tv-data-tools__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tv-data-tools__tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.tv-data-tools__tile,
+.inbox-processor__option {
+  display: flex;
+  border: 1px solid var(--tm-border);
+  border-radius: 8px;
+  background: var(--tm-bg-card);
+  color: var(--tm-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tv-data-tools__tile:hover,
+.inbox-processor__option:hover {
+  background: var(--tm-bg-card-hover);
+}
+
+.tv-data-tools__tile {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px;
+}
+
+.tv-data-tools__tile small {
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-text-muted);
+}
+
+.tv-data-tools__status {
+  margin: 0;
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-success);
+}
+
+.tv-data-tools__status--failed {
+  color: var(--tm-danger);
+}
+
+.inbox-processor__progress {
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-text-muted);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.inbox-processor__bar {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--tm-track);
+}
+
+.inbox-processor__bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--tm-accent);
+}
+
+.inbox-processor__text {
+  font-size: var(--tm-font-size-2xl);
+  font-weight: 600;
+  margin: 20px 0 6px;
+  color: var(--tm-text-primary);
+}
+
+.inbox-processor__options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.inbox-processor__option {
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+}
+
+.inbox-processor__option--primary {
+  border-color: var(--tm-accent);
+}
+
+.inbox-processor__option--danger {
+  color: var(--tm-danger);
+}
+
+.inbox-processor__option-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.inbox-processor__option-text small {
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-text-muted);
+}
+
+.task-vault-view__list:has(.smart-input__dropdown) .daily-log__list {
+  opacity: 0.45;
+}
+
+.smart-input__option-detail {
+  margin-left: auto;
+  font-style: normal;
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-muted);
+}
+
+.smart-input__keys {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 6px 10px;
+  border-top: 1px solid var(--tm-overlay);
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-muted);
+}
+
+.projects-browser__card-header {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.projects-browser__no-next,
+.areas-view__project-open--none {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--tm-warning);
+}
+
+.projects-browser__open,
+.areas-view__project-open,
+.projects-browser__deadline small {
+  font-family: var(--tm-font-mono);
+  font-style: normal;
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-muted);
+}
+
+.projects-browser__deadline {
+  display: flex;
+  flex-direction: column;
+}
+
+.projects-browser__deadline--none {
+  color: var(--tm-text-faint);
+}
+
+.projects-browser__more {
+  position: relative;
+}
+
+.areas-view__card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.areas-view__card-projects {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.areas-view__card-project,
+.area-detail__project-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border: 0;
+  border-top: 1px solid var(--tm-overlay);
+  background: transparent;
+  color: var(--tm-text-secondary);
+  font: inherit;
+  text-align: left;
+  width: 100%;
+}
+
+.areas-view__card-project .areas-view__project-open,
+.area-detail__project-card .areas-view__project-open {
+  margin-left: auto;
+}
+
+.archive-view__day .archive-view__section-title {
+  margin: 18px 0 6px;
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-text-muted);
+}
+
+.tv-detail__facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+  margin: 0 0 16px;
+  font-size: var(--tm-font-size-sm);
+}
+
+.tv-detail__facts dt {
+  color: var(--tm-text-muted);
+}
+
+.tv-detail__facts dd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--tm-text-primary);
+}
+
+.tv-detail__facts .tv-detail__fact--muted {
+  color: var(--tm-text-faint);
+}
+
+.tv-detail__count {
+  font-family: var(--tm-font-mono);
+  font-style: normal;
+  color: var(--tm-text-muted);
+}
+
+.tv-detail__subtasks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tv-detail__subtasks li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
 }

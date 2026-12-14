@@ -49,6 +49,18 @@ function extractTagsSingleTagsExtractsContextTagTests() {
     expect(result.area).toBe('Work')
     expect(result.text).not.toContain('#work')
   })
+
+  it('keeps a hash followed only by digits in the text and reads no area from it', () => {
+    const result = extractTags('Review PR #488')
+    expect(result.area).toBeUndefined()
+    expect(result.text).toBe('Review PR #488')
+  })
+
+  it('reads a hash tag that mixes letters and digits as an area', () => {
+    const result = extractTags('Plan roadmap #q1')
+    expect(result.area).toBe('Q1')
+    expect(result.text).toBe('Plan roadmap')
+  })
 }
 
 function extractTagsMetadataTests() {

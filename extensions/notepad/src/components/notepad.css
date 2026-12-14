@@ -33,25 +33,50 @@
 .notepad-view__toolbar {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--tm-border);
-  height: 36px;
+  gap: 12px;
+  padding: 0 16px 0 24px;
+  border-bottom: 1px solid var(--tm-overlay);
+  height: 48px;
   flex-shrink: 0;
 }
 
-.notepad-view__save-status {
-  margin-right: auto;
-  font-size: var(--tm-font-size-xs);
+.notepad-view__crumb {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-text-muted);
+  white-space: nowrap;
+}
+
+.notepad-view__crumb-separator {
+  margin: 0 8px;
+  color: var(--tm-text-faint);
+}
+
+.notepad-view__crumb-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.notepad-view__save {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   color: var(--tm-text-muted);
 }
 
-.notepad-view__toolbar-divider {
-  width: 1px;
-  height: 16px;
-  margin: 0 6px;
-  background: var(--tm-border);
+.notepad-view__save svg {
+  width: 14px;
+  height: 14px;
+}
+
+.notepad-view__toolbar-spacer {
+  flex: 1;
+}
+
+.notepad-view__save-status {
+  font-size: var(--tm-font-size-xs);
 }
 
 .notepad-view__editor-wrap {
@@ -78,16 +103,12 @@
   border-radius: 50%;
   color: var(--tm-on-accent);
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
-  transition:
-    transform 80ms ease,
-    box-shadow 80ms ease;
+  transition: transform 80ms ease;
   line-height: 0;
 }
 
 .notepad-add-comment-btn:hover {
   transform: translateY(-2px) scale(1.1);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
 }
 
 /* Composer styles */
@@ -136,12 +157,11 @@
 .notepad-view__rail {
   display: flex;
   flex-direction: column;
-  width: 260px;
+  padding-inline: 8px 20px;
+  width: 300px;
   min-width: 180px;
   flex-shrink: 0;
   overflow: hidden;
-  border-left: 1px solid var(--tm-border);
-  background: var(--tm-bg-surface);
 }
 
 /* `display: flex` above outranks the hidden attribute's UA `display: none`, so
@@ -170,7 +190,6 @@
      instead of forcing the panel taller. Alone in the rail it takes all of it. */
   flex: 1 1 0;
   min-height: 0;
-  border-bottom: 1px solid var(--tm-border);
 }
 
 .notepad-outline__header {
@@ -178,8 +197,7 @@
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
-  height: 36px;
-  padding: 0 6px 0 12px;
+  padding: 16px 0 6px;
   color: var(--tm-text-muted);
   font-size: var(--tm-font-size-xs);
   font-weight: 600;
@@ -202,8 +220,9 @@
 .notepad-outline__item {
   display: block;
   width: 100%;
-  padding: 3px 12px 3px calc(12px + var(--outline-depth, 0) * 12px);
+  padding: 3px 0 3px calc(10px + var(--outline-depth, 0) * 10px);
   border: none;
+  border-left: 1px solid var(--tm-overlay);
   background: transparent;
   color: var(--tm-text-muted);
   font: inherit;
@@ -217,7 +236,12 @@
 }
 
 .notepad-outline__item:hover {
-  background: var(--tm-overlay-soft);
+  border-left-color: var(--tm-accent-text);
+  color: var(--tm-text-primary);
+}
+
+.notepad-outline__item--current {
+  border-left: 2px solid var(--tm-accent-text);
   color: var(--tm-text-primary);
 }
 
@@ -260,18 +284,6 @@
   color: var(--tm-text-muted);
 }
 
-.notepad-search-kbd {
-  font-size: var(--tm-font-size-xs);
-  color: var(--tm-text-muted);
-  background: var(--tm-overlay-soft);
-  border: 1px solid var(--tm-border-strong);
-  border-radius: 4px;
-  padding: 1px 4px;
-  font-family: monospace;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
 .notepad-tag-filter {
   position: relative;
   padding: 4px 8px;
@@ -297,7 +309,7 @@
   background: var(--tm-bg-elevated);
   border: 1px solid var(--tm-border);
   border-radius: 7px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--tm-shadow-overlay);
   padding: 4px;
   max-height: 240px;
   overflow-y: auto;
@@ -469,45 +481,62 @@
   padding-left: 14px;
 }
 
-.notepad-folder-empty {
-  padding: 6px 10px;
-  font-size: var(--tm-font-size-xs);
-  color: var(--tm-text-muted);
-  font-style: italic;
-}
-
 /* ── Context menu separator ─────────────────────────────────────── */
 .notepad-context-menu__separator {
   height: 1px;
-  background: var(--tm-border);
-  margin: 2px 0;
+  background: var(--tm-overlay);
+  margin: 4px 0;
 }
 
 /* ── Note row ───────────────────────────────────────────────────── */
 .notepad-note-row {
   display: flex;
-  flex-direction: column;
+  gap: 10px;
   width: 100%;
   text-align: left;
   background: transparent;
   border: none;
-  border-bottom: 1px solid var(--tm-border);
-  padding: 8px 10px;
+  border-radius: var(--tm-radius-md);
+  padding: 9px 8px;
   cursor: pointer;
   color: inherit;
   font-family: inherit;
   transition: background 80ms ease;
 }
 
+.notepad-note-row__icon {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  color: var(--tm-text-muted);
+}
+
+.notepad-note-row__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.notepad-note-row__preview {
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .notepad-note-row:hover {
-  background: var(--tm-bg-card-hover);
+  background: var(--tm-overlay-soft);
 }
 
 .notepad-note-row--selected {
-  background: var(--tm-accent-dim);
+  background: var(--tm-overlay);
 }
 
 .notepad-note-row__title {
+  display: block;
   font-size: var(--tm-font-size-md);
   font-weight: 500;
   color: var(--tm-text-primary);
@@ -516,53 +545,20 @@
   text-overflow: ellipsis;
 }
 
-.notepad-note-row__tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-  margin-top: 3px;
-}
-
 .notepad-note-row__tag {
-  font-size: var(--tm-font-size-xs);
-  background: var(--tm-overlay-soft);
-  border: 1px solid var(--tm-border-strong);
-  border-radius: 8px;
   color: var(--tm-text-muted);
-  padding: 1px 6px;
   white-space: nowrap;
-}
-
-.notepad-note-row__meta {
-  font-size: var(--tm-font-size-xs);
-  color: var(--tm-text-muted);
-  margin-top: 3px;
 }
 
 .notepad-note-row__meta-line {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   font-size: var(--tm-font-size-xs);
-  color: var(--tm-text-muted);
+  color: var(--tm-text-faint);
   margin-top: 2px;
   min-width: 0;
-}
-
-.notepad-note-row__time {
-  flex-shrink: 0;
-}
-
-.notepad-note-row__dot {
-  flex-shrink: 0;
-  opacity: 0.5;
-}
-
-.notepad-note-row__tags-inline {
-  opacity: 0.7;
-  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* ── Empty state ────────────────────────────────────────────────── */
@@ -621,41 +617,27 @@
 /* ── Quick-create overlay ───────────────────────────────────────── */
 /* A modal shell (a native dialog): it centres this and draws the backdrop. */
 .notepad-quick-create {
-  width: 520px;
+  width: 560px;
   max-width: calc(100vw - 40px);
   background: var(--tm-bg-elevated);
   border: 1px solid var(--tm-border);
-  border-radius: 10px;
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
+  border-radius: var(--tm-radius-lg);
+  box-shadow: var(--tm-shadow-overlay);
   display: flex;
   flex-direction: column;
-  gap: 0;
+  padding: 16px;
+  box-sizing: border-box;
   overflow: hidden;
 }
 
 .notepad-quick-create__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 10px 14px 8px;
 }
 
-.notepad-quick-create__vault-status {
-  font-size: var(--tm-font-size-xs);
-  color: var(--tm-text-muted);
-}
-
-.notepad-quick-create__vault-status code {
-  font-family: var(--tm-font-mono, monospace);
-  background: var(--tm-overlay-soft);
-  padding: 0 3px;
-  border-radius: 3px;
-}
-
-.notepad-quick-create__divider {
-  height: 1px;
-  background: var(--tm-border);
-  flex-shrink: 0;
+.notepad-quick-create__header .tmui-segmented__option svg {
+  width: 14px;
+  height: 14px;
 }
 
 .notepad-quick-create__title-input {
@@ -664,24 +646,22 @@
   background: transparent;
   border: none;
   outline: none;
-  font-size: var(--tm-font-size-md);
-  font-weight: 500;
+  font-size: var(--tm-font-size-2xl);
+  font-weight: 600;
   color: var(--tm-text-primary);
-  padding: 8px 14px 6px;
+  margin: 18px 0 6px;
+  padding: 0 4px;
   font-family: inherit;
 }
 
 .notepad-quick-create__title-input::placeholder {
-  color: var(--tm-text-muted);
-  font-weight: 400;
+  color: var(--tm-text-faint);
 }
 
 .notepad-quick-create__body {
   display: flex;
   flex-direction: column;
-  gap: 0;
-  padding: 0;
-  height: 160px;
+  height: 140px;
   overflow: hidden;
 }
 
@@ -704,18 +684,49 @@
 .notepad-quick-create__footer {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  border-top: 1px solid var(--tm-border);
+  gap: 8px;
+  padding-top: 12px;
+  margin-top: 8px;
+  border-top: 1px solid var(--tm-overlay);
 }
 
 .notepad-quick-create__tags {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   flex: 1;
   min-width: 0;
+  color: var(--tm-text-secondary);
+}
+
+.notepad-quick-create__folder {
+  flex-shrink: 0;
+}
+
+.notepad-quick-create__folder-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 12px;
+  background: var(--tm-accent-dim);
+  color: var(--tm-accent-text);
+  font-family: var(--tm-font-ui);
+  font-size: var(--tm-font-size-sm);
+  cursor: pointer;
+}
+
+.notepad-quick-create__folder-chip svg {
+  width: 13px;
+  height: 13px;
+}
+
+.notepad-quick-create__tag-icon {
+  width: 13px;
+  height: 13px;
 }
 
 .notepad-quick-create__tag-input {
@@ -739,6 +750,12 @@
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+}
+
+.notepad-quick-create__export-name {
+  margin-right: 6px;
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-muted);
 }
 
 /* ── Tag chip input (QuickCreate) ──────────────────────────────── */
@@ -827,10 +844,20 @@
 }
 
 .notepad-editor-cm .cm-scroller {
-  font-family: var(--tm-font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--tm-font-ui);
   /* Set by NoteEditor from the "Editor font size" setting. */
-  font-size: var(--notepad-editor-font-size, 14px);
+  font-size: var(--notepad-editor-font-size, 16px);
   line-height: 1.65;
+}
+
+.notepad-view__editor-wrap .notepad-editor-cm .cm-content {
+  max-width: 68ch;
+  padding: 44px 56px 64px 72px;
+}
+
+/* Source mode edits the raw Markdown, so it keeps the code face. */
+.notepad-editor-cm--source .cm-scroller {
+  font-family: var(--tm-font-mono);
 }
 
 .notepad-editor-cm .cm-focused {
@@ -914,34 +941,23 @@
 }
 
 /* ── Export dialog ──────────────────────────────────────────────── */
-.notepad-export-dialog {
-  width: 560px;
-  max-width: calc(100vw - 40px);
-  background: var(--tm-bg-elevated);
-  border: 1px solid var(--tm-border);
-  border-radius: 12px;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
 .notepad-export-dialog__body {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
 }
 
-.notepad-export-dialog__field {
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--tm-border);
+.notepad-export-dialog__options {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .notepad-export-dialog__field-label {
   font-size: var(--tm-font-size-xs);
+  font-weight: 600;
   color: var(--tm-text-muted);
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .notepad-export-dialog__folder-row {
@@ -950,147 +966,64 @@
   gap: 8px;
 }
 
+.notepad-export-dialog__folder-icon {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  color: var(--tm-text-muted);
+}
+
 .notepad-export-dialog__folder-input {
   flex: 1;
-  font-family: var(--tm-font-mono, monospace);
-  transition: border-color 100ms ease;
+  min-width: 0;
+  font-family: var(--tm-font-mono);
 }
 
-/* Scope segmented tabs */
-.notepad-export-dialog__scope-tabs {
-  width: 100%;
-}
-
-/* Toggle row */
-.notepad-export-dialog__toggle-row {
+.notepad-export-dialog__check-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--tm-border);
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.notepad-export-dialog__check-text {
+  display: flex;
+  flex-direction: column;
   font-size: var(--tm-font-size-md);
   color: var(--tm-text-primary);
 }
 
-.notepad-export-dialog__toggle-desc {
-  font-size: var(--tm-font-size-sm);
+.notepad-export-dialog__check-description {
+  font-size: var(--tm-font-size-xs);
   color: var(--tm-text-muted);
 }
 
-/* Preview box */
 .notepad-export-dialog__preview {
-  margin: 0 18px 14px;
-  background: var(--tm-scrim);
-  border: 1px solid var(--tm-border);
-  border-radius: 6px;
+  background: var(--tm-overlay-subtle);
+  border: 1px solid var(--tm-overlay);
+  border-radius: var(--tm-radius-md);
   padding: 12px 14px;
-  margin-top: 14px;
-}
-
-.notepad-export-dialog__preview-line {
+  font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-sm);
-  font-family: var(--tm-font-mono, monospace);
-  color: var(--tm-text-muted);
   line-height: 1.7;
+  color: var(--tm-text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .notepad-export-dialog__preview-filename {
-  color: var(--tm-text-secondary);
-  margin-bottom: 2px;
+  color: var(--tm-text-primary);
+  font-weight: 600;
+  margin-bottom: 4px;
 }
 
-.notepad-export-dialog__footer {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 18px 14px;
-  border-top: 1px solid var(--tm-border);
+.notepad-export-dialog__preview-heading {
+  margin-top: 1.7em;
 }
 
 .notepad-export-dialog__footer-meta {
-  flex: 1;
-  font-size: var(--tm-font-size-sm);
+  margin-top: 8px;
+  font-size: var(--tm-font-size-xs);
   color: var(--tm-text-muted);
-}
-
-/* ── Toggle switch (notepad) ────────────────────────────────────── */
-.notepad-toggle {
-  position: relative;
-  width: 40px;
-  height: 22px;
-  border-radius: 11px;
-  border: none;
-  background: var(--tm-overlay-strong);
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background 150ms ease;
-}
-
-.notepad-toggle::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--tm-overlay-strong);
-  transition:
-    transform 150ms ease,
-    background 150ms ease;
-}
-
-.notepad-toggle--on {
-  background: var(--tm-accent);
-}
-
-.notepad-toggle--on::after {
-  transform: translateX(18px);
-  background: var(--tm-bg-elevated);
-}
-
-/* ── Segmented control (notepad) ────────────────────────────────── */
-.notepad-segmented {
-  display: inline-flex;
-  background: var(--tm-overlay-soft);
-  border: 1px solid var(--tm-border-strong);
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-.notepad-segmented__btn {
-  background: transparent;
-  border: none;
-  border-right: 1px solid var(--tm-border-strong);
-  color: var(--tm-text-muted);
-  font-size: var(--tm-font-size-sm);
-  font-family: inherit;
-  padding: 6px 12px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition:
-    background 80ms ease,
-    color 80ms ease;
-}
-
-.notepad-segmented__btn:last-child {
-  border-right: none;
-}
-
-.notepad-segmented__btn:hover {
-  color: var(--tm-text-primary);
-  background: var(--tm-overlay-soft);
-}
-
-.notepad-segmented__btn--active {
-  background: var(--tm-accent);
-  color: var(--tm-on-accent);
-}
-
-.notepad-segmented__btn--active:hover {
-  background: var(--tm-accent);
-  background: var(--tm-accent-hover, var(--tm-accent));
 }
 
 /* ── Task checkboxes ────────────────────────────────────────────── */
@@ -1143,25 +1076,23 @@ input[type='checkbox'].notepad-task-checkbox {
 
 .notepad-table {
   border-collapse: collapse;
-  font-size: 0.95em;
+  font-size: var(--tm-font-size-md);
+  font-variant-numeric: tabular-nums;
   min-width: 100%;
 }
 
 .notepad-table th,
 .notepad-table td {
-  border: 1px solid var(--tm-border-strong);
-  padding: 5px 10px;
+  border-bottom: 1px solid var(--tm-overlay);
+  padding: 7px 10px;
   text-align: left;
   vertical-align: top;
 }
 
 .notepad-table th {
   font-weight: 600;
-  background: var(--tm-overlay-subtle);
-}
-
-.notepad-table tbody tr:nth-child(even) {
-  background: var(--tm-overlay-subtle);
+  color: var(--tm-text-secondary);
+  border-bottom-color: var(--tm-border-strong);
 }
 
 /* ── Alerts (GitHub callouts) ───────────────────────────────────── */
@@ -1210,15 +1141,14 @@ input[type='checkbox'].notepad-task-checkbox {
 /* ── Comment cards ──────────────────────────────────────────────── */
 .notepad-comment {
   border: 1px solid var(--tm-border);
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  background: var(--tm-bg-elevated);
-  transition:
-    border-color 80ms ease,
-    box-shadow 80ms ease;
+  background: var(--tm-bg-card);
+  font-size: var(--tm-font-size-md);
+  transition: border-color 80ms ease;
 }
 
 .notepad-comment:hover {
@@ -1242,12 +1172,12 @@ input[type='checkbox'].notepad-task-checkbox {
 }
 
 .notepad-comment__avatar {
-  width: 28px;
-  height: 28px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   background: var(--tm-accent);
   color: var(--tm-on-accent);
-  font-size: var(--tm-font-size-md);
+  font-size: var(--tm-font-size-xs);
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -1521,7 +1451,7 @@ input[type='checkbox'].notepad-task-checkbox {
   font-family: inherit;
   padding: 4px 10px;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--tm-shadow-overlay);
   z-index: var(--tm-layer-overlay);
   white-space: nowrap;
   user-select: none;
@@ -1555,18 +1485,20 @@ input[type='checkbox'].notepad-task-checkbox {
 
 /* ── Right-click context menu ───────────────────────────────────── */
 .notepad-context-menu {
-  min-width: 160px;
+  min-width: 200px;
   background: var(--tm-bg-elevated);
   border: 1px solid var(--tm-border);
-  border-radius: 7px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  border-radius: var(--tm-radius-md);
+  box-shadow: var(--tm-shadow-overlay);
   padding: 4px;
   display: flex;
   flex-direction: column;
 }
 
 .notepad-context-menu__item {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   width: 100%;
   text-align: left;
   background: transparent;
@@ -1575,13 +1507,24 @@ input[type='checkbox'].notepad-task-checkbox {
   font-size: var(--tm-font-size-sm);
   font-family: inherit;
   padding: 6px 10px;
-  border-radius: 5px;
+  border-radius: var(--tm-radius-sm);
   cursor: pointer;
   transition: background 80ms ease;
 }
 
+.notepad-context-menu__item svg {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  color: var(--tm-text-muted);
+}
+
+.notepad-context-menu__item--danger svg {
+  color: inherit;
+}
+
 .notepad-context-menu__item:hover {
-  background: var(--tm-bg-card-hover);
+  background: var(--tm-overlay-soft);
 }
 
 .notepad-context-menu__item--danger {
@@ -1596,15 +1539,15 @@ input[type='checkbox'].notepad-task-checkbox {
 
 .notepad-search-overlay {
   background: var(--tm-bg-elevated);
-  border: 1px solid var(--tm-border-strong);
-  border-radius: 10px;
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-radius-lg);
   width: 680px;
   max-width: calc(100vw - 48px);
   max-height: 520px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  box-shadow: var(--tm-shadow-overlay);
 }
 
 .notepad-search-overlay__input-row {
@@ -1617,7 +1560,7 @@ input[type='checkbox'].notepad-task-checkbox {
 
 .notepad-search-overlay__icon {
   flex-shrink: 0;
-  opacity: 0.4;
+  color: var(--tm-text-muted);
 }
 
 .notepad-search-overlay__input {
@@ -1628,9 +1571,9 @@ input[type='checkbox'].notepad-task-checkbox {
   padding: 0;
   outline: none;
   font-size: var(--tm-font-size-lg);
-  font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+  font-family: var(--tm-font-ui);
   color: var(--tm-text-primary);
-  caret-color: var(--tm-text-primary);
+  caret-color: var(--tm-accent-text);
 }
 
 .notepad-search-overlay__input::placeholder {
@@ -1653,37 +1596,37 @@ input[type='checkbox'].notepad-task-checkbox {
   flex-wrap: wrap;
 }
 
-.notepad-search-overlay__filter-label {
-  font-size: var(--tm-font-size-xs);
-  color: var(--tm-text-muted);
-  margin-right: 2px;
-}
-
 .notepad-search-overlay__filter-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
   border-radius: 12px;
-  border: 1px solid var(--tm-border-strong);
-  background: var(--tm-overlay-soft);
+  border: none;
+  background: var(--tm-overlay);
   color: var(--tm-text-secondary);
-  font-size: var(--tm-font-size-xs);
+  font-family: inherit;
+  font-size: var(--tm-font-size-sm);
   cursor: pointer;
-  transition:
-    background 0.1s,
-    color 0.1s;
+}
+
+.notepad-search-overlay__filter-chip svg {
+  width: 13px;
+  height: 13px;
+}
+
+.notepad-search-overlay__filter-count {
+  color: var(--tm-text-faint);
 }
 
 .notepad-search-overlay__filter-chip:hover {
-  background: var(--tm-overlay);
   color: var(--tm-text-primary);
 }
 
 .notepad-search-overlay__filter-chip--active {
-  background: var(--tm-overlay-strong);
-  color: var(--tm-text-primary);
-  border-color: var(--tm-border-strong);
+  background: var(--tm-accent-dim);
+  color: var(--tm-accent-text);
 }
 
 .notepad-search-overlay__results {
@@ -1700,21 +1643,43 @@ input[type='checkbox'].notepad-task-checkbox {
 }
 
 .notepad-search-overlay__empty code {
-  font-family: monospace;
+  font-family: var(--tm-font-mono);
   background: var(--tm-overlay);
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: var(--tm-radius-xs);
   color: var(--tm-text-secondary);
 }
 
 .notepad-search-overlay__result {
-  padding: 12px 16px;
+  display: flex;
+  gap: 10px;
+  margin: 0 6px;
+  padding: 10px;
+  border-radius: var(--tm-radius-md);
   cursor: pointer;
-  border-bottom: 1px solid var(--tm-border);
 }
 
-.notepad-search-overlay__result:last-child {
-  border-bottom: none;
+.notepad-search-overlay__result-icon {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  margin-top: 3px;
+  color: var(--tm-text-muted);
+}
+
+.notepad-search-overlay__result-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.notepad-search-overlay__keys {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--tm-overlay);
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-muted);
 }
 
 /* ── Standalone note window ──────────────────────────────────────────────── */
@@ -1820,10 +1785,10 @@ input[type='checkbox'].notepad-task-checkbox {
 }
 
 .notepad-search-overlay__result-title {
-  font-size: var(--tm-font-size-lg);
-  font-weight: 600;
+  font-size: var(--tm-font-size-md);
+  font-weight: 500;
   color: var(--tm-text-primary);
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .notepad-search-overlay__result-snippet {
@@ -1836,16 +1801,17 @@ input[type='checkbox'].notepad-task-checkbox {
 
 .notepad-search-overlay__result-title mark,
 .notepad-search-overlay__result-snippet mark {
-  background: color-mix(in srgb, var(--tm-warning) 25%, transparent);
-  color: color-mix(in srgb, var(--tm-warning) 90%, transparent);
-  border-radius: 2px;
+  background: var(--tm-accent-dim);
+  color: var(--tm-accent-text);
+  border-radius: var(--tm-radius-xs);
   padding: 0 1px;
 }
 
 .notepad-search-overlay__result-meta {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 6px;
+  color: var(--tm-text-faint);
 }
 
 .notepad-search-overlay__result-tags {
@@ -1858,48 +1824,47 @@ input[type='checkbox'].notepad-task-checkbox {
   color: var(--tm-text-muted);
 }
 
-/* ── Diagram row in NoteList ──────────────────────────────────── */
-
-.notepad-note-row--diagram .notepad-note-row__title {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.notepad-note-row__diagram-icon {
-  flex-shrink: 0;
-  opacity: 0.5;
-}
-
 /* ── DiagramView ─────────────────────────────────────────────── */
 
 .notepad-view__editor--diagram {
   overflow: hidden;
 }
 
+/* Excalidraw draws its selection and tool states in --color-primary*; these follow the app's
+   accent so both themes match the rest of Notes. */
+.notepad-view .excalidraw,
+.notepad-view .excalidraw.theme--dark {
+  --color-primary: var(--tm-accent);
+  --color-primary-darker: var(--tm-accent-hover);
+  --color-primary-darkest: var(--tm-accent-text);
+  --color-primary-light: var(--tm-accent-dim);
+}
+
+/* The keys row under the Notes empty states. */
+.notepad-view__keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 22px;
+  margin-top: 20px;
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-text-muted);
+}
+
+.notepad-view__key {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.notepad-view__key span {
+  margin-left: 2px;
+}
+
 .diagram-view {
   display: flex;
   flex-direction: column;
   height: 100%;
-  overflow: hidden;
-}
-
-.diagram-view__toolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--tm-border);
-  height: 36px;
-  flex-shrink: 0;
-}
-
-.diagram-view__title-area {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
   overflow: hidden;
 }
 
@@ -1911,9 +1876,8 @@ input[type='checkbox'].notepad-task-checkbox {
   border: none;
   padding: 2px 4px;
   border-radius: 4px;
-  font-size: var(--tm-font-size-md);
-  font-weight: 500;
-  color: var(--tm-text-primary);
+  font-size: inherit;
+  color: inherit;
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
@@ -1944,8 +1908,7 @@ input[type='checkbox'].notepad-task-checkbox {
   border: 1px solid var(--tm-accent);
   border-radius: 4px;
   padding: 2px 6px;
-  font-size: var(--tm-font-size-md);
-  font-weight: 500;
+  font-size: inherit;
   color: var(--tm-text-primary);
   outline: none;
   font-family: inherit;
@@ -1961,15 +1924,14 @@ input[type='checkbox'].notepad-task-checkbox {
   max-width: 180px;
 }
 
-.diagram-view__save-status {
-  font-size: var(--tm-font-size-xs);
-  color: var(--tm-text-muted);
-}
-
 .diagram-view__canvas {
   position: relative;
   flex: 1;
   overflow: hidden;
+  background-color: var(--tm-bg-surface);
+  background-image: radial-gradient(circle, var(--tm-border-strong) 1px, transparent 1.5px);
+  background-size: var(--dot-gap, 20px) var(--dot-gap, 20px);
+  background-position: var(--dot-x, 0) var(--dot-y, 0);
 }
 
 .diagram-view__canvas--comment-mode {
@@ -2022,7 +1984,6 @@ input[type='checkbox'].notepad-task-checkbox {
   align-items: center;
   justify-content: center;
   transform: translate(-4px, -22px);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
   transition: transform 80ms ease;
   padding: 0;
   pointer-events: auto;
@@ -2064,7 +2025,7 @@ input[type='checkbox'].notepad-task-checkbox {
   background: var(--tm-bg-elevated);
   border: 1px solid var(--tm-border);
   border-radius: 8px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+  box-shadow: var(--tm-shadow-overlay);
   overflow: hidden;
   pointer-events: auto;
 }

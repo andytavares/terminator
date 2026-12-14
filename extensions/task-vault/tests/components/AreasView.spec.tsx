@@ -89,7 +89,7 @@ async function openWorkArea() {
 async function openCreateForm() {
   const user = userEvent.setup()
   render(<AreasView />)
-  await user.click(await screen.findByRole('button', { name: '+ New area' }))
+  await user.click(await screen.findByRole('button', { name: 'New area' }))
   return { user, input: screen.getByPlaceholderText('Area name (e.g. health, finances, work)') }
 }
 
@@ -114,18 +114,18 @@ function areaListTests() {
 }
 
 function listShowsEachAreaTests() {
-  it('shows each area with its counts, progress and first three projects', async () => {
+  it('shows each area with its open tasks and each project as open or without a next action', async () => {
     render(<AreasView />)
     await screen.findByText('Work')
-    const card = screen.getByRole('button', { name: /^Work/ })
-    expect(card.textContent).toContain('1/ 4 tasks')
-    expect(card.textContent).toContain('· 4 projects')
-    const progress = (area: HTMLElement) => within(area).getByRole('progressbar')
-    expect(progress(card).getAttribute('aria-valuenow')).toBe('75')
-    expect(within(card).getAllByText(/^@/)).toHaveLength(3)
-    expect(card.textContent).toContain('+1')
-    const home = screen.getByRole('button', { name: /^Home/ })
-    expect(progress(home).getAttribute('aria-valuenow')).toBe('0')
+    const card = within(screen.getByRole('button', { name: /^Work/ }))
+    expect(card.getByText('4 projects')).toBeTruthy()
+    expect(card.getByText('1 open task')).toBeTruthy()
+    expect(card.getByRole('listitem', { name: 'Alpha' }).textContent).toBe('AlphaNo next action')
+    expect(card.getByRole('listitem', { name: 'Delta' }).textContent).toBe('Delta3 open')
+    expect(screen.queryByRole('progressbar')).toBeNull()
+    expect(
+      within(screen.getByRole('button', { name: /^Home/ })).getByText('0 open tasks')
+    ).toBeTruthy()
   })
 
   it('says there are no areas when the list is empty', async () => {
@@ -140,7 +140,7 @@ function listArchivedAreasTests() {
     const user = userEvent.setup()
     render(<AreasView />)
     await screen.findByText('Work')
-    await user.click(screen.getByRole('button', { name: 'Archived' }))
+    await user.click(screen.getByRole('radio', { name: 'Archived' }))
     expect(await screen.findByText('Old')).toBeTruthy()
     expect(screen.queryByText('Work')).toBeNull()
   })
@@ -148,7 +148,7 @@ function listArchivedAreasTests() {
   it('deletes an archived area from its card', async () => {
     const user = userEvent.setup()
     render(<AreasView />)
-    await user.click(await screen.findByRole('button', { name: 'Archived' }))
+    await user.click(await screen.findByRole('radio', { name: 'Archived' }))
     await user.click(await screen.findByRole('button', { name: 'Delete area permanently' }))
     await eventually(() =>
       expect(bridge.calls('task-vault:vault:delete-area')).toEqual([{ areaFilePath: 'Old' }])
@@ -400,15 +400,17 @@ function detailRenameClosesTheRenameTests() {
 }
 
 function detailProjectsTests() {
-  it('lists the area projects with their progress', async () => {
+  it('lists the area projects as open or without a next action', async () => {
     await openWorkArea()
     expect(screen.getByText('Projects (4)')).toBeTruthy()
-    expect(screen.getByText('2 open · 50% done')).toBeTruthy()
+    expect(screen.getByText('2 open')).toBeTruthy()
+    expect(screen.getByText('No next action')).toBeTruthy()
+    expect(screen.queryByRole('progressbar')).toBeNull()
   })
 
   it('opens a project from the area', async () => {
     const user = await openWorkArea()
-    await user.click(screen.getByText('@Beta'))
+    await user.click(screen.getByText('Beta'))
     expect(useVaultNavStore.getState().selectedProjectName).toBe('Beta')
   })
 

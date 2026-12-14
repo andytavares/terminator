@@ -73,6 +73,7 @@ describe('NotepadView loading', () => {
     expect(screen.getByText('No notes yet')).toBeTruthy()
     expect(screen.getByText('Capture a note from anywhere, even mid-command.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Import a folder…' })).toBeTruthy()
+    expect(screen.getByText('New note from any screen')).toBeTruthy()
     await eventually(() => expect(bridge.calls('terminator.notepad:folders.list')).toHaveLength(1))
     expect(bridge.calls('terminator.notepad:notes.list')).toEqual([{ includeArchived: true }])
     expect(bridge.calls('terminator.notepad:diagrams.list')).toEqual([{ includeArchived: true }])
@@ -97,13 +98,25 @@ describe('NotepadView loading', () => {
 describe('NotepadView with no note open', () => {
   it('invites the reader to pick or start a note when none is open', async () => {
     await openPanelWithNoNoteOpen()
-    expect(screen.getByRole('heading', { name: 'No note open' }).textContent).toBe('No note open')
+    expect(screen.getByRole('heading', { name: 'Pick a note, or start one' })).toBeTruthy()
+    expect(screen.getByText('Your notes are listed on the left.')).toBeTruthy()
+  })
+
+  it('hides the Live, Source and Read choice while no note is open', async () => {
+    await openPanelWithNoNoteOpen()
+    expect(screen.queryByRole('radiogroup', { name: 'View' })).toBeNull()
+  })
+
+  it('lists the keys that start, search and move through notes', async () => {
+    await openPanelWithNoNoteOpen()
+    expect(screen.getByText('Search every note')).toBeTruthy()
+    expect(screen.getByText('Move through the list')).toBeTruthy()
   })
 
   it('opens the composer from New note when no note is open', async () => {
     const user = userEvent.setup()
     await openPanelWithNoNoteOpen()
-    await user.click(screen.getByRole('button', { name: 'New note' }))
+    await user.click(screen.getByRole('button', { name: /^New note/ }))
     expect(useNotesStore.getState().showQuickCreate).toBe(true)
   })
 })
@@ -242,6 +255,14 @@ describe('NotepadView toolbar view modes', () => {
     expect(viewMode('Source').getAttribute('aria-checked')).toBe('false')
     expect(viewMode('Read').getAttribute('aria-checked')).toBe('false')
     expect(editor().state.readOnly).toBe(false)
+  })
+})
+
+describe('NotepadView toolbar breadcrumb', () => {
+  it('names the open note under Notes when it is in no folder', async () => {
+    await openNote()
+    const crumb = screen.getByRole('navigation', { name: 'Breadcrumb' })
+    expect(crumb.textContent).toBe('Notes/Plan')
   })
 })
 

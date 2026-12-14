@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, cleanup, act } from '@testing-library/react'
+import { render, screen, cleanup, act, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { installVaultBridge, eventually, indexedProject, task } from './helpers/bridge'
 import { ArchiveView } from '../../src/components/ArchiveView'
@@ -10,7 +10,7 @@ let bridge: ReturnType<typeof installVaultBridge>
 const ARCHIVE = {
   tasks: [
     task('d1', 'filed taxes', { status: 'done', project: 'Home', area: 'Life' }),
-    task('c1', 'old idea', { status: 'cancelled' }),
+    task('c1', 'old idea', { status: 'cancelled', filePath: 'daily/2026-01-04.md' }),
     task('m1', 'moved on', { status: 'migrated' }),
   ],
   projects: [indexedProject('Old launch', { status: 'archived', area: 'Work' })],
@@ -52,14 +52,18 @@ function archiveTasksTests() {
 }
 
 function archiveTasksGroupingTests() {
-  it('groups tasks by how they ended, with their tags and file', async () => {
+  it('groups tasks under the day they were on, newest day first, with their tags', async () => {
     render(<ArchiveView />)
-    expect(await screen.findByText('Completed (1)')).toBeTruthy()
-    expect(screen.getByText('Cancelled (1)')).toBeTruthy()
-    expect(screen.getByText('Migrated (1)')).toBeTruthy()
-    expect(screen.getByText('@Home')).toBeTruthy()
-    expect(screen.getByText('#Life')).toBeTruthy()
-    expect(screen.getAllByText('2026-01-05').length).toBe(3)
+    const monday = await screen.findByRole('region', { name: 'Monday 5 January' })
+    expect(within(monday).getByText('filed taxes')).toBeTruthy()
+    expect(within(monday).getByText('moved on')).toBeTruthy()
+    expect(within(monday).getByText('Home')).toBeTruthy()
+    const sunday = screen.getByRole('region', { name: 'Sunday 4 January' })
+    expect(within(sunday).getByText('old idea')).toBeTruthy()
+    expect(screen.getAllByRole('region').map((day) => day.getAttribute('aria-label'))).toEqual([
+      'Monday 5 January',
+      'Sunday 4 January',
+    ])
   })
 }
 
@@ -67,8 +71,8 @@ function archiveTasksRestoringAndDeletingTests() {
   it('restores a task', async () => {
     const user = userEvent.setup()
     render(<ArchiveView />)
-    await screen.findByText('Completed (1)')
-    await user.click(screen.getAllByRole('button', { name: 'Restore' })[0])
+    await screen.findByRole('region', { name: 'Monday 5 January' })
+    await user.click(screen.getAllByRole('button', { name: 'Reopen on today' })[0])
     await eventually(() =>
       expect(bridge.calls('task-vault:vault:restore-task')).toEqual([{ taskId: 'd1' }])
     )
@@ -77,8 +81,8 @@ function archiveTasksRestoringAndDeletingTests() {
   it('deletes a task after confirming', async () => {
     const user = userEvent.setup()
     render(<ArchiveView />)
-    await screen.findByText('Completed (1)')
-    await user.click(screen.getAllByRole('button', { name: 'Delete permanently' })[1])
+    const sunday = await screen.findByRole('region', { name: 'Sunday 4 January' })
+    await user.click(within(sunday).getByRole('button', { name: 'Delete permanently' }))
     await eventually(() =>
       expect(bridge.calls('task-vault:vault:delete-task')).toEqual([{ taskId: 'c1' }])
     )
@@ -89,7 +93,7 @@ function archiveTasksRestoringAndDeletingTests() {
     vi.mocked(window.confirm).mockReturnValue(false)
     const user = userEvent.setup()
     render(<ArchiveView />)
-    await screen.findByText('Completed (1)')
+    await screen.findByRole('region', { name: 'Monday 5 January' })
     await user.click(screen.getAllByRole('button', { name: 'Delete permanently' })[0])
     expect(bridge.calls('task-vault:vault:delete-task')).toEqual([])
   })
@@ -173,7 +177,7 @@ function archiveLoadingTests() {
 
   it('reloads when the index changes', async () => {
     render(<ArchiveView />)
-    await screen.findByText('Completed (1)')
+    await screen.findByRole('region', { name: 'Monday 5 January' })
     await act(async () => bridge.push('task-vault:push:index-updated', {}))
     await eventually(() => expect(bridge.calls('task-vault:vault:list-archive').length).toBe(2))
     expect(bridge.calls('task-vault:vault:list-archive')[1]).toEqual({ days: 30 })

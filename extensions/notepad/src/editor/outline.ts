@@ -66,3 +66,14 @@ function headingAt(line: string, offset: number): OutlineHeading | null {
   if (!text) return null
   return { from: offset, level: heading[1].length, text }
 }
+
+/**
+ * The heading whose section holds `readingPos`: the last one at or before it.
+ * Above the first heading the first one is current, so the outline always
+ * marks something; -1 only when there are no headings.
+ */
+export function currentHeadingIndex(headings: OutlineHeading[], readingPos: number): number {
+  if (headings.length === 0) return -1
+  const reached = headings.filter((heading) => heading.from <= readingPos).length
+  return Math.max(reached - 1, 0)
+}

@@ -17,6 +17,7 @@ vi.mock('../../../src/notifications/task-scheduler.js', () => ({
 }))
 
 import { registerVaultIpcHandlers } from '../../../src/ipc/vault.ipc'
+import { registerProjectsIpcHandlers } from '../../../src/ipc/projects.ipc'
 
 let db: ExtensionDB
 let harness: ReturnType<typeof createIpcHarness>
@@ -394,6 +395,7 @@ function taskVaultVaultCompleteTaskRecurrenceTests() {
 function taskVaultVaultAddTaskTests() {
   describe('inbox and daily', taskVaultVaultAddTaskInboxDailyTests)
   describe('tags', taskVaultVaultAddTaskTagsTests)
+  describe('names with spaces', taskVaultVaultAddTaskSpacedNamesTests)
 }
 
 function taskVaultVaultAddTaskInboxDailyTests() {
@@ -444,6 +446,33 @@ function taskVaultVaultAddTaskTagsTests() {
       project: 'Alpha',
       area: 'Work',
     })
+  })
+}
+
+function taskVaultVaultAddTaskSpacedNamesTests() {
+  it('files a task under the project whose name has a space, keeping the name out of the text', async () => {
+    registerProjectsIpcHandlers(harness.api, db)
+    await harness.invoke('task-vault:projects:create', { name: 'Rate limits' })
+
+    const { taskId } = (await addTaskVia({
+      filePath: 'inbox',
+      text: 'Add retry budget',
+      tags: { project: 'Rate limits', context: 'deep work', area: 'Platform team' },
+    })) as { taskId: string }
+
+    const row = await db.get<Record<string, unknown>>(
+      `SELECT t.text, t.context, p.name AS project, a.name AS area
+       FROM tasks t JOIN projects p ON p.id = t.project_id JOIN areas a ON a.id = t.area_id
+       WHERE t.id = ?`,
+      [taskId]
+    )
+    expect(row).toMatchObject({
+      text: 'Add retry budget',
+      context: 'Deep Work',
+      project: 'Rate Limits',
+      area: 'Platform Team',
+    })
+    expect(await db.query(`SELECT name FROM projects`)).toEqual([{ name: 'Rate Limits' }])
   })
 }
 

@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react'
-import { ArrowLeft, CalendarDays, Sunset, Trash2, X } from 'lucide-react'
+import { Clock, FolderInput, Sun, Trash2, X } from 'lucide-react'
 import type { IndexedTask } from '../vault/types'
-import { InboxProcessor } from './InboxProcessor'
+import { InboxProcessor, fileToNew, type Decision } from './InboxProcessor'
+import { FileToPicker } from './FileToPicker'
+import { TaskTags } from './DailyLogTaskRow'
 import { SmartTaskInput } from './SmartTaskInput'
 import { useVaultStore } from '../stores/vault.store'
 import { useVaultDataStore } from '../stores/vault-data.store'
-import { useIndexReload } from './vault-hooks'
-import { Button, IconButton } from '@terminator/extension-ui'
-import { invokeVault } from './daily-log-format'
+import { useIndexReload, useVaultKeys } from './vault-hooks'
+import { Button, IconButton, Kbd } from '@terminator/extension-ui'
+import { capturedAgo, invokeVault } from './daily-log-format'
 import { localDate } from '../utils/local-date'
 
 type InboxOutcome = { tasks?: IndexedTask[] } | { error: string }
@@ -130,8 +132,9 @@ function CaptureRow(props: CaptureProps): React.JSX.Element {
         onChange={setNewTaskText}
         onSubmit={handleCapture}
         disabled={adding}
-        autoFocus={true}
+        placeholder="Capture a thought"
       />
+      <span className="inbox-view__capture-hint">@project +context #area due:</span>
       <Button variant="primary" onClick={handleCapture} disabled={adding || !newTaskText.trim()}>
         {adding ? '…' : 'Capture'}
       </Button>
@@ -150,20 +153,21 @@ function EmptyInbox(): React.JSX.Element {
   )
 }
 
-const PROCESS_LABEL = 'Process inbox (GTD clarify)'
-const PROCESSING_LABEL = 'Processing inbox (GTD clarify)…'
-
 function ProcessingPane({ items, onBack, onDone }: ProcessingProps): React.JSX.Element {
   return (
     <div className="inbox-view__processor">
-      <div className="inbox-view__processor-header">
-        <span>{PROCESSING_LABEL}</span>
-        <Button variant="ghost" size="sm" icon={ArrowLeft} onClick={onBack}>
-          Back to list
-        </Button>
-      </div>
-      <InboxProcessor items={items} onDone={onDone} />
+      <InboxProcessor items={items} onDone={onDone} onBack={onBack} />
     </div>
+  )
+}
+
+function ClarifyButton({ count, onProcess }: { count: number; onProcess: () => void }) {
+  useVaultKeys({ c: onProcess })
+  return (
+    <Button variant="primary" onClick={onProcess}>
+      {`Clarify ${count} item${count === 1 ? '' : 's'}`}
+      <Kbd>C</Kbd>
+    </Button>
   )
 }
 
@@ -171,7 +175,7 @@ function ItemList({ items, onProcess, onRefresh }: ListProps): React.JSX.Element
   return (
     <>
       <div className="inbox-view__actions-bar">
-        <Button onClick={onProcess}>{PROCESS_LABEL}</Button>
+        <ClarifyButton count={items.length} onProcess={onProcess} />
       </div>
       <div className="inbox-view__list">
         {items.map((item) => (
@@ -259,25 +263,16 @@ function useItemActions({ item, onRefresh }: ItemProps) {
       await refreshInboxCount()
     },
     toBacklog: () => fileTo({ action: 'someday' }, loadSomeday),
+    fileUnder: (destination: string) => fileTo({ action: 'file', destination }, loadToday),
+    fileUnderNew: (kind: 'project' | 'area', name: string) =>
+      fileToNew(
+        ({ dest, newProjectName }: Decision) =>
+          fileTo({ action: 'file', destination: dest, newProjectName }, loadToday),
+        kind,
+        name
+      ),
     toToday: () => fileTo({ action: 'file', destination: `daily/${localDate()}.md` }, loadToday),
   }
-}
-
-function ItemTags({ item }: { item: IndexedTask }): React.JSX.Element {
-  return (
-    <>
-      {item.project && (
-        <span className="daily-log__tag daily-log__tag--project">{`@${item.project}`}</span>
-      )}
-      {item.context && (
-        <span className="daily-log__tag daily-log__tag--context">{`+${item.context}`}</span>
-      )}
-      {item.area && <span className="daily-log__tag daily-log__tag--area">{`#${item.area}`}</span>}
-      {item.dueDate && (
-        <span className="daily-log__tag daily-log__tag--due">{`due:${item.dueDate}`}</span>
-      )}
-    </>
-  )
 }
 
 function ItemEditor(props: EditProps): React.JSX.Element {
@@ -309,20 +304,48 @@ function ItemEditor(props: EditProps): React.JSX.Element {
   )
 }
 
+type ItemActions = ReturnType<typeof useItemActions>
+
+function ItemActionButtons(props: { actions: ItemActions; onFile: () => void }) {
+  const { actions } = props
+  return (
+    <div className="inbox-item__actions">
+      <Button size="sm" icon={Sun} onClick={actions.toToday}>
+        Today
+      </Button>
+      <Button size="sm" icon={FolderInput} onClick={props.onFile}>
+        File to…
+      </Button>
+      <Button size="sm" icon={Clock} onClick={actions.toBacklog}>
+        Someday
+      </Button>
+      <IconButton icon={Trash2} label="Trash" onClick={actions.remove} />
+    </div>
+  )
+}
+
 function ItemRow(props: RowProps): React.JSX.Element {
   const { item, onEdit } = props
   const actions = useItemActions(props)
+  const [filing, setFiling] = useState(false)
   return (
     <div className="inbox-item__row">
       <span className="inbox-item__text" onDoubleClick={onEdit} title="Double-click to edit">
         {item.text}
-        <ItemTags item={item} />
       </span>
-      <div className="inbox-item__actions">
-        <IconButton icon={CalendarDays} label="Move to Today's log" onClick={actions.toToday} />
-        <IconButton icon={Sunset} label="Move to backlog" onClick={actions.toBacklog} />
-        <IconButton icon={Trash2} label="Delete" onClick={actions.remove} />
-      </div>
+      <span className="daily-log__task-meta" role="group" aria-label="Details">
+        <TaskTags task={item} />
+        {item.createdAt && <span>{capturedAgo(item.createdAt)}</span>}
+      </span>
+      <ItemActionButtons actions={actions} onFile={() => setFiling(true)} />
+      {filing && (
+        <FileToPicker
+          prefilledQuery={item.project ?? item.area ?? ''}
+          onSelect={(filePath) => void actions.fileUnder(filePath)}
+          onSelectNew={(kind, name) => void actions.fileUnderNew(kind, name)}
+          onClose={() => setFiling(false)}
+        />
+      )}
     </div>
   )
 }

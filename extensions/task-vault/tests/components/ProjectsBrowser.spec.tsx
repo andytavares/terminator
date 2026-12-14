@@ -65,6 +65,16 @@ async function renderBrowser() {
 const cardButton = (card: string, name: string) =>
   within(projectCardNamed(card)).getByRole('button', { name })
 
+/** Picks `name` from the card's More menu. */
+async function chooseProjectAction(
+  user: ReturnType<typeof userEvent.setup>,
+  card: string,
+  name: string
+) {
+  await user.click(cardButton(card, 'More actions'))
+  await user.click(screen.getByRole('menuitem', { name }))
+}
+
 describe('ProjectsBrowser usage', () => {
   it('counts one view of the projects as it opens', async () => {
     await renderBrowser()
@@ -97,6 +107,11 @@ describe('ProjectsBrowser areas', () => {
   describe('assigning and cancelling', areaAssignTests)
 })
 describe('ProjectsBrowser terminal links', linkTests)
+describe('ProjectsBrowser rows', () => {
+  describe('columns', projectRowTests)
+  describe('row menu', projectMenuTests)
+})
+
 describe('ProjectsBrowser tasks', () => {
   describe('listing', taskListTests)
   describe('completing', taskCompleteTests)
@@ -108,9 +123,11 @@ function listCardTests() {
   it('marks stale, someday and selected projects and counts next actions', async () => {
     await renderBrowser()
     expect(projectCardNamed('Launch').className).toContain('--selected')
-    expect(projectCardNamed('Launch').textContent).toContain('2 next actions')
-    expect(within(projectCardNamed('Garden')).getByText('no next action')).toBeTruthy()
+    expect(within(projectCardNamed('Launch')).getByText('2 open')).toBeTruthy()
+    expect(within(projectCardNamed('Garden')).getByText('No next action')).toBeTruthy()
     expect(within(projectCardNamed('Boat')).getByText('someday')).toBeTruthy()
+    expect(within(projectCardNamed('Boat')).getByText('Inactive')).toBeTruthy()
+    expect(within(projectCardNamed('Garden')).queryByText('Inactive')).toBeNull()
   })
 
   it('promotes a someday project to active', async () => {
@@ -127,7 +144,7 @@ function listCardTests() {
 function listStatusTests() {
   it('archives a project', async () => {
     const user = await renderBrowser()
-    await user.click(cardButton('Garden', 'Archive project'))
+    await chooseProjectAction(user, 'Garden', 'Archive project')
     await eventually(() =>
       expect(bridge.calls('task-vault:vault:update-project-status')).toEqual([
         { projectFilePath: 'Garden', status: 'archived' },
@@ -137,9 +154,9 @@ function listStatusTests() {
 
   it('deletes an archived project after confirming', async () => {
     const user = await renderBrowser()
-    await user.click(screen.getByRole('button', { name: 'Archived' }))
+    await user.click(screen.getByRole('radio', { name: 'Archived' }))
     await screen.findByText('archived')
-    await user.click(cardButton('Old', 'Delete project'))
+    await chooseProjectAction(user, 'Old', 'Delete project')
     await eventually(() =>
       expect(bridge.calls('task-vault:projects:delete')).toEqual([{ projectFilePath: 'Old' }])
     )
@@ -149,7 +166,7 @@ function listStatusTests() {
 function listFilterTests() {
   it('shows every status under All', async () => {
     const user = await renderBrowser()
-    await user.click(screen.getByRole('button', { name: 'All' }))
+    await user.click(screen.getByRole('radio', { name: 'All' }))
     expect(await screen.findByText('Old', { selector: '.projects-browser__name' })).toBeTruthy()
   })
 }
@@ -157,7 +174,7 @@ function listFilterTests() {
 function listEmptyTests() {
   it('reloads under All on an index change and says when no projects are found', async () => {
     const user = await renderBrowser()
-    await user.click(screen.getByRole('button', { name: 'All' }))
+    await user.click(screen.getByRole('radio', { name: 'All' }))
     await screen.findByText('Old', { selector: '.projects-browser__name' })
     bridge.responses['task-vault:projects:list'] = { projects: [] }
     await act(async () => bridge.push('task-vault:push:index-updated', {}))
@@ -173,7 +190,7 @@ function listEmptyTests() {
 
 async function openCreateForm() {
   const user = await renderBrowser()
-  await user.click(screen.getByRole('button', { name: '+ New project' }))
+  await user.click(screen.getByRole('button', { name: 'New project' }))
   return user
 }
 
@@ -256,7 +273,7 @@ function createCancelTests() {
 
 async function startRename(name: string, newName: string) {
   const user = await renderBrowser()
-  await user.click(cardButton(name, 'Rename project'))
+  await chooseProjectAction(user, name, 'Rename')
   const input = screen.getByDisplayValue(name)
   await user.clear(input)
   await user.type(input, newName)
@@ -297,7 +314,7 @@ function renameSaveTests() {
     const user = await startRename('Launch', 'Garden')
     await user.keyboard('{Escape}')
     expect(screen.queryByDisplayValue('Garden')).toBeNull()
-    await user.click(cardButton('Launch', 'Rename project'))
+    await chooseProjectAction(user, 'Launch', 'Rename')
     await user.click(screen.getByRole('button', { name: 'Cancel rename' }))
     expect(screen.queryByRole('button', { name: 'Cancel rename' })).toBeNull()
     expect(bridge.calls('task-vault:projects:rename')).toEqual([])
@@ -307,7 +324,7 @@ function renameSaveTests() {
 function deadlineSetTests() {
   it('clears a deadline', async () => {
     const user = await renderBrowser()
-    await user.click(screen.getByText('due: 2026-03-01'))
+    await chooseProjectAction(user, 'Launch', 'Change deadline')
     await user.click(screen.getByRole('button', { name: 'Clear' }))
     await eventually(() =>
       expect(bridge.calls('task-vault:projects:update-deadline')).toEqual([
@@ -318,7 +335,7 @@ function deadlineSetTests() {
 
   it('saves a deadline for a project without one', async () => {
     const user = await renderBrowser()
-    await user.click(within(projectCardNamed('Garden')).getByTitle('Set deadline'))
+    await chooseProjectAction(user, 'Garden', 'Change deadline')
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await eventually(() =>
       expect(bridge.calls('task-vault:projects:update-deadline')).toEqual([
@@ -331,7 +348,7 @@ function deadlineSetTests() {
 function deadlineCancelTests() {
   it('cancels a deadline edit without saving', async () => {
     const user = await renderBrowser()
-    await user.click(within(projectCardNamed('Garden')).getByTitle('Set deadline'))
+    await chooseProjectAction(user, 'Garden', 'Change deadline')
     await user.click(screen.getByRole('button', { name: 'Cancel deadline edit' }))
     expect(screen.queryByRole('button', { name: 'Cancel deadline edit' })).toBeNull()
     expect(bridge.calls('task-vault:projects:update-deadline')).toEqual([])
@@ -384,7 +401,7 @@ function areaAssignTests() {
 function linkTests() {
   it('links a project to a terminal session named by workspace and project', async () => {
     const user = await renderBrowser()
-    await user.click(within(projectCardNamed('Launch')).getByTitle('Link to terminal session'))
+    await chooseProjectAction(user, 'Launch', 'Link to terminal…')
     const select = await screen.findByRole('combobox', { name: 'Terminal session' })
     await user.selectOptions(select, 'Home › terminator › zsh')
     await eventually(() =>
@@ -398,18 +415,18 @@ function linkTests() {
   it('says when there is no session to link', async () => {
     listSessions.mockResolvedValue([])
     const user = await renderBrowser()
-    await user.click(within(projectCardNamed('Garden')).getByTitle('Link to terminal session'))
+    await chooseProjectAction(user, 'Garden', 'Link to terminal…')
     expect(await screen.findByText('No active sessions')).toBeTruthy()
   })
 
   it('closes the session picker', async () => {
     listSessions.mockResolvedValue([])
     const user = await renderBrowser()
-    await user.click(within(projectCardNamed('Garden')).getByTitle('Link to terminal session'))
+    await chooseProjectAction(user, 'Garden', 'Link to terminal…')
     await user.click(
       await within(projectCardNamed('Garden')).findByRole('button', { name: 'Close' })
     )
-    expect(within(projectCardNamed('Garden')).getByTitle('Link to terminal session')).toBeTruthy()
+    expect(within(projectCardNamed('Garden')).queryByText('No active sessions')).toBeNull()
   })
 }
 
@@ -505,5 +522,50 @@ function taskHideTests() {
     const user = await openTasks('Garden')
     await user.click(cardButton('Garden', 'Hide tasks'))
     expect(cardButton('Garden', '0 tasks tagged @Garden')).toBeTruthy()
+  })
+}
+
+function projectRowTests() {
+  it('shows the open count, the deadline in days, and warns of no next action', async () => {
+    setLocalClock('UTC', '2026-02-14T12:00:00.000Z')
+    await renderBrowser()
+    const launch = within(projectCardNamed('Launch'))
+    expect(launch.getByText('2 open')).toBeTruthy()
+    expect(launch.getByText('Sun 1 Mar')).toBeTruthy()
+    expect(launch.getByText('in 15 days')).toBeTruthy()
+    expect(within(projectCardNamed('Garden')).getByText('No next action')).toBeTruthy()
+  })
+
+  it('filters with a segmented control and starts a project from New project', async () => {
+    const user = await renderBrowser()
+    const filter = screen.getByRole('radiogroup', { name: 'Project status' })
+    expect(within(filter).getByRole('radio', { name: 'Active' }).getAttribute('aria-checked')).toBe(
+      'true'
+    )
+    await user.click(screen.getByRole('button', { name: 'New project' }))
+    expect(screen.getByRole('button', { name: 'Create project' })).toBeTruthy()
+  })
+}
+
+function projectMenuTests() {
+  it('lists link, rename, deadline and archive, archive marked as danger', async () => {
+    const user = await renderBrowser()
+    await user.click(cardButton('Launch', 'More actions'))
+    const menu = within(screen.getByRole('menu'))
+    expect(menu.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Link to terminal…',
+      'Rename',
+      'Change deadline',
+      'Archive project',
+    ])
+    expect(menu.getByRole('menuitem', { name: 'Archive project' }).className).toContain(
+      'tmui-menu__item--danger'
+    )
+  })
+
+  it('opens the rename field from the menu', async () => {
+    const user = await renderBrowser()
+    await chooseProjectAction(user, 'Launch', 'Rename')
+    expect(screen.getByRole('button', { name: 'Cancel rename' })).toBeTruthy()
   })
 }

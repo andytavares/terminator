@@ -71,7 +71,19 @@ export function dailyLogTaskRow(vault: ExtensionView, text: string) {
 /** Presses an action a row shows on hover or keyboard focus. Focus, not hover: with several apps
  * open at once, Chromium sends each a pointer move to where the real cursor rests whenever a
  * view's layout changes, which ended a hover between Playwright's hover and its click. */
-export async function pressRowAction(action: Locator): Promise<void> {
+async function pressRowAction(action: Locator): Promise<void> {
   await action.focus()
   await action.click()
+}
+
+/** Picks an item from a task row's More menu. */
+export async function chooseRowMenuItem(
+  vault: ExtensionView,
+  text: string,
+  item: string
+): Promise<void> {
+  await pressRowAction(
+    dailyLogTaskRow(vault, text).getByRole('button', { name: 'More actions', exact: true })
+  )
+  await vault.getByRole('menuitem', { name: item }).click()
 }

@@ -3,8 +3,8 @@ import { EditorView, keymap } from '@codemirror/view'
 import { Annotation, Compartment, EditorState, type Extension } from '@codemirror/state'
 import { markdown } from '@codemirror/lang-markdown'
 import { GFM } from '@lezer/markdown'
-import { syntaxHighlighting } from '@codemirror/language'
-import { oneDarkHighlightStyle } from '@codemirror/theme-one-dark'
+import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
+import { tags } from '@lezer/highlight'
 import { languages } from '@codemirror/language-data'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { searchKeymap } from '@codemirror/search'
@@ -27,10 +27,28 @@ import { useLatest } from '../components/useLatest'
 const externalUpdate = Annotation.define<boolean>()
 
 /** Everything an editor carries that does not depend on its props. */
+/** Code and Markdown marks in the theme's syntax tokens, so light and dark both read. */
+export const noteHighlightStyle = HighlightStyle.define([
+  { tag: [tags.heading1, tags.heading2, tags.heading], color: 'var(--tm-text-primary)' },
+  { tag: [tags.keyword, tags.operatorKeyword, tags.modifier], color: 'var(--tm-syntax-keyword)' },
+  { tag: [tags.function(tags.variableName), tags.className], color: 'var(--tm-syntax-title)' },
+  { tag: [tags.number, tags.bool, tags.null], color: 'var(--tm-syntax-number)' },
+  { tag: [tags.string, tags.regexp], color: 'var(--tm-syntax-string)' },
+  { tag: [tags.comment, tags.meta], color: 'var(--tm-syntax-comment)' },
+  { tag: [tags.tagName, tags.typeName], color: 'var(--tm-syntax-tag)' },
+  { tag: [tags.attributeName, tags.propertyName], color: 'var(--tm-syntax-attribute)' },
+  { tag: [tags.atom, tags.literal], color: 'var(--tm-syntax-literal)' },
+  { tag: [tags.link, tags.url], color: 'var(--tm-accent-text)' },
+  { tag: [tags.processingInstruction, tags.contentSeparator], color: 'var(--tm-text-faint)' },
+  { tag: tags.strong, fontWeight: '600' },
+  { tag: tags.emphasis, fontStyle: 'italic' },
+  { tag: tags.strikethrough, textDecoration: 'line-through' },
+])
+
 const BASE_EXTENSIONS: Extension[] = [
   history(),
   markdown({ extensions: [GFM], codeLanguages: languages }),
-  syntaxHighlighting(oneDarkHighlightStyle),
+  syntaxHighlighting(noteHighlightStyle),
   commentAnchorField,
   hoveredAnchorField,
   commentAnchorDecorations,
@@ -47,41 +65,38 @@ const BASE_EXTENSIONS: Extension[] = [
 ]
 
 const EDITOR_THEME = EditorView.theme({
-  '&': { height: '100%', fontFamily: 'inherit', caretColor: 'rgba(255,255,255,0.9)' },
+  '&': { height: '100%', fontFamily: 'inherit', caretColor: 'var(--tm-accent-text)' },
   '.cm-content': {
     padding: '16px',
     minHeight: '100%',
-    caretColor: 'rgba(255,255,255,0.9)',
+    caretColor: 'var(--tm-accent-text)',
   },
   '.cm-focused': { outline: 'none' },
   '.cm-cursor, .cm-dropCursor': {
     borderLeftWidth: '2px',
-    borderLeftColor: 'rgba(255,255,255,0.9)',
+    borderLeftColor: 'var(--tm-accent-text)',
     marginLeft: '-1px',
   },
-  '.notepad-heading': { fontWeight: '600' },
-  '.notepad-h1': { fontSize: '1.8em' },
-  '.notepad-h2': { fontSize: '1.5em' },
-  '.notepad-h3': { fontSize: '1.25em' },
-  '.notepad-bold': { fontWeight: '700' },
+  '.notepad-heading': { fontWeight: '600', color: 'var(--tm-text-primary)' },
+  '.notepad-h1': { fontSize: '32px', lineHeight: '1.15', letterSpacing: '-0.015em' },
+  '.notepad-h2': { fontSize: '20px', lineHeight: '1.3' },
+  '.notepad-h3': { fontSize: '17px' },
+  '.notepad-bold': { fontWeight: '600' },
   '.notepad-italic': { fontStyle: 'italic' },
   '.notepad-code': {
-    fontFamily: 'monospace',
-    background: 'rgba(128,128,128,0.1)',
-    padding: '0 2px',
+    fontFamily: 'var(--tm-font-mono)',
+    fontSize: '0.875em',
+    background: 'var(--tm-overlay-soft)',
+    borderRadius: 'var(--tm-radius-xs)',
+    padding: '0 4px',
   },
   '.notepad-link': { textDecoration: 'underline', opacity: '0.8' },
   '.notepad-comment-highlight': {
-    background: 'rgba(250,210,50,0.35)',
-  },
-  '.notepad-comment-highlight .notepad-comment-highlight': {
-    background: 'transparent',
+    textDecoration: 'underline 2px var(--tm-accent-text)',
+    textUnderlineOffset: '6px',
   },
   '.notepad-comment-highlight--hover': {
-    textDecoration: 'underline',
-    textDecorationColor: 'rgba(120,200,255,0.9)',
-    textDecorationThickness: '2px',
-    textUnderlineOffset: '2px',
+    background: 'var(--tm-accent-dim)',
   },
   '.notepad-list-item-line': {
     paddingLeft: '4px',
@@ -99,19 +114,22 @@ const EDITOR_THEME = EditorView.theme({
     lineHeight: '0px',
   },
   '.notepad-code-block-line': {
-    fontFamily: 'monospace',
-    background: 'rgba(128,128,128,0.18)',
-    borderLeft: '2px solid rgba(255,255,255,0.15)',
-    padding: '0 8px',
+    fontFamily: 'var(--tm-font-mono)',
+    fontSize: '13.5px',
+    lineHeight: '1.6',
+    background: 'var(--tm-overlay-soft)',
+    borderLeft: '1px solid var(--tm-overlay)',
+    borderRight: '1px solid var(--tm-overlay)',
+    padding: '0 14px',
   },
   '.notepad-blockquote-line': {
-    borderLeft: '3px solid rgba(255,255,255,0.25)',
+    borderLeft: '2px solid var(--tm-accent-text)',
     paddingLeft: '12px',
-    opacity: '0.75',
+    color: 'var(--tm-text-secondary)',
   },
   '.notepad-hr': {
     border: 'none',
-    borderTop: '1px solid rgba(255,255,255,0.2)',
+    borderTop: '1px solid var(--tm-overlay)',
     margin: '0',
     display: 'block',
     width: '100%',
@@ -148,6 +166,8 @@ interface NoteEditorProps {
   onChange: (doc: string) => void
   onAnchorsReady?: (getView: () => EditorView | null) => void
   onSelectionChange?: (sel: SelectionAnchor | null) => void
+  /** Called with the document offset at the top of the visible area as it changes. */
+  onReadingPosChange?: (pos: number) => void
   readOnly?: boolean
   /** When true, show the raw markdown instead of the live-preview rendering. */
   sourceMode?: boolean
@@ -182,7 +202,8 @@ export function NoteEditor(props: NoteEditorProps): React.JSX.Element {
   useCompartmentSync(viewRef, compartments.preview, previewExtension(sourceMode))
   const style = useFontSizeStyle()
 
-  return <div ref={containerRef} className="notepad-editor-cm" data-testid="editor" style={style} />
+  const className = sourceMode ? 'notepad-editor-cm notepad-editor-cm--source' : 'notepad-editor-cm'
+  return <div ref={containerRef} className={className} data-testid="editor" style={style} />
 }
 
 /** The editor's height, and the text size from Notepad's settings, read by notepad.css. */
@@ -207,6 +228,7 @@ function createEditorView(parent: HTMLElement, props: NoteEditorProps, wiring: E
         wiring.preview.of(previewExtension(props.sourceMode)),
         wiring.readOnly.of(readOnlyExtension(props.readOnly)),
         changeListener(props.onChange, wiring.onSelectionChangeRef),
+        props.onReadingPosChange ? readingPosReporter(props.onReadingPosChange) : NO_EXTENSIONS,
         EDITOR_THEME,
       ],
     }),
@@ -257,6 +279,32 @@ function changeListener(
     if (!cb) return
     cb(selectionAnchorOf(update.view))
   })
+}
+
+/**
+ * Reports the line at the top of the scroller's visible area. The read goes
+ * through `requestMeasure` because it reads layout, which CodeMirror batches
+ * into its measure phase rather than forcing a reflow mid-update.
+ */
+function readingPosReporter(onReadingPosChange: (pos: number) => void): Extension {
+  let lastPos = -1
+  const measure = (view: EditorView) =>
+    view.requestMeasure({
+      key: onReadingPosChange,
+      read: () => view.scrollDOM.getBoundingClientRect().top - view.documentTop,
+      write: (height) => {
+        const pos = view.lineBlockAtHeight(height).from
+        if (pos === lastPos) return
+        lastPos = pos
+        onReadingPosChange(pos)
+      },
+    })
+  return [
+    EditorView.domEventObservers({ scroll: (_event, view) => measure(view) }),
+    EditorView.updateListener.of((update) => {
+      if (update.docChanged || update.selectionSet || update.viewportChanged) measure(update.view)
+    }),
+  ]
 }
 
 function selectionAnchorOf(view: EditorView): SelectionAnchor | null {

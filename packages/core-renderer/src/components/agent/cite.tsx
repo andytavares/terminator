@@ -4,6 +4,7 @@ import { Button, Popover } from '@terminator/extension-ui'
 import { recordUse } from '../../usage/record'
 import { MAX_QUOTE_CHARS, type Citation } from './attached-context'
 import { useAttachedContextStore } from '../../stores/attached-context.store'
+import { focusComposer } from './focus-composer'
 
 interface CiteTarget {
   quote: string
@@ -121,13 +122,6 @@ export function CitationCommentPopover(props: CitationCommentPopoverProps): Reac
       <CommentActions onSave={() => save(false)} onCancel={props.onClose} />
     </Popover>
   )
-}
-
-/** Puts the caret in the tab's composer, where the saved citation waits to be sent. */
-function focusComposer(tabId: string): void {
-  document
-    .querySelector<HTMLTextAreaElement>(`[data-context-drop="${tabId}"] .agent-composer__input`)
-    ?.focus()
 }
 
 function saveCitation(tabId: string, citation: Citation, send: boolean): void {

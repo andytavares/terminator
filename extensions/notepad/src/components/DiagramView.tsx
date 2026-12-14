@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState, lazy, Suspense } from 'react'
-import { MessageSquarePlus, Pencil } from 'lucide-react'
+import { CloudCheck, MessageSquarePlus, Pencil } from 'lucide-react'
 import { Button } from '@terminator/extension-ui'
 import type { ExcalidrawInitialDataState } from '@excalidraw/excalidraw/types'
 import type { DiagramComment } from '../db/types'
@@ -12,6 +12,7 @@ import {
   type ThreadActions,
 } from './DiagramComments'
 import { useLatest } from './useLatest'
+import { NoteBreadcrumb } from './NoteBreadcrumb'
 
 // Lazy-load Excalidraw so it doesn't bloat the main bundle
 const ExcalidrawComponent = lazy(async () => {
@@ -383,15 +384,34 @@ export function DiagramView({ diagramId }: DiagramViewProps): React.JSX.Element 
 
   return (
     <div className="diagram-view">
-      <div className="diagram-view__toolbar">
-        <DiagramTitle diagramId={diagramId} doc={doc} />
-        <span className="diagram-view__save-status">
-          {{ saving: 'Saving…', error: 'Save failed' }[saveStatus as string] ?? ''}
-        </span>
+      <div className="notepad-view__toolbar">
+        <NoteBreadcrumb
+          noteId={diagramId}
+          title={<DiagramTitle diagramId={diagramId} doc={doc} />}
+        />
+        <DiagramTags tags={doc.tags} />
+        <DiagramSaveStatus saveStatus={saveStatus} />
+        <span className="notepad-view__toolbar-spacer" />
         <CommentModeButton commenting={commenting} />
       </div>
       <DiagramCanvas diagramId={diagramId} doc={doc} canvas={canvas} commenting={commenting} />
     </div>
+  )
+}
+
+const SAVE_LABELS: Record<SaveStatus, string> = {
+  idle: '',
+  saving: 'Saving…',
+  saved: 'Saved',
+  error: 'Save failed',
+}
+
+function DiagramSaveStatus({ saveStatus }: { saveStatus: SaveStatus }): React.JSX.Element {
+  return (
+    <span className="notepad-view__save">
+      {saveStatus === 'saved' && <CloudCheck aria-hidden="true" />}
+      <span className="notepad-view__save-status">{SAVE_LABELS[saveStatus]}</span>
+    </span>
   )
 }
 
@@ -421,19 +441,13 @@ function DiagramTitle(props: { diagramId: string; doc: DiagramDocument }): React
     await saveDiagramTitle(diagramId, trimmed, tags)
   }
 
+  if (draftTitle === null) return <TitleButton title={title} onClick={() => setDraftTitle(title)} />
   return (
-    <div className="diagram-view__title-area">
-      {draftTitle !== null ? (
-        <DiagramTitleInput
-          draft={draftTitle}
-          onChange={setDraftTitle}
-          onCommit={() => void commitTitleEdit(draftTitle)}
-        />
-      ) : (
-        <TitleButton title={title} onClick={() => setDraftTitle(title)} />
-      )}
-      <DiagramTags tags={tags} />
-    </div>
+    <DiagramTitleInput
+      draft={draftTitle}
+      onChange={setDraftTitle}
+      onCommit={() => void commitTitleEdit(draftTitle)}
+    />
   )
 }
 
@@ -488,7 +502,7 @@ function CommentModeButton({ commenting }: { commenting: DiagramCommentControls 
       }}
       title={commentMode ? 'Cancel comment placement' : 'Add comment (click anywhere on canvas)'}
     >
-      {commentMode ? 'Placing…' : 'Comment'}
+      Comment
     </Button>
   )
 }
@@ -510,10 +524,11 @@ function DiagramCanvas(props: DiagramCanvasProps): React.JSX.Element {
   return (
     <div
       ref={containerRef}
+      data-testid="diagram-canvas"
       className={`diagram-view__canvas${commentMode ? ' diagram-view__canvas--comment-mode' : ''}`}
     >
       {commentMode && <div className="diagram-view__comment-intercept" onClick={placePin} />}
-      <ExcalidrawArea diagramId={diagramId} doc={doc} canvas={canvas} />
+      <ExcalidrawArea diagramId={diagramId} doc={doc} canvas={canvas} surface={containerRef} />
       {canvas.appState && (
         <CommentLayer doc={doc} appState={canvas.appState} commenting={commenting} />
       )}
@@ -546,21 +561,59 @@ function usePinPlacement(
   }
 }
 
-function ExcalidrawArea(props: Omit<DiagramCanvasProps, 'commenting'>) {
-  const { diagramId, doc, canvas } = props
+type CanvasTheme = 'light' | 'dark'
+
+function documentTheme(): CanvasTheme {
+  return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
+}
+
+/** The app's theme, kept current as the html element's data-theme changes. */
+function useDocumentTheme(): CanvasTheme {
+  const [theme, setTheme] = useState(documentTheme)
+  useEffect(() => {
+    const observer = new MutationObserver(() => setTheme(documentTheme()))
+    observer.observe(document.documentElement, { attributeFilter: ['data-theme'] })
+    return () => observer.disconnect()
+  }, [])
+  return theme
+}
+
+/** The scene's background is cleared so the dot grid behind the canvas shows through: a colour
+ *  passed in would go through Excalidraw's dark-theme invert filter and come out light. Excalidraw's
+ *  own grid is left off, because it snaps every shape to it. */
+const CLEAR_BACKGROUND = { viewBackgroundColor: 'transparent' }
+
+const DOT_GAP_PX = 20
+
+/** Keeps the dot grid under the scene as it pans and zooms: a scene point shows at
+ *  (point + scroll) × zoom. Set on the element, so a pan does not re-render React. */
+function moveDots(surface: HTMLElement | null, view: { x: number; y: number; zoom: number }) {
+  surface?.style.setProperty('--dot-x', `${view.x * view.zoom}px`)
+  surface?.style.setProperty('--dot-y', `${view.y * view.zoom}px`)
+  surface?.style.setProperty('--dot-gap', `${DOT_GAP_PX * view.zoom}px`)
+}
+
+interface ExcalidrawAreaProps extends Omit<DiagramCanvasProps, 'commenting'> {
+  surface: React.RefObject<HTMLDivElement | null>
+}
+
+function ExcalidrawArea(props: ExcalidrawAreaProps) {
+  const { diagramId, doc, canvas, surface } = props
+  const theme = useDocumentTheme()
   if (!doc.loaded) return null
   if (doc.loadError) return <div className="diagram-view__load-error">{doc.loadError}</div>
   return (
     <Suspense fallback={<div className="diagram-view__loading">Loading canvas…</div>}>
       <ExcalidrawComponent
         key={diagramId}
-        theme="dark"
+        theme={theme}
         initialData={{
           elements: doc.initialScene.elements ?? [],
-          appState: doc.initialScene.appState ?? {},
+          appState: { ...doc.initialScene.appState, ...CLEAR_BACKGROUND },
           scrollToContent: true,
         }}
         onChange={canvas.handleExcalidrawChange as never}
+        onScrollChange={(x, y, zoom) => moveDots(surface.current, { x, y, zoom: zoom.value })}
         excalidrawAPI={canvas.handleExcalidrawAPI as never}
       />
     </Suspense>

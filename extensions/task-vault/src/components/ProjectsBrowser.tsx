@@ -1,5 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Button, IconButton, useCloseOnOutsidePress } from '@terminator/extension-ui'
+import {
+  Button,
+  IconButton,
+  Menu,
+  MenuItem,
+  SegmentedControl,
+  useCloseOnOutsidePress,
+} from '@terminator/extension-ui'
 import { invoke } from '@terminator/extension-sdk/renderer'
 import { DateTimePicker } from './DateTimePicker'
 import {
@@ -15,6 +22,11 @@ import {
   ArrowRightCircle,
   Timer,
   ChevronUp,
+  CircleAlert,
+  Ellipsis,
+  Link,
+  Plus,
+  Calendar,
   type LucideIcon,
 } from 'lucide-react'
 import type { IndexedProject, IndexedTask } from '../vault/types'
@@ -23,6 +35,7 @@ import { SmartTaskInput } from './SmartTaskInput'
 import { useIndexReload, useRecordUsageOnMount } from './vault-hooks'
 import { RenameRow, TaskTextEditor, useTaskTextDraft } from './inline-edits'
 import { SessionOptions, useTerminalSessions } from './terminal-sessions'
+import { formatDueWords } from './daily-log-format'
 import { countLabel } from '../utils/count-label'
 
 interface AreaOption {
@@ -284,6 +297,8 @@ function ProjectLinkPicker({ open, onSelect, onClose }: PickerProps): React.JSX.
 }
 
 /** Whether the picker is open or the link made, and the link itself. */
+type ProjectLink = ReturnType<typeof useLink>
+
 function useLink(filePath: string) {
   const [linking, setLinking] = useState(false)
   const [linked, setLinked] = useState(false)
@@ -296,8 +311,8 @@ function useLink(filePath: string) {
   return { linking, setLinking, linked, link: linkProjectToSession }
 }
 
-function LinkToTerminator({ filePath }: { filePath: string }): React.JSX.Element {
-  const { linking, setLinking, linked, link } = useLink(filePath)
+function LinkToTerminator({ link: projectLink }: { link: ProjectLink }): React.JSX.Element | null {
+  const { linking, setLinking, linked, link } = projectLink
   if (linked) {
     return (
       <span className="projects-browser__linked-badge" title="Linked">
@@ -305,13 +320,7 @@ function LinkToTerminator({ filePath }: { filePath: string }): React.JSX.Element
       </span>
     )
   }
-  if (!linking) {
-    return (
-      <Button size="sm" onClick={() => setLinking(true)} title="Link to terminal session">
-        Link…
-      </Button>
-    )
-  }
+  if (!linking) return null
   return (
     <ProjectLinkPicker
       open={linking}
@@ -876,13 +885,6 @@ function ProjectName({ project, browser }: CardProps): React.JSX.Element {
   return (
     <span className="projects-browser__name-wrap">
       <span className="projects-browser__name">{project.name}</span>
-      <IconButton
-        icon={Pencil}
-        label="Rename project"
-        size="sm"
-        className="area-detail__rename-btn"
-        onClick={() => browser.rename.start(project.name)}
-      />
     </span>
   )
 }
@@ -913,72 +915,118 @@ function DeadlineEdit({ project, browser }: CardProps): React.JSX.Element {
   )
 }
 
+/** Whole days from today to the date: "in 15 days", "today", "3 days ago". */
+function daysFromToday(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const days = Math.round((new Date(y, m - 1, d).getTime() - today.getTime()) / 86_400_000)
+  if (days === 0) return 'today'
+  if (days < 0) return `${-days} day${days === -1 ? '' : 's'} ago`
+  return `in ${days} day${days === 1 ? '' : 's'}`
+}
+
 function DeadlineControl({ project, browser }: CardProps): React.JSX.Element {
   const { deadline } = browser
   if (deadline.editingDeadlineProject === project.name) {
     return <DeadlineEdit project={project} browser={browser} />
   }
-  if (project.deadline) {
-    return (
-      <button
-        className="projects-browser__deadline"
-        onClick={() => deadline.start(project)}
-        title="Edit deadline"
-      >
-        due: {project.deadline}
-      </button>
-    )
+  if (!project.deadline) return <span className="projects-browser__deadline--none">None</span>
+  return (
+    <span className="projects-browser__deadline">
+      <span>{formatDueWords(project.deadline)}</span>
+      <small>{daysFromToday(project.deadline)}</small>
+    </span>
+  )
+}
+
+function NextAction({ project }: { project: IndexedProject }): React.JSX.Element {
+  if (project.nextActionCount > 0) {
+    return <span className="projects-browser__open">{project.nextActionCount} open</span>
   }
   return (
-    <button
-      className="projects-browser__deadline-add-btn"
-      onClick={() => deadline.start(project)}
-      title="Set deadline"
-    >
-      + due date
-    </button>
+    <span className="projects-browser__no-next">
+      <CircleAlert className="tm-icon-sm" aria-hidden="true" />
+      No next action
+    </span>
   )
 }
 
-function CardHeader({ project, browser }: CardProps): React.JSX.Element {
+interface RowMenuProps extends CardProps {
+  link: ProjectLink
+  onDismiss: () => void
+}
+
+/** Live projects archive; archived ones delete. */
+function StatusMenuItem({ project, browser, onDismiss }: RowMenuProps): React.JSX.Element {
+  const archived = project.status === 'archived'
+  const run = () => {
+    onDismiss()
+    if (archived) void browser.remove(project.filePath, project.name)
+    else void browser.updateStatus(project.filePath, 'archived')
+  }
+  return (
+    <MenuItem danger onSelect={run}>
+      {archived ? <Trash2 className="tm-icon-sm" /> : <Archive className="tm-icon-sm" />}
+      {archived ? 'Delete project' : 'Archive project'}
+    </MenuItem>
+  )
+}
+
+function ProjectRowMenu(props: RowMenuProps): React.JSX.Element {
+  const { project, browser, link, onDismiss } = props
+  const then = (run: () => void) => () => {
+    onDismiss()
+    run()
+  }
+  return (
+    <Menu label="Project actions" align="end" onDismiss={onDismiss}>
+      <MenuItem onSelect={then(() => link.setLinking(true))}>
+        <Link className="tm-icon-sm" />
+        Link to terminal…
+      </MenuItem>
+      <MenuItem onSelect={then(() => browser.rename.start(project.name))}>
+        <Pencil className="tm-icon-sm" />
+        Rename
+      </MenuItem>
+      <MenuItem onSelect={then(() => browser.deadline.start(project))}>
+        <Calendar className="tm-icon-sm" />
+        Change deadline
+      </MenuItem>
+      <StatusMenuItem {...props} />
+    </Menu>
+  )
+}
+
+function ProjectMore(props: CardProps & { link: ProjectLink }): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  return (
+    <span className="projects-browser__more">
+      <IconButton icon={Ellipsis} label="More actions" onClick={() => setOpen((v) => !v)} />
+      {open && <ProjectRowMenu {...props} onDismiss={() => setOpen(false)} />}
+    </span>
+  )
+}
+
+function CardHeader({ project, browser, link }: CardProps & { link: ProjectLink }) {
   return (
     <div className="projects-browser__card-header">
-      <ProjectName project={project} browser={browser} />
-      {project.status === 'archived' && (
-        <span className="projects-browser__archived-badge">archived</span>
-      )}
-      {project.status === 'someday' && (
-        <span className="projects-browser__someday-badge">someday</span>
-      )}
+      <span className="projects-browser__name-cell">
+        <ProjectName project={project} browser={browser} />
+        {project.status === 'archived' && (
+          <span className="projects-browser__archived-badge">archived</span>
+        )}
+        {project.status === 'someday' && (
+          <span className="projects-browser__someday-badge">someday</span>
+        )}
+        {project.isStale && project.nextActionCount > 0 && (
+          <span className="projects-browser__stale-badge">Inactive</span>
+        )}
+      </span>
       <ProjectAreaBadge project={project} onUpdated={browser.list.load} />
+      <NextAction project={project} />
       <DeadlineControl project={project} browser={browser} />
-    </div>
-  )
-}
-
-/** Archive while live; delete once archived. */
-function CardFooter({ project, browser }: CardProps): React.JSX.Element {
-  return (
-    <div className="projects-browser__footer">
-      {project.status !== 'archived' ? (
-        <Button
-          variant="danger"
-          size="sm"
-          icon={Archive}
-          onClick={() => void browser.updateStatus(project.filePath, 'archived')}
-        >
-          Archive project
-        </Button>
-      ) : (
-        <Button
-          variant="danger"
-          size="sm"
-          icon={Trash2}
-          onClick={() => void browser.remove(project.filePath, project.name)}
-        >
-          Delete project
-        </Button>
-      )}
+      <ProjectMore project={project} browser={browser} link={link} />
     </div>
   )
 }
@@ -992,21 +1040,12 @@ function projectCardClass(project: IndexedProject, selectedName: string | null):
 
 function ProjectCard({ project, browser }: CardProps): React.JSX.Element {
   const className = projectCardClass(project, browser.selectedProjectName)
+  const link = useLink(project.filePath)
   return (
     <div role="group" aria-label={project.name} className={className}>
-      <CardHeader project={project} browser={browser} />
-      <div className="projects-browser__stats">
-        <span>{countLabel(project.nextActionCount, 'next action')}</span>
-        <LinkToTerminator filePath={project.filePath} />
-      </div>
+      <CardHeader project={project} browser={browser} link={link} />
+      <LinkToTerminator link={link} />
       <ProjectTaskList projectName={project.name} />
-      {project.isStale && project.status === 'active' && (
-        <div className="projects-browser__stale-info">
-          <span className="projects-browser__stale-badge">
-            {project.nextActionCount === 0 ? 'no next action' : 'inactive'}
-          </span>
-        </div>
-      )}
       {project.status === 'someday' && (
         <div className="projects-browser__stale-actions">
           <Button size="sm" onClick={() => void browser.updateStatus(project.filePath, 'active')}>
@@ -1014,7 +1053,6 @@ function ProjectCard({ project, browser }: CardProps): React.JSX.Element {
           </Button>
         </div>
       )}
-      <CardFooter project={project} browser={browser} />
     </div>
   )
 }
@@ -1028,20 +1066,16 @@ const FILTERS: { value: StatusFilter; label: string }[] = [
 function BrowserHeader({ list, onNew }: { list: ProjectList; onNew: () => void }) {
   return (
     <div className="projects-browser__header">
-      <h2>Projects</h2>
-      <div className="projects-browser__filter">
-        {FILTERS.map((f) => (
-          <button
-            key={f.value}
-            className={`projects-browser__filter-btn${list.statusFilter === f.value ? ' projects-browser__filter-btn--active' : ''}`}
-            onClick={() => list.changeStatusFilter(f.value)}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
-      <Button variant="primary" size="sm" onClick={onNew}>
-        + New project
+      <h1>Projects</h1>
+      <SegmentedControl
+        label="Project status"
+        size="sm"
+        options={FILTERS}
+        value={list.statusFilter}
+        onChange={list.changeStatusFilter}
+      />
+      <Button variant="primary" size="sm" icon={Plus} onClick={onNew}>
+        New project
       </Button>
     </div>
   )

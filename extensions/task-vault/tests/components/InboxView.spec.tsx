@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, cleanup, act } from '@testing-library/react'
+import { render, screen, cleanup, act, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { installVaultBridge, eventually, task } from './helpers/bridge'
 import { invalidateSmartInputCache } from '../../src/components/SmartTaskInput'
@@ -42,6 +42,8 @@ const inboxLoads = () => bridge.calls('task-vault:vault:get-inbox').length
 describe('InboxView list', inboxListTests)
 describe('InboxView items', inboxItemTests)
 describe('InboxView processing', inboxProcessingTests)
+describe('InboxView clarify key and labels', inboxClarifyKeyTests)
+describe('InboxView rows', inboxRowTests)
 
 function inboxListTests() {
   describe('listing', inboxListListingTests)
@@ -52,9 +54,9 @@ function inboxListListingTests() {
   it('lists the items with their tags and keeps the sidebar count in step', async () => {
     render(<InboxView />)
     expect(await screen.findByText('2 items')).toBeTruthy()
-    expect(screen.getByText('@Home Admin')).toBeTruthy()
-    expect(screen.getByText('+out')).toBeTruthy()
-    expect(screen.getByText('due:2026-02-01')).toBeTruthy()
+    expect(screen.getAllByRole('group', { name: 'Details' })[0].textContent).toBe(
+      'Home AdminLife+outSun 1 Feb'
+    )
     expect(useVaultDataStore.getState().inboxCount).toBe(2)
   })
 }
@@ -127,7 +129,7 @@ function inboxItemMovingTests() {
     const user = userEvent.setup()
     render(<InboxView />)
     await screen.findByText('2 items')
-    await user.click(screen.getAllByRole('button', { name: "Move to Today's log" })[0])
+    await user.click(screen.getAllByRole('button', { name: 'Today' })[0])
     await eventually(() =>
       expect(bridge.calls('task-vault:vault:process-inbox-item')).toEqual([
         expect.objectContaining({ taskId: 'i1', action: 'file' }),
@@ -139,7 +141,7 @@ function inboxItemMovingTests() {
     const user = userEvent.setup()
     render(<InboxView />)
     await screen.findByText('2 items')
-    await user.click(screen.getAllByRole('button', { name: 'Move to backlog' })[1])
+    await user.click(screen.getAllByRole('button', { name: 'Someday' })[1])
     await eventually(() =>
       expect(bridge.calls('task-vault:vault:process-inbox-item')).toEqual([
         { taskId: 'i2', action: 'someday' },
@@ -153,7 +155,7 @@ function inboxItemDeletingTests() {
     const user = userEvent.setup()
     render(<InboxView />)
     await screen.findByText('2 items')
-    await user.click(screen.getAllByRole('button', { name: 'Delete' })[0])
+    await user.click(screen.getAllByRole('button', { name: 'Trash' })[0])
     await eventually(() =>
       expect(bridge.calls('task-vault:vault:delete-task')).toEqual([{ taskId: 'i1' }])
     )
@@ -165,19 +167,63 @@ function inboxProcessingTests() {
     const user = userEvent.setup()
     useVaultNavStore.setState({ activeView: 'inbox' })
     render(<InboxView />)
-    await user.click(await screen.findByRole('button', { name: 'Process inbox (GTD clarify)' }))
-    expect(await screen.findByText('1 of 2')).toBeTruthy()
-    await user.click(await screen.findByRole('button', { name: 'Trash it' }))
-    await screen.findByText('2 of 2')
-    await user.click(await screen.findByRole('button', { name: 'Trash it' }))
+    await user.click(await screen.findByRole('button', { name: /^Clarify 2 items/ }))
+    expect(await screen.findByText('Clarifying 1 of 2')).toBeTruthy()
+    await user.click(await screen.findByRole('button', { name: /^Trash it/ }))
+    await screen.findByText('Clarifying 2 of 2')
+    await user.click(await screen.findByRole('button', { name: /^Trash it/ }))
     await eventually(() => expect(useVaultNavStore.getState().activeView).toBe('daily'))
   })
 
   it('goes back to the list from processing', async () => {
     const user = userEvent.setup()
     render(<InboxView />)
-    await user.click(await screen.findByRole('button', { name: 'Process inbox (GTD clarify)' }))
-    await user.click(await screen.findByRole('button', { name: 'Back to list' }))
-    expect(await screen.findByRole('button', { name: 'Process inbox (GTD clarify)' })).toBeTruthy()
+    await user.click(await screen.findByRole('button', { name: /^Clarify 2 items/ }))
+    await user.click(await screen.findByRole('button', { name: /^Back to list/ }))
+    expect(await screen.findByRole('button', { name: /^Clarify 2 items/ })).toBeTruthy()
+  })
+}
+
+function inboxClarifyKeyTests() {
+  it('starts clarify on C, with the count and key on the button', async () => {
+    const user = userEvent.setup()
+    render(<InboxView />)
+    const clarify = await screen.findByRole('button', { name: /^Clarify 2 items/ })
+    expect(within(clarify).getByText('C')).toBeTruthy()
+    await user.click(document.body)
+    await user.keyboard('c')
+    expect(await screen.findByText('Clarifying 1 of 2')).toBeTruthy()
+  })
+}
+
+function inboxRowTests() {
+  it('files a row under a new project made from the File to picker', async () => {
+    const user = userEvent.setup()
+    render(<InboxView />)
+    await user.click((await screen.findAllByRole('button', { name: 'File to…' }))[1])
+    await user.type(await screen.findByPlaceholderText(/Search/), 'Move')
+    await user.click(await screen.findByText('Create project "Move"'))
+    await eventually(() =>
+      expect(bridge.calls('task-vault:vault:process-inbox-item')[0]).toMatchObject({
+        taskId: 'i2',
+        newProjectName: 'Move',
+      })
+    )
+  })
+
+  it('shows how long ago each item was captured', async () => {
+    const fiveDaysAgo = new Date(Date.now() - 5 * 86_400_000).toISOString()
+    bridge.responses['task-vault:vault:get-inbox'] = {
+      tasks: [task('i3', 'Book dentist', { createdAt: fiveDaysAgo })],
+    }
+    render(<InboxView />)
+    const details = await screen.findByRole('group', { name: 'Details' })
+    expect(details.textContent).toContain('5 days ago')
+  })
+
+  it('names the capture field and offers File to on each row', async () => {
+    render(<InboxView />)
+    expect(await screen.findByPlaceholderText('Capture a thought')).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'File to…' })).toHaveLength(2)
   })
 }

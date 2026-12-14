@@ -4,7 +4,7 @@ export function toDisplayName(slug: string): string {
 
 const TAG_PROJECT = /@(\S+)/g
 const TAG_CONTEXT = /\+(\S+)/g
-const TAG_AREA = /#(\S+)/g
+const TAG_AREA = /#(?!\d+(?!\S))(\S+)/g
 const TAG_META = /\b([a-z][a-z0-9_-]*):([\S]+)/g
 const TERMINATOR_LINK_RE =
   /terminator:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/gi
@@ -54,7 +54,7 @@ function stripTags(raw: string): string {
   return raw
     .replace(/@\S+/g, '')
     .replace(/\+\S+/g, '')
-    .replace(/#\S+/g, '')
+    .replace(/#(?!\d+(?!\S))\S+/g, '')
     .replace(/\b[a-z][a-z0-9_-]*:[\S]+/g, '')
     .replace(/\s+/g, ' ')
     .trim()

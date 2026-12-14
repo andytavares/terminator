@@ -154,8 +154,8 @@ async function diagramIsRenamed(): Promise<void> {
 /** Pins a comment at (`x`, `y`) on the canvas and opens its thread. */
 async function pinComment(body: string, at: { x: number; y: number }): Promise<void> {
   await notepad.getByRole('button', { name: 'Comment' }).click()
-  // The canvas takes a pin only once comment mode is on, which the button's label shows.
-  await expect(notepad.getByRole('button', { name: 'Placing…' })).toBeVisible()
+  // The canvas takes a pin only once comment mode is on, which the button's pressed state shows.
+  await expect(notepad.getByRole('button', { name: 'Comment', pressed: true })).toBeVisible()
   const box = (await canvas().boundingBox())!
   await notepad.mouse.click(box.x + at.x, box.y + at.y)
   await notepad.getByPlaceholder('Add a comment…').fill(body)
@@ -379,7 +379,7 @@ async function exportTo(format: 'Sidecar JSON' | 'Inline HTML' | 'Both'): Promis
   await answerNextOpenDialog(handle, folder)
   await dialog.getByRole('button', { name: 'Choose folder' }).click()
   await expect(dialog.getByLabel('Destination folder')).toHaveValue(folder)
-  await dialog.getByRole('button', { name: format }).click()
+  await dialog.getByRole('radio', { name: format }).click()
   await dialog.getByRole('button', { name: 'Export 4 notes' }).click()
   await expect(dialog).toContainText('Last export:')
   await dialog.getByRole('button', { name: 'Cancel' }).click()
@@ -457,7 +457,10 @@ async function exportStartsOnSettings(): Promise<void> {
   await notepad.getByRole('button', { name: 'Export', exact: true }).first().click()
   const dialog = exportDialog()
   await expect(dialog.getByLabel('Destination folder')).toHaveValue(folder)
-  await expect(dialog.getByRole('button', { name: 'Inline HTML' })).toHaveClass(/--active/)
+  await expect(dialog.getByRole('radio', { name: 'Inline HTML' })).toHaveAttribute(
+    'aria-checked',
+    'true'
+  )
   await dialog.getByRole('button', { name: 'Export 4 notes' }).click()
   await expect(dialog).toContainText('Last export:')
   await dialog.getByRole('button', { name: 'Cancel' }).click()

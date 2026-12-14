@@ -51,7 +51,7 @@ async function captureIntoInbox(): Promise<void> {
   await captureFromInbox('Call the plumber')
 
   await expect(vault.locator('.inbox-view__count')).toHaveText('1 item')
-  await expect(vault.locator('.vault-sidebar__badge')).toHaveText('1')
+  await expect(vault.locator('[data-view="inbox"] .vault-sidebar__badge')).toHaveText('1')
   await expect.poll(() => inboxTexts()).toEqual(['Call the plumber'])
 }
 
@@ -62,14 +62,14 @@ async function editInboxItem(): Promise<void> {
   await editor.fill('Call the plumber about the leak due:2031-05-04')
   await vault.locator('.inbox-item__edit').getByRole('button', { name: 'Save' }).click()
 
-  await expect(inboxRow('Call the plumber about the leak')).toContainText('due:2031-05-04')
+  await expect(inboxRow('Call the plumber about the leak')).toContainText('Sun 4 May')
   await expect.poll(() => inboxTexts()).toEqual(['Call the plumber about the leak'])
 }
 
 /** Moving an item to the backlog takes it out of the inbox. */
 async function moveToBacklog(): Promise<void> {
   await captureFromInbox('Learn the cello')
-  await inboxRow('Learn the cello').getByRole('button', { name: 'Move to backlog' }).click()
+  await inboxRow('Learn the cello').getByRole('button', { name: 'Someday' }).click()
 
   await expect(inboxRow('Learn the cello')).toHaveCount(0)
   await expect.poll(backlogTexts).toContain('Learn the cello')
@@ -79,7 +79,7 @@ async function moveToBacklog(): Promise<void> {
 async function deleteAfterConfirm(): Promise<void> {
   await captureFromInbox('Junk mail')
   await acceptingDialog(handle.page, () =>
-    inboxRow('Junk mail').getByRole('button', { name: 'Delete' }).click()
+    inboxRow('Junk mail').getByRole('button', { name: 'Trash' }).click()
   )
 
   await expect(inboxRow('Junk mail')).toHaveCount(0)
@@ -92,23 +92,23 @@ async function clarifyEachItem(processor: Locator): Promise<void> {
   await expect(processor.locator('.inbox-processor__text')).toHaveText(
     'Call the plumber about the leak'
   )
-  await processor.getByRole('button', { name: 'Yes' }).click()
+  await processor.getByRole('button', { name: /^Yes/ }).click()
   await processor.getByRole('button', { name: 'No — File it' }).click()
   await processor.getByPlaceholder('Search or create project / area…').fill('Home')
   await processor.getByText('Create area "Home"').click()
 
   await expect(processor.locator('.inbox-processor__text')).toHaveText('Old flyer')
-  await processor.getByRole('button', { name: 'Trash it' }).click()
+  await processor.getByRole('button', { name: /^Trash it/ }).click()
 
   await expect(processor.locator('.inbox-processor__text')).toHaveText('Write a novel')
-  await processor.getByRole('button', { name: 'Incubate — Backlog' }).click()
+  await processor.getByRole('button', { name: /^Someday/ }).click()
 
   await expect(processor.locator('.inbox-processor__text')).toHaveText('Reply to Sam')
-  await processor.getByRole('button', { name: 'Yes' }).click()
+  await processor.getByRole('button', { name: /^Yes/ }).click()
   await processor.getByRole('button', { name: 'Do now — Today' }).click()
 
   await expect(processor.locator('.inbox-processor__text')).toHaveText('Draft the budget')
-  await processor.getByRole('button', { name: 'Yes' }).click()
+  await processor.getByRole('button', { name: /^Yes/ }).click()
   await processor.getByRole('button', { name: 'No — File it' }).click()
   await processor.getByPlaceholder('Search or create project / area…').fill('Finances')
   await processor.getByText('Create project "Finances"').click()
@@ -119,7 +119,7 @@ async function clarifyInbox(): Promise<void> {
   for (const text of ['Old flyer', 'Write a novel', 'Reply to Sam', 'Draft the budget']) {
     await captureFromInbox(text)
   }
-  await vault.getByRole('button', { name: 'Process inbox (GTD clarify)' }).click()
+  await vault.getByRole('button', { name: /^Clarify \d+ items/ }).click()
   const processor = vault.locator('.inbox-processor')
 
   await clarifyEachItem(processor)
@@ -163,7 +163,7 @@ async function captureFromQuickActions(): Promise<void> {
 
   await expect(dialog).toHaveCount(0)
   await expect.poll(() => inboxTexts()).toEqual(['Buy stamps'])
-  await expect(vault.locator('.vault-sidebar__badge')).toHaveText('1')
+  await expect(vault.locator('[data-view="inbox"] .vault-sidebar__badge')).toHaveText('1')
 }
 
 const THE_INBOX_LOOP: [string, (step: TestStepInfo) => Promise<void>][] = [

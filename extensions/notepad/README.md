@@ -37,7 +37,7 @@ Under **Settings → Extensions → Notepad**:
 | `terminator.notepad.commentExportFormat` | enum   | `sidecar`                      | How Export writes comments: `sidecar`, `inline` or `both`            |
 | `terminator.notepad.autosaveMs`          | number | `800`                          | How long typing must pause before a note is saved, in ms (100–10000) |
 | `terminator.notepad.defaultTags`         | string | `''`                           | Comma-separated tags a quick-created note starts with                |
-| `terminator.notepad.editorFontSize`      | number | `14`                           | The editor's text size in px (8–32)                                  |
+| `terminator.notepad.editorFontSize`      | number | `16`                           | The editor's text size in px (8–32)                                  |
 | `terminator.notepad.db.reinit`           | action |                                | Applies the schema again without deleting data                       |
 
 A view reads the values with `extension.getSettingsValues()` and again on `extension.onSettingsChanged`, so a change applies at once (`src/stores/settings.store.ts`). `src/notepad-settings.ts` holds the bounds and defaults. Diagrams keep their own 1.2 s save delay, because the extension writes a scene whole.

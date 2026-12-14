@@ -54,19 +54,48 @@ export const RECURRENCE_INTERVALS: { value: string; label: string }[] = [
 
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]
 
-/** The date shares the weekday's line and carries the weight: you navigate by the date, and you
- *  know what day it is (the weekday was once ~48px with the date small beneath it). */
-export function formatDayHeading(iso: string): { weekday: string; detail: string } {
+// A due date can be free text ("due:friday"), which is shown as typed.
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+
+/** The day as one heading: "Monday 14 December". */
+export function formatDayHeading(iso: string): string {
+  if (!ISO_DATE.test(iso)) return iso
   const [y, m, d] = iso.split('-').map(Number)
-  const dt = new Date(y, m - 1, d)
-  return {
-    weekday: dt.toLocaleDateString('en-US', {
-      weekday: 'long',
-      month: 'long',
-      day: 'numeric',
-    }),
-    detail: dt.toLocaleDateString('en-US', { year: 'numeric' }),
-  }
+  return new Date(y, m - 1, d).toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
+}
+
+const DAY_MS = 86_400_000
+
+const NEAR_DAYS: Record<number, string> = { [-1]: 'Yesterday', 0: 'Today', 1: 'Tomorrow' }
+
+/** A due date as a person says it: "Tomorrow", "Tue 15", or "Tue 15 Dec" outside this month. */
+export function formatDueWords(iso: string, today: Date = new Date()): string {
+  if (!ISO_DATE.test(iso)) return iso
+  const [y, m, d] = iso.split('-').map(Number)
+  const due = new Date(y, m - 1, d)
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate())
+  const days = Math.round((due.getTime() - start.getTime()) / DAY_MS)
+  if (NEAR_DAYS[days]) return NEAR_DAYS[days]
+  const sameMonth = due.getMonth() === start.getMonth() && due.getFullYear() === start.getFullYear()
+  const weekday = due.toLocaleDateString('en-US', { weekday: 'short' })
+  if (sameMonth) return `${weekday} ${d}`
+  return `${weekday} ${d} ${due.toLocaleDateString('en-US', { month: 'short' })}`
+}
+
+/** How long ago a task was captured, by calendar day: "Today", "3 days ago", "2 months ago". */
+export function capturedAgo(iso: string, now: Date = new Date()): string {
+  const captured = new Date(iso)
+  const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  const days = Math.round((startOf(now) - startOf(captured)) / DAY_MS)
+  if (days <= 0) return 'Today'
+  if (days === 1) return 'Yesterday'
+  if (days < 21) return `${days} days ago`
+  if (days < 60) return `${Math.floor(days / 7)} weeks ago`
+  return `${Math.floor(days / 30)} months ago`
 }
 
 export function formatCheckInterval(value: string): string {

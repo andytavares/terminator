@@ -1,9 +1,10 @@
 import './notepad.css'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { ListTree, MessageSquare, NotebookPen, Pencil } from 'lucide-react'
+import { CloudCheck, FileText, ListTree, MessageSquare, NotebookPen } from 'lucide-react'
 import {
   EmptyState,
   IconButton,
+  Kbd,
   SegmentedControl,
   type SegmentedOption,
 } from '@terminator/extension-ui'
@@ -12,6 +13,7 @@ import { useEditorStore } from '../stores/editor.store'
 import { useCommentsStore } from '../stores/comments.store'
 import { NoteList } from './NoteList'
 import { NoteOutline } from './NoteOutline'
+import { NoteBreadcrumb } from './NoteBreadcrumb'
 import { DiagramView } from './DiagramView'
 import { ExportDialog } from './ExportDialog'
 import { SearchOverlay } from './SearchOverlay'
@@ -33,6 +35,7 @@ import {
 import type { EditorView } from '@codemirror/view'
 import type { Comment, NoteListItem } from '../db/types'
 import { noteTitle } from '../db/note-title'
+import { notePreview } from '../db/plain-text'
 
 type TimerRef = React.MutableRefObject<ReturnType<typeof setTimeout> | null>
 
@@ -109,14 +112,45 @@ function usePanelToggles() {
   }
 }
 
+type KeyHint = [caps: string[], action: string]
+
+const NO_NOTE_KEYS: KeyHint[] = [
+  [['⌘⇧N'], 'New note'],
+  [['⌘⇧F'], 'Search every note'],
+  [['↑', '↓'], 'Move through the list'],
+]
+
+const EMPTY_NOTEPAD_KEYS: KeyHint[] = [
+  [['⌘⇧N'], 'New note from any screen'],
+  [['⌘⇧F'], 'Search notes'],
+  [['⌘⌥M'], 'Show comments'],
+]
+
+/** A row of key caps and what each does, under an empty state. */
+function KeyHints({ keys }: { keys: KeyHint[] }): React.JSX.Element {
+  return (
+    <span className="notepad-view__keys">
+      {keys.map(([caps, action]) => (
+        <span key={action} className="notepad-view__key">
+          {caps.map((cap) => (
+            <Kbd key={cap}>{cap}</Kbd>
+          ))}
+          <span>{action}</span>
+        </span>
+      ))}
+    </span>
+  )
+}
+
 function NoNoteOpen(): React.JSX.Element {
   const setShowQuickCreate = useNotesStore((s) => s.setShowQuickCreate)
   return (
     <EmptyState
-      icon={NotebookPen}
-      heading="No note open"
-      description="Pick a note from the list, or start a new one."
-      actions={[{ label: 'New note', onSelect: () => setShowQuickCreate(true) }]}
+      icon={FileText}
+      heading="Pick a note, or start one"
+      description="Your notes are listed on the left."
+      actions={[{ label: 'New note', shortcut: '⌘⇧N', onSelect: () => setShowQuickCreate(true) }]}
+      hint={<KeyHints keys={NO_NOTE_KEYS} />}
     />
   )
 }
@@ -127,16 +161,22 @@ function EmptyNotepad({ search }: { search: React.ReactNode }): React.JSX.Elemen
     <div className="notepad-view notepad-view--empty-screen">
       {search}
       <EmptyState
-        icon={Pencil}
+        icon={NotebookPen}
         heading="No notes yet"
         description="Capture a note from anywhere, even mid-command."
         actions={[
-          { label: 'New note', tone: 'primary', onSelect: () => setShowQuickCreate(true) },
+          {
+            label: 'New note',
+            tone: 'primary',
+            shortcut: '⌘⇧N',
+            onSelect: () => setShowQuickCreate(true),
+          },
           {
             label: 'Import a folder…',
             onSelect: () => void importNotes(() => void reloadNoteList()),
           },
         ]}
+        hint={<KeyHints keys={EMPTY_NOTEPAD_KEYS} />}
       />
     </div>
   )
@@ -211,7 +251,7 @@ function NoteWorkspace({ toggles, search, session }: NoteWorkspaceProps) {
         <NoteList />
       </div>
       <div className="notepad-view__editor">
-        <NotepadToolbar toggles={toggles} />
+        {selectedNoteId && <NotepadToolbar toggles={toggles} noteId={selectedNoteId} />}
         {toggles.showExport && (
           <ExportDialog
             onClose={() => toggles.setShowExport(false)}
@@ -360,7 +400,7 @@ function useForeignNoteAdoption(activeIdRef: IdRef, editorViewRef: ViewRef): voi
       notesStore.patchNote(event.id, {
         title: event.title,
         updatedAt: event.updatedAt,
-        bodyPreview: event.body.slice(0, 120),
+        bodyPreview: notePreview(event.body),
         tags: event.tags,
       })
       if (event.id !== activeIdRef.current) return
@@ -403,7 +443,7 @@ async function saveNoteAndSync(noteId: string, body: string): Promise<void> {
       // A title set by hand is kept by the save, so the stored one is shown.
       title: (saved as { data?: { title?: string } }).data?.title ?? derivedTitle,
       updatedAt: new Date().toISOString(),
-      bodyPreview: body.slice(0, 120),
+      bodyPreview: notePreview(body),
     })
     notesStore.setBodyCache(noteId, body)
     await reanchorAfterSave(useEditorStore.getState().bodyDraft)
@@ -440,12 +480,19 @@ function useViewMode(toggles: PanelToggles): [ViewMode, (mode: ViewMode) => void
   return [mode, choose]
 }
 
-function NotepadToolbar({ toggles }: { toggles: PanelToggles }): React.JSX.Element {
+function NotepadToolbar(props: { toggles: PanelToggles; noteId: string }): React.JSX.Element {
+  const { toggles, noteId } = props
   const { isDirty, saveStatus } = useEditorStore()
   const [mode, setMode] = useViewMode(toggles)
+  const saveLabel = saveStatusLabel(isDirty, saveStatus)
   return (
     <div className="notepad-view__toolbar">
-      <span className="notepad-view__save-status">{saveStatusLabel(isDirty, saveStatus)}</span>
+      <NoteBreadcrumb noteId={noteId} />
+      <span className="notepad-view__save">
+        {saveLabel === 'Saved' && <CloudCheck aria-hidden="true" />}
+        <span className="notepad-view__save-status">{saveLabel}</span>
+      </span>
+      <span className="notepad-view__toolbar-spacer" />
       <SegmentedControl
         label="View"
         size="sm"
@@ -453,7 +500,6 @@ function NotepadToolbar({ toggles }: { toggles: PanelToggles }): React.JSX.Eleme
         value={mode}
         onChange={setMode}
       />
-      <span className="notepad-view__toolbar-divider" aria-hidden="true" />
       <PanelToggleButtons toggles={toggles} />
     </div>
   )
@@ -552,7 +598,7 @@ interface LoadedNoteEditorProps {
 /** The editor on the loaded note's body, with its comment overlays. */
 function LoadedNoteEditor({ session, readingMode, onGoToComment }: LoadedNoteEditorProps) {
   const { draft, hover } = session
-  const { bodyDraft, previewMode } = useEditorStore()
+  const { bodyDraft, previewMode, setReadingPos } = useEditorStore()
   const { onChange, onAnchorsReady } = editorCallbacks(session)
   return (
     <>
@@ -562,6 +608,7 @@ function LoadedNoteEditor({ session, readingMode, onGoToComment }: LoadedNoteEdi
         onChange={onChange}
         onAnchorsReady={onAnchorsReady}
         onSelectionChange={draft.onSelectionChange}
+        onReadingPosChange={setReadingPos}
         readOnly={readingMode}
         sourceMode={!previewMode}
       />

@@ -106,22 +106,29 @@ function taskVaultVaultCaptureIPCTagsFoundByQueryTests() {
 }
 
 function taskVaultVaultCaptureIPCHintsErrorsTests() {
-  it('applies the project and area hints as tags', async () => {
-    const { taskId } = (await captureVia({
-      text: 'Call',
-      hintProject: 'alpha',
-      hintArea: 'home',
-    })) as {
-      taskId: string
-    }
+  it.each([
+    { hintProject: 'alpha', hintArea: 'home', project: 'Alpha', area: 'Home' },
+    {
+      hintProject: 'Rate limits',
+      hintArea: 'Platform team',
+      project: 'Rate Limits',
+      area: 'Platform Team',
+    },
+  ])(
+    'applies the hints $hintProject and $hintArea as tags',
+    async ({ hintProject, hintArea, project, area }) => {
+      const { taskId } = (await captureVia({ text: 'Call', hintProject, hintArea })) as {
+        taskId: string
+      }
 
-    const row = await db.get<Record<string, unknown>>(
-      `SELECT p.name AS project, a.name AS area FROM tasks t
+      const row = await db.get<Record<string, unknown>>(
+        `SELECT t.text, p.name AS project, a.name AS area FROM tasks t
        JOIN projects p ON p.id = t.project_id JOIN areas a ON a.id = t.area_id WHERE t.id = ?`,
-      [taskId]
-    )
-    expect(row).toMatchObject({ project: 'Alpha', area: 'Home' })
-  })
+        [taskId]
+      )
+      expect(row).toMatchObject({ text: 'Call', project, area })
+    }
+  )
 
   it('returns { error } instead of throwing when the database fails', async () => {
     await db.exec('DROP TABLE tasks')

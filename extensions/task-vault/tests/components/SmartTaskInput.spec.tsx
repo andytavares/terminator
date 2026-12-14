@@ -61,6 +61,7 @@ const optionTexts = () =>
 const selectedOption = () => screen.getByRole('button', { current: true }).textContent
 
 describe('SmartTaskInput suggestions', suggestionTests)
+describe('SmartTaskInput suggestion popover', popoverTests)
 describe('SmartTaskInput choosing', optionChoosingTests)
 describe('SmartTaskInput keyboard', keyboardTests)
 describe('SmartTaskInput blank submit', emptySubmitTests)
@@ -76,7 +77,7 @@ function suggestionProjectsTests() {
     const { user, input } = await renderSmartInput()
     await user.type(input, 'Call @la')
     expect(screen.getByText('Projects')).toBeTruthy()
-    expect(optionTexts()).toEqual(['@Launch Plan', '+Create "@la"'])
+    expect(optionTexts()).toEqual(['@Launch Plan', 'Create project “la”'])
     expect(input.className).toBe('smart-input__field extra')
   })
 
@@ -137,7 +138,7 @@ function optionCreatingTests() {
   it('creates a new project before inserting it', async () => {
     const { user, input } = await renderSmartInput()
     await user.type(input, '@Boat')
-    await user.click(screen.getByText(/Create "@/))
+    await user.click(screen.getByText(/^Create project/))
     await eventually(() => expect(input.value).toBe('@Boat '))
     expect(bridge.calls('task-vault:projects:create')).toEqual([{ name: 'Boat' }])
   })
@@ -145,7 +146,7 @@ function optionCreatingTests() {
   it('creates a new area before inserting it', async () => {
     const { user, input } = await renderSmartInput()
     await user.type(input, '#Sea')
-    await user.click(screen.getByText(/Create "#/))
+    await user.click(screen.getByText(/^Create area/))
     await eventually(() => expect(input.value).toBe('#Sea '))
     expect(bridge.calls('task-vault:vault:create-area')).toEqual([{ name: 'Sea' }])
   })
@@ -156,7 +157,7 @@ function optionCreatingTests() {
     }
     const { user, input } = await renderSmartInput()
     await user.type(input, '@Boat')
-    await user.click(screen.getByText(/Create "@/))
+    await user.click(screen.getByText(/^Create project/))
     await eventually(() => expect(input.value).toBe('@Boat '))
   })
 }
@@ -198,7 +199,7 @@ function keyboardHyphensTests() {
     const { user, input } = await renderSmartInput()
     await user.type(input, '@launch ')
     expect(input.value).toBe('@launch-')
-    expect(optionTexts()).toEqual(['@Launch Plan', '+Create "@launch-"'])
+    expect(optionTexts()).toEqual(['@Launch Plan', 'Create project “launch-”'])
   })
 }
 
@@ -262,5 +263,26 @@ function dateTests() {
     await user.type(input, 'Pay due:2026-03-04')
     await user.click(screen.getByText('Clear'))
     await eventually(() => expect(input.value).toBe('Pay '))
+  })
+}
+
+function popoverTests() {
+  it('shows the project area at the right of each project', async () => {
+    bridge.responses['task-vault:projects:list'] = {
+      projects: [indexedProject('Rate limits', { area: 'Platform' })],
+    }
+    const { user, input } = await renderSmartInput()
+    await user.type(input, '@rat')
+    const suggestions = within(screen.getByRole('group', { name: 'Suggestions' }))
+    expect(suggestions.getByRole('button', { name: /^@Rate limits/ }).textContent).toBe(
+      '@Rate limitsPlatform'
+    )
+  })
+
+  it('says which keys choose, insert and close', async () => {
+    const { user, input } = await renderSmartInput()
+    await user.type(input, '@')
+    const suggestions = within(screen.getByRole('group', { name: 'Suggestions' }))
+    expect(suggestions.getByText(/choose/).textContent).toBe('↑↓ choose Tab insert Esc close')
   })
 }

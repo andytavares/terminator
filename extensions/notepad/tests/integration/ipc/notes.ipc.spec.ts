@@ -30,6 +30,7 @@ import {
   reorderItems,
   NOTES_CHANGED_CHANNEL,
 } from '../../../src/ipc/notes.ipc'
+import { createFolder } from '../../../src/ipc/folders.ipc'
 import type { ExtensionAPI, ExtensionDB } from '@terminator/extension-sdk'
 import { partialFake } from '../../../../../packages/test-support/src/fakes'
 
@@ -377,6 +378,29 @@ function createNoteTests() {
   describe('creating', createNoteCreatingTests)
   describe('titles', createNoteTitlesTests)
   describe('tags', createNoteTagsTests)
+  describe('folders', createNoteFoldersTests)
+}
+
+function createNoteFoldersTests() {
+  it('files the new note in the folder it names', async () => {
+    const folder = await createFolder(db, { name: 'Work' })
+    const folderId = (folder as { data: { id: string } }).data.id
+    await createNote(db, { title: 'Filed', folderId })
+    const listed = await listNotes(db, {})
+    expect((listed as { data: { folderId: string | null }[] }).data[0].folderId).toBe(folderId)
+  })
+
+  it('leaves the new note outside any folder when none is named', async () => {
+    await createNote(db, { title: 'Loose', folderId: null })
+    const listed = await listNotes(db, {})
+    expect((listed as { data: { folderId: string | null }[] }).data[0].folderId).toBeNull()
+  })
+
+  it('refuses a folder that does not exist, and creates nothing', async () => {
+    const result = await createNote(db, { title: 'Lost', folderId: 'missing' })
+    expect(result).toEqual({ error: 'FOLDER_NOT_FOUND' })
+    expect((await listNotes(db, {})) as { data: unknown[] }).toEqual({ data: [] })
+  })
 }
 
 function createNoteCreatingTests() {

@@ -104,6 +104,7 @@ export function rowToTask(row: Row): IndexedTask {
     recurrenceEndCount: end.recurrenceEndCount,
     recurrenceCompletedCount: end.recurrenceCompletedCount,
     todaySince: optional(row, 'today_since'),
+    createdAt: optional(row, 'created_at'),
   }
 }
 

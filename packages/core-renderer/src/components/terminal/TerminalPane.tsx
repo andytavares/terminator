@@ -13,6 +13,7 @@ import { leafIds } from '../../utils/pane-tree'
 import './TerminalPane.css'
 import { droppedPaths } from './dropped-paths'
 import { LazyAgentView } from '../agent/LazyAgentView'
+import { focusComposer } from '../agent/focus-composer'
 import { allowSessionDrop, dropSessions } from './session-paste'
 
 interface Props {
@@ -20,6 +21,13 @@ interface Props {
 }
 
 const instanceOf = (sessionId: string) => useSessionStore.getState().getTerminalInstance(sessionId)
+
+/** Focuses the session's terminal, or its composer when it is an agent tab with no terminal. */
+function focusSession(sessionId: string): void {
+  const instance = instanceOf(sessionId)
+  if (instance) instance.terminal.focus()
+  else focusComposer(sessionId)
+}
 
 /** What the pane draws: its project's tabs, the one showing, and that tab's split. */
 function usePaneState(projectId: string) {
@@ -131,7 +139,7 @@ function useFocusRequests(
     requestAnimationFrame(() => {
       if (isSurfaceOpen(document)) return
       metNonce.current = nonce
-      instanceOf(sessionId)?.terminal.focus()
+      focusSession(sessionId)
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusRequest?.nonce, modalOpen])
@@ -141,7 +149,7 @@ function useFocusRequests(
 function useRefocusActive(activeSessionId: string | null): () => void {
   const refocusActive = useCallback(() => {
     if (!activeSessionId) return
-    instanceOf(activeSessionId)?.terminal.focus()
+    focusSession(activeSessionId)
   }, [activeSessionId])
 
   useEffect(() => {

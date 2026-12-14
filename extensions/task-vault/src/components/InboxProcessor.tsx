@@ -2,18 +2,23 @@ import React, { useState } from 'react'
 import type { IndexedTask } from '../vault/types'
 import { FileToPicker } from './FileToPicker'
 import { useVaultStore } from '../stores/vault.store'
-import { Button } from '@terminator/extension-ui'
+import { Button, Kbd } from '@terminator/extension-ui'
 import { recordUsage } from '@terminator/extension-sdk/renderer'
+import { Check, Clock, Trash2 } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { useVaultKeys } from './vault-hooks'
 
 type InboxStep = 'actionable' | 'two-minute' | 'destination'
 
 interface InboxProcessorProps {
   items: IndexedTask[]
   onDone: () => void
+  /** Back to the list without finishing; without it, Back to list finishes. */
+  onBack?: () => void
 }
 
 /** Where an item goes: an action, and for filing, a destination or a new project. */
-interface Decision {
+export interface Decision {
   action: string
   dest?: string
   newProjectName?: string
@@ -76,7 +81,7 @@ function useInboxQueue(props: InboxProcessorProps) {
 }
 
 /** Files to a new area (created first, in the path form resolveSource expects) or a new project. */
-async function fileToNew(
+export async function fileToNew(
   decide: (d: Decision) => Promise<void>,
   kind: 'project' | 'area',
   name: string
@@ -94,18 +99,74 @@ interface StepProps {
   decide: (decision: Decision) => Promise<void>
 }
 
+interface ClarifyOption {
+  icon: LucideIcon
+  title: string
+  detail: string
+  shortcut: string
+  tone?: 'primary' | 'danger'
+  run: () => void
+}
+
+function ClarifyOptionButton({ option }: { option: ClarifyOption }): React.JSX.Element {
+  const { icon: Icon, tone } = option
+  return (
+    <button
+      className={`inbox-processor__option${tone ? ` inbox-processor__option--${tone}` : ''}`}
+      onClick={option.run}
+    >
+      <Icon className="tm-icon" aria-hidden="true" />
+      <span className="inbox-processor__option-text">
+        <b>{option.title}</b>
+        <small>{option.detail}</small>
+      </span>
+      <Kbd>{option.shortcut}</Kbd>
+    </button>
+  )
+}
+
+/** The three answers to "Is this something to do?", in key order Y, S, T. */
+function clarifyOptions({
+  setStep,
+  decide,
+}: Pick<StepProps, 'setStep' | 'decide'>): ClarifyOption[] {
+  return [
+    {
+      icon: Check,
+      title: 'Yes, it’s a task',
+      detail: 'Next you pick Today, a project or someday',
+      shortcut: 'Y',
+      tone: 'primary',
+      run: () => setStep('two-minute'),
+    },
+    {
+      icon: Clock,
+      title: 'Someday',
+      detail: 'Keep it in the backlog for later',
+      shortcut: 'S',
+      run: () => void decide({ action: 'someday' }),
+    },
+    {
+      icon: Trash2,
+      title: 'Trash it',
+      detail: 'Remove it from the inbox',
+      shortcut: 'T',
+      tone: 'danger',
+      run: () => void decide({ action: 'trash' }),
+    },
+  ]
+}
+
 function ActionableStep({ setStep, decide }: StepProps): React.JSX.Element {
+  const options = clarifyOptions({ setStep, decide })
+  useVaultKeys({ y: options[0].run, s: options[1].run, t: options[2].run })
   return (
     <div className="inbox-processor__step">
-      <p className="inbox-processor__question">Is this actionable?</p>
-      <div className="inbox-processor__actions">
-        <Button variant="primary" onClick={() => setStep('two-minute')}>
-          Yes
-        </Button>
-        <Button variant="danger" onClick={() => void decide({ action: 'trash' })}>
-          Trash it
-        </Button>
-        <Button onClick={() => void decide({ action: 'someday' })}>Incubate — Backlog</Button>
+      <p className="inbox-processor__question">Is this something to do?</p>
+      <div className="inbox-processor__options">
+        {options.map((option) => (
+          <ClarifyOptionButton key={option.shortcut} option={option} />
+        ))}
       </div>
     </div>
   )
@@ -152,11 +213,34 @@ const STEPS: Record<InboxStep, (props: StepProps) => React.JSX.Element> = {
 function ItemCard({ item }: { item: IndexedTask }): React.JSX.Element {
   return (
     <div className="inbox-processor__item">
-      <p className="inbox-processor__text">{item.text}</p>
-      {item.project && (
-        <span className="daily-log__tag daily-log__tag--project">{`@${item.project}`}</span>
-      )}
-      {item.area && <span className="daily-log__tag daily-log__tag--area">{`#${item.area}`}</span>}
+      <h2 className="inbox-processor__text">{item.text}</h2>
+      {item.project && <span className="daily-log__meta">{`@${item.project}`}</span>}
+      {item.area && <span className="daily-log__meta">{`#${item.area}`}</span>}
+    </div>
+  )
+}
+
+function ClarifyProgress(props: { at: number; total: number; onBack: () => void }) {
+  useVaultKeys({ Escape: props.onBack })
+  return (
+    <div className="inbox-processor__progress">
+      <span>
+        Clarifying {props.at} of {props.total}
+      </span>
+      <div
+        className="inbox-processor__bar"
+        role="progressbar"
+        aria-label="Clarify progress"
+        aria-valuemin={1}
+        aria-valuemax={props.total}
+        aria-valuenow={props.at}
+      >
+        <i style={{ width: `${(props.at / props.total) * 100}%` }} />
+      </div>
+      <Button variant="ghost" size="sm" onClick={props.onBack}>
+        Back to list
+        <Kbd>Esc</Kbd>
+      </Button>
     </div>
   )
 }
@@ -169,9 +253,7 @@ export function InboxProcessor(props: InboxProcessorProps): React.JSX.Element {
   const Step = STEPS[step]
   return (
     <div className="inbox-processor">
-      <div className="inbox-processor__progress">
-        {currentIdx + 1} of {total}
-      </div>
+      <ClarifyProgress at={currentIdx + 1} total={total} onBack={props.onBack ?? props.onDone} />
       <ItemCard item={current} />
       <Step item={current} setStep={setStep} decide={decide} />
     </div>

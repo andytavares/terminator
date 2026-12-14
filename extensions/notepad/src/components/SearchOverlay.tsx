@@ -1,7 +1,7 @@
 import './notepad.css'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ModalShell, RelativeTime } from '@terminator/extension-ui'
-import { Search, X } from 'lucide-react'
+import { Kbd, ModalShell, RelativeTime } from '@terminator/extension-ui'
+import { FileText, Search, Tag, X } from 'lucide-react'
 import type { SearchResult } from '../db/types'
 import { useNotesStore } from '../stores/notes.store'
 import { recordUsage } from '@terminator/extension-sdk/renderer'
@@ -94,6 +94,10 @@ export function SearchOverlay({ onClose }: SearchOverlayProps): React.JSX.Elemen
         setActiveTagFilter={setActiveTagFilter}
       />
       <SearchResults search={search} query={query} openResult={openResult} />
+      <div className="notepad-search-overlay__keys">
+        <Kbd>↑</Kbd>
+        <Kbd>↓</Kbd> choose <Kbd>↵</Kbd> open <Kbd>Esc</Kbd> close
+      </div>
     </ModalShell>
   )
 }
@@ -216,13 +220,12 @@ function TagFilters(props: TagFilterProps): React.JSX.Element | null {
   if (tagCounts.length === 0) return null
   return (
     <div className="notepad-search-overlay__filters">
-      <span className="notepad-search-overlay__filter-label">Filter:</span>
       {activeTagFilter && (
         <button
           className="notepad-search-overlay__filter-chip notepad-search-overlay__filter-chip--active"
           onClick={() => setActiveTagFilter(null)}
         >
-          {activeTagFilter} <X className="tm-icon-sm" />
+          <Tag aria-hidden="true" />#{activeTagFilter} <X aria-hidden="true" />
         </button>
       )}
       {tagCounts
@@ -233,7 +236,8 @@ function TagFilters(props: TagFilterProps): React.JSX.Element | null {
             className="notepad-search-overlay__filter-chip"
             onClick={() => setActiveTagFilter(tag)}
           >
-            # {tag} {count}
+            <Tag aria-hidden="true" />#{tag}
+            <span className="notepad-search-overlay__filter-count">{count}</span>
           </button>
         ))}
     </div>
@@ -276,18 +280,21 @@ function SearchResultRow(props: SearchResultRowProps): React.JSX.Element {
       onMouseEnter={props.onHover}
       onClick={props.onOpen}
     >
-      <div className="notepad-search-overlay__result-title">{highlightTitle(r.title, query)}</div>
-      <div
-        className="notepad-search-overlay__result-snippet"
-        dangerouslySetInnerHTML={{ __html: r.snippet }}
-      />
-      <div className="notepad-search-overlay__result-meta">
-        <span className="notepad-search-overlay__result-tags">
-          {r.tags.map((t) => `#${t}`).join(' ')}
-        </span>
-        <span className="notepad-search-overlay__result-time">
-          <RelativeTime value={r.updatedAt} />
-        </span>
+      <FileText className="notepad-search-overlay__result-icon" aria-hidden="true" />
+      <div className="notepad-search-overlay__result-text">
+        <div className="notepad-search-overlay__result-title">{highlightTitle(r.title, query)}</div>
+        <div
+          className="notepad-search-overlay__result-snippet"
+          dangerouslySetInnerHTML={{ __html: r.snippet }}
+        />
+        <div className="notepad-search-overlay__result-meta">
+          <span className="notepad-search-overlay__result-tags">
+            {r.tags.map((t) => `#${t}`).join(' ')}
+          </span>
+          <span className="notepad-search-overlay__result-time">
+            <RelativeTime value={r.updatedAt} />
+          </span>
+        </div>
       </div>
     </div>
   )

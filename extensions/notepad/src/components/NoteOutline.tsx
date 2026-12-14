@@ -2,7 +2,7 @@ import React, { useMemo } from 'react'
 import { PanelRightClose } from 'lucide-react'
 import { IconButton } from '@terminator/extension-ui'
 import { useEditorStore } from '../stores/editor.store'
-import { parseOutline, type OutlineHeading } from '../editor/outline'
+import { currentHeadingIndex, parseOutline, type OutlineHeading } from '../editor/outline'
 import { recordUsage } from '@terminator/extension-sdk/renderer'
 
 interface NoteOutlineProps {
@@ -27,7 +27,7 @@ export function NoteOutline({ onSelect, onClose }: NoteOutlineProps): React.JSX.
   return (
     <div className="notepad-outline" role="navigation" aria-label="Outline">
       <div className="notepad-outline__header">
-        <span className="notepad-outline__title">Outline</span>
+        <span className="notepad-outline__title">On this page</span>
         <span className="notepad-outline__count">{headings.length}</span>
         <IconButton icon={PanelRightClose} label="Close outline" size="sm" onClick={onClose} />
       </div>
@@ -47,17 +47,26 @@ interface OutlineItemsProps {
 }
 
 function OutlineItems({ headings, onSelect }: OutlineItemsProps): React.JSX.Element {
+  const readingPos = useEditorStore((s) => s.readingPos)
+  const setReadingPos = useEditorStore((s) => s.setReadingPos)
   const topLevel = Math.min(...headings.map((h) => h.level))
+  const current = currentHeadingIndex(headings, readingPos)
   return (
     <div className="notepad-outline__items">
-      {headings.map((heading) => (
+      {headings.map((heading, index) => (
         <button
           key={heading.from}
-          className="notepad-outline__item"
+          className={
+            index === current
+              ? 'notepad-outline__item notepad-outline__item--current'
+              : 'notepad-outline__item'
+          }
+          aria-current={index === current ? 'location' : undefined}
           style={{ ['--outline-depth' as string]: heading.level - topLevel }}
           title={heading.text}
           onClick={() => {
             recordUsage('outline')
+            setReadingPos(heading.from)
             onSelect(heading.from)
           }}
         >

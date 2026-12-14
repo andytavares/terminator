@@ -2,11 +2,13 @@ import { z } from 'zod'
 import { randomUUID } from '../db/db'
 import type { ExtensionDB, ExtensionAPI } from '@terminator/extension-sdk'
 import { notepadChannels, IdPayload } from './register'
+import { isUnknownFolder } from './folders.ipc'
 
 const CreateDiagramPayload = z
   .object({
     title: z.string().optional(),
     tags: z.array(z.string()).optional(),
+    folderId: z.string().nullable().optional(),
   })
   .strict()
   .default({})
@@ -16,13 +18,14 @@ export async function createDiagram(
   db: ExtensionDB,
   args: z.infer<typeof CreateDiagramPayload>
 ): Promise<Record<string, unknown>> {
+  if (await isUnknownFolder(db, args.folderId)) return { error: 'FOLDER_NOT_FOUND' }
   const id = randomUUID()
   const now = new Date().toISOString()
   const title = args.title?.trim() || 'Untitled diagram'
 
   await db.run(
-    `INSERT INTO diagrams (id, title, scene_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?)`,
-    [id, title, '{}', now, now]
+    `INSERT INTO diagrams (id, title, scene_json, folder_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
+    [id, title, '{}', args.folderId ?? null, now, now]
   )
   for (const tag of args.tags ?? []) {
     await db.run(`INSERT INTO diagram_tags (diagram_id, tag) VALUES (?, ?)`, [id, tag])
