@@ -1,0 +1,51 @@
+tests/e2e/task-vault-harness.ts
+  s_4e6c0303b52e1b::t_46a78a717c64f4 78-89
+  s_4e6c0303b52e1b::t_c0d158ec4b4311 74
+tests/e2e/notepad-library.spec.ts
+  s_4e6c0303b52e1b::t_eeb3652a240819 382
+  s_4e6c0303b52e1b::t_1180f8c114b7c9 460-463
+tests/e2e/task-vault-capture.spec.ts
+  s_4e6c0303b52e1b::t_d56516408c7fb4 54,166
+  s_4e6c0303b52e1b::t_1180f8c114b7c9 72
+  s_4e6c0303b52e1b::t_027aa943d44461 65
+  s_4e6c0303b52e1b::t_450ac5d1d098a9 82,95,101,104,107,111
+  s_4e6c0303b52e1b::t_d0627098ccd27e 122
+tests/e2e/task-vault-data.spec.ts
+  s_4e6c0303b52e1b::t_d0627098ccd27e 46,115,166
+  s_4e6c0303b52e1b::t_1180f8c114b7c9 47
+  s_4e6c0303b52e1b::t_027aa943d44461 24,26
+  s_4e6c0303b52e1b::t_56503623ae29af 118-120
+  s_4e6c0303b52e1b::t_7120211ccdfbb9 23
+extensions/notepad/src/components/notepad.css
+  s_4e6c0303b52e1b::t_b122b388d33634 160,200
+  s_4e6c0303b52e1b::t_69146e54605656 186-191
+extensions/task-vault/src/components/TaskVaultView.tsx
+  s_4e6c0303b52e1b::t_863a23f138ba14 174
+tests/e2e/task-vault-links.spec.ts
+  s_4e6c0303b52e1b::t_027aa943d44461 34
+  s_4e6c0303b52e1b::t_46a78a717c64f4 11,46,63-64
+  s_4e6c0303b52e1b::t_1180f8c114b7c9 79-80
+extensions/task-vault/src/components/task-vault.css
+  s_4e6c0303b52e1b::t_027aa943d44461 3471,3619
+  s_4e6c0303b52e1b::t_8fa2e061a59903 3557-3558
+tests/e2e/notepad-notes.spec.ts
+  s_4e6c0303b52e1b::t_1180f8c114b7c9 505
+tests/e2e/extension-smoke.spec.ts
+  s_4e6c0303b52e1b::t_027aa943d44461 332,349
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d14e567e3f1942d05d60ddff531c9776843da712",
+  "prompts": {},
+  "sessions": {
+    "s_4e6c0303b52e1b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "df231b91-22aa-4feb-aa7a-3b11f07eeafe",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
