@@ -58,6 +58,20 @@ describe('Menu — keys', () => {
 })
 
 describe('Menu — keys from outside the items', () => {
+  it('leaves Home and End to a text field in the menu', async () => {
+    render(
+      <Menu label="Model" onDismiss={vi.fn()}>
+        <input aria-label="Filter Model" defaultValue="hai" />
+        <MenuItem onSelect={vi.fn()}>Haiku 5.5</MenuItem>
+      </Menu>
+    )
+    const user = userEvent.setup()
+    const field = screen.getByRole('textbox', { name: 'Filter Model' })
+    await user.click(field)
+    await user.keyboard('{End}')
+    expect(field.matches(':focus')).toBe(true)
+  })
+
   it('moves up to the last item when focus is on no item', async () => {
     render(
       <Menu label="Actions" onDismiss={vi.fn()}>

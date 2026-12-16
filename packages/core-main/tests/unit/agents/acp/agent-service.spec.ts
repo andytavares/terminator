@@ -683,6 +683,19 @@ describe('config options', () => {
   })
 })
 
+describe('config options of a resumed session', () => {
+  it('tells the window nothing of an update replayed while the session loads', async () => {
+    const { service, firstAgent, broadcast } = setup()
+    const starting = startedOn(service, { cwd: '/work', resume: SESSION_ID })
+    const agent = await firstAgent
+    agent.onLoad = () =>
+      agent.toClient.sessionUpdate({ sessionId: SESSION_ID, update: EFFORT_UPDATE })
+    const { sessionId } = await starting
+    expect(broadcast.mock.calls.filter(([channel]) => channel === 'agents:config')).toEqual([])
+    expect(service.configOf(sessionId)).toEqual(FAKE_AGENT_OPTIONS)
+  })
+})
+
 describe('cancel, setConfig and models', () => {
   it('cancel tells the agent and cancels the open asks', async () => {
     const context = await started()

@@ -143,14 +143,19 @@ export function useBabysit(sessionId: string): BabysitState {
 /** The settings the session's agent offers (agent, model, effort…) and the choice each holds.
  * Main holds them, and pushes the agent's own answer after a change. */
 export function useAgentConfig(sessionId: string): AgentConfigOption[] {
-  const [options, setOptions] = useState<AgentConfigOption[]>([])
+  // Kept with the session they belong to, so a switch shows nothing until the new ones come.
+  const [held, setHeld] = useState<{ sessionId: string; options: AgentConfigOption[] }>()
   useEffect(() => {
+    // A push that lands while the first read is out is newer than that read's answer.
+    let pushed = false
     void window.electronAPI.agents.configGet({ sessionId }).then((answer) => {
-      if ('data' in answer) setOptions(answer.data)
+      if (!pushed && 'data' in answer) setHeld({ sessionId, options: answer.data })
     })
     return window.electronAPI.agents.onConfigChanged((p) => {
-      if (p.sessionId === sessionId) setOptions(p.configOptions)
+      if (p.sessionId !== sessionId) return
+      pushed = true
+      setHeld({ sessionId, options: p.configOptions })
     })
   }, [sessionId])
-  return options
+  return held?.sessionId === sessionId ? held.options : []
 }

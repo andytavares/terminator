@@ -59,3 +59,12 @@
   padding: var(--tm-space-2);
   border-top: 1px solid var(--tm-border);
 }
+
+.agent-config__choice {
+  display: grid;
+  text-align: start;
+}
+
+.agent-config__choice small {
+  color: var(--tm-text-muted);
+}

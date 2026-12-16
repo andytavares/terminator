@@ -508,14 +508,30 @@ const picker = (id: string, current: string, values: string[]): Picker => ({
   options: values.map((value) => ({ value, name: value })),
 })
 
-/** A chat on a folder whose pickers show `before`; the agent it starts shows `after`. */
-function chatPickedWith(before: Picker[], after: Picker[]): void {
+/** A chat on a folder whose pickers show `before`; the agent it starts shows `after`, and its
+ * options follow each pick it takes, as main's would. `rebuild` stands in for an agent whose
+ * lists change after a pick, such as a different agent offering other models. */
+function chatPickedWith(
+  before: Picker[],
+  after: Picker[],
+  rebuild: (options: Picker[]) => Picker[] = (options) => options
+): void {
   chatWith([{ kind: 'folder', path: '/Users/me/notes' }])
-  agents.configGet.mockResolvedValue({ data: before })
+  let current = after
+  agents.configGet.mockImplementation(async ({ sessionId }: { sessionId: string }) => ({
+    data: sessionId === 'chat-1' ? before : current,
+  }))
+  agents.setConfig.mockImplementation(async ({ configId, value }: SetConfig) => {
+    const took = current.map((o) => (o.id === configId ? { ...o, currentValue: value } : o))
+    current = rebuild(took)
+    return { data: true }
+  })
   agents.start.mockResolvedValue({
     data: { sessionId: 'agent-2', agentId: 'claude', configOptions: after },
   })
 }
+
+type SetConfig = { sessionId: string; configId: string; value: string }
 
 const modelAndEffort = (model: string, effort: string): Picker[] => [
   picker('model', model, ['opus', 'haiku']),
@@ -539,6 +555,23 @@ describe('sendFirstMessage — picks changed in the empty chat', () => {
     chatPickedWith(modelAndEffort('opus', 'high'), modelAndEffort('opus', 'high'))
     await sendFirstMessage('chat-1', 'Tidy these notes')
     expect(agents.setConfig).not.toHaveBeenCalled()
+  })
+})
+
+describe('sendFirstMessage — an agent pick that changes the other lists', () => {
+  it('picks the model against the list the new agent offers, not the one it started with', async () => {
+    const workerModels = (options: Picker[]): Picker[] =>
+      options.map((o) => (o.id === 'model' ? picker('model', 'opus', ['opus', 'haiku']) : o))
+    chatPickedWith(
+      [picker('agent', 'at:worker', ['default', 'at:worker']), picker('model', 'haiku', ['haiku'])],
+      [picker('agent', 'default', ['default', 'at:worker']), picker('model', 'opus', ['opus'])],
+      workerModels
+    )
+    await sendFirstMessage('chat-1', 'Tidy these notes')
+    expect(agents.setConfig.mock.calls).toEqual([
+      [{ sessionId: 'agent-2', configId: 'agent', value: 'at:worker' }],
+      [{ sessionId: 'agent-2', configId: 'model', value: 'haiku' }],
+    ])
   })
 })
 

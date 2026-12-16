@@ -207,14 +207,14 @@ interface Session {
   cancels: number
 }
 
-function flattenChoices(
-  choices: Array<
-    { value: string; name: string } | { options: Array<{ value: string; name: string }> }
-  >
-) {
+type Choice = { value: string; name: string; description?: string | null }
+
+function flattenChoices(choices: Array<Choice | { options: Choice[] }>) {
   return choices
     .flatMap((choice) => ('options' in choice ? choice.options : [choice]))
-    .map(({ value, name }) => ({ value, name }))
+    .map(({ value, name, description }) =>
+      typeof description === 'string' ? { value, name, description } : { value, name }
+    )
 }
 
 /** The select options of a session; a toggle has no choices to show. */
@@ -1021,6 +1021,8 @@ class AcpAgentService implements AgentService {
 
   private publishConfig(session: Session, options: SessionConfigOption[]): void {
     session.configOptions = toConfigOptions(options)
+    // A resumed session's history replays before it is open; its options come with the load.
+    if (session.replaying) return
     this.deps.broadcast('agents:config', {
       sessionId: session.id,
       configOptions: session.configOptions,

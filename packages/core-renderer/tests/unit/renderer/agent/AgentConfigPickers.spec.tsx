@@ -131,6 +131,53 @@ describe('AgentConfigPickers: picking a value', () => {
   })
 })
 
+describe('AgentConfigPickers: the session options', () => {
+  it('keeps a push that lands while the first read is still out', async () => {
+    let answer: (reply: { data: AgentConfigOption[] }) => void = () => undefined
+    agents.configGet.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    render(<AgentConfigPickers sessionId="agent-1" />)
+    act(() =>
+      configs.deliver({ sessionId: 'agent-1', configOptions: [{ ...EFFORT, currentValue: 'max' }] })
+    )
+    await act(async () => answer({ data: [EFFORT] }))
+    expect(screen.getByRole('button', { name: 'Effort: Max' })).toBeTruthy()
+  })
+
+  it('stops showing a refusal once a menu opens again', async () => {
+    offer(EFFORT)
+    agents.setConfig.mockResolvedValue({ data: false })
+    await pickMaxEffort()
+    await screen.findByText("Effort didn't change.")
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Effort: High' }))
+    expect(screen.queryByText("Effort didn't change.")).toBeNull()
+  })
+})
+
+describe('AgentConfigPickers: what the menu lists', () => {
+  it("shows a choice's description under its name", async () => {
+    const options = [
+      { value: 'default', name: 'Default', description: 'Standard Claude Code agent' },
+      { value: 'at:worker', name: 'at:worker' },
+    ]
+    offer({ ...AGENT, options })
+    await mountPickers()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Agent: Default' }))
+    const menu = screen.getByRole('menu', { name: 'Agent' })
+    expect(within(menu).getByText('Standard Claude Code agent')).toBeTruthy()
+  })
+
+  it('says so when the filter matches nothing', async () => {
+    offer(MODEL)
+    const user = userEvent.setup()
+    await mountPickers()
+    await user.click(screen.getByRole('button', { name: 'Model: Default (recommended)' }))
+    const menu = screen.getByRole('menu', { name: 'Model' })
+    await user.type(within(menu).getByRole('textbox', { name: 'Filter Model' }), 'gpt')
+    expect(within(menu).queryAllByRole('menuitem')).toEqual([])
+    expect(within(menu).getByText('No matches')).toBeTruthy()
+  })
+})
+
 describe('AgentConfigPickers: the menu', () => {
   it('ends the menu with a note that the change applies from the next turn', async () => {
     offer(EFFORT)

@@ -25,12 +25,31 @@ function currentName(option: AgentConfigOption): string {
  * goes to the agent; the button shows the new choice once the agent answers with it. */
 export function AgentConfigPickers({ sessionId }: { sessionId: string }): React.JSX.Element | null {
   const configOptions = useAgentConfig(sessionId)
-  const [refused, setRefused] = useState<string | null>(null)
+  const { refused, setRefused, choose } = useConfigChoice(sessionId)
   const picked = PICKED.flatMap(({ id, icon }) => {
     const option = configOptions.find((o) => o.id === id)
     return option ? [{ option, icon }] : []
   })
   if (picked.length === 0) return null
+  return (
+    <div className="agent-config">
+      {picked.map(({ option, icon }) => (
+        <ConfigPicker
+          key={option.id}
+          option={option}
+          icon={icon}
+          onChoose={choose}
+          onOpen={() => setRefused(null)}
+        />
+      ))}
+      {refused && <span className="agent-config__refused">{refused} didn't change.</span>}
+    </div>
+  )
+}
+
+/** Sends a pick to the agent, and names the setting the agent refused, if it did. */
+function useConfigChoice(sessionId: string) {
+  const [refused, setRefused] = useState<string | null>(null)
   const choose = async (option: AgentConfigOption, value: string): Promise<void> => {
     recordUse(`core.agent.set-config.${option.id}`, 'click', {
       declare: { label: `Change the agent's ${option.id}`, kind: 'control', source: 'core' },
@@ -42,39 +61,27 @@ export function AgentConfigPickers({ sessionId }: { sessionId: string }): React.
     })
     setRefused('data' in answer && answer.data ? null : option.name)
   }
-  return (
-    <div className="agent-config">
-      {picked.map(({ option, icon }) => (
-        <ConfigPicker key={option.id} option={option} icon={icon} onChoose={choose} />
-      ))}
-      {refused && <span className="agent-config__refused">{refused} didn't change.</span>}
-    </div>
-  )
+  return { refused, setRefused, choose }
 }
 
 interface ConfigPickerProps {
   option: AgentConfigOption
   icon: LucideIcon
   onChoose: (option: AgentConfigOption, value: string) => Promise<void>
+  /** Opening a menu is a new try, so an earlier refusal stops showing. */
+  onOpen: () => void
 }
 
-function ConfigPicker({ option, icon: Icon, onChoose }: ConfigPickerProps): React.JSX.Element {
+function ConfigPicker(props: ConfigPickerProps): React.JSX.Element {
+  const { option, icon, onChoose } = props
   const [open, setOpen] = useState(false)
-  const name = currentName(option)
+  const openMenu = (): void => {
+    props.onOpen()
+    setOpen(true)
+  }
   return (
     <span className="agent-config__anchor">
-      <button
-        type="button"
-        className="agent-config__button"
-        aria-label={`${option.name}: ${name}`}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen(true)}
-      >
-        <Icon aria-hidden="true" />
-        <span>{name}</span>
-        <ChevronDown aria-hidden="true" />
-      </button>
+      <PickerButton option={option} icon={icon} open={open} onClick={openMenu} />
       {open && (
         <ConfigMenu
           option={option}
@@ -83,6 +90,31 @@ function ConfigPicker({ option, icon: Icon, onChoose }: ConfigPickerProps): Reac
         />
       )}
     </span>
+  )
+}
+
+interface PickerButtonProps {
+  option: AgentConfigOption
+  icon: LucideIcon
+  open: boolean
+  onClick: () => void
+}
+
+function PickerButton({ option, icon: Icon, open, onClick }: PickerButtonProps): React.JSX.Element {
+  const name = currentName(option)
+  return (
+    <button
+      type="button"
+      className="agent-config__button"
+      aria-label={`${option.name}: ${name}`}
+      aria-haspopup="menu"
+      aria-expanded={open}
+      onClick={onClick}
+    >
+      <Icon aria-hidden="true" />
+      <span>{name}</span>
+      <ChevronDown aria-hidden="true" />
+    </button>
   )
 }
 
@@ -109,10 +141,14 @@ function ConfigMenu({ option, onClose, onChoose }: ConfigMenuProps): React.JSX.E
             onChoose(o.value)
           }}
         >
-          {o.name}
+          <span className="agent-config__choice">
+            {o.name}
+            {o.description && <small>{o.description}</small>}
+          </span>
           {o.value === option.currentValue && <Check role="img" aria-label="Selected" />}
         </MenuItem>
       ))}
+      {shown.length === 0 && <p className="agent-config__note">No matches</p>}
       <p className="agent-config__note">Applies from the next turn.</p>
     </Menu>
   )
