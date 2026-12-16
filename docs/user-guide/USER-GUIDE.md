@@ -604,7 +604,7 @@ A card ends each turn with the files it changed and their added and removed line
 
 #### Find and images
 
-An agent tab stays at the newest message while the agent writes. Scroll up and it stays where you are; **Jump to latest** at the bottom of the transcript takes you back to the end. **Cmd+F** in an agent tab opens a find bar over the transcript: **Enter** and **Shift+Enter** move, **Esc** closes. Paste or drop an image into the text box, or use the paperclip. PNG, JPEG, GIF and WebP up to 5 MB each are sent with your next message, to agents that read images.
+An agent tab stays at the newest message while the agent writes. Scroll up and it stays where you are; **Jump to latest** at the bottom of the transcript takes you back to the end. **Cmd+F** in an agent tab opens a find bar over the transcript: **Enter** and **Shift+Enter** move, **Esc** closes. Paste or drop any file into the text box, or use the paperclip. An image (PNG, JPEG, GIF or WebP, up to 5 MB) goes as a picture with your next message, to agents that read images. A text file of up to 60,000 characters goes in whole. Any other file, a larger image or a folder goes as its path, and the agent reads it from there. Each file that is not a picture shows as a chip above the box. Its remove button takes it back out.
 
 #### Attach sessions and cite replies
 

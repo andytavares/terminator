@@ -55,10 +55,10 @@ import {
   type ToolEntry,
   type Transcript,
 } from './fold-updates'
-import { CitationChip, Composer, SessionChip, type ComposerHandle } from './Composer'
+import { CitationChip, Composer, FileChip, SessionChip, type ComposerHandle } from './Composer'
 import { CiteLayer } from './cite'
 import { JumpToLatest, useAtLatest } from './follow-latest'
-import { splitAttachedContext } from './attached-context'
+import { hasAttachedContext, splitAttachedContext } from './attached-context'
 import {
   FindBar,
   noFind,
@@ -676,7 +676,7 @@ interface TranscriptMarks {
 /** What a sent message carried besides its text, as read-only chips. */
 function SentContext({ message, marks }: { message: MessageEntry; marks: TranscriptMarks }) {
   const { attached } = splitAttachedContext(message.text)
-  if (attached.sessions.length + attached.citations.length === 0) return null
+  if (!hasAttachedContext(attached)) return null
   return (
     <ul className="agent-message-context" aria-label="Sent with this message">
       {attached.sessions.map((context) => (
@@ -684,6 +684,9 @@ function SentContext({ message, marks }: { message: MessageEntry; marks: Transcr
       ))}
       {attached.citations.map((citation, i) => (
         <CitationChip key={i} citation={citation} onShowSource={marks.onShowSource} />
+      ))}
+      {attached.files.map((file, i) => (
+        <FileChip key={i} file={file} meta="file" />
       ))}
     </ul>
   )
