@@ -94,10 +94,12 @@ const agents = {
   queueGet: vi.fn(),
   setBabysit: vi.fn(),
   babysitGet: vi.fn(),
+  configGet: vi.fn(),
 }
 const queues = pushedEvent<[{ sessionId: string; messages: QueuedMessage[] }]>()
 const babysits =
   pushedEvent<[{ sessionId: string; cwd: string; on: boolean; status: string | null }]>()
+const configs = pushedEvent<[{ sessionId: string; configOptions: never[] }]>()
 const shell = { openExternal: vi.fn(async (_url: string) => ({ ok: true as const })) }
 const readiness = vi.fn()
 
@@ -114,6 +116,7 @@ const agentsApi = {
   onEnd: ends.addListener,
   onQueueChanged: queues.addListener,
   onBabysitChanged: babysits.addListener,
+  onConfigChanged: configs.addListener,
 }
 
 const box = (): HTMLTextAreaElement => screen.getByLabelText('Message the agent')
@@ -132,6 +135,7 @@ beforeEach(() => {
   agents.queueGet.mockResolvedValue({ data: [] })
   agents.setBabysit.mockResolvedValue({ data: true })
   agents.babysitGet.mockResolvedValue({ data: { on: false, status: null } })
+  agents.configGet.mockResolvedValue({ data: [] })
   readiness.mockResolvedValue({ data: { state: 'no-spec', reason: 'No spec' } })
   installElectronApi({ shell, agents: agentsApi, environments: { readiness } })
   facts.list = []
