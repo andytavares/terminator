@@ -33,28 +33,30 @@ test.afterEach(async () => {
   for (const dir of [repo, bare]) rmSync(dir, { recursive: true, force: true })
 })
 
-/** The Repeat form is the tallest Start work gets: its button stays in the window and the divider
- *  (the side column's left border) runs down to the footer. */
+/** The Repeat form is the tallest Start work gets: its Schedule button stays in the window and the
+ *  sentence-and-button row stays at the bottom of the launcher. */
 async function theRepeatFormKeepsScheduleOnScreen(): Promise<void> {
   const { page } = handle
   // The button, not Cmd+N: a key goes to the focused terminal on Linux, which keeps it.
   await openHome(page)
   await page.getByRole('button', { name: /^Start work/ }).click()
   const launcher = page.getByRole('dialog', { name: 'Start work' })
-  await launcher.getByRole('tab', { name: 'Prompt' }).click()
-  await launcher.getByRole('button', { name: 'Change where it runs' }).click()
-  await launcher.getByRole('checkbox', { name: 'Use the workspace folder' }).check()
-  await launcher.getByLabel('What should it do?').fill(PROMPT)
+  await launcher
+    .getByLabel('Tell an agent what to do, or search your tickets and branches')
+    .fill(PROMPT)
+  await launcher.getByRole('button', { name: /^Agent: / }).click()
+  await launcher.getByRole('checkbox', { name: 'Work in a new worktree' }).uncheck()
+  await launcher.getByRole('button', { name: /^When: / }).click()
   await launcher.getByRole('radio', { name: 'Repeat' }).click()
   await launcher.getByRole('button', { name: 'Every 30 min' }).click()
   await expect(launcher.getByRole('button', { name: /^Schedule/ })).toBeInViewport()
-  // Both boxes are read together, until the form has finished growing to the Repeat controls.
-  const gapBelowDivider = async (): Promise<number> => {
-    const side = await launcher.locator('.start-work__side').boundingBox()
-    const footer = await launcher.locator('.start-work__footer').boundingBox()
-    return side && footer ? Math.abs(side.y + side.height - footer.y) : Infinity
+  // The row is read until the form has finished growing to the Repeat controls.
+  const gapBelowRow = async (): Promise<number> => {
+    const row = await launcher.locator('.start-work__go').boundingBox()
+    const dialog = await launcher.boundingBox()
+    return row && dialog ? Math.abs(dialog.y + dialog.height - (row.y + row.height)) : Infinity
   }
-  await expect.poll(gapBelowDivider).toBeLessThan(2)
+  await expect.poll(gapBelowRow).toBeLessThan(2)
 }
 
 /** The window is small from here on: the app is closed after this test. Returns once the page

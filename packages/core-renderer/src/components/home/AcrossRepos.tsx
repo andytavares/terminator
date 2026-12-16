@@ -6,17 +6,24 @@ import { RunAsChoices } from './RunAsChoices'
 import { branchSlug, startAcrossRepos, type AcrossResult, type RepoMessages } from './across-repos'
 import { useRepoGit, useMyTickets } from './start-work-model'
 import { useRunAsOptions, type RunAs } from './start-work'
+import { promptBranch } from '../../../../core-shared/src/home/branch-name'
 import { agentLabel, useAgentChoices } from './agent-choices'
 import { TASK_TITLE_MAX_LENGTH } from '../../../../core-shared/src/task-title'
 import type { IssueSummary, Workspace } from '../../../../core-shared/src/types/index'
 import './AcrossRepos.css'
 
-/** What the person has typed and ticked; the branch follows the title until they type their own. */
-function useAcrossFields(workspaces: Workspace[]) {
-  const [title, setTitle] = useState('')
-  const [typedBranch, setTypedBranch] = useState<string | null>(null)
+/** The task name a prompt suggests: its first line, cut to the longest title. */
+const titleOf = (prompt: string): string =>
+  (prompt.trim().split('\n')[0] ?? '').slice(0, TASK_TITLE_MAX_LENGTH)
+
+/** What the person has typed and ticked. The title and branch start from the launcher's prompt,
+ * which each agent is first told; both can be changed. */
+function useAcrossFields(workspaces: Workspace[], prompt: string) {
+  const [title, setTitle] = useState(() => titleOf(prompt))
+  const [typedBranch, setTypedBranch] = useState<string | null>(() =>
+    prompt.trim() === '' ? null : promptBranch(prompt.trim())
+  )
   const [ticket, setTicket] = useState<IssueSummary | null>(null)
-  const [prompt, setPrompt] = useState('')
   const [runAs, setRunAs] = useState<RunAs>('agent')
   const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set())
   const toggle = (id: string): void =>
@@ -26,7 +33,7 @@ function useAcrossFields(workspaces: Workspace[]) {
       return next
     })
   return {
-    ...{ title, ticket, prompt, runAs, setTitle, setTicket, setPrompt, setRunAs, toggle },
+    ...{ title, ticket, prompt, runAs, setTitle, setTicket, setRunAs, toggle },
     branch: typedBranch ?? branchSlug(title),
     setBranch: setTypedBranch,
     chosen: workspaces.filter((w) => !unticked.has(w.id)),
@@ -80,19 +87,28 @@ type Run = ReturnType<typeof useAcrossRun>
 const isReady = (fields: Fields): boolean =>
   fields.title.trim() !== '' && fields.branch !== '' && fields.chosen.length > 0
 
-/** Start work's Across repos tab: one title and branch, a checkbox per repo, one task. */
-export function AcrossRepos({ onClose }: { onClose: () => void }): React.JSX.Element {
+interface AcrossReposProps {
+  /** What the person typed in the launcher's field: each agent's first prompt. */
+  prompt: string
+  /** The launcher's field, shown above so it can be changed and Enter still starts. */
+  field: React.ReactNode
+  onClose: () => void
+}
+
+/** Start work's several-workspaces mode: one title and branch, a checkbox per workspace, one task. */
+export function AcrossRepos({ prompt, field, onClose }: AcrossReposProps): React.JSX.Element {
   const workspaces = useWorkspaceStore((s) => s.workspaces)
-  const fields = useAcrossFields(workspaces)
+  const fields = useAcrossFields(workspaces, prompt)
   const run = useAcrossRun(fields, onClose)
   const ready = isReady(fields)
   const onKeyDown = (e: React.KeyboardEvent): void => {
-    if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey)) return
+    if (e.key !== 'Enter' || e.shiftKey || e.target instanceof HTMLButtonElement) return
     e.preventDefault()
     if (ready && !run.busy && !run.finished) void run.start()
   }
   return (
     <div className="across-repos" onKeyDown={onKeyDown}>
+      {field}
       <div className="across-repos__body">
         <TaskFields fields={fields} />
         <RepoChoices workspaces={workspaces} fields={fields} notes={run.notes} />
@@ -108,7 +124,6 @@ function TaskFields({ fields }: { fields: Fields }): React.JSX.Element {
       <label>
         Task title
         <input
-          autoFocus
           aria-label="Task title"
           maxLength={TASK_TITLE_MAX_LENGTH}
           value={fields.title}
@@ -124,22 +139,7 @@ function TaskFields({ fields }: { fields: Fields }): React.JSX.Element {
         />
       </label>
       <TicketField fields={fields} />
-      <PromptField fields={fields} />
     </div>
-  )
-}
-
-function PromptField({ fields }: { fields: Fields }): React.JSX.Element {
-  return (
-    <label>
-      First prompt for each agent (optional)
-      <textarea
-        aria-label="First prompt for each agent"
-        rows={3}
-        value={fields.prompt}
-        onChange={(e) => fields.setPrompt(e.target.value)}
-      />
-    </label>
   )
 }
 
@@ -246,8 +246,8 @@ function Footer({ fields, run, onClose }: FooterProps): React.JSX.Element {
           disabled={!ready || run.busy}
           onClick={() => void run.start()}
         >
-          {`Start ${count} ${plural(count, 'lane')}`}
-          <Kbd>⌘↵</Kbd>
+          {`Start in ${count} ${plural(count, 'workspace')}`}
+          <Kbd>↵</Kbd>
         </Button>
       )}
     </div>

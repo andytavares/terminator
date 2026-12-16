@@ -185,26 +185,33 @@ function stubStarts(): void {
   useStartWorkStore.setState({ prefill: '', editing: null })
 }
 
-/** The field the person types in: the search row, or the Prompt tab's own box. */
-const searchBox = () =>
-  screen.getByRole('textbox', { name: /^(Search tickets or type a prompt|What should it do\?)$/ })
+/** The one field: a prompt to start, or a search of tickets and branches. */
+const FIELD = 'Tell an agent what to do, or search your tickets and branches'
+const searchBox = () => screen.getByRole('textbox', { name: FIELD })
 const open = async (onClose = vi.fn()) => {
   render(<StartWork onClose={onClose} />)
-  await screen.findByText('TAV-33')
+  await screen.findAllByTestId('start-work-key')
   return onClose
 }
-const goToTab = (user: UserEvent, name: string) => user.click(screen.getByRole('tab', { name }))
-/** Opens a tab that sits in the More menu at the end of the tab row. */
-const goToMoreTab = async (user: UserEvent, name: string) => {
-  await user.click(screen.getByRole('button', { name: 'More' }))
-  await user.click(screen.getByRole('menuitem', { name }))
-}
-/** Expands the run-as summary into the full panel. */
-const showRunAs = (user: UserEvent) =>
-  user.click(screen.getByRole('button', { name: 'Change how it runs' }))
+/** Presses the "Or open" button that starts a terminal or the several-workspaces mode. */
+const openMode = (user: UserEvent, name: string | RegExp) =>
+  user.click(screen.getByRole('button', { name }))
+/** Opens a chip's choices below the chip row. */
+const openChip = (user: UserEvent, name: 'Workspace' | 'Agent' | 'When') =>
+  user.click(screen.getByRole('button', { name: new RegExp(`^${name}: `) }))
+/** What the old tabs were: the list is always there now, so only a terminal needs a press. */
+const startFrom = (user: UserEvent, name: 'My tickets' | 'Prompt' | 'Branch' | 'Terminal') =>
+  name === 'Terminal' ? openMode(user, /^Terminal in /) : Promise.resolve(user)
+/** The two "Or open" modes that were behind More. */
+const openMore = (user: UserEvent, name: 'Scratch terminal' | 'Across workspaces') =>
+  openMode(user, name === 'Across workspaces' ? 'Same task in several workspaces' : name)
+/** Opens the Agent chip's choices. */
+const showRunAs = (user: UserEvent) => openChip(user, 'Agent')
+const pickerButton = () => screen.getByRole('button', { name: /^Workspace: / })
+/** Turns off "Work in a new worktree": the run uses the workspace folder. */
 const useRepoFolder = async (user: UserEvent) => {
-  await user.click(screen.getByRole('button', { name: 'Change where it runs' }))
-  await user.click(screen.getByRole('checkbox', { name: 'Use the workspace folder' }))
+  await openChip(user, 'Agent')
+  await user.click(screen.getByRole('checkbox', { name: 'Work in a new worktree' }))
 }
 /** Puts the cursor in the field the person types in, checks it is there, and presses `keys`. */
 const pressInBox = async (user: UserEvent, keys: string) => {
@@ -222,6 +229,8 @@ const pasteInto = async (user: UserEvent, field: HTMLElement, text: string) => {
   await user.click(field)
   await user.paste(text)
 }
+/** The sentence above the button. */
+const receipt = () => screen.queryByTestId('start-work-receipt')?.textContent ?? ''
 const rowKeys = () => screen.getAllByTestId('start-work-key').map((n) => n.textContent)
 
 /** A worktree git still has a checkout for. */
@@ -240,8 +249,9 @@ vi.mock('../../../../src/usage/record', () => ({ recordUse }))
 describe('StartWork — my tickets', () => {
   it('groups tickets by state type, in progress first, and names each group', async () => {
     await open()
-    const headings = screen.getAllByRole('heading', { level: 3 }).map((n) => n.textContent)
+    const headings = screen.getAllByRole('heading', { level: 4 }).map((n) => n.textContent)
     expect(headings).toEqual(['In progress', 'Todo', 'Backlog', 'Triage'])
+    expect(screen.getByRole('heading', { name: 'Your tickets' })).toBeTruthy()
     expect(rowKeys()).toEqual(['TAV-33', 'TAV-35', 'TAV-36', 'TAV-40'])
   })
 
@@ -264,8 +274,8 @@ describe('StartWork — my tickets', () => {
     await open()
     await user.type(searchBox(), 'tunnel')
     expect(rowKeys()).toEqual(['TAV-36'])
-    expect(screen.getByRole('heading', { name: 'Or start from what you typed' })).toBeTruthy()
-    expect(screen.getByText(/"tunnel" as a new agent task, no ticket/)).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Prompt' })).toBeTruthy()
+    expect(screen.getByRole('option', { name: /Start an agent with what you typed/ })).toBeTruthy()
   })
 })
 
@@ -274,32 +284,24 @@ describe('StartWork — my tickets, none assigned', () => {
     useIntegrationsStore.setState({ listMine: vi.fn(async () => ({ issues: [], failures: [] })) })
   })
 
-  it('says no tickets are assigned and how to start without one', async () => {
+  it('shows one muted row that says tickets come with a tracker, and links to Settings', async () => {
     render(<StartWork onClose={vi.fn()} />)
-    expect(await screen.findByText('No tickets assigned to you')).toBeTruthy()
     expect(
-      screen.getByText(
-        'Type a prompt above to start without one, or connect a tracker in Settings, under Integrations.'
-      )
+      await screen.findByText('Your tickets show here once a tracker is connected.')
     ).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Connect in Settings' })).toBeTruthy()
+    expect(screen.queryByText('No tickets assigned to you')).toBeNull()
   })
 
-  it('says nothing about tickets while they are still loading, then says none are assigned', async () => {
+  it('says nothing about tickets while they are still loading, then shows the muted row', async () => {
     let resolve: (result: { issues: IssueSummary[]; failures: [] }) => void = () => {}
     const pending = new Promise<{ issues: IssueSummary[]; failures: [] }>((r) => (resolve = r))
     useIntegrationsStore.setState({ listMine: vi.fn(() => pending) })
     render(<StartWork onClose={vi.fn()} />)
     expect(screen.getByRole('listbox', { name: 'Choices' })).toBeTruthy()
-    expect(screen.queryByText('No tickets assigned to you')).toBeNull()
+    expect(screen.queryByText(/Your tickets show here/)).toBeNull()
     await act(async () => resolve({ issues: [], failures: [] }))
-    expect(screen.getByText('No tickets assigned to you')).toBeTruthy()
-  })
-
-  it('opens the Prompt tab from Write a prompt instead', async () => {
-    const user = userEvent.setup()
-    render(<StartWork onClose={vi.fn()} />)
-    await user.click(await screen.findByRole('button', { name: 'Write a prompt instead' }))
-    expect(screen.getByRole('tab', { name: 'Prompt' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByText(/Your tickets show here/)).toBeTruthy()
   })
 })
 
@@ -316,52 +318,164 @@ describe('StartWork — opening and closing', () => {
   })
 })
 
-describe('StartWork — the tab row', () => {
-  it('shows four modes and a More menu button', async () => {
+describe('StartWork — one launcher', () => {
+  it('has no tabs and no More menu, and one "Or open" row', async () => {
     await open()
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([
-      'My tickets',
-      'Prompt',
-      'Branch',
-      'Terminal',
-    ])
-    expect(screen.getByRole('button', { name: 'More' }).getAttribute('aria-haspopup')).toBe('menu')
+    expect(screen.queryByRole('tab')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'More' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Terminal in terminator' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Scratch terminal' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Same task in several workspaces' })).toBeTruthy()
   })
 
-  it('lists Across workspaces and Scratch terminal under More, and names the one chosen', async () => {
+  it('gives typed text exactly one prompt row, first', async () => {
     const user = userEvent.setup()
     await open()
-    await user.click(screen.getByRole('button', { name: 'More' }))
-    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
-      'Across workspaces',
-      'Scratch terminal',
-    ])
-    await user.click(screen.getByRole('menuitem', { name: 'Scratch terminal' }))
-    expect(screen.getByText('A terminal that belongs to no branch. Enter opens it.')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'More' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Scratch terminal' })).toBeTruthy()
+    await user.type(searchBox(), 'tav')
+    const rows = screen.getAllByRole('option')
+    expect(rows[0].textContent).toMatch(/Start an agent with what you typed/)
+    expect(
+      screen.getAllByRole('option', { name: /Start an agent with what you typed/ })
+    ).toHaveLength(1)
   })
 })
 
-describe('StartWork — run it as, collapsed', () => {
-  it('opens as a summary of how and where it runs, each with a Change button', async () => {
+describe('StartWork — branches in the list', () => {
+  it('lists the workspace branches in their own group, tagged as existing branches', async () => {
+    git.listBranches.mockResolvedValue({
+      branches: [
+        { name: 'main', isCurrent: true, isRemote: false },
+        { name: 'rate-limits', isCurrent: false, isRemote: false },
+      ],
+    })
     await open()
-    const summary = screen.getByRole('group', { name: 'How it runs' })
-    expect(within(summary).getByText('Claude Code')).toBeTruthy()
-    expect(within(summary).getByText('in an agent tab')).toBeTruthy()
-    expect(
-      await within(summary).findByText('terminator · tav-33-retry · .worktrees/tav-33-retry')
-    ).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Change where it runs' })).toBeTruthy()
-    expect(screen.queryByRole('radiogroup', { name: 'Run it as' })).toBeNull()
+    expect(await screen.findByRole('heading', { name: 'Branches in terminator' })).toBeTruthy()
+    const row = screen.getByRole('option', { name: /rate-limits/ })
+    expect(within(row).getByText('Existing branch')).toBeTruthy()
   })
+})
 
-  it('expands to every run-as choice on Change', async () => {
+describe('StartWork — the receipt', () => {
+  it('names the agent, workspace, full branch and base, and starts off with nothing to start', async () => {
     const user = userEvent.setup()
     await open()
-    await showRunAs(user)
-    expect(screen.getByRole('radiogroup', { name: 'Run it as' })).toBeTruthy()
-    expect(screen.queryByRole('group', { name: 'How it runs' })).toBeNull()
+    await user.click(searchBox())
+    await user.keyboard('{Control>}a{/Control}{Backspace}')
+    const start = screen.getByRole('button', { name: /^Start/ })
+    await user.type(searchBox(), 'a very long prompt about the build and the flaky dev server')
+    expect(receipt()).toContain('Claude Code')
+    expect(receipt()).toContain('terminator')
+    expect(receipt()).toContain('prompt/a-very-long-prompt')
+    expect(receipt()).toContain('in a new worktree from main')
+    expect(start.hasAttribute('disabled')).toBe(false)
+  })
+
+  it('keeps Start off, and says what to do, until there is something to start', async () => {
+    useIntegrationsStore.setState({ listMine: vi.fn(async () => ({ issues: [], failures: [] })) })
+    render(<StartWork onClose={vi.fn()} />)
+    await screen.findByText(/Your tickets show here/)
+    expect(screen.getByRole('button', { name: /^Start/ }).hasAttribute('disabled')).toBe(true)
+    expect(receipt()).toMatch(/Type what the agent should do/)
+  })
+
+  it('shows the plain branch name until the agent names one, then the agent name', async () => {
+    const user = userEvent.setup()
+    await open()
+    await typePrompt(user, "fix the dev's build")
+    expect(receipt()).toContain('prompt/fix-the-dev-s')
+    await waitFor(() => expect(receipt()).toContain('fix/dev-build'))
+  })
+})
+
+describe('StartWork — the receipt, editing the branch', () => {
+  it('shows the Edit link beside a new branch name and uses the name typed there', async () => {
+    const user = userEvent.setup()
+    const onClose = await open()
+    await typePrompt(user, 'tidy the readme')
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    await user.tripleClick(screen.getByRole('textbox', { name: 'Branch name' }))
+    await user.keyboard('docs/readme')
+    await user.click(screen.getByRole('button', { name: /^Start/ }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(launched.createFromDraft).toHaveBeenCalledWith(
+      expect.objectContaining({ draft: expect.objectContaining({ newBranchName: 'docs/readme' }) })
+    )
+  })
+})
+
+describe('StartWork — Start passes the branch the receipt shows', () => {
+  it('passes the plain name when the agent has not answered, and never waits for it', async () => {
+    const user = userEvent.setup()
+    nameBranch.mockReturnValue(new Promise(() => {}))
+    const onClose = await open()
+    await typePrompt(user, 'tidy the readme')
+    await pressInBox(user, '{Enter}')
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(launched.createFromDraft).toHaveBeenCalledWith(
+      expect.objectContaining({
+        draft: expect.objectContaining({ newBranchName: 'prompt/tidy-the-readme' }),
+      })
+    )
+    // The 800 ms pause before the name is asked for has not passed, so nothing was asked.
+    expect(nameBranch).not.toHaveBeenCalled()
+  })
+
+  it('passes the agent name once it arrived', async () => {
+    const user = userEvent.setup()
+    const onClose = await open()
+    await typePrompt(user, "fix the dev's build")
+    await waitFor(() => expect(receipt()).toContain('fix/dev-build'))
+    await pressInBox(user, '{Enter}')
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(launched.createFromDraft).toHaveBeenCalledWith(
+      expect.objectContaining({
+        draft: expect.objectContaining({ newBranchName: 'fix/dev-build' }),
+      })
+    )
+  })
+})
+
+describe('StartWork — Or open', () => {
+  it('a terminal hides the Agent and When chips, and says Open terminal with no agent', async () => {
+    const user = userEvent.setup()
+    await open()
+    await openMode(user, 'Terminal in terminator')
+    expect(screen.getByRole('button', { name: /^Workspace: / })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Agent: / })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^When: / })).toBeNull()
+    expect(screen.getByRole('button', { name: /^Open terminal/ })).toBeTruthy()
+    expect(receipt()).toMatch(/No agent starts/)
+  })
+
+  it('the scratch terminal hides the Workspace chip too, and says Open terminal', async () => {
+    const user = userEvent.setup()
+    await open()
+    await openMode(user, 'Scratch terminal')
+    expect(screen.queryByRole('button', { name: /^(Workspace|Agent|When): / })).toBeNull()
+    expect(screen.getByRole('button', { name: /^Open terminal/ })).toBeTruthy()
+    expect(receipt()).toMatch(/shows under Scratch/)
+  })
+})
+
+describe('StartWork — the Agent chip', () => {
+  it('says Opens in an agent tab and its questions show on Home, never Desk', async () => {
+    const user = userEvent.setup()
+    await open()
+    await openChip(user, 'Agent')
+    const radios = within(screen.getByRole('radiogroup', { name: 'Run it as' }))
+    expect(radios.getByRole('radio', { name: 'Claude Code' })).toBeTruthy()
+    expect(screen.getByText('Opens in an agent tab. Its questions show on Home.')).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/Desk/)
+  })
+
+  it('offers the worktree as a positive choice, on by default', async () => {
+    const user = userEvent.setup()
+    await open()
+    await typePrompt(user, 'tidy the readme')
+    await openChip(user, 'Agent')
+    expect(
+      screen.getByRole('checkbox', { name: 'Work in a new worktree' }).getAttribute('aria-checked')
+    ).toBe('true')
   })
 })
 
@@ -374,16 +488,15 @@ describe('StartWork — run it as, remembered', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     cleanup()
     await open()
-    const summary = screen.getByRole('group', { name: 'How it runs' })
-    expect(within(summary).getByText('Terminal only')).toBeTruthy()
+    await typePrompt(userEvent.setup(), 'tidy')
+    expect(receipt()).toMatch(/^Terminal only starts/)
   })
 
   it('falls back to the agent tab when the remembered run-as is no longer offered', async () => {
     localStorage.setItem('terminator.start-work.run-as', JSON.stringify('x:new-order'))
     await open()
-    const summary = screen.getByRole('group', { name: 'How it runs' })
-    expect(within(summary).getByText('Claude Code')).toBeTruthy()
-    expect(within(summary).getByText('in an agent tab')).toBeTruthy()
+    await typePrompt(userEvent.setup(), 'tidy')
+    expect(receipt()).toMatch(/^Claude Code starts/)
   })
 })
 
@@ -395,13 +508,13 @@ describe('StartWork — run it as', () => {
     await open()
     await showRunAs(user)
     expect(screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual([
-      'Claude Code in an agent tab',
+      'Claude Code',
       'Claude in a terminal',
       'Terminal only',
     ])
     expect(document.body.textContent).not.toMatch(/Foundry/)
     await pressInBox(user, '{Tab}{Tab}{Tab}')
-    expect(checked()).toBe('Claude Code in an agent tab')
+    expect(checked()).toBe('Claude Code')
   })
 })
 
@@ -409,7 +522,7 @@ describe('StartWork — run it as, with the arrow keys', () => {
   it('is chosen with the arrow keys alone', async () => {
     const user = userEvent.setup()
     await open()
-    await goToTab(user, 'Prompt')
+    await startFrom(user, 'Prompt')
     await showRunAs(user)
     const choices = screen.getByRole('radiogroup', { name: 'Run it as' })
     const [first, second] = within(choices).getAllByRole('radio')
@@ -417,14 +530,14 @@ describe('StartWork — run it as, with the arrow keys', () => {
       within(choices).getByRole('radio', { checked: true }).getAttribute('aria-label')
     act(() => first.focus())
     expect(first.matches(':focus')).toBe(true)
-    expect(runAs()).toBe('Claude Code in an agent tab')
+    expect(runAs()).toBe('Claude Code')
 
     await user.keyboard('{ArrowDown}')
     expect(runAs()).toBe('Claude in a terminal')
     expect(second.matches(':focus')).toBe(true)
 
     await user.keyboard('{ArrowUp}')
-    expect(runAs()).toBe('Claude Code in an agent tab')
+    expect(runAs()).toBe('Claude Code')
   })
 })
 
@@ -437,7 +550,7 @@ describe('StartWork — run it as, with an extension option', () => {
     await open()
     await showRunAs(user)
     expect(screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual([
-      'Claude Code in an agent tab',
+      'Claude Code',
       'Claude in a terminal',
       'Terminal only',
       'Foundry order',
@@ -445,16 +558,15 @@ describe('StartWork — run it as, with an extension option', () => {
     await pressInBox(user, '{Tab}{Tab}{Tab}')
     expect(checked()).toBe('Foundry order')
     await pressInBox(user, '{Tab}')
-    expect(checked()).toBe('Claude Code in an agent tab')
+    expect(checked()).toBe('Claude Code')
   })
 
   it('summarises the branch and worktree of the selected ticket', async () => {
     await open()
-    await showRunAs(userEvent.setup())
-    const summary = screen.getByRole('group', { name: 'Where it runs' })
-    expect(await within(summary).findByText('main')).toBeTruthy()
-    expect(within(summary).getByText('tav-33-retry')).toBeTruthy()
-    expect(within(summary).getByText('.worktrees/tav-33-retry')).toBeTruthy()
+    expect(receipt()).toContain('TAV-33')
+    expect(receipt()).toContain('terminator')
+    expect(receipt()).toContain('tav-33-retry')
+    expect(receipt()).toContain('.worktrees/tav-33-retry')
   })
 })
 
@@ -505,8 +617,7 @@ describe('StartWork — starting dismissed work', () => {
     const user = userEvent.setup()
     useWorkMarks.setState({ settled: { '/repo#main': 1 } })
     const onClose = await open()
-    await goToTab(user, 'Branch')
-    await screen.findByRole('option', { name: /main/ })
+    await user.click(await screen.findByRole('option', { name: /main/ }))
     await pressInBox(user, '{Enter}')
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(useWorkMarks.getState().settled).toEqual({})
@@ -643,9 +754,9 @@ describe('StartWork — an extension option given a typed prompt', () => {
     registerFoundryOption()
     useExtensionCommandsRegistered()
     const onClose = await open()
-    await goToTab(user, 'Prompt')
-    await useRepoFolder(user)
+    await startFrom(user, 'Prompt')
     await user.type(searchBox(), 'fix the build')
+    await useRepoFolder(user)
     await pressInBox(user, '{Tab}{Tab}{Tab}')
     await pressInBox(user, '{Enter}')
     await waitFor(() => expect(onClose).toHaveBeenCalled())
@@ -690,9 +801,9 @@ describe('StartWork — other tabs', () => {
   it('Prompt tab starts an agent tab with the typed prompt and links nothing', async () => {
     const user = userEvent.setup()
     const onClose = await open()
-    await goToTab(user, 'Prompt')
-    await useRepoFolder(user)
+    await startFrom(user, 'Prompt')
     await user.type(searchBox(), "fix the dev's build")
+    await useRepoFolder(user)
     await pressInBox(user, '{Enter}')
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(launched.agentInBranch).toHaveBeenCalledWith({
@@ -710,9 +821,9 @@ describe('StartWork — other tabs — a long prompt', () => {
   it('Prompt tab sends an agent tab a prompt of any length', async () => {
     const user = userEvent.setup()
     const onClose = await open()
-    await goToTab(user, 'Prompt')
-    await useRepoFolder(user)
+    await startFrom(user, 'Prompt')
     await pasteInto(user, searchBox(), 'x'.repeat(1200))
+    await useRepoFolder(user)
     await pressInBox(user, '{Enter}')
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(launched.agentInBranch).toHaveBeenCalledWith(
@@ -725,9 +836,9 @@ describe('StartWork — other tabs, Claude in a terminal', () => {
   it('Prompt tab types the command for Claude in a terminal', async () => {
     const user = userEvent.setup()
     const onClose = await open()
-    await goToTab(user, 'Prompt')
-    await useRepoFolder(user)
+    await startFrom(user, 'Prompt')
     await user.type(searchBox(), "fix the dev's build")
+    await useRepoFolder(user)
     await pressInBox(user, '{Tab}')
     await pressInBox(user, '{Enter}')
     await waitFor(() => expect(onClose).toHaveBeenCalled())
@@ -741,7 +852,7 @@ describe('StartWork — other tabs, Claude in a terminal', () => {
   it('Prompt tab refuses a prompt too long to type for Claude in a terminal', async () => {
     const user = userEvent.setup()
     await open()
-    await goToTab(user, 'Prompt')
+    await startFrom(user, 'Prompt')
     await pasteInto(user, searchBox(), 'x'.repeat(1200))
     await pressInBox(user, '{Tab}')
     await pressInBox(user, '{Enter}')
@@ -760,11 +871,11 @@ describe('StartWork — other tabs, the agent picker', () => {
       ],
     })
     const onClose = await open()
-    await goToTab(user, 'Prompt')
+    await startFrom(user, 'Prompt')
     await user.type(searchBox(), 'fix it')
     await showRunAs(user)
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Agent' }), 'opencode')
-    expect(screen.getByRole('radio', { name: 'OpenCode in an agent tab' })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: 'OpenCode' })).toBeTruthy()
     await pressInBox(user, '{Enter}')
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(launched.agentInBranch).toHaveBeenCalledWith(
@@ -783,8 +894,8 @@ describe('StartWork — scratch and branch tabs', () => {
   it('Scratch terminal tab starts a scratch session', async () => {
     const user = userEvent.setup()
     const onClose = await open()
-    await goToMoreTab(user, 'Scratch terminal')
-    expect(screen.getByRole('button', { name: /^Scratch terminal/ }).matches(':focus')).toBe(true)
+    await openMore(user, 'Scratch terminal')
+    await user.click(searchBox())
     await user.keyboard('{Enter}')
     await waitFor(() => expect(launched.scratch).toHaveBeenCalledTimes(1))
     expect(onClose).toHaveBeenCalled()
@@ -796,7 +907,7 @@ describe('StartWork — terminal tab', () => {
   it('opens a plain shell in the chosen workspace, with no ticket, prompt or new worktree', async () => {
     const user = userEvent.setup()
     const onClose = await open()
-    await goToTab(user, 'Terminal')
+    await startFrom(user, 'Terminal')
     expect(screen.getByRole('button', { name: 'Workspace: terminator' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: /^Open terminal/ }))
     await waitFor(() => expect(launched.inBranch).toHaveBeenCalledWith('p-main', undefined, false))
@@ -816,7 +927,7 @@ describe('StartWork — terminal tab', () => {
       ]),
     })
     await open()
-    await goToTab(user, 'Terminal')
+    await startFrom(user, 'Terminal')
     await user.click(pickerButton())
     await user.click(within(listbox()).getByRole('option', { name: /atlas/ }))
     await user.click(screen.getByRole('button', { name: /^Open terminal/ }))
@@ -829,7 +940,7 @@ describe('StartWork — terminal tab, when it cannot open', () => {
     const user = userEvent.setup()
     launched.inBranch.mockResolvedValue(null)
     const onClose = await open()
-    await goToTab(user, 'Terminal')
+    await startFrom(user, 'Terminal')
     await user.click(screen.getByRole('button', { name: /^Open terminal/ }))
     expect(await screen.findByRole('alert')).toHaveProperty(
       'textContent',
@@ -842,7 +953,7 @@ describe('StartWork — terminal tab, when it cannot open', () => {
     const user = userEvent.setup()
     useWorkspaceStore.setState({ workspaces: [], projectsByWorkspaceId: new Map() })
     const onClose = await open()
-    await goToTab(user, 'Terminal')
+    await startFrom(user, 'Terminal')
     await user.click(screen.getByRole('button', { name: /^Open terminal/ }))
     expect(await screen.findByRole('alert')).toHaveProperty(
       'textContent',
@@ -868,8 +979,7 @@ describe('StartWork — branch tab', () => {
       ]),
     })
     const onClose = await open()
-    await goToTab(user, 'Branch')
-    await screen.findByRole('option', { name: /dev/ })
+    await user.click(await screen.findByRole('option', { name: /dev/ }))
     await pressInBox(user, '{Enter}')
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(launched.agentInBranch).toHaveBeenCalledWith(
@@ -888,7 +998,6 @@ function seedTwoWorkspaces(): void {
   }))
 }
 
-const pickerButton = () => screen.getByRole('button', { name: /^Workspace:/ })
 const listbox = () => screen.getByRole('listbox', { name: 'Workspace' })
 
 describe('StartWork — workspace picker', () => {
@@ -908,18 +1017,20 @@ describe('StartWork — workspace picker', () => {
     expect(pickerButton().getAttribute('aria-expanded')).toBe('true')
     await user.keyboard('{Meta>}r{/Meta}')
     expect(screen.queryByRole('listbox', { name: 'Workspace' })).toBeNull()
+    await user.click(searchBox())
     await user.keyboard('{Meta>}r{/Meta}')
     expect(listbox()).toBeTruthy()
   })
 
-  it('marks the current workspace and says the first one is suggested because it is open', async () => {
+  it('marks the current workspace, with its branch, and shows no folder paths', async () => {
     const user = userEvent.setup()
     await open()
     await user.click(pickerButton())
     const options = within(listbox()).getAllByRole('option')
     expect(options.map((o) => o.getAttribute('aria-selected'))).toEqual(['true', 'false'])
-    expect(within(listbox()).getByText('/atlas')).toBeTruthy()
-    expect(screen.getByText('suggested · open in the sidebar')).toBeTruthy()
+    expect(options[0].textContent).toContain('Current')
+    expect(options[0].textContent).toContain('main')
+    expect(within(listbox()).queryByText('/atlas')).toBeNull()
   })
 })
 
@@ -933,7 +1044,7 @@ describe('StartWork — workspace picker, picking', () => {
     await user.click(within(listbox()).getByRole('option', { name: /atlas/ }))
     expect(screen.queryByRole('listbox', { name: 'Workspace' })).toBeNull()
     expect(pickerButton().getAttribute('aria-label')).toBe('Workspace: atlas')
-    await goToTab(user, 'Branch')
+    await startFrom(user, 'Branch')
     expect(await screen.findByRole('option', { name: /atlas-main/ })).toBeTruthy()
   })
 })
@@ -986,12 +1097,11 @@ describe('StartWork — workspace picker, where it shows', () => {
   it('is not offered on the Scratch terminal tab', async () => {
     const user = userEvent.setup()
     await open()
-    await goToMoreTab(user, 'Scratch terminal')
+    await openMore(user, 'Scratch terminal')
     expect(screen.queryByRole('button', { name: /^Workspace:/ })).toBeNull()
   })
 
-  it('names the team of a linked ticket as the reason', async () => {
-    const user = userEvent.setup()
+  it('suggests the workspace a linked ticket belongs to', async () => {
     useWorkspaceStore.setState({
       activeWorkspaceId: 'ws-1',
       projectsByWorkspaceId: new Map([
@@ -1004,8 +1114,6 @@ describe('StartWork — workspace picker, where it shows', () => {
     } as never)
     await open()
     expect(pickerButton().getAttribute('aria-label')).toBe('Workspace: atlas')
-    await user.click(pickerButton())
-    expect(screen.getByText('suggested · TAV ticket linked here')).toBeTruthy()
   })
 })
 
@@ -1017,8 +1125,12 @@ const secondWorkspaceProject: Project = {
 }
 
 const typePrompt = async (user: UserEvent, text: string) => {
-  await goToTab(user, 'Prompt')
   await pasteInto(user, searchBox(), text)
+}
+/** Types a prompt and opens the When choices, for a test that schedules it. */
+const typeScheduled = async (user: UserEvent, text: string) => {
+  await typePrompt(user, text)
+  await openChip(user, 'When')
 }
 
 describe('StartWork — a prompt on a branch of its own', () => {
@@ -1026,6 +1138,7 @@ describe('StartWork — a prompt on a branch of its own', () => {
     const user = userEvent.setup()
     const onClose = await open()
     await typePrompt(user, "fix the dev's build")
+    await waitFor(() => expect(receipt()).toContain('fix/dev-build'))
     await pressInBox(user, '{Enter}')
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(launched.createFromDraft).toHaveBeenCalledWith(
@@ -1080,18 +1193,15 @@ describe('StartWork — the branch summary of a prompt', () => {
   it('shows the branch, who named it, and a new worktree', async () => {
     const user = userEvent.setup({ delay: null })
     await open()
-    await goToTab(user, 'Prompt')
+    await startFrom(user, 'Prompt')
     await user.click(searchBox())
     // The 800 ms naming pause is jumped below.
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     await user.paste("fix the dev's build")
-    await showRunAs(user)
-    const summary = screen.getByRole('group', { name: 'Where it runs' })
-    expect(within(summary).getByText('a new worktree')).toBeTruthy()
-    expect(within(summary).getByText('prompt/fix-the-dev-s')).toBeTruthy()
+    expect(receipt()).toContain('in a new worktree')
+    expect(receipt()).toContain('prompt/fix-the-dev-s')
     await act(() => vi.advanceTimersByTimeAsync(800))
-    expect(within(summary).getByText(/fix\/dev-build/)).toBeTruthy()
-    expect(within(summary).getByText('named by Claude')).toBeTruthy()
+    expect(receipt()).toContain('fix/dev-build')
   })
 })
 
@@ -1101,8 +1211,7 @@ describe('StartWork — the branch summary of a prompt — the repo folder', () 
     await open()
     await typePrompt(user, 'tidy the readme')
     await useRepoFolder(user)
-    const summary = screen.getByRole('group', { name: 'Where it runs' })
-    expect(within(summary).getByText('the workspace folder')).toBeTruthy()
+    expect(receipt()).toContain('in the workspace folder')
     await pressInBox(user, '{Enter}')
     await waitFor(() => expect(launched.agentInBranch).toHaveBeenCalled())
     expect(nameBranch).not.toHaveBeenCalled()
@@ -1114,7 +1223,7 @@ describe('StartWork — the branch summary of a prompt — the repo folder', () 
     await open()
     await typePrompt(user, 'tidy the readme')
     await pressInBox(user, '{Tab}{Tab}')
-    expect(screen.queryByRole('checkbox', { name: 'Use the workspace folder' })).toBeNull()
+    expect(screen.queryByRole('checkbox', { name: 'Work in a new worktree' })).toBeNull()
   })
 })
 
@@ -1124,7 +1233,7 @@ describe('StartWork — When', () => {
   it('offers Now, Once and Repeat on a prompt, Now first', async () => {
     const user = userEvent.setup()
     await open()
-    await typePrompt(user, 'tidy the readme')
+    await typeScheduled(user, 'tidy the readme')
     const group = screen.getByRole('radiogroup', { name: 'When' })
     expect(
       within(group)
@@ -1147,13 +1256,11 @@ describe('StartWork — When, scheduling', () => {
   it('shows the time, the note and a Schedule button once it is not Now', async () => {
     const user = userEvent.setup()
     await open()
-    await typePrompt(user, 'tidy the readme')
+    await typeScheduled(user, 'tidy the readme')
     expect(screen.getByRole('button', { name: /^Start/ })).toBeTruthy()
     await user.click(choice('Repeat'))
     expect((screen.getByLabelText('Time') as HTMLInputElement).value).toBe('09:00')
-    expect(
-      screen.getByText('Runs while Terminator is open. A missed run waits in Needs you.')
-    ).toBeTruthy()
+    expect(receipt()).toContain('Terminator must be open then. A missed run waits in Needs you.')
     expect(screen.getByRole('button', { name: /^Schedule/ })).toBeTruthy()
   })
 })
@@ -1165,7 +1272,8 @@ describe('StartWork — When, saving', () => {
     const user = userEvent.setup()
     createSchedule.mockResolvedValue({ data: {} as never })
     const onClose = await open()
-    await typePrompt(user, 'tidy the readme')
+    await typeScheduled(user, 'tidy the readme')
+    await waitFor(() => expect(receipt()).toContain('fix/dev-build'))
     await user.click(choice('Repeat'))
     await setField(user, 'Time', '07:30')
     await user.click(screen.getByRole('button', { name: /^Schedule/ }))
@@ -1194,7 +1302,7 @@ describe('StartWork — When, Once', () => {
     const user = userEvent.setup()
     createSchedule.mockResolvedValue({ error: 'failed', message: 'The date is in the past.' })
     const onClose = await open()
-    await typePrompt(user, 'tidy the readme')
+    await typeScheduled(user, 'tidy the readme')
     await user.click(choice('Once'))
     await setField(user, 'Date', '2030-01-02')
     await user.click(screen.getByRole('button', { name: /^Schedule/ }))
@@ -1207,20 +1315,16 @@ describe('StartWork — When, Once', () => {
 })
 
 describe('StartWork — the Prompt tab', () => {
-  it('has its own box and no field in the title bar', async () => {
-    const user = userEvent.setup()
+  it('has one always-present field, focused, that grows lines', async () => {
     await open()
-    await goToTab(user, 'Prompt')
-    expect(screen.queryByRole('textbox', { name: 'Search tickets or type a prompt' })).toBeNull()
-    expect(screen.getByRole('textbox', { name: 'What should it do?' })).toBeTruthy()
+    expect(searchBox().matches(':focus')).toBe(true)
+    expect(searchBox().tagName).toBe('TEXTAREA')
   })
 
   it('Shift+Enter adds a line and Enter starts', async () => {
     const user = userEvent.setup()
     const onClose = await open()
-    await goToTab(user, 'Prompt')
-    await useRepoFolder(user)
-    const box = screen.getByRole('textbox', { name: 'What should it do?' }) as HTMLTextAreaElement
+    const box = screen.getByRole('textbox', { name: FIELD }) as HTMLTextAreaElement
     await user.type(box, 'tidy{Shift>}{Enter}{/Shift}readme')
     expect(box.value).toBe('tidy\nreadme')
     expect(onClose).not.toHaveBeenCalled()
@@ -1233,13 +1337,15 @@ describe('StartWork — the Prompt tab', () => {
 })
 
 describe('StartWork — My tickets with no match', () => {
-  it('offers to write the text as a prompt and keeps it', async () => {
+  it('keeps the text as the one prompt row when no ticket matches', async () => {
     const user = userEvent.setup()
     await open()
     await user.type(searchBox(), 'zzz no such ticket')
-    await user.click(screen.getByRole('button', { name: 'Write it as a prompt' }))
-    const box = screen.getByRole('textbox', { name: 'What should it do?' }) as HTMLTextAreaElement
-    expect(box.value).toBe('zzz no such ticket')
+    expect(screen.queryAllByTestId('start-work-key')).toHaveLength(0)
+    expect(
+      screen.getAllByRole('option', { name: /Start an agent with what you typed/ })
+    ).toHaveLength(1)
+    expect((searchBox() as HTMLTextAreaElement).value).toBe('zzz no such ticket')
   })
 })
 
@@ -1249,7 +1355,7 @@ describe('StartWork — When, Repeat', () => {
   it('shows three next times and how many runs a day', async () => {
     const user = userEvent.setup()
     await open()
-    await typePrompt(user, 'tidy the readme')
+    await typeScheduled(user, 'tidy the readme')
     await user.click(choice('Repeat'))
     await user.click(screen.getByRole('button', { name: 'Every 30 min' }))
     const next = screen.getByText(/^Next: /).textContent ?? ''
@@ -1270,7 +1376,7 @@ describe('StartWork — When, Repeat, saving', () => {
     const user = userEvent.setup()
     createSchedule.mockResolvedValue({ data: {} as never })
     const onClose = await open()
-    await typePrompt(user, 'tidy the readme')
+    await typeScheduled(user, 'tidy the readme')
     await user.click(choice('Repeat'))
     await user.click(screen.getByRole('button', { name: 'Every 30 min' }))
     await user.click(screen.getByRole('button', { name: 'Tue' }))
@@ -1299,7 +1405,7 @@ describe('StartWork — When, Repeat, warning', () => {
   it('warns when it runs more than every 5 minutes', async () => {
     const user = userEvent.setup()
     await open()
-    await typePrompt(user, 'tidy the readme')
+    await typeScheduled(user, 'tidy the readme')
     await user.click(choice('Repeat'))
     await user.click(screen.getByRole('button', { name: 'Every 30 min' }))
     await user.tripleClick(screen.getByLabelText('Every'))
@@ -1330,7 +1436,7 @@ describe('StartWork — When, a time that cannot run', () => {
   ])('shows an error and disables Schedule for %s', async (_case, chooseWhen, error) => {
     const user = userEvent.setup()
     await open()
-    await typePrompt(user, 'tidy the readme')
+    await typeScheduled(user, 'tidy the readme')
     await chooseWhen(user)
     expect(screen.getByText(error)).toBeTruthy()
     const button = screen.getByRole('button', { name: /^Schedule/ }) as HTMLButtonElement
@@ -1343,7 +1449,7 @@ describe('StartWork — Once after a clock repeat', () => {
     const user = userEvent.setup()
     createSchedule.mockResolvedValue({ data: {} as never })
     await open()
-    await typePrompt(user, 'cut the release notes')
+    await typeScheduled(user, 'cut the release notes')
     await user.click(screen.getByRole('radio', { name: 'Repeat' }))
     await user.click(screen.getByRole('button', { name: 'Every 30 min' }))
     await user.click(screen.getByRole('radio', { name: 'Once' }))
@@ -1359,7 +1465,7 @@ describe('StartWork — keys on a focused control', () => {
   it('Enter on a preset presses it and saves nothing', async () => {
     const user = userEvent.setup()
     const onClose = await open()
-    await typePrompt(user, 'tidy the readme')
+    await typeScheduled(user, 'tidy the readme')
     await user.click(screen.getByRole('radio', { name: 'Repeat' }))
     screen.getByRole('button', { name: 'Hourly' }).focus()
     await user.keyboard('{Enter}')
@@ -1371,7 +1477,7 @@ describe('StartWork — keys on a focused control', () => {
   it('Enter in the prompt box does not save a schedule Schedule refuses', async () => {
     const user = userEvent.setup()
     await open()
-    await typePrompt(user, 'tidy the readme')
+    await typeScheduled(user, 'tidy the readme')
     await user.click(screen.getByRole('radio', { name: 'Once' }))
     await setField(user, 'Date', '2020-01-01')
     await pressInBox(user, '{Enter}')
@@ -1402,9 +1508,10 @@ describe('StartWork — an extension option on a repeat', () => {
     registerFoundryOption()
     useExtensionCommandsRegistered()
     await open()
-    await goToTab(user, 'Prompt')
+    await startFrom(user, 'Prompt')
     await user.type(searchBox(), 'fix the build')
     await pressInBox(user, '{Tab}{Tab}{Tab}')
+    await openChip(user, 'When')
     await user.click(screen.getByRole('radio', { name: 'Repeat' }))
     expect(screen.getByText('Foundry order cannot repeat. Pick Once or Now.')).toBeTruthy()
     const button = screen.getByRole('button', { name: /^Schedule/ }) as HTMLButtonElement
@@ -1418,7 +1525,7 @@ const runAsNames = () =>
     .map((r) => r.getAttribute('aria-label'))
 const pickGlobal = async (user: UserEvent) => {
   await user.click(pickerButton())
-  await user.click(within(listbox()).getByRole('option', { name: /Global/ }))
+  await user.click(within(listbox()).getByRole('option', { name: /No workspace/ }))
 }
 
 describe('StartWork — Global in the workspace picker', () => {
@@ -1427,13 +1534,13 @@ describe('StartWork — Global in the workspace picker', () => {
   it('offers Global first on the Prompt tab, with where it runs', async () => {
     const user = userEvent.setup()
     await open()
-    await goToTab(user, 'Prompt')
+    await typePrompt(user, 'tidy')
     await user.click(pickerButton())
     const options = within(listbox()).getAllByRole('option')
     expect(options.map((o) => o.textContent)).toEqual([
-      expect.stringMatching(/^Globalno workspace~ · shows in Scratch$/),
       expect.stringContaining('terminator'),
       expect.stringContaining('atlas'),
+      expect.stringMatching(/^No workspaceA scratch terminal in your home folder$/),
     ])
   })
 
@@ -1441,7 +1548,7 @@ describe('StartWork — Global in the workspace picker', () => {
     const user = userEvent.setup()
     await open()
     await user.click(pickerButton())
-    expect(within(listbox()).queryByRole('option', { name: /Global/ })).toBeNull()
+    expect(within(listbox()).queryByRole('option', { name: /No workspace/ })).toBeNull()
   })
 })
 
@@ -1451,14 +1558,14 @@ describe('StartWork — Global in the workspace picker — filtering', () => {
   it('filters Global out with the workspaces, and picks it with Enter', async () => {
     const user = userEvent.setup()
     await open()
-    await goToTab(user, 'Prompt')
+    await typePrompt(user, 'tidy')
     await user.click(pickerButton())
     const filter = screen.getByRole('textbox', { name: 'Filter workspaces' })
     await user.type(filter, 'atl')
-    expect(within(listbox()).queryByRole('option', { name: /Global/ })).toBeNull()
+    expect(within(listbox()).queryByRole('option', { name: /No workspace/ })).toBeNull()
     await user.clear(filter)
-    await user.type(filter, 'glo{Enter}')
-    expect(pickerButton().getAttribute('aria-label')).toBe('Workspace: Global')
+    await user.type(filter, 'no wo{Enter}')
+    expect(pickerButton().getAttribute('aria-label')).toBe('Workspace: No workspace')
   })
 })
 
@@ -1472,20 +1579,21 @@ describe('StartWork — Global chosen', () => {
     await showRunAs(user)
     await user.click(screen.getByRole('radio', { name: 'Terminal only' }))
     await pickGlobal(user)
-    expect(pickerButton().textContent).toMatch(/Global/)
-    expect(runAsNames()).toEqual(['Claude Code in an agent tab', 'Claude in a terminal'])
-    expect(screen.getByRole('radio', { checked: true, name: /agent tab/ })).toBeTruthy()
-    const where = screen.getByRole('group', { name: 'Where it runs' })
-    expect(where.textContent).toBe('Runs in~ (your home folder)Shows inScratch')
-    expect(screen.queryByRole('checkbox', { name: 'Use the workspace folder' })).toBeNull()
+    expect(pickerButton().textContent).toMatch(/No workspace/)
+    await showRunAs(user)
+    expect(runAsNames()).toEqual(['Claude Code', 'Claude in a terminal'])
+    expect(screen.getByRole('radio', { checked: true, name: 'Claude Code' })).toBeTruthy()
+    expect(receipt()).toMatch(/your home folder\. It shows in Scratch/)
+    expect(screen.queryByRole('checkbox', { name: 'Work in a new worktree' })).toBeNull()
   })
 
   it('goes back to the suggested workspace on another tab', async () => {
     const user = userEvent.setup()
     await open()
-    await goToTab(user, 'Prompt')
+    await typePrompt(user, 'sum up the PRs')
     await pickGlobal(user)
-    await goToTab(user, 'My tickets')
+    expect(pickerButton().getAttribute('aria-label')).toBe('Workspace: No workspace')
+    await user.clear(searchBox())
     expect(pickerButton().getAttribute('aria-label')).toBe('Workspace: terminator')
   })
 })
@@ -1529,6 +1637,7 @@ describe('StartWork — Global, scheduling', () => {
     const onClose = await open()
     await typePrompt(user, 'sum up the PRs')
     await pickGlobal(user)
+    await openChip(user, 'When')
     await user.click(screen.getByRole('radio', { name: 'Repeat' }))
     await user.click(screen.getByRole('button', { name: /^Schedule/ }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
@@ -1582,9 +1691,8 @@ describe('StartWork — a new scheduled run', () => {
   it('opens on the Prompt tab with When set to Repeat', async () => {
     useStartWorkStore.getState().openScheduledRun()
     render(<StartWork onClose={vi.fn()} />)
-    expect((await screen.findByRole('tab', { name: 'Prompt' })).getAttribute('aria-selected')).toBe(
-      'true'
-    )
+    expect(await screen.findByRole('textbox', { name: FIELD })).toBeTruthy()
+    expect(screen.queryByRole('listbox', { name: 'Choices' })).toBeNull()
     expect(screen.getByRole('radio', { name: 'Repeat' }).getAttribute('aria-checked')).toBe('true')
     expect(screen.queryByRole('heading', { name: 'Edit scheduled run' })).toBeNull()
   })
@@ -1607,12 +1715,8 @@ describe('StartWork — editing a scheduled run', () => {
     expect(whenNames()).toEqual(['Once', 'Repeat'])
     expect(screen.getByRole('radio', { name: 'Repeat' }).getAttribute('aria-checked')).toBe('true')
     expect(pickerButton().getAttribute('aria-label')).toBe('Workspace: terminator')
-    expect(
-      screen.getByText(
-        /^Created Wed 4 Nov 10:00 · last run never · next run \w{3} \d+ \w{3} 09:00$/
-      )
-    ).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
+    expect(screen.getByText("Created Wed 4 Nov 10:00. It hasn't run yet.")).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Cancel/ })).toBeTruthy()
   })
 })
 
@@ -1653,6 +1757,7 @@ describe('StartWork — editing a scheduled run, another workspace or a refusal'
     const onClose = await openEditing(savedRun)
     await user.click(pickerButton())
     await user.click(within(listbox()).getByRole('option', { name: /atlas/ }))
+    await waitFor(() => expect(receipt()).toContain('fix/dev-build'))
     await pressInBox(user, '{Enter}')
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(updateSchedule).toHaveBeenCalledWith(
@@ -1668,6 +1773,7 @@ describe('StartWork — editing a scheduled run, guards', () => {
     const user = userEvent.setup()
     updateSchedule.mockResolvedValue({ data: {} as never })
     const onClose = await openEditing(savedRun)
+    await openChip(user, 'Agent')
     await user.click(screen.getByRole('radio', { name: 'Terminal only' }))
     await user.click(screen.getByRole('button', { name: /^Save changes/ }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
@@ -1721,11 +1827,9 @@ describe('StartWork — editing other scheduled runs', () => {
     await openEditing(globalOnce)
     expect(screen.getByRole('radio', { name: 'Once' }).getAttribute('aria-checked')).toBe('true')
     expect((screen.getByLabelText('Date') as HTMLInputElement).value).toBe('2099-01-02')
-    expect(pickerButton().getAttribute('aria-label')).toBe('Workspace: Global')
+    expect(pickerButton().getAttribute('aria-label')).toBe('Workspace: No workspace')
     expect(
-      screen.getByText(
-        'Created Wed 4 Nov 10:00 · last run Thu 5 Nov 09:00 · next run Fri 2 Jan 09:00'
-      )
+      screen.getByText('Created Wed 4 Nov 10:00. Last run Thu 5 Nov 09:00, next Fri 2 Jan 09:00.')
     ).toBeTruthy()
   })
 

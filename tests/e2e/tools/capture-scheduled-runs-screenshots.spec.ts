@@ -112,14 +112,16 @@ async function startWorkWithGlobalRepeat(page: Page): Promise<void> {
   await page.getByRole('radio', { name: 'Today' }).click()
   await page.getByRole('button', { name: /^Start work/ }).click()
   const launcher = page.getByRole('dialog', { name: 'Start work' })
-  await launcher.getByRole('tab', { name: 'Prompt' }).click()
-  await launcher.getByLabel('What should it do?').fill('Summarise yesterday’s merged pull requests')
+  await launcher
+    .getByLabel('Tell an agent what to do, or search your tickets and branches')
+    .fill('Summarise yesterday’s merged pull requests')
   await launcher.getByRole('button', { name: /^Workspace:/ }).click()
-  await page
+  await launcher
     .getByRole('listbox', { name: 'Workspace' })
-    .getByRole('option', { name: /^Global/ })
+    .getByRole('option', { name: /^No workspace/ })
     .click()
-  await expect(launcher.getByRole('button', { name: 'Workspace: Global' })).toBeVisible()
+  await expect(launcher.getByRole('button', { name: 'Workspace: No workspace' })).toBeVisible()
+  await launcher.getByRole('button', { name: /^When: / }).click()
   await launcher.getByRole('radio', { name: 'Repeat' }).click()
   await launcher.getByRole('button', { name: 'Weekdays 09:00' }).click()
 }

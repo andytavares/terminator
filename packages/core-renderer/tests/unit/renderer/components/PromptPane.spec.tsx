@@ -2,7 +2,7 @@ import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { PromptPane } from '../../../../src/components/home/PromptPane'
+import { SavedRunsLine } from '../../../../src/components/home/PromptPane'
 import { startingWhen, type WhenValue } from '../../../../src/components/home/WhenChoices'
 import { useStartWorkStore } from '../../../../src/components/home/start-work'
 import { useHomeView } from '../../../../src/components/home/home-view'
@@ -39,11 +39,11 @@ beforeEach(() => {
 })
 
 const shown = async (when: WhenValue) => {
-  render(<PromptPane query="" onType={vi.fn()} when={when} onWhen={vi.fn()} />)
+  render(<SavedRunsLine when={when} />)
   await act(async () => {})
 }
 
-describe('PromptPane — the scheduled runs line', () => {
+describe('SavedRunsLine — the scheduled runs line', () => {
   it('counts the saved runs and its link opens them on Home', async () => {
     const user = userEvent.setup()
     await shown(once)
@@ -61,7 +61,7 @@ describe('PromptPane — the scheduled runs line', () => {
   })
 })
 
-describe('PromptPane — when the scheduled runs line is not shown', () => {
+describe('SavedRunsLine — when the scheduled runs line is not shown', () => {
   it.each([
     ['for Now', () => {}, startingWhen('2099-01-02')],
     ['while editing a run', () => useStartWorkStore.getState().openLauncher('', triage), once],
