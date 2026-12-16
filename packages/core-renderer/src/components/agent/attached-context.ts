@@ -92,12 +92,13 @@ function citationTag(citation: Citation, index: number): string {
   ].join('\n')
 }
 
-function fileTag({ name, type, size, source }: FileContext): string {
+function fileTag(file: FileContext): string {
   const named: [string, string | null][] = [
-    ['name', name],
-    ['type', type === '' ? null : type],
-    ['size', String(size)],
+    ['name', file.name],
+    ['type', file.type === '' ? null : file.type],
+    ['size', String(file.size)],
   ]
+  const { source } = file
   if (source.kind === 'path') return `<file ${attributes([...named, ['path', source.path]])} />`
   return `<file ${attributes(named)}>\n${escape(source.text)}\n</file>`
 }
@@ -159,7 +160,7 @@ const attachedCitationsIn = (body: string | null): Citation[] =>
         comment: unescape(comment ?? ''),
       }))
 
-function fileOf(attributeText: string, embedded: string | undefined): FileContext {
+function attachedFileOf(attributeText: string, embedded: string | undefined): FileContext {
   const { name, type, size, path } = attributesOf(attributeText)
   const named = { name, type: type ?? '', size: Number(size) }
   if (embedded === undefined) return { ...named, source: { kind: 'path', path } }
@@ -169,7 +170,9 @@ function fileOf(attributeText: string, embedded: string | undefined): FileContex
 const attachedFilesIn = (body: string | null): FileContext[] =>
   body === null
     ? []
-    : [...body.matchAll(FILE_TAG)].map(([, closed, open, text]) => fileOf(closed ?? open, text))
+    : [...body.matchAll(FILE_TAG)].map(([, closed, open, text]) =>
+        attachedFileOf(closed ?? open, text)
+      )
 
 /** The inverse of `promptWithContext`: the typed text and the items it carried. */
 export function splitAttachedContext(text: string): { text: string; attached: AttachedContext } {

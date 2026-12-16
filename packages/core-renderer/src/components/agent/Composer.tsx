@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import { Button, Chip, CommandMenu, IconButton } from '@terminator/extension-ui'
+import { plural } from '@terminator/extension-sdk/plain'
 import { useFollowUpQueue } from './use-agent-transcript'
 import { recordUse } from '../../usage/record'
 import type { AgentCommand, Usage } from './fold-updates'
@@ -740,11 +741,12 @@ const both =
     second(e)
   }
 
-const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`
-
 /** "1 image", "3 files" or "1 image and 1 file", by what is held. */
 const heldTitle = ({ images, files }: HeldFiles): string =>
-  [images > 0 && plural(images, 'image'), files > 0 && plural(files, 'file')]
+  [
+    images > 0 && `${images} ${plural(images, 'image')}`,
+    files > 0 && `${files} ${plural(files, 'file')}`,
+  ]
     .filter(Boolean)
     .join(' and ')
 
