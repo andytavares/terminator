@@ -1,4 +1,19 @@
 <!--
+SYNC IMPACT REPORT (11.1.0)
+===========================
+Version change: 11.0.0 → 11.1.0 (MINOR: "One run decides" says what a verdict is, ADR 171)
+
+Modified principles:
+  - XIV "One run decides": a job that never got a runner has no verdict. On a push to main,
+    rerun-unstarted.yml reruns such jobs, up to six attempts, and only when no job failed.
+    No check repeats. Approved by the maintainer on 2026-12-16, after runs 49835235474,
+    49847554766 and 49852636674 passed every check and shipped nothing.
+Added sections: none
+Removed sections: none
+Templates requiring updates: none
+Follow-up TODOs: none
+-->
+<!--
 SYNC IMPACT REPORT (11.0.0)
 ===========================
 Version change: 10.0.1 → 11.0.0 (MAJOR: three rules of Principle XIV redefined, ADR 154)
@@ -473,6 +488,8 @@ code has no value. It is a defect. ADR 123 records the reasoning.
   test: a run runs each test it selects once. On a pull request, a task whose inputs are
   byte-identical to a task that passed may replay that pass from the Turborepo cache instead of
   running again; a failed task is never cached. A push to `main` replays nothing (ADR 154).
+  A job that GitHub never gave a runner has no verdict. On `main`, `rerun-unstarted.yml` reruns
+  it when no other job failed, up to six attempts (ADR 171).
 - **No skipped test.** Skipping a test (`skip`, `fixme`, `todo`, `skipIf`, a `test.skip` that
   depends on the machine) is forbidden. A live spec whose credentials or checkout are missing
   fails and says which.
@@ -533,4 +550,4 @@ This constitution supersedes all other practices, conventions, and ad-hoc guidan
 - The constitution version and amendment history are the authoritative record of governance
   decisions that affect this project.
 
-**Version**: 11.0.0 | **Ratified**: 2026-05-05 | **Last Amended**: 2026-11-08
+**Version**: 11.1.0 | **Ratified**: 2026-05-05 | **Last Amended**: 2026-12-16
