@@ -3,6 +3,7 @@ import { PulseLine } from './PulseLine'
 import { NeedsYou } from './NeedsYou'
 import { TaskList } from './TaskList'
 import { HomeFooter } from './HomeFooter'
+import { FirstRun, useIsFirstRun } from './FirstRun'
 import { HomeHandoffs } from '../handoffs/HomeHandoffs'
 import { useDeskFilter } from './desk-filter'
 import { usePlanSheet } from './plan-sheet'
@@ -28,8 +29,16 @@ function useSheetOpen(): boolean {
 export function TasksBody({ desk, controller }: TasksBodyProps): React.JSX.Element {
   const pressed = useDeskFilter((s) => s.taskState)
   const sheetOpen = useSheetOpen()
+  const firstRun = useIsFirstRun()
   const showQueue = pressed === null || pressed === 'needs-you'
   const quietWhileSearching = desk.asks.length === 0 && desk.searching
+  if (firstRun) {
+    return (
+      <div className="desk__body tasks-body">
+        <FirstRun />
+      </div>
+    )
+  }
   return (
     <div className="desk__body tasks-body">
       <PulseLine desk={desk} />
