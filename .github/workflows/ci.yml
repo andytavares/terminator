@@ -25,8 +25,8 @@ concurrency:
 # A pull request runs, on Ubuntu, the tasks of the packages its change reaches and replays a passed
 # task whose inputs are unchanged. A push to main runs everything with --force. Beside the Ubuntu
 # jobs it runs two macOS jobs: mac-start (Start and the @mac specs) and package (the signed app,
-# as a draft release). Then publish ships the draft, once every job has passed (Constitution XIV,
-# ADR 154, ADR 165). Nothing retries a check. A job GitHub never gives a runner is rerun by
+# kept as the run's release-files artifact). Then publish makes the release from it, once every job
+# has passed (Constitution XIV, ADR 154, ADR 165, ADR 172). Nothing retries a check. A job GitHub never gives a runner is rerun by
 # rerun-unstarted.yml (ADR 171). The pre-commit hook runs the same Turborepo tasks
 # (package.json, scripts check:repo and check:packages).
 jobs:
@@ -342,9 +342,10 @@ jobs:
           path: test-results/
           retention-days: 14
 
-  # On a push to main, beside the checks: bump the version, then package and sign the app. It goes
-  # into a draft release, and publish ships it once every check passes (ADR 134, ADR 165). A failed
-  # run leaves an unused version and a draft; release-cleanup deletes the draft. The bump commit's
+  # On a push to main, beside the checks: bump the version, then package and sign the app. It's kept
+  # as the run's release-files artifact, and publish makes the release from it once every check
+  # passes (ADR 134, ADR 165, ADR 172). A failed run leaves an unused version and an artifact that
+  # expires on its own. The bump commit's
   # [skip ci] keeps it from releasing itself. One package at a time. A pushed merge that waits
   # behind another is released with the next one.
   package:
@@ -359,6 +360,7 @@ jobs:
       pull-requests: read
     outputs:
       version: ${{ steps.version.outputs.value }}
+      sha: ${{ steps.bump.outputs.sha }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -454,22 +456,22 @@ jobs:
         id: bump
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-      # A draft until publish, so installed apps see no release until every check passes.
-      - name: Create draft release
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+      # No release until publish, so installed apps see nothing until every check passes. A rerun
+      # of publish reads these files from this attempt, so nothing may delete them (ADR 172).
+      - name: Keep the release files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          tag_name: v${{ steps.version.outputs.value }}
-          name: v${{ steps.version.outputs.value }}
-          target_commitish: ${{ steps.bump.outputs.sha }}
-          draft: true
-          prerelease: false
-          body_path: release_notes.md
-          files: |
+          name: release-files
+          path: |
             dist/*.dmg
             dist/*.zip
             dist/*.blockmap
             dist/latest-mac.yml
-          token: ${{ secrets.GITHUB_TOKEN }}
+            release_notes.md
+          if-no-files-found: error
+          # "Re-run all jobs" packages again in the same run.
+          overwrite: true
+          retention-days: 7
 
   # The release ships here, once every check on Ubuntu and macOS has passed (ADR 165).
   publish:
@@ -480,37 +482,25 @@ jobs:
       contents: write
 
     steps:
-      - name: Publish the draft release
+      - name: Get the release files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+
+      - name: Publish the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: v${{ needs.package.outputs.version }}
+          SHA: ${{ needs.package.outputs.sha }}
           REPO: ${{ github.repository }}
         # Runs can publish out of order, because one run's mac-start can wait longer for a runner.
         # GitHub marks a newly published release Latest, so an older version must say it is not.
         run: |
           latest="$(gh release view --repo "$REPO" --json tagName --jq .tagName 2> /dev/null || true)"
           newest="$(printf '%s\n%s\n' "$TAG" "$latest" | sed '/^$/d' | sort -V | tail -1)"
-          if [ "$newest" = "$TAG" ]; then
-            gh release edit "$TAG" --repo "$REPO" --draft=false --latest
-          else
-            gh release edit "$TAG" --repo "$REPO" --draft=false --latest=false
-          fi
-
-  release-discard:
-    name: Delete this run's draft release
-    needs: [package, publish]
-    # Each run deletes only its own draft, so it never touches a draft whose run is still going.
-    if: ${{ always() && needs.package.result == 'success' && needs.publish.result != 'success' }}
-    runs-on: ubuntu-24.04-arm
-    permissions:
-      contents: write
-
-    steps:
-      - name: Delete the draft release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: v${{ needs.package.outputs.version }}
-        run: gh release delete "$TAG" --repo "${{ github.repository }}" --yes
+          if [ "$newest" = "$TAG" ]; then latest_flag=--latest; else latest_flag=--latest=false; fi
+          gh release create "$TAG" dist/*.dmg dist/*.zip dist/*.blockmap dist/latest-mac.yml \
+            --repo "$REPO" --target "$SHA" --title "$TAG" --notes-file release_notes.md "$latest_flag"
 
   release-cleanup:
     name: Delete old releases

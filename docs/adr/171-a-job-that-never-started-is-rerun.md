@@ -1,6 +1,6 @@
 # ADR 171: A job that never got a runner is rerun
 
-**Status**: Accepted
+**Status**: Accepted, amended by ADR 172
 
 **Date**: 2026-12-16
 
