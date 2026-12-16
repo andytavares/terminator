@@ -1,50 +1,4 @@
-/* Plan today, drawn as in the approved Home design (.plan, .plan-h, .plan-b, .plan-c, .pl, .slot,
-   .load). It sits above the Your move band and never covers it. */
-.plan {
-  display: flex;
-  flex-direction: column;
-  /* Never more than a third of the Desk body's height (100cqh = .desk__body). */
-  max-height: calc(100cqh / 3);
-  margin: 14px 18px 0;
-  border: 1px solid var(--tm-border-strong);
-  border-radius: 12px;
-  background: var(--tm-bg-card);
-}
-
-.plan__head {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--tm-border);
-}
-
-.plan__head h2 {
-  margin: 0;
-  font-size: var(--tm-font-size-lg);
-  font-weight: 600;
-}
-
-.plan__head p {
-  margin: 0;
-  color: var(--tm-text-secondary);
-  font-size: var(--tm-font-size-sm);
-}
-
-.plan__sun {
-  width: 18px;
-  height: 18px;
-  flex: none;
-  color: var(--tm-warning);
-}
-
-.plan__actions {
-  display: flex;
-  gap: 8px;
-  margin-left: auto;
-}
-
+/* The Plan today sheet's columns: carried over, open tasks, today's focus and tickets. */
 .plan__body {
   flex: 1;
   min-height: 0;
@@ -139,26 +93,6 @@
   color: var(--tm-text-secondary);
   font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
-}
-
-.plan__load {
-  margin-top: 10px;
-  color: var(--tm-text-secondary);
-  font-size: var(--tm-font-size-xs);
-}
-
-.plan__load-track {
-  height: 6px;
-  margin-top: 5px;
-  border-radius: 3px;
-  background: var(--tm-bg-card);
-  overflow: hidden;
-}
-
-.plan__load-track i {
-  display: block;
-  height: 100%;
-  background: var(--tm-accent-text);
 }
 
 .plan__search {

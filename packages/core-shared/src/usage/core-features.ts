@@ -26,7 +26,6 @@ export const CORE_FEATURES: FeatureDeclaration[] = [
   { id: 'core.home.view.desk', label: 'Home Desk view', kind: 'control', source: 'core' },
   { id: 'core.home.view.insights', label: 'Home Insights view', kind: 'control', source: 'core' },
   { id: 'core.home.view.scheduled', label: 'Home Scheduled view', kind: 'control', source: 'core' },
-  { id: 'core.home.plan-the-day', label: 'Plan the day', kind: 'control', source: 'core' },
   { id: 'core.home.answer', label: 'Answer in place', kind: 'control', source: 'core' },
   { id: 'core.home.thread-drawer', label: 'Thread drawer', kind: 'control', source: 'core' },
   { id: 'core.home.task-output', label: 'Open a task output', kind: 'control', source: 'core' },
