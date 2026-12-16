@@ -254,6 +254,12 @@ const POLICIES = [
     ({ ci }) => String(ci.env?.HUSKY) === '0',
   ],
   [
+    'Only rerun-unstarted.yml reruns a run, and only through scripts/rerun-unstarted.mjs, which reruns jobs that never got a runner (ADR 171)',
+    ({ text }) =>
+      text['rerun-unstarted.yml']?.includes('node scripts/rerun-unstarted.mjs') &&
+      !Object.values(text).some((body) => /gh run rerun|\/runs\/\S+\/rerun/.test(body)),
+  ],
+  [
     'No release.yml: a push to main that passes ci.yml is released by ci.yml (ADR 134)',
     ({ files }) => !files.includes('release.yml'),
   ],

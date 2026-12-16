@@ -108,6 +108,21 @@ const BROKEN_POLICIES = [
     rule: /^No release\.yml/,
     breaks: (copy: Workflows) => copy.files.push('release.yml'),
   },
+  {
+    broken: 'a workflow that reruns a run on its own',
+    rule: /^Only rerun-unstarted\.yml reruns a run/,
+    breaks: (copy: Workflows) =>
+      (copy.text['ci.yml'] += '\n        run: gh run rerun 1 --failed\n'),
+  },
+  {
+    broken: 'a rerun of every failed run',
+    rule: /^Only rerun-unstarted\.yml reruns a run/,
+    breaks: (copy: Workflows) =>
+      (copy.text['rerun-unstarted.yml'] = copy.text['rerun-unstarted.yml'].replace(
+        'node scripts/rerun-unstarted.mjs',
+        'gh run rerun "$RUN_ID" --failed'
+      )),
+  },
 ]
 
 // The ADRs' workflow policies, which actionlint does not know, are checked first.

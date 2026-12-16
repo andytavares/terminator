@@ -26,7 +26,8 @@ concurrency:
 # task whose inputs are unchanged. A push to main runs everything with --force. Beside the Ubuntu
 # jobs it runs two macOS jobs: mac-start (Start and the @mac specs) and package (the signed app,
 # as a draft release). Then publish ships the draft, once every job has passed (Constitution XIV,
-# ADR 154, ADR 165). Nothing retries. The pre-commit hook runs the same Turborepo tasks
+# ADR 154, ADR 165). Nothing retries a check. A job GitHub never gives a runner is rerun by
+# rerun-unstarted.yml (ADR 171). The pre-commit hook runs the same Turborepo tasks
 # (package.json, scripts check:repo and check:packages).
 jobs:
   check:

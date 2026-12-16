@@ -1,6 +1,6 @@
 # ADR 165: The macOS jobs start with the checks; the release ships last
 
-**Status**: Accepted
+**Status**: Accepted, amended by ADR 171
 
 **Date**: 2026-12-07
 
@@ -27,4 +27,4 @@ Some runs also waited 19 to 81 minutes for a macOS runner (runs 47929223789, 467
 
 ## Consequences
 
-The estimate is about 11 minutes for a push to `main`, with the macOS share down to about 3.8 minutes past the Ubuntu jobs. A failed run on `main` uses up a patch version, so release numbers can skip. A macOS runner now starts even when an Ubuntu check fails, so a red run costs more macOS minutes than before. The runner queue is not ours to fix: a long wait for a macOS runner still delays the release.
+The estimate is about 11 minutes for a push to `main`, with the macOS share down to about 3.8 minutes past the Ubuntu jobs. A failed run on `main` uses up a patch version, so release numbers can skip. A macOS runner now starts even when an Ubuntu check fails, so a red run costs more macOS minutes than before. A long wait for a macOS runner still delays the release. A job that never gets one is rerun (ADR 171).
