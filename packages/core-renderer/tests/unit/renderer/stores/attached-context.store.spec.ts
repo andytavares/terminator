@@ -9,6 +9,7 @@ import {
 import {
   noAttachedContext,
   type Citation,
+  type FileContext,
   type SessionContext,
 } from '../../../../src/components/agent/attached-context'
 import { useSessionStore } from '../../../../src/stores/session.store'
@@ -29,6 +30,13 @@ const context = (sessionId: string): SessionContext => ({
   source: { kind: 'transcript', agentId: 'claude', path: `/t/${sessionId}.jsonl` },
 })
 
+const fileNamed = (name: string): FileContext => ({
+  name,
+  type: 'text/plain',
+  size: 3,
+  source: { kind: 'text', text: 'abc' },
+})
+
 const cite = (quote: string): Citation => ({ entryIndex: 2, quote, comment: '' })
 
 const store = () => useAttachedContextStore.getState()
@@ -37,6 +45,25 @@ const attachedTo = (tabId: string) => attachedOf(tabId)(store())
 beforeEach(() => {
   useAttachedContextStore.setState({ byTab: new Map(), sendRequests: new Map() })
   useToastStore.setState({ toasts: [] })
+})
+
+describe('attached context store — files', () => {
+  it('adds files after the ones already attached, keeping two of the same name', () => {
+    store().addFiles('tab', [fileNamed('a.txt')])
+    store().addFiles('tab', [fileNamed('a.txt'), fileNamed('b.txt')])
+    expect(attachedTo('tab').files.map((f) => f.name)).toEqual(['a.txt', 'a.txt', 'b.txt'])
+  })
+
+  it('removes the file at an index and keeps sessions and citations', () => {
+    store().addSessions('tab', [context('a')])
+    store().addCitation('tab', cite('q'))
+    store().addFiles('tab', [fileNamed('a.txt'), fileNamed('b.txt'), fileNamed('c.txt')])
+    store().removeFile('tab', 1)
+    const attached = attachedTo('tab')
+    expect(attached.files.map((f) => f.name)).toEqual(['a.txt', 'c.txt'])
+    expect(attached.sessions).toHaveLength(1)
+    expect(attached.citations).toHaveLength(1)
+  })
 })
 
 describe('attached context store — sessions', () => {
@@ -73,7 +100,7 @@ describe('attached context store — citations, tabs and sends', () => {
 
   it('keeps each tab apart, and clear empties only that tab', () => {
     store().addCitation('tab', cite('one'))
-    store().set('other', { sessions: [context('a')], citations: [] })
+    store().set('other', { ...noAttachedContext, sessions: [context('a')] })
     store().clear('tab')
     expect(attachedTo('tab')).toBe(noAttachedContext)
     expect(attachedTo('other').sessions).toEqual([context('a')])

@@ -213,7 +213,7 @@ describe('Cite — save and send', () => {
     await user.type(commentBox(), 'Also retry on 429')
     await user.keyboard('{Meta>}{Enter}{/Meta}')
     const citation = { entryIndex: 1, quote: QUOTE, comment: 'Also retry on 429' }
-    const sent = promptWithContext('', { sessions: [], citations: [citation] })
+    const sent = promptWithContext('', { ...noAttachedContext, citations: [citation] })
     expect(agents.prompt).toHaveBeenCalledWith({ sessionId: 'agent-1', text: sent })
     expect(attached()).toEqual(noAttachedContext)
   })

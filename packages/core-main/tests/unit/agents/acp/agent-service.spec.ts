@@ -1007,12 +1007,16 @@ describe('a queued message', () => {
 })
 
 describe('images the agent cannot read', () => {
-  it('publish only the notice, not the message', async () => {
+  it('publish the message, then the notice', async () => {
     const fakes = fakeConnector({}, { image: false, steering: false })
     const service = serviceWith(fakes.connect)
     const result = await startedOn(service, { cwd: '/work' })
     await service.prompt(result.sessionId, 'look', [{ mimeType: 'image/png', data: 'AA==' }])
     const history = service.readHistory(result.sessionId)
-    expect(history.map((update) => update.sessionUpdate)).toEqual(['agent_message_chunk'])
+    expect(history.map((update) => update.sessionUpdate)).toEqual([
+      'user_message_chunk',
+      'user_message_chunk',
+      'agent_message_chunk',
+    ])
   })
 })

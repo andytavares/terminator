@@ -10,7 +10,11 @@ import { AgentView } from '../../../../src/components/agent/AgentView'
 import { AgentMarkdown } from '../../../../src/components/agent/AgentMarkdown'
 import { useChatContextStore } from '../../../../src/stores/chat-context.store'
 import { useSessionStore } from '../../../../src/stores/session.store'
-import { promptWithContext } from '../../../../src/components/agent/attached-context'
+import { useAttachedContextStore } from '../../../../src/stores/attached-context.store'
+import {
+  noAttachedContext,
+  promptWithContext,
+} from '../../../../src/components/agent/attached-context'
 import { installElectronApi, pushedEvent } from '../../../../../test-support/src/electron-api'
 import { useEnvironmentsStore } from '../../../../src/stores/environments.store'
 import { useWorkspaceStore } from '../../../../src/stores/workspace.store'
@@ -139,6 +143,7 @@ beforeEach(() => {
   readiness.mockResolvedValue({ data: { state: 'no-spec', reason: 'No spec' } })
   installElectronApi({ shell, agents: agentsApi, environments: { readiness } })
   facts.list = []
+  useAttachedContextStore.setState({ byTab: new Map(), sendRequests: new Map() })
   useSessionStore.setState(useSessionStore.getInitialState())
   useSessionStore.setState({
     sessions: new Map([
@@ -1479,7 +1484,9 @@ describe('AgentView images', () => {
   }
   // applyAccept off: a file dialog can still hand over a file outside `accept`
   const attach = (file: File): Promise<void> =>
-    userEvent.setup({ applyAccept: false }).upload(screen.getByLabelText('Attach an image'), file)
+    userEvent
+      .setup({ applyAccept: false })
+      .upload(screen.getByLabelText('Attach files', { selector: 'input' }), file)
 
   it('sends an attached image with the next prompt', async () => {
     const user = userEvent.setup()
@@ -1575,7 +1582,7 @@ describe('AgentView sent image viewer', () => {
 })
 const attachShot = async (): Promise<void> => {
   const file = new File(['x'], 'shot.png', { type: 'image/png' })
-  await userEvent.setup().upload(screen.getByLabelText('Attach an image'), file)
+  await userEvent.setup().upload(screen.getByLabelText('Attach files', { selector: 'input' }), file)
   expect(await screen.findByRole('button', { name: 'Remove shot.png' })).toBeTruthy()
 }
 
@@ -1641,7 +1648,9 @@ describe('AgentView image limits', () => {
   }
   // applyAccept off: a file dialog can still hand over a file outside `accept`
   const attach = (file: File): Promise<void> =>
-    userEvent.setup({ applyAccept: false }).upload(screen.getByLabelText('Attach an image'), file)
+    userEvent
+      .setup({ applyAccept: false })
+      .upload(screen.getByLabelText('Attach files', { selector: 'input' }), file)
 
   it('removes a thumbnail', async () => {
     const user = userEvent.setup()
@@ -1651,18 +1660,36 @@ describe('AgentView image limits', () => {
     await user.click(screen.getByRole('button', { name: 'Remove shot.png' }))
     expect(screen.queryByRole('button', { name: 'Remove shot.png' })).toBeNull()
   })
+})
 
-  it('rejects an image over 5 MB in plain words', async () => {
+describe('AgentView an image that is not a tile', () => {
+  const imageFile = (name: string, type: string, size: number): File => {
+    const file = new File(['x'], name, { type })
+    Object.defineProperty(file, 'size', { value: size })
+    return file
+  }
+  const attach = (file: File): Promise<void> =>
+    userEvent.setup().upload(screen.getByLabelText('Attach files', { selector: 'input' }), file)
+
+  it('attaches an image over 5 MB as a file chip, with no tile and no alert', async () => {
     await mountView()
-    await attach(png('big.png', 6 * 1024 * 1024))
-    expect(screen.getByRole('alert').textContent).toMatch(/big\.png is larger than 5 MB/)
-    expect(screen.queryByText('big.png', { selector: '.agent-attachment__name' })).toBeNull()
+    installElectronApi({
+      shell,
+      agents: agentsApi,
+      environments: { readiness },
+      getFilePath: () => '/Users/me/big.png',
+    })
+    await attach(imageFile('big.png', 'image/png', 6 * 1024 * 1024))
+    expect(await screen.findByRole('button', { name: 'Remove big.png' })).toBeTruthy()
+    expect(screen.queryByRole('img', { name: 'big.png' })).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('rejects a file that is not a supported image', async () => {
+  it('attaches an image of an unsupported type as a file chip', async () => {
     await mountView()
-    await attach(new File(['x'], 'a.bmp', { type: 'image/bmp' }))
-    expect(screen.getByRole('alert').textContent).toMatch(/PNG, JPEG, GIF or WebP/)
+    await attach(imageFile('a.bmp', 'image/bmp', 1))
+    expect(await screen.findByRole('button', { name: 'Remove a.bmp' })).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })
 
@@ -1729,6 +1756,7 @@ describe('AgentView exit card Resume', () => {
 
 const quote = 'only on network errors and 5xx responses'
 const sentWithContext = promptWithContext('Use the same backoff', {
+  ...noAttachedContext,
   sessions: [
     {
       sessionId: 'login',
@@ -1738,6 +1766,14 @@ const sentWithContext = promptWithContext('Use the same backoff', {
     },
   ],
   citations: [{ entryIndex: 0, quote, comment: 'Also retry on 429' }],
+  files: [
+    {
+      name: 'package.json',
+      type: 'application/json',
+      size: 20,
+      source: { kind: 'text', text: '{"name":"terminator"}' },
+    },
+  ],
 })
 
 function seedSentWithContext(): void {
@@ -1757,6 +1793,9 @@ describe('AgentView sent message with attached context', () => {
     const log = screen.getByRole('log')
     expect(within(log).getByText('Use the same backoff')).toBeTruthy()
     expect(log.textContent).not.toContain('<citations>')
+    expect(log.textContent).not.toContain('<files>')
+    expect(within(log).getByText('package.json')).toBeTruthy()
+    expect(within(log).getByText('file')).toBeTruthy()
     expect(within(log).getByText('Fix the login test')).toBeTruthy()
     expect(within(log).queryByRole('button', { name: /Remove/ })).toBeNull()
   })

@@ -2,7 +2,8 @@ import React, { useEffect, useId, useImperativeHandle, useRef, useState } from '
 import {
   ArrowUp,
   CircleAlert,
-  Image as ImageIcon,
+  File as FileIcon,
+  Files,
   MessagesSquare,
   Paperclip,
   Pencil,
@@ -12,6 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import { Button, Chip, CommandMenu, IconButton } from '@terminator/extension-ui'
+import { plural } from '@terminator/extension-sdk/plain'
 import { useFollowUpQueue } from './use-agent-transcript'
 import { recordUse } from '../../usage/record'
 import type { AgentCommand, Usage } from './fold-updates'
@@ -23,6 +25,7 @@ import {
   splitAttachedContext,
   type AttachedContext,
   type Citation,
+  type FileContext,
   type SessionContext,
 } from './attached-context'
 import { SESSION_DRAG_TYPE } from './session-drag'
@@ -34,6 +37,7 @@ import {
 import { useTabDragStore } from '../../terminal/tab-drag'
 import { THREAD_DRAG_TYPE, heldThreadOf } from '../home/thread-drag'
 import type { WorkThread } from '../../home/work-threads'
+import { attachFiles } from './attached-file'
 import { CitationCommentPopover } from './cite'
 import { ChatContextRow } from './ChatContext'
 import { useChatContextStore } from '../../stores/chat-context.store'
@@ -56,13 +60,15 @@ interface Attachment {
   data: string
 }
 
-/** Why a file cannot go to the agent, in plain words; null when it can. */
-function imageProblem(file: File): string | null {
-  if (!IMAGE_TYPES.includes(file.type))
-    return `${file.name} isn't an image. Attach a PNG, JPEG, GIF or WebP.`
-  if (file.size > MAX_IMAGE_BYTES) return `${file.name} is larger than 5 MB.`
-  return null
-}
+/** An image the agent can read as a picture; every other file goes as context. */
+const isImageTile = (file: File): boolean =>
+  IMAGE_TYPES.includes(file.type) && file.size <= MAX_IMAGE_BYTES
+
+/** The files split into image tiles and the rest. Drop, paste and the picker all go through it. */
+const splitFiles = (files: File[]): { tiles: File[]; others: File[] } => ({
+  tiles: files.filter(isImageTile),
+  others: files.filter((file) => !isImageTile(file)),
+})
 
 /** Images of a queued message, back in the composer; the queue kept no names. */
 const restored = (queued: PromptImage[], before: number): Attachment[] =>
@@ -72,23 +78,26 @@ const restored = (queued: PromptImage[], before: number): Attachment[] =>
     size: Math.floor((image.data.length * 3) / 4),
   }))
 
-function useAttachments() {
+function useAttachments(sessionId: string) {
   const [images, setImages] = useState<Attachment[]>([])
   const [problem, setProblem] = useState<string | null>(null)
-  const add = async (files: File[]): Promise<void> => {
-    setProblem(files.map(imageProblem).find((p) => p !== null) ?? null)
-    const accepted = files.filter((file) => imageProblem(file) === null)
-    if (accepted.length === 0) return
-    recordUse('core.agent.attach', 'click')
+  const addTiles = async (tiles: File[]): Promise<void> => {
     const read = await Promise.all(
-      accepted.map(async ({ name, size, type }, i) => ({
-        name,
-        size,
-        mimeType: type,
-        data: await readBase64(accepted[i]),
+      tiles.map(async (file) => ({
+        name: file.name,
+        size: file.size,
+        mimeType: file.type,
+        data: await readBase64(file),
       }))
     )
     setImages((current) => [...current, ...read])
+  }
+  const add = async (files: File[]): Promise<void> => {
+    if (files.length === 0) return
+    recordUse('core.agent.attach', 'click')
+    const { tiles, others } = splitFiles(files)
+    const [, otherProblem] = await Promise.all([addTiles(tiles), attachFiles(sessionId, others)])
+    setProblem(otherProblem)
   }
   const remove = (index: number): void => setImages((c) => c.filter((_, i) => i !== index))
   const restore = (queued: PromptImage[]): void =>
@@ -100,9 +109,6 @@ function useAttachments() {
 
 const withImages = (images: PromptImage[]): { images?: PromptImage[] } =>
   images.length > 0 ? { images } : {}
-
-const imagesOf = (files: FileList | null): File[] =>
-  Array.from(files ?? []).filter((file) => file.type.startsWith('image/'))
 
 const isSessionDrag = (e: React.DragEvent): boolean =>
   e.dataTransfer.types.includes(SESSION_DRAG_TYPE)
@@ -121,7 +127,11 @@ const cutQuote = (quote: string): string =>
 /** The typed text of a queued message, and how many attached items went with it. */
 function queuedLabel(message: QueuedMessage): string {
   const { text, attached } = splitAttachedContext(message.text)
-  const count = attached.sessions.length + attached.citations.length + (message.images?.length ?? 0)
+  const count =
+    attached.sessions.length +
+    attached.citations.length +
+    attached.files.length +
+    (message.images?.length ?? 0)
   return count === 0 ? text : `${text} · ${count} attached`
 }
 
@@ -189,6 +199,22 @@ export function SessionChip(props: { context: SessionContext; onRemove?: () => v
   )
 }
 
+/** A file sent, or to be sent, as context; removable while it waits in the composer. */
+export function FileChip(props: { file: FileContext; meta: string; onRemove?: () => void }) {
+  const { file, meta, onRemove } = props
+  return (
+    <li className="agent-context-chip">
+      <Chip icon={<FileIcon aria-hidden />}>
+        {file.name}
+        <span className="agent-context-chip__meta">{meta}</span>
+        {onRemove && (
+          <IconButton icon={X} size="sm" label={`Remove ${file.name}`} onClick={onRemove} />
+        )}
+      </Chip>
+    </li>
+  )
+}
+
 type SaveComment = (comment: string, send: boolean) => void
 
 function EditComment(props: { citation: Citation; onSave: SaveComment }) {
@@ -245,6 +271,18 @@ const editCitation =
     if (send) requestSend(tabId)
   }
 
+function FileChips(props: { sessionId: string; files: FileContext[] }) {
+  const { removeFile } = useAttachedContextStore.getState()
+  return props.files.map((file, i) => (
+    <FileChip
+      key={i}
+      file={file}
+      meta={kilobytes(file.size)}
+      onRemove={() => removeFile(props.sessionId, i)}
+    />
+  ))
+}
+
 function ContextChips(props: { sessionId: string; onShowSource: (quote: string) => void }) {
   const { sessionId } = props
   const attached = useAttachedContextStore(attachedOf(sessionId))
@@ -267,6 +305,7 @@ function ContextChips(props: { sessionId: string; onShowSource: (quote: string) 
           onRemove={() => removeCitation(sessionId, i)}
         />
       ))}
+      <FileChips sessionId={sessionId} files={attached.files} />
     </>
   )
 }
@@ -486,7 +525,7 @@ function AttachButton(props: { onFiles: (files: File[]) => void }) {
     <>
       <IconButton
         icon={Paperclip}
-        label="Add an image"
+        label="Attach files"
         onClick={() => fileInput.current?.click()}
       />
       <input
@@ -494,8 +533,7 @@ function AttachButton(props: { onFiles: (files: File[]) => void }) {
         type="file"
         hidden
         multiple
-        aria-label="Attach an image"
-        accept={IMAGE_TYPES.join(',')}
+        aria-label="Attach files"
         onChange={(e) => {
           props.onFiles(Array.from(e.target.files ?? []))
           e.target.value = ''
@@ -532,6 +570,14 @@ type ComposerInputProps = {
   onFiles: (files: File[]) => void
 }
 
+/** Pasted files attach; the clipboard's text of their names stays out of the box. */
+function pasteFiles(e: React.ClipboardEvent, onFiles: (files: File[]) => void): void {
+  const files = Array.from(e.clipboardData.files ?? [])
+  if (files.length === 0) return
+  e.preventDefault()
+  onFiles(files)
+}
+
 function ComposerInput(props: ComposerInputProps & { onScroll: (scrollTop: number) => void }) {
   const { onFiles, menu } = props
   return (
@@ -544,7 +590,7 @@ function ComposerInput(props: ComposerInputProps & { onScroll: (scrollTop: numbe
       value={props.draft.text}
       onChange={(e) => props.draft.set(e.target.value)}
       onKeyDown={(e) => menu.onKeyDown(e) || submitOnEnter(e, props.onSubmit)}
-      onPaste={(e) => onFiles(imagesOf(e.clipboardData.files))}
+      onPaste={(e) => pasteFiles(e, onFiles)}
       onScroll={(e) => props.onScroll(e.currentTarget.scrollTop)}
     />
   )
@@ -652,29 +698,37 @@ function DropHint(props: { sessionId: string; thread: WorkThread | null }) {
 const isFileDrag = (e: React.DragEvent): boolean =>
   e.dataTransfer.types.includes('Files') && !isContextDrag(e)
 
-/** Image files a drag holds; their names and sizes are hidden until the drop. */
-const heldImageCount = (transfer: DataTransfer): number =>
-  Array.from(transfer.items ?? []).filter(
-    (item) => item.kind === 'file' && item.type.startsWith('image/')
-  ).length
+interface HeldFiles {
+  images: number
+  files: number
+}
 
-/** Image files dropped anywhere on the composer are attached. */
-function useImageDrop(onFiles: (files: File[]) => void) {
-  const [held, setHeld] = useState(0)
+const noHeldFiles: HeldFiles = { images: 0, files: 0 }
+
+/** The files a drag holds, split as a drop would; their names and sizes are hidden until the drop. */
+function heldFilesOf(transfer: DataTransfer): HeldFiles {
+  const held = Array.from(transfer.items ?? []).filter((item) => item.kind === 'file')
+  const images = held.filter((item) => IMAGE_TYPES.includes(item.type)).length
+  return { images, files: held.length - images }
+}
+
+/** Files dropped anywhere on the composer are attached. */
+function useFileDrop(onFiles: (files: File[]) => void) {
+  const [held, setHeld] = useState(noHeldFiles)
   const handlers = {
     onDragOver: (e: React.DragEvent) => {
       if (!isFileDrag(e)) return
       e.preventDefault()
-      setHeld(heldImageCount(e.dataTransfer))
+      setHeld(heldFilesOf(e.dataTransfer))
     },
     onDragLeave: (e: React.DragEvent) => {
-      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHeld(0)
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHeld(noHeldFiles)
     },
     onDrop: (e: React.DragEvent) => {
       if (!isFileDrag(e)) return
       e.preventDefault()
-      setHeld(0)
-      onFiles(imagesOf(e.dataTransfer.files))
+      setHeld(noHeldFiles)
+      onFiles(Array.from(e.dataTransfer.files))
     },
   }
   return { held, handlers }
@@ -687,11 +741,22 @@ const both =
     second(e)
   }
 
-function ImageDropHint(props: { count: number }) {
+/** "1 image", "3 files" or "1 image and 1 file", by what is held. */
+const heldTitle = ({ images, files }: HeldFiles): string =>
+  [
+    images > 0 && `${images} ${plural(images, 'image')}`,
+    files > 0 && `${files} ${plural(files, 'file')}`,
+  ]
+    .filter(Boolean)
+    .join(' and ')
+
+function FileDropHint(props: { held: HeldFiles }) {
   return (
     <span className="agent-composer__drop-text">
-      <span>{`Drop to attach ${props.count} image${props.count === 1 ? '' : 's'}`}</span>
-      <span className="agent-composer__drop-sessions">PNG, JPEG, GIF or WebP, up to 5 MB each</span>
+      <span>{`Drop to attach ${heldTitle(props.held)}`}</span>
+      <span className="agent-composer__drop-sessions">
+        Images go as pictures. Every other file goes as context.
+      </span>
     </span>
   )
 }
@@ -705,25 +770,25 @@ interface DropZoneProps {
 
 function ContextDropZone(props: DropZoneProps) {
   const context = useContextDrop(props.sessionId, props.onText)
-  const images = useImageDrop(props.onFiles)
-  const dropping = context.dropping || images.held > 0
+  const files = useFileDrop(props.onFiles)
+  const dropping = context.dropping || files.held.images + files.held.files > 0
   return (
     <div
       className={`agent-composer${dropping ? ' agent-composer--drop' : ''}`}
       role="group"
       aria-label="Message composer"
       data-context-drop={props.sessionId}
-      onDragOver={both(context.handlers.onDragOver, images.handlers.onDragOver)}
-      onDragLeave={both(context.handlers.onDragLeave, images.handlers.onDragLeave)}
-      onDrop={both(context.handlers.onDrop, images.handlers.onDrop)}
+      onDragOver={both(context.handlers.onDragOver, files.handlers.onDragOver)}
+      onDragLeave={both(context.handlers.onDragLeave, files.handlers.onDragLeave)}
+      onDrop={both(context.handlers.onDrop, files.handlers.onDrop)}
     >
       {dropping && (
         <div className="agent-composer__drop">
-          {context.dropping ? <MessagesSquare aria-hidden /> : <ImageIcon aria-hidden />}
+          {context.dropping ? <MessagesSquare aria-hidden /> : <Files aria-hidden />}
           {context.dropping ? (
             <DropHint sessionId={props.sessionId} thread={context.held} />
           ) : (
-            <ImageDropHint count={images.held} />
+            <FileDropHint held={files.held} />
           )}
         </div>
       )}
@@ -739,6 +804,7 @@ function useDraft(sessionId: string): Draft {
     const store = useAttachedContextStore.getState()
     store.addSessions(sessionId, more.sessions)
     more.citations.forEach((citation) => store.addCitation(sessionId, citation))
+    store.addFiles(sessionId, more.files)
   }
   return { text, set, attached, addAttached }
 }
@@ -856,7 +922,7 @@ function ComposerField(field: FieldProps) {
 export function Composer({ ref, ...props }: ComposerProps): React.JSX.Element {
   const { sessionId } = props
   const draft = useDraft(sessionId)
-  const attachments = useAttachments()
+  const attachments = useAttachments(sessionId)
   const { queue, chatProblem, sendNow, submit, remove, edit } = useSender(props, attachments, draft)
   useSendRequests(sessionId, submit)
   useDraftHandle(sessionId, ref, draft)

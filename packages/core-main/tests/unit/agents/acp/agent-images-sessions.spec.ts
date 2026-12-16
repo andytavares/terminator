@@ -54,13 +54,19 @@ describe('image prompts', () => {
   it('sends nothing and says so in the conversation when the agent has no image support', async () => {
     const { service, agents } = serviceOver({ image: false, steering: false })
     const started = await service.start({ cwd: '/work' })
-    const heard: unknown[] = []
-    service.onUpdate(started!.sessionId, (update) => heard.push(update))
+    const heard: { sessionUpdate: string; content: Record<string, unknown> }[] = []
+    service.onUpdate(started!.sessionId, (update) => heard.push(update as (typeof heard)[number]))
     expect(await service.prompt(started!.sessionId, 'look', [PICTURE])).toEqual({
       stopReason: 'error',
     })
     expect(agents[0].calls.map((call) => call.method)).not.toContain('prompt')
-    expect(JSON.stringify(heard)).toContain('cannot read images')
+    expect(heard.map((update) => [update.sessionUpdate, update.content.type])).toEqual([
+      ['user_message_chunk', 'text'],
+      ['user_message_chunk', 'image'],
+      ['agent_message_chunk', 'text'],
+    ])
+    expect(heard[0].content.text).toBe('look')
+    expect(heard[2].content.text).toContain('cannot read images')
   })
 })
 
