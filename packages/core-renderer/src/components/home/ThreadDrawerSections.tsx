@@ -9,6 +9,7 @@ import { useThreadSummary } from './useThreadSummary'
 import { usageLabel, useSessionUsage } from './useSessionUsage'
 import { pullRequestDetail, pullRequestsOf, type PullRequestSummary } from './thread-format'
 import { leadSessionOf, useSendToAgent } from './thread-actions'
+import { OutputChips, useTaskOutputs } from './ThreadLinks'
 import { buildTimeline, timelineTime } from './thread-timeline'
 import { planResume } from '../../sidebar/resume'
 import type { SessionFacts } from '../../sidebar/session-facts'
@@ -39,7 +40,7 @@ export function TerminalSection({ thread }: { thread: WorkThread }): JSX.Element
   if (!lead) return null
   const open = (): void => SESSION_ACTIONS.onOpen(lead.sessionId)
   return (
-    <Section title={`LIVE TERMINAL · ${terminalName(lead)}`}>
+    <Section title={`Live terminal · ${terminalName(lead)}`}>
       <div
         className="desk-dr__terminal"
         role="button"
@@ -68,7 +69,7 @@ export function SummarySection({ thread }: { thread: WorkThread }): JSX.Element 
   const { summary, retry } = useThreadSummary(thread)
   const note = thread.sessions.find((s) => s.description)?.description
   return (
-    <Section title="WHAT IS HAPPENING">
+    <Section title="What is happening">
       {summary.status === 'loading' && <p className="desk-dr-text">Writing a summary…</p>}
       {summary.status === 'error' && (
         <p className="desk-dr-text">
@@ -147,7 +148,7 @@ export function AgentsSection(props: SectionProps): JSX.Element {
   const { sessions } = props.thread
   const usage = useSessionUsage(sessions.map((s) => s.sessionId))
   return (
-    <Section title={`AGENTS AND TERMINALS · ${sessions.length}`}>
+    <Section title={`Agents and terminals · ${sessions.length}`}>
       {sessions.map((s) => {
         const used = usage.get(s.sessionId)
         return (
@@ -200,13 +201,13 @@ export function PullRequestSection({ thread }: { thread: WorkThread }): JSX.Elem
   if (prs.length === 1) {
     const [pr] = prs
     return (
-      <Section title={`PULL REQUEST #${pr.number}${pr.isDraft ? ' · DRAFT' : ''}`}>
+      <Section title={`Pull request #${pr.number}${pr.isDraft ? ', draft' : ''}`}>
         {pullRequestChecks(pr, thread)}
       </Section>
     )
   }
   return (
-    <Section title={`PULL REQUESTS · ${prs.length}`}>
+    <Section title={`Pull requests · ${prs.length}`}>
       {prs.map((pr) => (
         <div key={pr.url ?? pr.number} className="desk-pr">
           <p className="desk-pr__head">
@@ -222,7 +223,7 @@ export function PullRequestSection({ thread }: { thread: WorkThread }): JSX.Elem
 export function TimelineSection({ thread, now }: SectionProps): JSX.Element {
   const dismissals = useDismissalsStore((s) => s.entries)
   return (
-    <Section title="TIMELINE">
+    <Section title="Timeline">
       <ul className="desk-tl">
         {buildTimeline(thread, dismissals).map((entry) => (
           <li key={`${entry.at}:${entry.text}:${entry.strong}`}>
@@ -234,6 +235,25 @@ export function TimelineSection({ thread, now }: SectionProps): JSX.Element {
           </li>
         ))}
       </ul>
+    </Section>
+  )
+}
+
+/** Every output of the task, below the live terminal; says how outputs appear while there are none. */
+export function OutputsSection({ thread }: { thread: WorkThread }): JSX.Element {
+  const outputs = useTaskOutputs(thread)
+  if (outputs.length === 0) {
+    return (
+      <p className="desk-dr-hint" role="group" aria-label="Outputs">
+        No outputs yet. Pull requests and pages this task&apos;s agents make show here.
+      </p>
+    )
+  }
+  return (
+    <Section title={`Outputs · ${outputs.length}`}>
+      <div className="desk-dr__outputs" role="group" aria-label="Outputs">
+        <OutputChips outputs={outputs} />
+      </div>
     </Section>
   )
 }

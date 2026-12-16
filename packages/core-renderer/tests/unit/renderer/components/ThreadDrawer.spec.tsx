@@ -8,6 +8,9 @@ import { useHomeFeedStore } from '../../../../src/stores/home-feed.store'
 import { useIntegrationsStore } from '../../../../src/stores/integrations.store'
 import { resumableSessionOf } from '../../../../src/components/home/thread-actions'
 import { useParkedThreads } from '../../../../src/components/home/parked-threads'
+import { useDismissalsStore } from '../../../../src/home/dismissals'
+import { askSignature } from '../../../../src/home/desk-order'
+import { coreAsksFrom } from '../../../../src/home/core-asks'
 import { installElectronApi } from '../../../../../test-support/src/electron-api'
 import { FACETS, FACTS, seedDesk, ticket } from '../home/desk-world'
 import { fact } from '../sidebar/fixtures/facts'
@@ -86,7 +89,7 @@ describe('ThreadDrawer terminal section', () => {
     } as SessionFacts['agent']
     openDrawerFor([fact({ ...OPEN_SESSION, agent })], 'linear:TAV-20')
     render(<ThreadDrawer />)
-    expect(screen.getByText('LIVE TERMINAL · claude')).toBeTruthy()
+    expect(screen.getByText('Live terminal · claude')).toBeTruthy()
     expect(screen.getByTestId('preview-s9')).toBeTruthy()
     expect(screen.getByText('Click the terminal to open it full size.')).toBeTruthy()
     await userEvent.click(terminalBox())
@@ -110,7 +113,7 @@ describe('ThreadDrawer terminal section — the name', () => {
   it('names a shell session by its shell basename', () => {
     openDrawerFor([fact({ ...OPEN_SESSION, shell: '/bin/zsh' })], 'linear:TAV-20')
     render(<ThreadDrawer />)
-    expect(screen.getByText('LIVE TERMINAL · zsh')).toBeTruthy()
+    expect(screen.getByText('Live terminal · zsh')).toBeTruthy()
   })
 })
 
@@ -119,7 +122,7 @@ describe('ThreadDrawer terminal section lifecycle', () => {
     openDrawerFor([fact({ ...OPEN_SESSION, isClosed: true })], 'linear:TAV-20')
     render(<ThreadDrawer />)
     expect(screen.queryByTestId('preview-s9')).toBeNull()
-    expect(screen.queryByText(/^LIVE TERMINAL/)).toBeNull()
+    expect(screen.queryByText(/^Live terminal/)).toBeNull()
   })
 })
 
@@ -169,7 +172,7 @@ describe('ThreadDrawer outputs — every pull request', () => {
       '#465 api · merged',
       'Open in Linear',
     ])
-    expect(screen.getByText('PULL REQUESTS · 2')).toBeTruthy()
+    expect(screen.getByText('Pull requests · 2')).toBeTruthy()
     expect(screen.getByText('End-to-end tests')).toBeTruthy()
     expect(screen.getByText('Lint')).toBeTruthy()
   })
@@ -201,10 +204,105 @@ describe('ThreadDrawer outputs — none', () => {
       'linear:TAV-20'
     )
     render(<ThreadDrawer />)
-    expect(screen.getByText('Outputs · 0')).toBeTruthy()
     expect(
-      screen.getByText("Pull requests and pages this task's agents make show here.")
+      screen.getByText("No outputs yet. Pull requests and pages this task's agents make show here.")
     ).toBeTruthy()
+    expect(screen.queryByText(/^Outputs ·/)).toBeNull()
+  })
+})
+
+describe('ThreadDrawer outputs — placement', () => {
+  it('puts Outputs below the live terminal, not in the header', () => {
+    openDrawerFor([fact({ ...OPEN_SESSION })], 'linear:TAV-20')
+    render(<ThreadDrawer />)
+    const terminal = screen.getByText(/^Live terminal/)
+    const outputs = screen.getByRole('group', { name: 'Outputs' })
+    expect(
+      terminal.compareDocumentPosition(outputs) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+})
+
+describe('ThreadDrawer section names', () => {
+  it('writes every section name in sentence case', () => {
+    openDrawerFor([fact({ ...OPEN_SESSION, shell: '/bin/zsh' })], 'linear:TAV-20')
+    render(<ThreadDrawer />)
+    const names = screen.getAllByRole('heading', { level: 6 }).map((h) => h.textContent)
+    expect(names).toEqual([
+      'Lanes',
+      'Live terminal · zsh',
+      'Outputs · 2',
+      'What is happening',
+      'Agents and terminals · 1',
+      'Pull request #275',
+      'Timeline',
+      'Task',
+    ])
+  })
+})
+
+const ASKING_FACT = fact({
+  sessionId: 'asking',
+  state: 'awaiting-input',
+  projectId: 'p31',
+  branch: 'tav-31',
+  workItem: ticket('TAV-31'),
+  choicePrompt: {
+    question: 'Do you want to create BoardScreen.tsx?',
+    options: [
+      { number: 1, label: 'Yes' },
+      { number: 2, label: 'No' },
+    ],
+  },
+} as Partial<SessionFacts>)
+
+describe('ThreadDrawer open ask', () => {
+  it('shows the ask with its answer buttons before the lanes', () => {
+    openDrawerFor([ASKING_FACT], 'linear:TAV-31')
+    render(<ThreadDrawer />)
+    const ask = screen.getByRole('region', { name: 'Open ask' })
+    expect(within(ask).getByText(/ asks: Do you want to create BoardScreen\.tsx\?$/)).toBeTruthy()
+    expect(within(ask).getByRole('button', { name: /Yes/ })).toBeTruthy()
+    expect(within(ask).getByRole('button', { name: /No/ })).toBeTruthy()
+    expect(within(ask).getByRole('button', { name: 'Reply' })).toBeTruthy()
+    const lanes = screen.getByRole('list', { name: 'Lanes' })
+    expect(ask.compareDocumentPosition(lanes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
+describe('ThreadDrawer open ask — reply', () => {
+  it('types the reply into the asking session', async () => {
+    const user = userEvent.setup()
+    const input = vi.fn()
+    installElectronApi({ terminal: { input }, agentUsage: { get: usageGet } })
+    openDrawerFor([ASKING_FACT], 'linear:TAV-31')
+    render(<ThreadDrawer />)
+    await user.click(screen.getByRole('button', { name: 'Reply' }))
+    await user.type(
+      screen.getByRole('textbox', { name: 'Reply in your own words' }),
+      'use staging{Enter}'
+    )
+    expect(input).toHaveBeenCalledWith('asking', expect.stringContaining('use staging'))
+  })
+})
+
+describe('ThreadDrawer open ask — snoozed', () => {
+  it('hides an ask the operator snoozed, as the Needs you band does', () => {
+    const [ask] = coreAsksFrom([ASKING_FACT], new Map())
+    useDismissalsStore.setState({ entries: {} })
+    useDismissalsStore.getState().snooze(ask.id, Date.now() + 3_600_000, askSignature(ask))
+    openDrawerFor([ASKING_FACT], 'linear:TAV-31')
+    render(<ThreadDrawer />)
+    expect(screen.queryByRole('region', { name: 'Open ask' })).toBeNull()
+    useDismissalsStore.setState({ entries: {} })
+  })
+})
+
+describe('ThreadDrawer open ask — none', () => {
+  it('shows no ask block when nothing is asking', () => {
+    openDrawerFor([fact({ ...OPEN_SESSION, state: 'working' })], 'linear:TAV-20')
+    render(<ThreadDrawer />)
+    expect(screen.queryByRole('region', { name: 'Open ask' })).toBeNull()
   })
 })
 

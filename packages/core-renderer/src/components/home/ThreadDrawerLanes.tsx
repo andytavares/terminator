@@ -5,6 +5,7 @@ import { SESSION_ACTIONS } from '../session/session-actions'
 import { SessionLinkDialog } from '../session/SessionLinkDialog'
 import { useChangeStatsStore } from '../../stores/change-stats.store'
 import { StateGlyph } from './StateGlyph'
+import { stateCaption } from './thread-format'
 import { AddLaneControls } from './ThreadDrawerAddLane'
 import {
   leadSessionOf,
@@ -16,8 +17,8 @@ import { openAllLanes, renameThread, toggleDone } from './task-actions'
 import { laneNowLineOf, pullRequestLineOf, sessionsOfLane, type ThreadLane } from './lane-details'
 import type { WorkThread } from '../../home/work-threads'
 
-/** "1 repo · 2 branches · started Thursday": where the task lives and since when. */
-export function taskSummaryOf(thread: WorkThread): string {
+/** "3 workspaces, branch rate-limits in each, started Tuesday." */
+function whereSentenceOf(thread: WorkThread): string {
   const repos = new Set(thread.lanes.map((l) => l.repoName)).size
   const branches = [...new Set(thread.lanes.map((l) => l.branch))]
   const where =
@@ -25,21 +26,30 @@ export function taskSummaryOf(thread: WorkThread): string {
       ? `branch ${branches[0]}${repos > 1 ? ' in each' : ''}`
       : `${branches.length} branches`
   const started = new Date(thread.startedAt).toLocaleDateString(undefined, { weekday: 'long' })
-  return `${repos} ${plural(repos, 'workspace')} · ${where} · started ${started}`
+  return `${repos} ${plural(repos, 'workspace')}, ${where}, started ${started}.`
 }
 
-/** "1 asking · 2 running · 1 pull request": only what is happening, zeros left out. */
-export function taskCountsOf(thread: WorkThread): string {
-  const count = (state: string) => thread.sessions.filter((s) => s.state === state).length
-  const pullRequests = thread.facets.filter((f) => f.kind === 'pull-request').length
-  return [
-    [count('awaiting-input'), 'asking'],
-    [count('working'), 'running'],
-    [pullRequests, plural(pullRequests, 'pull request')],
-  ]
-    .filter(([n]) => n !== 0)
-    .map(([n, word]) => `${n} ${word}`)
-    .join(' · ')
+/** "1 lane is asking, 2 are running.": zeros left out; empty when no lane is doing either. */
+function laneCountsSentenceOf(thread: WorkThread): string {
+  const count = (state: string) => thread.lanes.filter((l) => l.state === state).length
+  const parts = [
+    [count('needs-you'), 'asking'],
+    [count('running'), 'running'],
+  ].filter(([n]) => n !== 0)
+  if (parts.length === 0) return ''
+  const clauses = parts.map(([n, word], index) => {
+    const noun = index === 0 ? ` ${plural(Number(n), 'lane')}` : ''
+    return `${n}${noun} ${n === 1 ? 'is' : 'are'} ${word}`
+  })
+  return `${clauses.join(', ')}.`
+}
+
+/** "Needs you. 1 lane is asking, 2 are running. 3 workspaces, branch rate-limits in each, started Tuesday." */
+export function taskFactsOf(thread: WorkThread, now: number): string {
+  const where = thread.lanes.length > 0 ? whereSentenceOf(thread) : ''
+  return [`${stateCaption(thread, now)}.`, laneCountsSentenceOf(thread), where]
+    .filter(Boolean)
+    .join(' ')
 }
 
 /** The lane's uncommitted change, as "+184 −22"; empty when nothing is known or changed. */
