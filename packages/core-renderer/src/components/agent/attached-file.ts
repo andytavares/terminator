@@ -21,10 +21,19 @@ export async function fileContextOf(file: File): Promise<FileContext | string> {
   const { name, type, size } = file
   const text = await embeddableText(file)
   if (text !== null) return { name, type, size, source: { kind: 'text', text } }
-  // The remote client has no getFilePath, and a path of '' means the same.
-  const path = window.electronAPI.getFilePath?.(file) ?? ''
-  if (path === '') return `${name} can't be sent from this device. Drop it on the Mac.`
-  return { name, type, size, source: { kind: 'path', path } }
+  const path = pathOf(file)
+  if (typeof path === 'string') return { name, type, size, source: { kind: 'path', path } }
+  return path.remote
+    ? `${name} can't be sent from this device. Drop it on the Mac.`
+    : `${name} isn't a file on disk, so the agent can't read it. Save it as a file, then attach that.`
+}
+
+/** The file's path on the Mac; the remote client has no getFilePath, and a pasted picture has no path. */
+function pathOf(file: File): string | { remote: boolean } {
+  const getFilePath = window.electronAPI.getFilePath
+  if (getFilePath === undefined) return { remote: true }
+  const path = getFilePath(file)
+  return path === '' ? { remote: false } : path
 }
 
 /** Attaches each file that can be sent to `tabId`; returns the first problem text, or null. */

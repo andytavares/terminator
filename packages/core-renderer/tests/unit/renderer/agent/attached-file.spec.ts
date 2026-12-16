@@ -7,6 +7,8 @@ import { installElectronApi } from '../../../../../test-support/src/electron-api
 
 const PATH = '/Users/me/Downloads/data.bin'
 const MAC_ONLY = "data.bin can't be sent from this device. Drop it on the Mac."
+const NOT_ON_DISK =
+  "data.bin isn't a file on disk, so the agent can't read it. Save it as a file, then attach that."
 
 const fileOf = (parts: BlobPart[], name = 'data.bin', type = ''): File =>
   new File(parts, name, { type })
@@ -73,12 +75,14 @@ describe('fileContextOf — what goes as its path', () => {
 })
 
 describe('fileContextOf — no path to give', () => {
-  it.each([
-    { why: 'getFilePath is missing', install: () => installElectronApi({}) },
-    { why: 'getFilePath gives an empty path', install: () => withPath('') },
-  ])('refuses a binary file when $why', async ({ install }) => {
-    install()
+  it('refuses a binary file on the remote client, which has no getFilePath', async () => {
+    installElectronApi({})
     expect(await fileContextOf(fileOf([new Uint8Array([0xff, 0xfe])]))).toBe(MAC_ONLY)
+  })
+
+  it('refuses a binary file on the Mac that has no path, such as a pasted picture', async () => {
+    withPath('')
+    expect(await fileContextOf(fileOf([new Uint8Array([0xff, 0xfe])]))).toBe(NOT_ON_DISK)
   })
 
   it('refuses a folder', async () => {
@@ -96,7 +100,9 @@ describe('attachFiles', () => {
       fileOf(['two'], 'c.txt'),
       fileOf([new Uint8Array([0xfe])], 'd.bin'),
     ])
-    expect(problem).toBe("b.bin can't be sent from this device. Drop it on the Mac.")
+    expect(problem).toBe(
+      "b.bin isn't a file on disk, so the agent can't read it. Save it as a file, then attach that."
+    )
     expect(attachedOf('tab')(useAttachedContextStore.getState()).files.map((f) => f.name)).toEqual([
       'a.txt',
       'c.txt',

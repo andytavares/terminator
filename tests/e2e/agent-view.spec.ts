@@ -211,6 +211,24 @@ test('a long queued message stays inside the composer and keeps its buttons in v
   await expect(queued.getByRole('button', { name: /^Remove / })).toBeInViewport()
 })
 
+test('a dropped JSON file shows as a chip and goes with the message as context', async () => {
+  await openView('reply')
+  await page.evaluate(() => {
+    const transfer = new DataTransfer()
+    const json = '{ "name": "terminator" }'
+    transfer.items.add(new File([json], 'package.json', { type: 'application/json' }))
+    const box = document.querySelector('[aria-label="Message the agent"]')
+    box?.dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, bubbles: true }))
+  })
+  await expect(page.getByRole('button', { name: 'Remove package.json' })).toBeVisible()
+  await page.getByRole('button', { name: 'Send' }).click()
+  await expect
+    .poll(async () => ((await sentToMain()) as { text: string }[]).map((s) => s.text).join())
+    .toContain('<file name="package.json" type="application/json" size="24">')
+  const [message] = (await sentToMain()) as { text: string }[]
+  expect(message.text).toContain('{ &quot;name&quot;: &quot;terminator&quot; }')
+})
+
 test('a prompt and a reply draw their Markdown, and the prompt keeps its line breaks', async () => {
   await openView('reply')
   await page.evaluate(() => {

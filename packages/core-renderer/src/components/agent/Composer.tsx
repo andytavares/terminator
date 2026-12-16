@@ -569,6 +569,14 @@ type ComposerInputProps = {
   onFiles: (files: File[]) => void
 }
 
+/** Pasted files attach; the clipboard's text of their names stays out of the box. */
+function pasteFiles(e: React.ClipboardEvent, onFiles: (files: File[]) => void): void {
+  const files = Array.from(e.clipboardData.files ?? [])
+  if (files.length === 0) return
+  e.preventDefault()
+  onFiles(files)
+}
+
 function ComposerInput(props: ComposerInputProps & { onScroll: (scrollTop: number) => void }) {
   const { onFiles, menu } = props
   return (
@@ -581,7 +589,7 @@ function ComposerInput(props: ComposerInputProps & { onScroll: (scrollTop: numbe
       value={props.draft.text}
       onChange={(e) => props.draft.set(e.target.value)}
       onKeyDown={(e) => menu.onKeyDown(e) || submitOnEnter(e, props.onSubmit)}
-      onPaste={(e) => onFiles(Array.from(e.clipboardData.files))}
+      onPaste={(e) => pasteFiles(e, onFiles)}
       onScroll={(e) => props.onScroll(e.currentTarget.scrollTop)}
     />
   )

@@ -570,14 +570,14 @@ describe('Composer — a file that is not an image tile', () => {
 })
 
 describe('Composer — a file with no path', () => {
-  it('says the file cannot be sent from this device, and the line goes on Dismiss', async () => {
+  it('says the file is not on disk, and the line goes on Dismiss', async () => {
     const user = userEvent.setup()
     withFilePath('')
     await mountComposer()
     const pdf = binaryPdf()
     await user.upload(screen.getByLabelText('Attach files', { selector: 'input' }), pdf)
     expect((await screen.findByRole('alert')).textContent).toBe(
-      "design-notes.pdf can't be sent from this device. Drop it on the Mac."
+      "design-notes.pdf isn't a file on disk, so the agent can't read it. Save it as a file, then attach that."
     )
     await user.click(screen.getByRole('button', { name: 'Dismiss' }))
     expect(screen.queryByRole('alert')).toBeNull()
@@ -618,7 +618,7 @@ describe('Composer — files dropped on it', () => {
   })
 })
 
-describe('Composer — taking a file chip away or pasting one', () => {
+describe('Composer — taking a file chip away', () => {
   it('takes the chip away with its remove button', async () => {
     const user = userEvent.setup()
     await mountComposer()
@@ -627,7 +627,9 @@ describe('Composer — taking a file chip away or pasting one', () => {
     expect(screen.queryByText('package.json')).toBeNull()
     expect(attached().files).toEqual([])
   })
+})
 
+describe('Composer — pasting', () => {
   it('attaches a file pasted into the text box', async () => {
     const user = userEvent.setup()
     await mountComposer()
@@ -635,6 +637,26 @@ describe('Composer — taking a file chip away or pasting one', () => {
     const clipboard = { files: [packageJson()], types: ['Files'], getData: () => '' }
     await user.paste(clipboard as unknown as DataTransfer)
     expect(await screen.findByRole('button', { name: 'Remove package.json' })).toBeTruthy()
+  })
+
+  it('keeps the name of a pasted file out of the text box', async () => {
+    const user = userEvent.setup()
+    await mountComposer()
+    await user.click(box())
+    // Finder puts the file's name on the clipboard as text beside the file itself.
+    const getData = (type: string) => (type.startsWith('text') ? 'package.json' : '')
+    const clipboard = { files: [packageJson()], types: ['Files', 'text/plain'], getData }
+    await user.paste(clipboard as unknown as DataTransfer)
+    expect(await screen.findByRole('button', { name: 'Remove package.json' })).toBeTruthy()
+    expect(box().value).toBe('')
+  })
+
+  it('lets plain text paste as usual', async () => {
+    const user = userEvent.setup()
+    await mountComposer()
+    await user.click(box())
+    await user.paste('retry on 429')
+    expect(box().value).toBe('retry on 429')
   })
 })
 
