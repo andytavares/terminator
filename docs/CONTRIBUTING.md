@@ -47,7 +47,7 @@ The script starts the app on a fresh profile. It waits for the main log to say `
 
 `asarUnpack` also lists the Claude adapter (`@agentclientprotocol/claude-agent-acp`) and every package it imports. The adapter runs as a child process. A child process resolves its imports on disk and cannot read `app.asar`. A missing package makes every agent start fail with "ACP connection closed". `tests/unit/config/asar-unpack.spec.ts` fails when an adapter dependency is not listed.
 
-The `zip` target and the `publish` section exist for self-update (ADR 128). Each build writes `dist/latest-mac.yml`. The `release` job in `ci.yml` uploads it with the zip and the blockmaps. Installed apps find a release only through that file.
+The `zip` target and the `publish` section exist for self-update (ADR 128). Each build writes `dist/latest-mac.yml`. The `publish` job in `ci.yml` uploads it with the dmg, the zip and the blockmaps ([ADR 172](adr/172-only-publish-makes-the-release.md)). Installed apps find a release only through that file.
 
 #### Signing certificate
 

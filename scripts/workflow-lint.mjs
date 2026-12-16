@@ -135,12 +135,20 @@ function macJobsOnly({ ci }) {
   )
 }
 
-// Nothing ships until every check passes: publish waits for every job but itself and the release jobs after it.
+// Nothing ships until every check passes: publish waits for every job but itself and the release job after it.
 function publishNeedsEveryCheck({ ci }) {
-  const checks = Object.keys(ci.jobs).filter(
-    (id) => !['publish', 'release-discard', 'release-cleanup'].includes(id)
-  )
+  const checks = Object.keys(ci.jobs).filter((id) => !['publish', 'release-cleanup'].includes(id))
   return isDeepStrictEqual(new Set([ci.jobs.publish?.needs ?? []].flat()), new Set(checks))
+}
+
+// A rerun reuses the earlier attempt's files, so no job may delete the release a rerun would make.
+function onlyPublishMakesTheRelease({ ci, text }) {
+  const makesRelease = ([, job]) =>
+    /softprops\/action-gh-release|gh release create/.test(JSON.stringify(job.steps ?? []))
+  const makers = Object.entries(ci.jobs)
+    .filter(makesRelease)
+    .map(([id]) => id)
+  return isDeepStrictEqual(makers, ['publish']) && !/gh release delete "\$TAG"/.test(text['ci.yml'])
 }
 
 // The e2e job needs a virtual display and zsh; every other job uses the runner image as it is.
@@ -202,6 +210,10 @@ const POLICIES = [
   [
     'publish needs every check job, so nothing ships until every check passes (ADR 165)',
     publishNeedsEveryCheck,
+  ],
+  [
+    'Only publish makes a release, and nothing deletes it, so a rerun can always publish (ADR 172)',
+    onlyPublishMakesTheRelease,
   ],
   ['Only the e2e job installs system packages with apt-get', aptGetOnlyInE2e],
   [

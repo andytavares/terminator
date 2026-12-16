@@ -109,6 +109,18 @@ const BROKEN_POLICIES = [
     breaks: (copy: Workflows) => copy.files.push('release.yml'),
   },
   {
+    broken: 'a job that deletes the release this run made',
+    rule: /^Only publish makes a release, and nothing deletes it/,
+    breaks: (copy: Workflows) =>
+      (copy.text['ci.yml'] += '\n        run: gh release delete "$TAG" --yes\n'),
+  },
+  {
+    broken: 'a release made before every check passes',
+    rule: /^Only publish makes a release, and nothing deletes it/,
+    breaks: (copy: Workflows) =>
+      copy.ci.jobs.package.steps?.push({ uses: 'softprops/action-gh-release@v3', with: {} }),
+  },
+  {
     broken: 'a workflow that reruns a run on its own',
     rule: /^Only rerun-unstarted\.yml reruns a run/,
     breaks: (copy: Workflows) =>
