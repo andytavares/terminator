@@ -82,7 +82,7 @@ async function alertShowsInNeedsYou(page: Page): Promise<void> {
 async function startWorkOpensAScratchTerminal(page: Page): Promise<void> {
   await callTool('start_work', { prompt: 'echo hello', runAs: 'claude-terminal' })
   await expect(page.getByRole('textbox', { name: 'Terminal input' }).first()).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Home' })).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeHidden()
 }
 
 async function quickActionOpensSettings(page: Page): Promise<void> {

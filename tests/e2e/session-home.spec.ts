@@ -40,9 +40,10 @@ async function clickOnceDrawn(control: Locator): Promise<void> {
 }
 
 async function opensOnHomeWithNothingOpen(page: Page): Promise<void> {
-  await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible()
-  await expect(page.getByText('Nothing needs you.')).toBeVisible()
-  await expect(tasks(page).locator('.task-list__count')).toHaveText('0')
+  await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible()
+  const firstRun = page.getByRole('region', { name: 'Get started' })
+  await expect(firstRun.getByRole('button', { name: 'Add workspace' })).toBeVisible()
+  await expect(tasks(page)).toHaveCount(0)
 }
 
 async function listsTerminalUnderItsWork(page: Page): Promise<void> {
@@ -132,7 +133,8 @@ async function outputLeavesInFlightOrder(page: Page): Promise<void> {
 
 test('a session is kept on Home under the work it serves, and what is written about it names that work', async () => {
   const { page } = handle
-  await test.step('the app opens on Home with nothing open', () => opensOnHomeWithNothingOpen(page))
+  await test.step('the app opens on the first-run steps with no workspace', () =>
+    opensOnHomeWithNothingOpen(page))
   await test.step('Home lists a terminal under Tasks, as the branch it runs on', () =>
     listsTerminalUnderItsWork(page))
   await test.step('describing a session from its tab names the work on Home', () =>

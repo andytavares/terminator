@@ -256,7 +256,10 @@ test('the Inbox adds, renames and removes a workspace', async () => {
   await showInbox(page)
   const emptyLine = page.getByText('No workspaces yet. Add a folder to start work in it.')
   await expect(emptyLine).toBeVisible()
-  await page.getByRole('button', { name: 'Add workspace' }).click()
+  await page
+    .getByRole('complementary', { name: 'Sidebar' })
+    .getByRole('button', { name: 'Add workspace' })
+    .click()
   await page.getByPlaceholder('My Workspace').fill('quicknote')
   await page.getByPlaceholder('/path/to/folder').fill(gitFolder())
   await page.click('.tmui-dialog__actions .tmui-button--primary')
