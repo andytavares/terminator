@@ -6,23 +6,12 @@ import { useStartWorkStore } from './start-work'
 import { startChat } from '../../terminal/chat'
 import { useHomeView, type HomeViewName } from './home-view'
 import { InsightsBar } from './InsightsBar'
-import { useHomeLayout } from './home-layout'
-import type { HomeLayout } from '../../../../core-shared/src/schemas/settings.schema'
 
-const viewsFor = (layout: HomeLayout) =>
-  [
-    { value: 'desk', label: layout === 'tasks' ? 'Today' : 'Desk' },
-    { value: 'insights', label: 'Insights' },
-    { value: 'scheduled', label: 'Scheduled' },
-  ] as const
-
-/** "Saturday 18 October". */
-function deskDate(now: number): string {
-  const day = new Date(now)
-  const formatPart = (options: Intl.DateTimeFormatOptions): string =>
-    day.toLocaleDateString('en-GB', options)
-  return `${formatPart({ weekday: 'long' })} ${formatPart({ day: 'numeric' })} ${formatPart({ month: 'long' })}`
-}
+const VIEWS = [
+  { value: 'desk', label: 'Today' },
+  { value: 'insights', label: 'Insights' },
+  { value: 'scheduled', label: 'Scheduled' },
+] as const
 
 const openStartWork = (): void => useStartWorkStore.getState().openLauncher()
 
@@ -55,21 +44,16 @@ const DeskHeaderTools = forwardRef<HTMLInputElement, { view: HomeViewName }>(
   }
 )
 
-/** Home's title and date, the Desk | Insights | Scheduled switch, and the view's own tools. */
-export const DeskHeader = forwardRef<HTMLInputElement, { now: number }>(function DeskHeader(
-  { now },
-  searchRef
-) {
-  const layout = useHomeLayout()
+/** Home's title, the Today | Insights | Scheduled switch, and the view's own tools. */
+export const DeskHeader = forwardRef<HTMLInputElement>(function DeskHeader(_props, searchRef) {
   const view = useHomeView((s) => s.view)
   const show = useHomeView((s) => s.show)
   return (
     <header className="hd">
       <h1 className="hd__title">Home</h1>
-      <span className="hd__date">{deskDate(now)}</span>
       <SegmentedControl<HomeViewName>
         label="View"
-        options={viewsFor(layout)}
+        options={VIEWS}
         value={view}
         onChange={show}
         size="sm"

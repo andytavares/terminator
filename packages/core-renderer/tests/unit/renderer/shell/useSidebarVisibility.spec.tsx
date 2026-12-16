@@ -32,7 +32,6 @@ const setHideOnHome = (hideSidebarOnHome: boolean) =>
           hideSidebarOnHome,
           nameSessionsFromPrompt: true,
           showUsageTab: true,
-          homeLayout: 'tasks',
           sidebarMode: 'tree',
         },
       },

@@ -1,6 +1,6 @@
 import React from 'react'
 import { Clock } from 'lucide-react'
-import { Button, SegmentedControl } from '@terminator/extension-ui'
+import { Button, Checkbox, SegmentedControl } from '@terminator/extension-ui'
 import { nextRuns, type RepeatRule, type RepeatUnit } from '../../../../core-shared/src/recurrence'
 import type { When } from './start-work-schedule'
 import { useStartWorkStore } from './start-work'
@@ -55,7 +55,7 @@ export function dayLabel(date: Date): string {
 /** "Thu 7 Nov 09:30" */
 export const runLabel = (date: Date): string => `${dayLabel(date)} ${clockOf(date)}`
 
-const onceAt = ({ date, time }: WhenValue): Date => new Date(`${date}T${time}`)
+export const onceAt = ({ date, time }: WhenValue): Date => new Date(`${date}T${time}`)
 
 /** What stops a Once from being saved; null when it can be. */
 export function whenProblem(value: WhenValue): string | null {
@@ -92,11 +92,6 @@ export function WhenChoices({ value, onChange }: WhenChoicesProps): React.JSX.El
       />
       {value.when === 'once' && <OnceFields value={value} onChange={onChange} />}
       {value.when === 'repeat' && <RepeatFields value={value} onChange={onChange} />}
-      {value.when !== 'now' && (
-        <p className="start-work__note">
-          Runs while Terminator is open. A missed run waits in Needs you.
-        </p>
-      )}
     </>
   )
 }
@@ -219,16 +214,14 @@ function RepeatFields({ value, onChange }: WhenChoicesProps): React.JSX.Element 
       <EveryRow rule={rule} setRule={setRule} />
       <WeekdayToggles rule={rule} setRule={setRule} />
       <DayTime value={value} onChange={onChange} setRule={setRule} />
-      <label className="start-work__row-fields">
-        If busy
-        <select
-          value={rule.overlap}
-          onChange={(e) => setRule({ overlap: e.target.value as RepeatRule['overlap'] })}
-        >
-          <option value="skip">Skip the run while the last one is still going</option>
-          <option value="start">Start another</option>
-        </select>
-      </label>
+      <div className="start-work__row-fields">
+        <Checkbox
+          checked={rule.overlap === 'skip'}
+          label="Skip a run if the last one is still going"
+          onChange={(skip) => setRule({ overlap: skip ? 'skip' : 'start' })}
+        />
+        Skip a run if the last one is still going
+      </div>
       <RepeatSummary value={value} />
     </>
   )
@@ -364,13 +357,18 @@ function runsADay({ every, unit, between }: RepeatRule): number {
   return span < 0 ? 0 : Math.floor(span / (every * (unit === 'hour' ? 60 : 1))) + 1
 }
 
+/** The next three runs of a repeat. The scheduler counts from when it was created, so an edit
+ * previews from there too. */
+export function upcomingRuns(value: WhenValue, createdAt?: string): Date[] {
+  const now = new Date()
+  const anchor = createdAt === undefined ? now : new Date(createdAt)
+  return nextRuns({ rule: value.rule, time: runTime(value), anchor }, now, 3)
+}
+
 function NextRuns({ value }: { value: WhenValue }): React.JSX.Element {
   const { rule } = value
-  const now = new Date()
-  // The scheduler counts a repeat from when it was created, so an edit previews from there too.
   const createdAt = useStartWorkStore((s) => s.editing?.createdAt)
-  const anchor = createdAt === undefined ? now : new Date(createdAt)
-  const runs = nextRuns({ rule, time: runTime(value), anchor }, now, 3)
+  const runs = upcomingRuns(value, createdAt)
   const perDay = isClockUnit(rule.unit) ? ` · ${runsADay(rule)} runs a day` : ''
   return (
     <>

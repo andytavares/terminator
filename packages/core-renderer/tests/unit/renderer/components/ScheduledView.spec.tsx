@@ -119,7 +119,7 @@ describe('ScheduledView — the table', () => {
     expect(within(row).getByText('Terminal only')).toBeTruthy()
     const global = rowOf('Summarise merged pull requests')
     expect(within(global).getByText('Thu 5 Nov 09:00')).toBeTruthy()
-    expect(within(global).getByText('Claude Code in an agent tab')).toBeTruthy()
+    expect(within(global).getByText('Claude Code')).toBeTruthy()
   })
 })
 

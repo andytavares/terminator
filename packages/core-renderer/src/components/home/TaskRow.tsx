@@ -5,7 +5,7 @@ import { plural } from '@terminator/extension-sdk/plain'
 import { compactAge } from './thread-format'
 import { useDeskSelection } from './desk-selection'
 import { InFlightMenu, useWorkMenu, type WorkMenuState } from './InFlightMenu'
-import { RenameField } from './InFlightRow'
+import { RenameField } from './RenameField'
 import { StateGlyph } from './StateGlyph'
 import { canStoreTask, renameThread, toggleFocus } from './task-actions'
 import { useMergeDrop } from './thread-drag'
@@ -115,14 +115,17 @@ type CellsInput = Pick<CellsProps, 'thread' | 'now'> & {
   controls: Pick<CellsProps, 'rename' | 'workMenu'>
 }
 
-/** The row's cells: state, title, repos, what is happening now, last activity, and the menu. */
+/** The row's cells: state, the title over what is happening now, repos, last activity, the menu. */
 function TaskRowCells({ thread, now, controls }: CellsInput): React.JSX.Element {
   const { rename, workMenu } = controls
   const labels = laneLabels(thread.lanes)
   return (
     <>
       <StateGlyph state={thread.state} inferred={thread.inferred} />
-      <TaskTitle thread={thread} rename={rename} />
+      <div className="task-row__main">
+        <TaskTitle thread={thread} rename={rename} />
+        {thread.nowLine !== '' && <div className="task-row__now">{thread.nowLine}</div>}
+      </div>
       <div className="task-row__lanes">
         {thread.lanes.map((lane, i) => (
           <LaneChip
@@ -133,7 +136,6 @@ function TaskRowCells({ thread, now, controls }: CellsInput): React.JSX.Element 
           />
         ))}
       </div>
-      <div className="task-row__now">{thread.nowLine}</div>
       <div className="task-row__end">
         <OutputCount thread={thread} />
         <span className="task-row__last">{compactAge(now - thread.lastActivity)}</span>

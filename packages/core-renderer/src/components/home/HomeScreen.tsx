@@ -1,20 +1,13 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef } from 'react'
 import { DeskHeader } from './DeskHeader'
-import { SummaryLine } from './SummaryLine'
 import { askMatches, useDeskFilter } from './desk-filter'
-import { YourMove } from './YourMove'
-import { QuietDesk } from './QuietDesk'
-import { InFlight } from './InFlight'
-import { TodayRail } from './TodayRail'
 import { useHomeView } from './home-view'
-import { useHomeLayout } from './home-layout'
 import { TasksBody } from './TasksBody'
 import { usePlanSheet } from './plan-sheet'
 import { useDeskModel, type DeskState } from './useDeskModel'
 import { useDeskController, type DeskController } from './use-desk-controller'
 import { useDeskKeys } from './use-desk-keys'
 import { useOpenRequestedResume } from './desk-selection'
-import { HomeHandoffs } from '../handoffs/HomeHandoffs'
 import './HomeScreen.css'
 
 // Shown on demand, so each is its own chunk (https://react.dev/reference/react/lazy).
@@ -22,7 +15,6 @@ const Insights = lazy(() => import('./Insights').then((m) => ({ default: m.Insig
 const ScheduledView = lazy(() =>
   import('./ScheduledView').then((m) => ({ default: m.ScheduledView }))
 )
-const PlanTheDay = lazy(() => import('./PlanTheDay').then((m) => ({ default: m.PlanTheDay })))
 
 export interface HomeScreenProps {
   /** Quick actions is ⌘P everywhere now; the Desk draws no button for it. */
@@ -54,14 +46,14 @@ export function HomeScreen(_props: HomeScreenProps = {}): React.JSX.Element {
 
   return (
     <section className="desk" aria-label="Home" tabIndex={-1} ref={rootRef} onKeyDown={onKeyDown}>
-      <DeskHeader ref={searchRef} now={desk.now} />
+      <DeskHeader ref={searchRef} />
       <Suspense fallback={null}>
         {view === 'insights' ? (
           <Insights />
         ) : view === 'scheduled' ? (
           <ScheduledView />
         ) : (
-          <Body desk={desk} controller={controller} />
+          <TasksBody desk={desk} controller={controller} />
         )}
       </Suspense>
     </section>
@@ -87,41 +79,6 @@ function useRootKeys(
   }
 }
 
-function Body(props: DeskBodyProps): React.JSX.Element {
-  return useHomeLayout() === 'tasks' ? <TasksBody {...props} /> : <DeskBody {...props} />
-}
-
-type ShownDesk = DeskState & { searching: boolean }
-
-interface DeskBodyProps {
-  desk: ShownDesk
-  controller: DeskController
-}
-
-/** Everything under the header on the Desk. A pressed count narrows it to the band or to In flight. */
-function DeskBody(props: DeskBodyProps): React.JSX.Element {
-  const { desk, controller } = props
-  const filter = useDeskFilter((s) => s.count)
-  const showBand = filter === null || filter === 'your-move'
-  const showLower = filter !== 'your-move'
-  return (
-    <div className="desk__body">
-      <SummaryLine desk={desk} />
-      <Suspense fallback={null}>
-        <PlanTheDay />
-      </Suspense>
-      {showBand && <Band desk={desk} controller={controller} />}
-      {showBand && <HomeHandoffs />}
-      {showLower && (
-        <div className="desk-lower">
-          <InFlight />
-          <TodayRail />
-        </div>
-      )}
-    </div>
-  )
-}
-
 /** The asks that match the search text; counts and the badge keep counting all of them. */
 function useShownAsks(desk: DeskState): DeskState & { searching: boolean } {
   const text = useDeskFilter((s) => s.text)
@@ -133,12 +90,4 @@ function useShownAsks(desk: DeskState): DeskState & { searching: boolean } {
     }),
     [desk, text]
   )
-}
-
-function Band({
-  desk,
-  controller,
-}: Pick<DeskBodyProps, 'controller'> & { desk: ShownDesk }): React.JSX.Element | null {
-  if (desk.asks.length === 0) return desk.searching ? null : <QuietDesk desk={desk} />
-  return <YourMove desk={desk} cursor={controller.cursor} handlers={controller.handlers} />
 }

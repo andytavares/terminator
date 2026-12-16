@@ -56,17 +56,14 @@ export interface RunAsOption {
   value: RunAs
   label: string
   hint: string
-  /** The label split onto two lines for the folded run-as panel. */
-  summary?: { name: string; detail: string }
 }
 
 function builtInRunAs(agentName: string): RunAsOption[] {
   return [
     {
       value: 'agent',
-      label: `${agentName} in an agent tab`,
-      hint: 'The ticket or prompt is its first message. Its questions show in the tab and on the Desk.',
-      summary: { name: agentName, detail: 'in an agent tab' },
+      label: agentName,
+      hint: 'Opens in an agent tab. Its questions show on Home.',
     },
     {
       value: 'claude-terminal',

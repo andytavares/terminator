@@ -13,7 +13,8 @@ import type { IssueSummary, Workspace } from '../../../../core-shared/src/types/
 
 // What the Start work launcher shows: the lists on its left and the facts on its right.
 
-export type LauncherTab = 'tickets' | 'prompt' | 'branch' | 'across' | 'terminal' | 'scratch'
+/** What Start does: the one launcher (a prompt, ticket or branch), or one of the "Or open" modes. */
+export type LauncherMode = 'start' | 'terminal' | 'scratch' | 'across'
 
 export type LauncherRow =
   | { kind: 'ticket'; issue: IssueSummary }
@@ -84,27 +85,32 @@ async function readRepoGit(folderPath: string): Promise<RepoGit> {
 /** A pause in typing this long starts asking the agent for a branch name. */
 const NAMING_PAUSE_MS = 800
 
-/** The branch the agent names for `prompt`, asked for once typing pauses; null until it answers. */
-export function useAgentBranchName(prompt: string, enabled: boolean): string | null {
-  const [named, setNamed] = useState<{ prompt: string; branch: string } | null>(null)
+/** The agent's name for a prompt's branch, and whether it is still being asked for. */
+export interface AgentBranchName {
+  branch: string | null
+  naming: boolean
+}
+
+/** The branch the agent names for `prompt`, asked for once typing pauses; naming until it answers. */
+export function useAgentBranchName(prompt: string, enabled: boolean): AgentBranchName {
+  const [answered, setAnswered] = useState<{ prompt: string; branch: string | null } | null>(null)
   useEffect(() => {
     if (!enabled || prompt === '') return
     let current = true
     const timer = setTimeout(() => {
-      void askBranchName(prompt).then(
-        (branch) => current && branch !== null && setNamed({ prompt, branch })
-      )
+      void askBranchName(prompt).then((branch) => current && setAnswered({ prompt, branch }))
     }, NAMING_PAUSE_MS)
     return () => {
       current = false
       clearTimeout(timer)
     }
   }, [prompt, enabled])
-  return enabled && named?.prompt === prompt ? named.branch : null
+  if (!enabled || prompt === '') return { branch: null, naming: false }
+  const settled = answered?.prompt === prompt
+  return { branch: settled ? answered.branch : null, naming: !settled }
 }
 
 export interface RowSource {
-  tab: LauncherTab
   query: string
   issues: IssueSummary[]
   git: RepoGit
@@ -112,22 +118,24 @@ export interface RowSource {
 
 const promptRow = (text: string): LauncherRow => ({ kind: 'prompt', text })
 
-/** The rows the arrow keys move through, top to bottom, as the left side draws them. */
+/** The rows the arrow keys move through, top to bottom: the prompt, then tickets, then branches. */
 export function useRows(source: RowSource): { groups: TicketGroup[]; rows: LauncherRow[] } {
-  const { tab, query, issues, git } = source
+  const { query, issues, git } = source
   return useMemo(() => {
     const text = query.trim()
-    if (tab === 'tickets') {
-      const groups = groupTickets(issues, query)
-      const tickets = groups.flatMap((g) =>
-        g.issues.map((issue) => ({ kind: 'ticket' as const, issue }))
-      )
-      return { groups, rows: text === '' ? tickets : [...tickets, promptRow(text)] }
-    }
-    if (tab === 'branch') return { groups: [], rows: branchChoices(git, text) }
-    return { groups: [], rows: [] }
-  }, [tab, query, issues, git])
+    const groups = groupTickets(issues, query)
+    const tickets = groups.flatMap((g) =>
+      g.issues.map((issue) => ({ kind: 'ticket' as const, issue }))
+    )
+    const typed = text === '' ? [] : [promptRow(text)]
+    return { groups, rows: [...typed, ...tickets, ...branchChoices(git, text)] }
+  }, [query, issues, git])
 }
+
+/** The row Enter acts on before an arrow key or click chose one: the prompt or the first ticket.
+ * A branch is never chosen for the person; -1 means nothing is chosen. */
+export const defaultRowIndex = (rows: LauncherRow[]): number =>
+  rows[0]?.kind === 'branch' ? -1 : 0
 
 /** A filter that keeps names holding `text`, ignoring case and surrounding spaces. */
 export const holdsText =
@@ -147,7 +155,7 @@ function branchChoices(git: RepoGit, text: string): LauncherRow[] {
   ]
 }
 
-/** The picker's choice of no workspace: a global scheduled run, offered on the Prompt tab only. */
+/** The picker's choice of no workspace: a global run, offered for a typed prompt only. */
 export const GLOBAL_CHOICE = 'global'
 
 export type ChosenRepo = {

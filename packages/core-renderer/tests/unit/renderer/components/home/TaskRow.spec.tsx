@@ -189,6 +189,21 @@ describe('TaskRow — the age and the actions button each have their own space',
   })
 })
 
+describe('TaskRow — two lines', () => {
+  it('puts what is happening now under the title, and the chips after both', () => {
+    const thread = { ...rowThread('Rate limits', api, rateTask.id), nowLine: 'Running tests' }
+    render(<TaskRow thread={thread} now={Date.now()} selected={false} />)
+    const row = screen.getByRole('button', { name: 'Rate limits' })
+    const title = within(row).getByText('Rate limits')
+    const now = within(row).getByText('Running tests')
+    // eslint-disable-next-line testing-library/no-node-access -- the two lines sharing one cell is the layout under test
+    const titleCell = title.closest('.task-row__main')
+    expect(titleCell?.contains(now)).toBe(true)
+    const chip = within(row).getByText('/code/api')
+    expect(now.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
 describe('TaskRow — the outputs chip', () => {
   const links = [
     { label: 'Open artifact', url: 'https://claude.ai/artifact/plan' },

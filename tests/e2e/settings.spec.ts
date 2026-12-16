@@ -282,8 +282,8 @@ test('the Settings fields and Integrations cards are drawn inside their padding'
 async function aDropdownIsTheThemedField(): Promise<void> {
   const { page } = handle
   await openSettingsSection(page, 'Interface')
-  const select = content(page).locator('#home-layout')
-  const label = content(page).locator('label[for="home-layout"]')
+  const select = content(page).locator('#sidebar-mode')
+  const label = content(page).locator('label[for="sidebar-mode"]')
   const drawn = await select.evaluate((el) => {
     const style = getComputedStyle(el)
     return {

@@ -29,7 +29,6 @@ function isFocusItem(value: unknown): value is FocusItem {
 export interface StoredFocus {
   days: Record<string, FocusItem[]>
   planDismissedOn: string | null
-  planCollapsed: boolean
 }
 
 const nullable = (value: unknown, kind: 'string' | 'number'): boolean =>
@@ -40,13 +39,10 @@ export function storedFocusOf(value: unknown): StoredFocus | null {
   if (!isObject(value) || !isObject(value.days)) return null
   const days = Object.values(value.days)
   if (!days.every((items) => Array.isArray(items) && items.every(isFocusItem))) return null
-  if (!nullable(value.planDismissedOn, 'string') || !isOptionalOf(value.planCollapsed, 'boolean')) {
-    return null
-  }
+  if (!nullable(value.planDismissedOn, 'string')) return null
   return {
     days: value.days as Record<string, FocusItem[]>,
     planDismissedOn: (value.planDismissedOn as string | undefined) ?? null,
-    planCollapsed: (value.planCollapsed as boolean | undefined) ?? false,
   }
 }
 

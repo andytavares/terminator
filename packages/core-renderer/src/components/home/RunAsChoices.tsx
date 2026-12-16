@@ -9,7 +9,7 @@ interface RunAsChoicesProps {
   onPick: (value: RunAs) => void
 }
 
-/** The "Run it as" radio group: Claude agent, Terminal only, and each extension's option. */
+/** The "Run it as" radio group: the agent, Terminal only, and each extension's option, each with its one-line hint. */
 export function RunAsChoices({ options, runAs, onPick }: RunAsChoicesProps): React.JSX.Element {
   return (
     <SegmentedControl
@@ -31,7 +31,7 @@ export function RunAsChoices({ options, runAs, onPick }: RunAsChoicesProps): Rea
             <span className="start-work__radio" aria-hidden="true" />
             <span>
               {option.label}
-              {option.value === runAs && <small>{option.hint}</small>}
+              <small>{option.hint}</small>
             </span>
           </>
         ),

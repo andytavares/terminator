@@ -29,12 +29,11 @@ function threadsOnDesk() {
 }
 
 describe('deskCounts', () => {
-  it('counts asks, working sessions, threads waiting on others and failing pull requests', () => {
+  it('counts asks, threads waiting on others and failing pull requests', () => {
     const threads = threadsOnDesk()
     const asks = [{ id: '1' }, { id: '2' }] as never
     expect(deskCounts(asks, threads)).toEqual({
       yourMove: 2,
-      agentsWorking: 2,
       waitingOnOthers: 2,
       failingChecks: 1,
     })
@@ -43,7 +42,6 @@ describe('deskCounts', () => {
   it('is all zero for an empty desk', () => {
     expect(deskCounts([], [])).toEqual({
       yourMove: 0,
-      agentsWorking: 0,
       waitingOnOthers: 0,
       failingChecks: 0,
     })

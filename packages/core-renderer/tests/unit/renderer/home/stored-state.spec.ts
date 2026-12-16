@@ -27,7 +27,6 @@ describe('the focus store reading what was stored', () => {
     const state = (await loadFocusStore()).getState()
     expect(state.days).toEqual({})
     expect(state.planDismissedOn).toBeNull()
-    expect(state.planCollapsed).toBe(false)
   })
 })
 
