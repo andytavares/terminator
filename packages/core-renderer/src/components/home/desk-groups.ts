@@ -1,5 +1,4 @@
-import type { DeskCount } from './desk-filter'
-import { TASK_STATES, type TaskState } from '../../home/task-state'
+import type { TaskState } from '../../home/task-state'
 import { focusFirst, groupThreads, type WorkThread } from '../../home/work-threads'
 
 export type DeskGroupBy = 'move' | 'repo' | 'none'
@@ -72,32 +71,9 @@ export function deskGroups(threads: readonly WorkThread[], groupBy: DeskGroupBy)
 /** The states whose tasks need no attention, so the Tasks list folds them to one line. */
 const FOLDED_STATES: readonly string[] = ['quiet', 'done']
 
-export interface TaskGroupOptions {
-  /** The Needs you queue shows above the list, so its tasks are not listed again under Needs you. */
-  queueShown?: boolean
-}
-
-/** The most urgent state of the lanes that are not asking; Quiet when none is, as a task's own state is. */
-function stateBesidesAsking(thread: WorkThread): TaskState {
-  const ranks = thread.lanes
-    .filter((lane) => lane.state !== 'needs-you')
-    .map((lane) => TASK_STATES.indexOf(lane.state))
-  return TASK_STATES[Math.min(...ranks, TASK_STATES.indexOf('quiet'))]
-}
-
-function outOfQueue(thread: WorkThread): WorkThread {
-  return thread.state === 'needs-you' ? { ...thread, state: stateBesidesAsking(thread) } : thread
-}
-
-/** The Tasks list's groups: those of the Desk, with Quiet and Done folded when grouped by state.
- *  With the queue shown, grouped by state, a task that asks sits in the group of its other lanes. */
-export function taskGroups(
-  threads: readonly WorkThread[],
-  groupBy: DeskGroupBy,
-  options: TaskGroupOptions = {}
-): DeskGroup[] {
-  const listed = options.queueShown && groupBy === 'move' ? threads.map(outOfQueue) : threads
-  return deskGroups(listed, groupBy).map((group) => ({
+/** The Tasks list's groups: those of the Desk, with Quiet and Done folded when grouped by state. */
+export function taskGroups(threads: readonly WorkThread[], groupBy: DeskGroupBy): DeskGroup[] {
+  return deskGroups(threads, groupBy).map((group) => ({
     ...group,
     collapsible: groupBy === 'move' && FOLDED_STATES.includes(group.id),
   }))
@@ -112,18 +88,8 @@ export function visibleThreadKeys(groups: readonly DeskGroup[], expandedIds: rea
 
 export interface DeskFilterValue {
   text: string
-  count: DeskCount | null
   /** The state pressed on the Tasks layout's pulse line. */
   taskState?: TaskState | null
-}
-
-const failingFilter = (t: WorkThread): boolean => t.prChip?.tone === 'bad'
-
-const COUNT_MATCHES: Record<DeskCount, (thread: WorkThread) => boolean> = {
-  'your-move': (t) => t.state === 'needs-you',
-  agents: (t) => t.state === 'running',
-  others: (t) => t.state === 'waiting',
-  failing: failingFilter,
 }
 
 function matchesText(thread: WorkThread, text: string): boolean {
@@ -136,9 +102,6 @@ function matchesText(thread: WorkThread, text: string): boolean {
 /** The threads the Desk's search box and the summary counts leave showing. */
 export function filterThreads(threads: readonly WorkThread[], filter: DeskFilterValue) {
   return threads.filter(
-    (t) =>
-      matchesText(t, filter.text) &&
-      (!filter.count || COUNT_MATCHES[filter.count](t)) &&
-      (!filter.taskState || t.state === filter.taskState)
+    (t) => matchesText(t, filter.text) && (!filter.taskState || t.state === filter.taskState)
   )
 }

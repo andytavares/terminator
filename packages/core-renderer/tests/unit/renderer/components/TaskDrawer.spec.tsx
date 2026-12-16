@@ -10,6 +10,8 @@ import { useWorkMarks } from '../../../../src/home/work-marks'
 import { installElectronApi } from '../../../../../test-support/src/electron-api'
 import { FACTS, REPO_ROOT, seedDesk } from '../home/desk-world'
 import { task } from '../home/fixtures'
+import { fact } from '../sidebar/fixtures/facts'
+import { useWorkspaceStore } from '../../../../src/stores/workspace.store'
 import type { TaskUpdateInput } from '../../../../../core-shared/src/schemas/tasks.schema'
 
 const spies = vi.hoisted(() => ({ open: vi.fn(), facts: [] as unknown[] }))
@@ -65,6 +67,28 @@ beforeEach(() => {
   })
 })
 
+const EXTRA_PROJECTS = [
+  {
+    id: 'p40',
+    workspaceId: 'ws1',
+    name: 'tav-40',
+    gitBranch: 'tav-40',
+    isWorktree: true,
+    createdAt: '',
+    updatedAt: '',
+  },
+]
+const EXTRA_RUNNING = [
+  fact({
+    sessionId: 'extra',
+    state: 'working',
+    projectId: 'p40',
+    branch: 'tav-40',
+    workspaceName: 'terminator',
+    lastActivityAt: Date.now(),
+  }),
+]
+
 const laneRow = (drawer: HTMLElement, branch: string) =>
   within(within(drawer).getByRole('list', { name: 'Lanes' })).getByRole('listitem', {
     name: new RegExp(`${branch} lane`),
@@ -94,12 +118,30 @@ describe('the task drawer — lanes', () => {
     await user.click(within(laneRow(drawer, 'tav-20')).getByRole('button', { name: 'Open' }))
     expect(spies.open).toHaveBeenCalledWith('building')
   })
+})
 
-  it('says what the task is and counts what is going on, with no stage bar', () => {
+describe('the task drawer — state sentence', () => {
+  it('says the state, what the lanes are doing, and where the task lives, in one sentence', () => {
     const drawer = within(openTask())
-    expect(drawer.getByText(/1 workspace · 2 branches · started/)).toBeTruthy()
-    expect(drawer.getByText('1 asking · 1 running · 1 pull request')).toBeTruthy()
+    expect(
+      drawer.getByText(
+        /^Needs you\. 1 lane is asking, 1 is running\. 1 workspace, 2 branches, started \w+\.$/
+      )
+    ).toBeTruthy()
     expect(drawer.queryByText(/Building|In review|Shipped/)).toBeNull()
+  })
+
+  it('counts a lane asking and two lanes running', () => {
+    useWorkspaceStore.setState((s) => ({
+      projectsByWorkspaceId: new Map([
+        ['ws1', [...(s.projectsByWorkspaceId.get('ws1') ?? []), ...EXTRA_PROJECTS]],
+      ]),
+    }))
+    spies.facts = [...FACTS, ...EXTRA_RUNNING]
+    const drawer = within(
+      openTask({ lanes: [...TWO_LANES, { repoRoot: REPO_ROOT, branch: 'tav-40' }] })
+    )
+    expect(drawer.getByText(/^Needs you\. 1 lane is asking, 2 are running\./)).toBeTruthy()
   })
 })
 

@@ -94,11 +94,21 @@ beforeEach(() => {
   useWritableTasks()
 })
 
-async function openAcrossRepos(user: UserEvent, onClose = vi.fn()) {
+const FIELD = 'Tell an agent what to do, or search your tickets and branches'
+
+/** Types `prompt` in the launcher's field, then opens "Same task in several workspaces". */
+async function openFromPrompt(user: UserEvent, prompt: string, onClose = vi.fn()) {
   render(<StartWork onClose={onClose} />)
-  await user.click(screen.getByRole('button', { name: 'More' }))
-  await user.click(screen.getByRole('menuitem', { name: 'Across workspaces' }))
-  await user.type(screen.getByRole('textbox', { name: 'Task title' }), 'Rate limits')
+  if (prompt !== '') await user.type(screen.getByRole('textbox', { name: FIELD }), prompt)
+  await user.click(screen.getByRole('button', { name: 'Same task in several workspaces' }))
+  return onClose
+}
+
+async function openAcrossRepos(user: UserEvent, onClose = vi.fn(), prompt = '') {
+  await openFromPrompt(user, prompt, onClose)
+  const title = screen.getByRole('textbox', { name: 'Task title' })
+  await user.clear(title)
+  await user.type(title, 'Rate limits')
   const branch = screen.getByRole('textbox', { name: 'Branch in every workspace' })
   await user.clear(branch)
   await user.type(branch, 'rate-limits')
@@ -122,18 +132,46 @@ const ELSEWHERE_WORKTREE = {
 const recordUse = vi.hoisted(() => vi.fn())
 vi.mock('../../../../src/usage/record', () => ({ recordUse }))
 
-describe('Start work, Across repos — the branch name', () => {
-  it('suggests a branch name from the title', async () => {
+describe('Start work, Across repos — the prompt', () => {
+  it('prefills the task name and the branch from the typed prompt, and both can be changed', async () => {
     const user = userEvent.setup()
-    render(<StartWork onClose={vi.fn()} />)
-    await user.click(screen.getByRole('button', { name: 'More' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Across workspaces' }))
-    await user.type(
-      screen.getByRole('textbox', { name: 'Task title' }),
-      'Rate limits across services'
-    )
-    const branch = screen.getByRole('textbox', { name: 'Branch in every workspace' })
-    expect((branch as HTMLInputElement).value).toBe('rate-limits-across-services')
+    await openFromPrompt(user, 'Add rate limiting to the public API')
+    const title = screen.getByRole('textbox', { name: 'Task title' }) as HTMLInputElement
+    const branch = screen.getByRole('textbox', {
+      name: 'Branch in every workspace',
+    }) as HTMLInputElement
+    expect(title.value).toBe('Add rate limiting to the public API')
+    expect(branch.value).toBe('prompt/add-rate-limiting-to')
+    await user.type(branch, '-v2')
+    expect(branch.value).toBe('prompt/add-rate-limiting-to-v2')
+  })
+})
+
+describe('Start work, Across repos — typing after it opens', () => {
+  it('fills the title and branch from what is typed in the field until they are changed', async () => {
+    const user = userEvent.setup()
+    await openFromPrompt(user, '')
+    await user.type(screen.getByRole('textbox', { name: FIELD }), 'Add caching')
+    const title = screen.getByRole('textbox', { name: 'Task title' }) as HTMLInputElement
+    const branch = screen.getByRole('textbox', {
+      name: 'Branch in every workspace',
+    }) as HTMLInputElement
+    expect(title.value).toBe('Add caching')
+    expect(branch.value).toBe('prompt/add-caching')
+    expect(startButton(/Start in 3 workspaces/).hasAttribute('disabled')).toBe(false)
+  })
+})
+
+describe('Start work, Across repos — Enter on a control', () => {
+  it('ticks and unticks with the keyboard without starting', async () => {
+    const user = userEvent.setup()
+    const onClose = await openAcrossRepos(user)
+    screen.getByRole('checkbox', { name: 'web' }).focus()
+    await user.keyboard('{Enter}')
+    screen.getByRole('combobox', { name: 'Ticket' }).focus()
+    await user.keyboard('{Enter}')
+    expect(launched.agentInBranch).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
   })
 })
 
@@ -142,7 +180,7 @@ describe('Start work, Across repos — Terminal only', () => {
     const user = userEvent.setup()
     const onClose = await openAcrossRepos(user)
     await user.click(screen.getByRole('radio', { name: 'Terminal only' }))
-    await user.click(startButton(/Start 3 lanes/))
+    await user.click(startButton(/Start in 3 workspaces/))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(launched.inBranch.mock.calls.map(([projectId]) => projectId)).toEqual([
       'p-ws-1',
@@ -157,12 +195,8 @@ describe('Start work, Across repos — Terminal only', () => {
 describe('Start work, Across repos — all repos start', () => {
   it('starts one lane per repo and records one task holding all three', async () => {
     const user = userEvent.setup()
-    const onClose = await openAcrossRepos(user)
-    await user.type(
-      screen.getByRole('textbox', { name: 'First prompt for each agent' }),
-      'Add per-tenant limits'
-    )
-    await user.click(startButton(/Start 3 lanes/))
+    const onClose = await openAcrossRepos(user, vi.fn(), 'Add per-tenant limits')
+    await user.click(startButton(/Start in 3 workspaces/))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(launched.agentInBranch).toHaveBeenCalledTimes(3)
     expect(launched.agentInBranch).toHaveBeenCalledWith(
@@ -182,7 +216,7 @@ describe('Start work, Across repos — all repos start — some repos', () => {
     const user = userEvent.setup()
     const onClose = await openAcrossRepos(user)
     await user.click(screen.getByRole('checkbox', { name: 'web' }))
-    await user.click(startButton(/Start 2 lanes/))
+    await user.click(startButton(/Start in 2 workspaces/))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(useTaskStore.getState().tasks[0].lanes.map((l) => l.repoRoot)).toEqual([
       '/repos/terminator',
@@ -198,7 +232,7 @@ describe('Start work, Across repos — a repo that cannot take the branch', () =
       worktrees: path === '/repos/api-gateway' ? [ELSEWHERE_WORKTREE] : [],
     }))
     const onClose = await openAcrossRepos(user)
-    await user.click(startButton(/Start 3 lanes/))
+    await user.click(startButton(/Start in 3 workspaces/))
     const row = repoRow('api-gateway')
     await within(row).findByText(/rate-limits is already checked out in \/elsewhere/)
     expect(launched.agentInBranch).not.toHaveBeenCalled()
@@ -213,7 +247,7 @@ describe('Start work, Across repos — a repo that cannot take the branch', () =
       path === '/repos/web' ? { isRepo: false } : { isRepo: true, root: path }
     )
     await openAcrossRepos(user)
-    await user.click(startButton(/Start 3 lanes/))
+    await user.click(startButton(/Start in 3 workspaces/))
     await within(repoRow('web')).findByText('web is not a git repo.')
     expect(launched.agentInBranch).not.toHaveBeenCalled()
   })
@@ -228,7 +262,7 @@ describe('Start work, Across repos — a repo fails midway', () => {
         : `p-${workspaceId}`
     )
     const onClose = await openAcrossRepos(user)
-    await user.click(startButton(/Start 3 lanes/))
+    await user.click(startButton(/Start in 3 workspaces/))
     await within(repoRow('api-gateway')).findByText(/Could not set up rate-limits in api-gateway/)
     expect(within(repoRow('terminator')).getByText('Started')).toBeTruthy()
     expect(onClose).not.toHaveBeenCalled()
@@ -248,12 +282,12 @@ describe('Start work, Across repos — every repo fails', () => {
       message: 'Worktree error: raw git',
     })
     const onClose = await openAcrossRepos(user)
-    await user.click(startButton(/Start 3 lanes/))
+    await user.click(startButton(/Start in 3 workspaces/))
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toMatch(/No lane was started/)
     expect(alert.textContent).not.toMatch(/recorded/)
     expect(useTaskStore.getState().tasks).toEqual([])
-    expect(startButton(/Start 3 lanes/)).toBeTruthy()
+    expect(startButton(/Start in 3 workspaces/)).toBeTruthy()
     expect(onClose).not.toHaveBeenCalled()
   })
 })

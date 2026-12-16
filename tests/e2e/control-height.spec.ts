@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page } from '@playwright/test'
 import {
   AppHandle,
   addAndSelectProject,
@@ -50,12 +50,7 @@ async function screensOffHeight(page: Page): Promise<string[]> {
   await page.keyboard.press('ControlOrMeta+n')
   const launcher = page.getByRole('dialog', { name: 'Start work' })
   await expect(launcher).toBeVisible()
-  for (const tab of ['My tickets', 'Prompt', 'Branch', 'Terminal']) {
-    const tabButton = launcher.getByRole('tab', { name: tab, exact: true })
-    await tabButton.click()
-    await expect(tabButton).toHaveAttribute('aria-selected', 'true')
-    found.push(...(await offHeightFieldsOn(page, `Start work: ${tab}`)))
-  }
+  found.push(...(await offHeightFieldsInEachLauncherState(page, launcher)))
   // Escape closes the dialog it is pressed in, so the dialog must hold the focus first.
   await expect(launcher.locator(':focus')).toHaveCount(1)
   await page.keyboard.press('Escape')
@@ -77,6 +72,34 @@ async function settingsOffHeight(page: Page): Promise<string[]> {
     found.push(...(await offHeightFieldsOn(page, `Settings: ${section}`)))
   }
   await closeSettingsPanel(page)
+  return found
+}
+
+const LAUNCHER_FIELD = 'Tell an agent what to do, or search your tickets and branches'
+
+/** The launcher's list, then each chip's choices and the terminal mode, which show different controls. */
+async function offHeightFieldsInEachLauncherState(
+  page: Page,
+  launcher: Locator
+): Promise<string[]> {
+  const found: string[] = []
+  const field = launcher.getByRole('textbox', { name: LAUNCHER_FIELD })
+  const states: Array<[string, () => Promise<void>]> = [
+    ['list', async () => {}],
+    ['Agent chip', () => launcher.getByRole('button', { name: /^Agent: / }).click()],
+    [
+      'When chip',
+      async () => {
+        await field.fill('Tidy the readme')
+        await launcher.getByRole('button', { name: /^When: / }).click()
+      },
+    ],
+    ['Terminal', () => launcher.getByRole('button', { name: /^Terminal in / }).click()],
+  ]
+  for (const [state, show] of states) {
+    await show()
+    found.push(...(await offHeightFieldsOn(page, `Start work: ${state}`)))
+  }
   return found
 }
 

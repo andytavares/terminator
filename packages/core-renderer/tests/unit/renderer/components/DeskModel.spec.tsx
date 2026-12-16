@@ -18,9 +18,6 @@ import { workKeyOfThread } from '../../../../src/components/home/focus-options'
 import { summaryInputOf } from '../../../../src/components/home/useThreadSummary'
 import { usageLabel } from '../../../../src/components/home/useSessionUsage'
 import { FACTS, NOW, REPO_ROOT, seedDesk } from '../home/desk-world'
-import { useSettingsStore } from '../../../../src/stores/settings.store'
-import { defaultGlobalSettings } from '../../../../../core-shared/src/settings-defaults'
-import type { HomeLayout } from '../../../../../core-shared/src/schemas/settings.schema'
 import type { WorkThread } from '../../../../src/home/work-threads'
 import { partialFake } from '../../../../../test-support/src/fakes'
 
@@ -29,7 +26,7 @@ vi.mock('../../../../src/components/session/useSessionFacts', () => ({
   useSessionFacts: () => world.facts,
 }))
 
-const deskFilter = vi.hoisted(() => ({ text: '', count: null as string | null }))
+const deskFilter = vi.hoisted(() => ({ text: '' }))
 vi.mock('../../../../src/components/home/desk-filter', () => ({
   useDeskFilter: () => deskFilter,
 }))
@@ -81,15 +78,11 @@ describe('useWorkThreads', () => {
   })
 })
 
-function useHomeLayoutSetting(homeLayout: HomeLayout): void {
-  const defaults = defaultGlobalSettings('/bin/zsh')
-  useSettingsStore.setState({ globalSettings: { ...defaults, ui: { ...defaults.ui, homeLayout } } })
-}
-
 describe('useOrderedThreadKeys', () => {
   it('lists the rows as drawn: by state, with archived work left out', () => {
-    useHomeLayoutSetting('classic')
+    act(() => useDeskSelection.getState().toggleGroup('quiet'))
     const { result } = renderHook(() => useOrderedThreadKeys())
+    // TAV-31 asks, so the list files it under Needs you, first.
     expect(result.current).toEqual([
       'linear:TAV-31',
       'linear:TAV-20',
@@ -114,9 +107,8 @@ describe('useOrderedThreadKeys', () => {
   })
 })
 
-describe('useOrderedThreadKeys — Tasks layout', () => {
-  it('skips the rows of a folded Quiet group in the Tasks layout, until it is shown', () => {
-    useHomeLayoutSetting('tasks')
+describe('useOrderedThreadKeys — folded groups', () => {
+  it('skips the rows of a folded Quiet group, until it is shown', () => {
     const { result } = renderHook(() => useOrderedThreadKeys())
     expect(result.current).not.toContain('session:scratch')
     act(() => useDeskSelection.getState().toggleGroup('quiet'))

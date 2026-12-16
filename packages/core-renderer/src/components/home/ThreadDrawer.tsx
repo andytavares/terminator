@@ -6,8 +6,7 @@ import { useNow } from '../session/useNow'
 import { recordUse } from '../../usage/record'
 import { useDeskSelection } from './desk-selection'
 import { useWorkThreads } from './useWorkThreads'
-import { stateCaption } from './thread-format'
-import { OutputChips, useTaskOutputs } from './ThreadLinks'
+import { OpenAskSection } from './ThreadDrawerAsk'
 import {
   leadSessionOf,
   openNewTerminalOnLane,
@@ -16,6 +15,7 @@ import {
 } from './thread-actions'
 import {
   AgentsSection,
+  OutputsSection,
   PullRequestSection,
   SummarySection,
   TerminalSection,
@@ -23,7 +23,7 @@ import {
 } from './ThreadDrawerSections'
 import { useOpenInApp } from './open-in-app'
 import { StateGlyph } from './StateGlyph'
-import { LanesSection, TaskActions, taskCountsOf, taskSummaryOf } from './ThreadDrawerLanes'
+import { LanesSection, TaskActions, taskFactsOf } from './ThreadDrawerLanes'
 import type { WorkThread } from '../../home/work-threads'
 import './ThreadDrawer.css'
 
@@ -64,24 +64,13 @@ function DrawerActions({ thread }: { thread: WorkThread }): React.JSX.Element {
   )
 }
 
-/** Every output of the task, pinned in the header so it never scrolls away. */
-function TaskOutputs({ thread }: { thread: WorkThread }): React.JSX.Element {
-  const outputs = useTaskOutputs(thread)
-  return (
-    <div className="desk-dr-h__outputs" role="group" aria-label="Outputs">
-      <span className="desk-dr-h__outputs-title">{`Outputs · ${outputs.length}`}</span>
-      {outputs.length > 0 ? (
-        <OutputChips outputs={outputs} />
-      ) : (
-        <span className="desk-dr-h__outputs-empty">
-          Pull requests and pages this task&apos;s agents make show here.
-        </span>
-      )}
-    </div>
-  )
-}
-
-function ThreadDrawerHeader({ thread }: { thread: WorkThread }): React.JSX.Element {
+function ThreadDrawerHeader({
+  thread,
+  now,
+}: {
+  thread: WorkThread
+  now: number
+}): React.JSX.Element {
   return (
     <div className="desk-dr-h">
       <div className="desk-dr-h__top">
@@ -100,10 +89,8 @@ function ThreadDrawerHeader({ thread }: { thread: WorkThread }): React.JSX.Eleme
         {thread.ticketKey && <span className="desk-dr-h__key">{thread.ticketKey}</span>}{' '}
         {thread.title}
       </h4>
-      {thread.lanes.length > 0 && <p className="task-summary">{taskSummaryOf(thread)}</p>}
-      <p className="task-summary task-summary--counts">{taskCountsOf(thread)}</p>
+      <p className="task-summary">{taskFactsOf(thread, now)}</p>
       <DrawerActions thread={thread} />
-      <TaskOutputs thread={thread} />
     </div>
   )
 }
@@ -136,11 +123,12 @@ export function ThreadDrawer(): React.JSX.Element | null {
   if (!thread) return null
   return (
     <Drawer label={thread.title} onDismiss={closeThread}>
-      <ThreadDrawerHeader thread={thread} />
-      <div className="desk-pipe">{stateCaption(thread, now)}</div>
+      <ThreadDrawerHeader thread={thread} now={now} />
       <div className="desk-dr-b">
+        <OpenAskSection thread={thread} />
         <LanesSection thread={thread} />
         <TerminalSection thread={thread} />
+        <OutputsSection thread={thread} />
         <SummarySection thread={thread} />
         <AgentsSection thread={thread} now={now} />
         <PullRequestSection thread={thread} />

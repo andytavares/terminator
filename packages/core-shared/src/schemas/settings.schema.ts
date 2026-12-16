@@ -44,10 +44,6 @@ const AgentsSettingsSchema = z
   })
   .default({ default: 'claude', custom: [] })
 
-/** Classic is the Desk as it was; Tasks is the queue above the task list. */
-const HomeLayoutSchema = z.enum(['classic', 'tasks'])
-export type HomeLayout = z.infer<typeof HomeLayoutSchema>
-
 /** Tree is the repo → branch list; Inbox is the flat list of work threads (ADR 148). */
 const SidebarModeSchema = z.enum(['tree', 'inbox'])
 export type SidebarMode = z.infer<typeof SidebarModeSchema>
@@ -74,7 +70,6 @@ export const GlobalSettingsSchema = z.object({
       /** A session is named from its first prompt (session-names.ts, sessions/session-namer.ts). */
       nameSessionsFromPrompt: z.boolean().default(true),
       showUsageTab: z.boolean().default(true),
-      homeLayout: HomeLayoutSchema.default('tasks'),
       sidebarMode: SidebarModeSchema.default('tree'),
       /**
        * Which editor "Open in editor" launches, by id. Empty means detect —
@@ -89,7 +84,6 @@ export const GlobalSettingsSchema = z.object({
       hideSidebarOnHome: true,
       nameSessionsFromPrompt: true,
       showUsageTab: true,
-      homeLayout: 'tasks',
       sidebarMode: 'tree',
     }),
   // Bounded 1 minute to 30 days so "zero" or "a year" is a validation failure

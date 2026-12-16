@@ -87,12 +87,6 @@ export function carriedOverRows(
   return rows.filter((row) => !seen.has(row.id) && seen.add(row.id))
 }
 
-/** The bar under the estimate: an hour of review fills it. */
-const FULL_BAR_MINUTES = 60
-
-export const reviewLoadShare = (minutes: number): number =>
-  Math.min(100, Math.round((minutes / FULL_BAR_MINUTES) * 100))
-
 /** "Already running: 5 agents across 3 tasks."; null when no agent is working. */
 export function runningSentence(threads: readonly WorkThread[]): string | null {
   const working = threads.map((t) => t.sessions.filter((s) => s.state === 'working').length)

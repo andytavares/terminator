@@ -154,13 +154,11 @@ describe('terminalExcerpt', () => {
       getTerminalInstance: () => ({ readVisibleRows: () => rows }) as never,
     })
 
-  it('keeps the last 14 used lines and drops the blank rows under them', () => {
+  it('keeps every used line of the screen and drops the blank rows under them', () => {
     const lines = Array.from({ length: 20 }, (_, i) => `line ${i + 1}`)
     showTerminalRows([...lines, '', '  ', ''])
     const excerpt = terminalExcerpt('s1')
-    expect(excerpt).toHaveLength(14)
-    expect(excerpt[0]).toBe('line 7')
-    expect(excerpt.at(-1)).toBe('line 20')
+    expect(excerpt).toEqual(lines)
   })
 
   it('is empty for a screen of blank rows and for no session', () => {

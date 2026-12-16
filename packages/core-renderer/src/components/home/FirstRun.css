@@ -1,0 +1,71 @@
+/* Home before the first workspace: one sentence and three steps. */
+
+.first-run {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 640px;
+  margin: 32px 18px;
+}
+.first-run__lead {
+  margin: 0;
+  font-size: var(--tm-font-size-lg);
+  font-weight: 600;
+  color: var(--tm-text-primary);
+}
+.first-run__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.first-run__step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--tm-border);
+  border-radius: 8px;
+}
+.first-run__step[aria-current='step'] {
+  border-color: var(--tm-accent);
+  background: var(--tm-accent-dim);
+}
+.first-run__number {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--tm-overlay-subtle);
+  color: var(--tm-text-secondary);
+  font-style: normal;
+  font-size: var(--tm-font-size-sm);
+}
+.first-run__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--tm-text-secondary);
+  font-size: var(--tm-font-size-sm);
+}
+.first-run__text b {
+  color: var(--tm-text-primary);
+  font-size: var(--tm-font-size-md);
+  font-weight: 600;
+}
+.first-run__later {
+  flex: none;
+  color: var(--tm-text-faint);
+  font-size: var(--tm-font-size-sm);
+}
+.first-run__note {
+  margin: 0;
+  color: var(--tm-text-faint);
+  font-size: var(--tm-font-size-sm);
+}

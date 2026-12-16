@@ -113,19 +113,6 @@ describe('focus store — reloading', () => {
   })
 })
 
-describe('focus store: the Plan today band', () => {
-  it('toggles the band collapsed and persists it across days', async () => {
-    const store = await load()
-    expect(store.getState().planCollapsed).toBe(false)
-    store.getState().togglePlanCollapsed()
-    expect(store.getState().planCollapsed).toBe(true)
-    const stored = JSON.parse(localStorage.getItem('terminator.home.focus') as string)
-    expect(stored.planCollapsed).toBe(true)
-    vi.resetModules()
-    expect((await load()).getState().planCollapsed).toBe(true)
-  })
-})
-
 describe('focus store: storage', () => {
   it('keeps only the newest seven days', async () => {
     const days = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((d) => [`2026-10-0${d}`, []]))

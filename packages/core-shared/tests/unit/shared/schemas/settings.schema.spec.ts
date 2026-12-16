@@ -28,25 +28,18 @@ describe('GlobalSettingsSchema — ui.hideSidebarOnHome', () => {
   })
 })
 
-describe('GlobalSettingsSchema — ui.homeLayout', () => {
-  it('is Tasks when the settings have never set it', () => {
-    expect(
-      GlobalSettingsSchema.parse({ ...base, ui: { hasSeenWelcome: true } }).ui.homeLayout
-    ).toBe('tasks')
+describe('GlobalSettingsSchema — a profile that still stores ui.homeLayout', () => {
+  it.each(['classic', 'tasks', 'board'])('parses %s and drops the retired field', (homeLayout) => {
+    const parsed = GlobalSettingsSchema.safeParse({
+      ...base,
+      ui: { hasSeenWelcome: true, homeLayout },
+    })
+    expect(parsed.success).toBe(true)
+    expect(parsed.success && parsed.data.ui).not.toHaveProperty('homeLayout')
   })
 
-  it('is Tasks in the shipped defaults', () => {
-    expect(defaultGlobalSettings('/bin/zsh').ui.homeLayout).toBe('tasks')
-  })
-
-  it('keeps Classic and rejects a layout that does not exist', () => {
-    const ui = { hasSeenWelcome: true }
-    expect(
-      GlobalSettingsSchema.parse({ ...base, ui: { ...ui, homeLayout: 'classic' } }).ui.homeLayout
-    ).toBe('classic')
-    expect(
-      GlobalSettingsSchema.safeParse({ ...base, ui: { ...ui, homeLayout: 'board' } }).success
-    ).toBe(false)
+  it('does not ship the field in the defaults', () => {
+    expect(defaultGlobalSettings('/bin/zsh').ui).not.toHaveProperty('homeLayout')
   })
 })
 
@@ -91,7 +84,6 @@ describe('GlobalSettingsSchema defaults for fields an older file lacks', () => {
       hideSidebarOnHome: true,
       nameSessionsFromPrompt: true,
       showUsageTab: true,
-      homeLayout: 'tasks',
       sidebarMode: 'tree',
     })
   })

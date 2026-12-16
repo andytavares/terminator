@@ -1,11 +1,8 @@
 import { useWorkspaceStore } from '../../../../src/stores/workspace.store'
 import { useHomeFeedStore } from '../../../../src/stores/home-feed.store'
 import { useIntegrationsStore } from '../../../../src/stores/integrations.store'
-import { vi } from 'vitest'
-import { useExtensionRegistry } from '../../../../src/extensions/registry'
 import { fact } from '../sidebar/fixtures/facts'
 import { facet } from './fixtures'
-import type { MergedHomeFeed } from '../../../../../core-shared/src/schemas/home-feed.schema'
 import type { Issue, Project, Workspace } from '../../../../../core-shared/src/types/index'
 
 export const NOW = Date.now()
@@ -119,36 +116,6 @@ const issue = (key: string, title: string) =>
     branchName: null,
   }) as Issue
 
-/** Foundry's order for TAV-20: its facet names the command that opens the order. */
-export function seedFoundryOrder(): void {
-  useHomeFeedStore.setState({
-    facets: [
-      ...FACETS,
-      facet({
-        source: 'terminator.foundry',
-        kind: 'order',
-        workKey: { repoRoot: REPO_ROOT, branch: 'tav-20' },
-        open: { command: 'show-order', args: { orderId: 'WO-1' } },
-      }),
-    ],
-  })
-  useExtensionRegistry.setState({
-    workspaceTabs: new Map([
-      ['terminator.foundry', { id: 'terminator.foundry', label: 'Foundry', component: () => null }],
-    ]),
-  })
-}
-
-/** The extension API of a window where every command is registered; specs add it to their own. */
-export const extensionCommands = { hasCommand: vi.fn(async () => true), executeCommand: vi.fn() }
-
-/** What pressing "Open in Foundry" must run. */
-export const SHOW_ORDER = [
-  'terminator.foundry.command.show-order',
-  { projectId: null, sessionId: null, repoRoot: null },
-  { orderId: 'WO-1' },
-] as const
-
 /** Puts the workspace, tickets and published facets in the stores the Desk reads. */
 export function seedDesk(): void {
   useWorkspaceStore.setState({
@@ -162,18 +129,4 @@ export function seedDesk(): void {
     ]),
   })
   useHomeFeedStore.setState({ asks: [], facets: FACETS, measures: [], focus: [] })
-}
-
-/** What git-integration publishes for a failing pull request: an ask carrying Send to agent. */
-export const sendToAgentAsk: MergedHomeFeed['asks'][number] = {
-  id: 'fix:o/r#275',
-  kind: 'fix',
-  title: 'Check failed',
-  detail: '',
-  facts: [],
-  workKey: { repoRoot: '/repos/terminator', branch: 'tav-20' },
-  since: new Date(NOW).toISOString(),
-  actions: [{ id: 'send-to-agent', label: 'Send to agent' }],
-  open: { command: 'x' },
-  source: 'git-integration',
 }

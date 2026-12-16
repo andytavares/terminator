@@ -4,7 +4,7 @@ import type {
   GlobalSettings as GlobalSettingsValue,
   NotificationTarget,
 } from '../../../../core-shared/src/types/index'
-import type { HomeLayout, SidebarMode } from '../../../../core-shared/src/schemas/settings.schema'
+import type { SidebarMode } from '../../../../core-shared/src/schemas/settings.schema'
 import { parsePatterns, PATTERNS_PLACEHOLDER } from './patterns'
 import { AgentsSettings } from './AgentsSettings'
 import { EnvironmentsSettings } from './EnvironmentsSettings'
@@ -14,7 +14,6 @@ import './SettingsPanel.css'
 import { ThemeChoices } from './ThemeChoices'
 import { ScrollbackInput } from './ScrollbackInput'
 import { useSidebarMode } from '../sidebar/sidebar-mode'
-import { recordUse } from '../../usage/record'
 import { useFieldChangeCounter } from '../../usage/use-field-change-counter'
 
 const NOTIFICATION_TARGETS: Array<{ value: NotificationTarget; label: string }> = [
@@ -237,7 +236,6 @@ function InterfaceFields({ settings }: { settings: Settings }): React.JSX.Elemen
       <HideSidebarOnHomeField hide={settings.ui?.hideSidebarOnHome ?? true} />
       <NameTabsField />
       <ShowUsageTabField show={settings.ui?.showUsageTab ?? true} />
-      <HomeLayoutField layout={settings.ui?.homeLayout ?? 'tasks'} />
       <SidebarModeField />
       <StaleAfterField staleAfterMs={settings.sidebar.staleAfterMs} />
     </>
@@ -298,32 +296,6 @@ function NameTabsField(): React.JSX.Element {
       <span className="settings-section__hint">
         Gives a new tab a 2 or 3 word name from your first message. A link is named from its page
         title.
-      </span>
-    </div>
-  )
-}
-
-function HomeLayoutField({ layout }: { layout: HomeLayout }): React.JSX.Element {
-  const updateHomeLayout = useSettingsStore((s) => s.updateHomeLayout)
-  return (
-    <div className="settings-section__field">
-      <label className="settings-section__label" htmlFor="home-layout">
-        Home layout
-      </label>
-      <select
-        id="home-layout"
-        className="settings-section__input"
-        value={layout}
-        onChange={(e) => {
-          if (e.target.value === 'tasks') recordUse('core.home.layout.tasks')
-          void updateHomeLayout(e.target.value as HomeLayout)
-        }}
-      >
-        <option value="classic">Classic</option>
-        <option value="tasks">Tasks</option>
-      </select>
-      <span className="settings-section__hint">
-        Tasks shows what needs you, then your tasks. Classic keeps the Desk as it was.
       </span>
     </div>
   )

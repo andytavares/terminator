@@ -1,8 +1,8 @@
 import React from 'react'
 import { HOME_MEASURES } from '@terminator/extension-sdk/plain'
-import { ArrowUpRight } from 'lucide-react'
 import { useHomeFeedStore } from '../../stores/home-feed.store'
-import { useHomeView } from './home-view'
+import { useWorkThreads } from './useWorkThreads'
+import { isKeptAside } from '../../home/settle'
 import { useWeekMeasures, type WeekMeasures } from './useWeekMeasures'
 import { ArchivedTasks } from './ArchivedTasks'
 import { SettledTasks } from './SettledTasks'
@@ -18,18 +18,16 @@ function weekSentence(shipped: number | null, week: WeekMeasures | null): string
   return parts.length === 0 ? null : `This week: ${parts.join(' · ')}`
 }
 
-/** The week in one line, the way to Insights, and the settled and archived tasks. */
-export function HomeFooter(): React.JSX.Element {
+/** The week in one line, and the settled and archived tasks; nothing while all three are empty. */
+export function HomeFooter(): React.JSX.Element | null {
   const shipped = useHomeFeedStore((s) => s.measures.find((m) => m.id === HOME_MEASURES.shipped))
   const week = useWeekMeasures()
-  const show = useHomeView((s) => s.show)
+  const { threads, settledThreads } = useWorkThreads()
   const sentence = weekSentence(shipped?.value ?? null, week)
+  if (!sentence && settledThreads.length === 0 && !threads.some(isKeptAside)) return null
   return (
     <footer className="home-foot">
       {sentence && <span>{sentence}</span>}
-      <button type="button" className="desk-link" onClick={() => show('insights')}>
-        Open Insights <ArrowUpRight aria-hidden="true" />
-      </button>
       <span className="home-foot__spacer" />
       <SettledTasks />
       <ArchivedTasks />

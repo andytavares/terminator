@@ -7,6 +7,11 @@
   gap: 6px;
   margin: 14px 18px 0;
 }
+.pulse__date {
+  margin-right: 8px;
+  color: var(--tm-text-secondary);
+  white-space: nowrap;
+}
 .pulse__count {
   display: inline-flex;
   align-items: center;
@@ -44,8 +49,14 @@
 }
 .plan-strip__actions {
   display: flex;
+  align-items: center;
   gap: 6px;
   margin-left: auto;
+}
+.plan-strip__hint {
+  margin-right: 6px;
+  color: var(--tm-text-secondary);
+  font-size: var(--tm-font-size-sm);
 }
 
 .tasks-body > .quiet,

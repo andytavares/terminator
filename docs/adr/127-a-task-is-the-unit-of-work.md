@@ -48,7 +48,7 @@ The Desk also stated things it did not know:
 
 ### Amends ADR 054
 
-- **Home** is the Tasks layout by default: a pulse line, a plan strip, the Needs you queue, the task list and a footer. The Desk as ADR 054 left it stays as the **Classic** layout (setting `ui.homeLayout`). The Ledger and Logbook choice of ADR 054 is unchanged.
+- **Home** is the Tasks layout by default: a pulse line, a plan strip, the Needs you queue, the task list and a footer. The Desk as ADR 054 left it stayed as the **Classic** layout (setting `ui.homeLayout`) until it was retired; see the note at the end. The Ledger and Logbook choice of ADR 054 is unchanged.
 - **Needs-you** is no longer only inferred from the bell and the screen. A hook-reported ask is a fact. The bell and the choice prompt (decision 5 of ADR 054) remain, but the app marks them as guesses.
 - **Overview** keeps its wall and its one grid. Its **Then by** gains **Task**. **Task** bands tiles by task through order and style alone, so the app re-parents no tile.
 - The session description and per-session link (decisions 3 and 4 of ADR 054) are unchanged. The ticket of a task joins before a branch.
@@ -67,3 +67,7 @@ The Desk also stated things it did not know:
 - The app adds the hook entries to a user-level Claude settings file. Claude Code runs the hooks for every session on the machine. The command returns at once outside a Terminator terminal.
 - A Claude Code session whose hooks were removed reads Running only while output flows, as before.
 - `tests/e2e/tools/capture-session-home-screenshots.spec.ts` retakes the Home screenshots in the user guide.
+
+## Note: Classic retired
+
+The Classic layout and the `ui.homeLayout` setting are gone, and everyone gets the Tasks layout. A stored profile that still holds `homeLayout` opens on Tasks: the settings schema is not strict, so the field is dropped when the file is read.

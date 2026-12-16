@@ -3,7 +3,6 @@ import {
   carriedOverRows,
   estimatedReviewMinutes,
   planSentence,
-  reviewLoadShare,
   yesterdayKey,
 } from '../../../../src/home/plan-the-day'
 import type { FocusItem } from '../../../../src/home/focus'
@@ -111,12 +110,5 @@ describe('carriedOverRows', () => {
     expect(carriedOverRows([focus('a')], [candidate('t1')], [focus('a')]).map((r) => r.id)).toEqual(
       ['t1']
     )
-  })
-})
-
-describe('reviewLoadShare', () => {
-  it('fills the bar at an hour of reviews, never past it', () => {
-    expect(reviewLoadShare(30)).toBe(50)
-    expect(reviewLoadShare(240)).toBe(100)
   })
 })

@@ -8,17 +8,12 @@ describe('storedFocusOf', () => {
     expect(storedFocusOf({ days: { '2026-10-18': [item] } })).toEqual({
       days: { '2026-10-18': [item] },
       planDismissedOn: null,
-      planCollapsed: false,
     })
   })
 
-  it('reads an older stored value without planCollapsed as not collapsed', () => {
-    const stored = { days: {}, planDismissedOn: '2026-10-17' }
-    expect(storedFocusOf(stored)).toEqual({
-      days: {},
-      planDismissedOn: '2026-10-17',
-      planCollapsed: false,
-    })
+  it('reads a value saved with the retired planCollapsed flag and drops the flag', () => {
+    const stored = { days: {}, planDismissedOn: '2026-10-17', planCollapsed: 'yes' }
+    expect(storedFocusOf(stored)).toEqual({ days: {}, planDismissedOn: '2026-10-17' })
   })
 
   it('keeps a ticket or a branch work key and the stored fields', () => {
@@ -31,7 +26,7 @@ describe('storedFocusOf', () => {
         detail: 'pull request #271',
       },
     ]
-    const stored = { days: { d: keyed }, planDismissedOn: 'd', planCollapsed: true }
+    const stored = { days: { d: keyed }, planDismissedOn: 'd' }
     expect(storedFocusOf(stored)).toEqual(stored)
   })
 })
@@ -43,7 +38,6 @@ describe('storedFocusOf: what it refuses', () => {
     ['days that are not lists', { days: { d: 'x' } }],
     ['an item without a title', { days: { d: [{ id: 'f1', doneByHand: false }] } }],
     ['a work key of neither kind', { days: { d: [{ ...item, workKey: { key: 'TAV-1' } }] } }],
-    ['a collapsed flag that is not a boolean', { days: {}, planCollapsed: 'yes' }],
   ])('refuses %s', (_name, value) => {
     expect(storedFocusOf(value)).toBeNull()
   })

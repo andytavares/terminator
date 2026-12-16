@@ -13,11 +13,7 @@ import type {
   WorkspaceEnvironments,
 } from '../../../core-shared/src/schemas/environment.schema'
 import { defaultGlobalSettings } from '../../../core-shared/src/settings-defaults'
-import type {
-  HomeLayout,
-  SidebarMode,
-  Theme,
-} from '../../../core-shared/src/schemas/settings.schema'
+import type { SidebarMode, Theme } from '../../../core-shared/src/schemas/settings.schema'
 
 type ResolvedTheme = 'dark' | 'light'
 
@@ -47,7 +43,6 @@ interface SettingsState {
   updateHideSidebarOnHome: (hide: boolean) => Promise<void>
   updateShowUsageTab: (show: boolean) => Promise<void>
   updateNameSessionsFromPrompt: (on: boolean) => Promise<void>
-  updateHomeLayout: (layout: HomeLayout) => Promise<void>
   updateSidebarMode: (mode: SidebarMode) => Promise<void>
   updatePromptForName: (enabled: boolean) => Promise<void>
   updateNotificationDefaultTargets: (targets: NotificationTarget[]) => Promise<void>
@@ -210,7 +205,6 @@ function preferenceSlice(
   | 'updateShowMetricsBar'
   | 'updateHideSidebarOnHome'
   | 'updateShowUsageTab'
-  | 'updateHomeLayout'
   | 'updateSidebarMode'
   | 'updateNotificationDefaultTargets'
   | 'updateNotificationOverride'
@@ -222,7 +216,6 @@ function preferenceSlice(
     updateShowMetricsBar: (show) => saveGlobal(set, { ui: { showMetricsBar: show } }),
     updateHideSidebarOnHome: (hide) => saveGlobal(set, { ui: { hideSidebarOnHome: hide } }),
     updateShowUsageTab: (show) => saveGlobal(set, { ui: { showUsageTab: show } }),
-    updateHomeLayout: (layout) => saveGlobal(set, { ui: { homeLayout: layout } }),
     updateSidebarMode: (mode) => saveGlobal(set, { ui: { sidebarMode: mode } }),
     updateNotificationDefaultTargets: (targets) =>
       saveGlobal(set, { notifications: { defaultTargets: targets } }),

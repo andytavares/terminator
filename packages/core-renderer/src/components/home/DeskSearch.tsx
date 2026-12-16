@@ -51,7 +51,7 @@ const SearchBox = forwardRef<HTMLInputElement, { text: string; onEnter: () => vo
           ref={ref}
           type="search"
           aria-label="Search work"
-          placeholder="Search work, or type to start…"
+          placeholder="Search tasks, or type to start work"
           value={text}
           onChange={(event) => useDeskFilter.getState().setText(event.target.value)}
           onKeyDown={(event) => {
