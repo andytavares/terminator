@@ -6,14 +6,20 @@ import { PlanStrip } from './PlanStrip'
 import { WaitedOnYou } from './WaitedOnYou'
 import type { DeskState } from './useDeskModel'
 
-/** Needs you is counted once, in its own section's heading, so the line leaves it out. */
-const PULSE_STATES = TASK_STATES.filter((state) => state !== 'needs-you')
-
-const WORDS: Record<Exclude<TaskState, 'needs-you'>, string> = {
+const WORDS: Record<TaskState, string> = {
+  'needs-you': 'needs you',
   running: 'running',
   waiting: 'waiting on others',
   quiet: 'quiet',
   done: 'done',
+}
+
+/** "Saturday 18 October". */
+function deskDate(now: number): string {
+  const day = new Date(now)
+  const formatPart = (options: Intl.DateTimeFormatOptions): string =>
+    day.toLocaleDateString('en-GB', options)
+  return `${formatPart({ weekday: 'long' })} ${formatPart({ day: 'numeric' })} ${formatPart({ month: 'long' })}`
 }
 
 /** Each state counts the open tasks in it. */
@@ -24,34 +30,42 @@ function pulseCounts(desk: Pick<DeskState, 'threads'>): Record<TaskState, number
   ) as Record<TaskState, number>
 }
 
-/** The status line: the states other than Needs you as counts, the empty ones left out, each
- *  narrowing Home to its state; then the wait of the day and the plan's buttons. */
+/** One state's count; pressing it narrows Home to that state, and pressing it again lifts that. */
+function PulseCount({ state, count }: { state: TaskState; count: number }): React.JSX.Element {
+  const pressed = useDeskFilter((s) => s.taskState)
+  const setTaskState = useDeskFilter((s) => s.setTaskState)
+  return (
+    <button
+      type="button"
+      className="pulse__count"
+      aria-pressed={pressed === state}
+      onClick={() => setTaskState(pressed === state ? null : state)}
+    >
+      <span aria-hidden="true" className="pulse__glyph">
+        <StateGlyph state={state} />
+      </span>
+      <b>{count}</b> {WORDS[state]}
+    </button>
+  )
+}
+
+/** The status line: the date, then every state that has tasks as a count that narrows Home to it,
+ *  then the wait of the day and the plan's offer, which needs tasks to pick from. */
 export function PulseLine({
   desk,
 }: {
   desk: Pick<DeskState, 'threads' | 'now'>
 }): React.JSX.Element {
-  const pressed = useDeskFilter((s) => s.taskState)
-  const setTaskState = useDeskFilter((s) => s.setTaskState)
   const counts = pulseCounts(desk)
+  const withTasks = TASK_STATES.filter((state) => counts[state] > 0)
   return (
     <div className="pulse" role="group" aria-label="Task states">
-      {PULSE_STATES.filter((state) => counts[state] > 0).map((state) => (
-        <button
-          key={state}
-          type="button"
-          className="pulse__count"
-          aria-pressed={pressed === state}
-          onClick={() => setTaskState(pressed === state ? null : state)}
-        >
-          <span aria-hidden="true" className="pulse__glyph">
-            <StateGlyph state={state} />
-          </span>
-          <b>{counts[state]}</b> {WORDS[state]}
-        </button>
+      <span className="pulse__date">{deskDate(desk.now)}</span>
+      {withTasks.map((state) => (
+        <PulseCount key={state} state={state} count={counts[state]} />
       ))}
       <WaitedOnYou now={desk.now} className="pulse__fact" />
-      <PlanStrip now={desk.now} />
+      {withTasks.length > 0 && <PlanStrip now={desk.now} />}
     </div>
   )
 }

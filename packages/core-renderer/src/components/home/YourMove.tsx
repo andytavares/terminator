@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React from 'react'
 import {
   CircleCheck,
   CircleX,
@@ -9,7 +9,7 @@ import {
   MessageCircleQuestion,
   type LucideIcon,
 } from 'lucide-react'
-import { Button, Kbd } from '@terminator/extension-ui'
+import { Button, Chip, Kbd } from '@terminator/extension-ui'
 import { AnswerInPlace } from './AnswerInPlace'
 import { SnoozeMenu } from './SnoozeMenu'
 import type { AskHandlers, DeskCursor } from './use-desk-controller'
@@ -34,25 +34,13 @@ function workLabel(workKey: WorkKey | null): string {
   return 'tracker' in workKey ? workKey.key : workKey.branch
 }
 
-/** Whether focus is inside the element that takes the handlers; key hints show only then. */
-export function useFocusWithin() {
-  const [focused, setFocused] = useState(false)
-  const handlers = {
-    onFocus: () => setFocused(true),
-    onBlur: (event: React.FocusEvent) => {
-      if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false)
-    },
-  }
-  return { focused, handlers }
-}
-
-/** The queue header: the keys that act on it. */
+/** The queue header: the keys that act on it, always listed so a new operator learns them. */
 export function QueueKeyHints(): React.JSX.Element {
   return (
     <span className="move__hint">
       <span>
-        <Kbd>1</Kbd>–<Kbd>9</Kbd> answer · <Kbd>R</Kbd> reply · <Kbd>T</Kbd> terminal · <Kbd>H</Kbd>{' '}
-        snooze
+        <Kbd>1</Kbd>–<Kbd>9</Kbd> answer · <Kbd>R</Kbd> reply · <Kbd>T</Kbd> open terminal ·{' '}
+        <Kbd>H</Kbd> snooze
       </span>{' '}
       ·{' '}
       <span>
@@ -82,11 +70,8 @@ export function AskRow(props: AskRowProps): React.JSX.Element {
         aria-current={cursor.selectedId === ask.id || undefined}
         onClick={() => handlers.select(ask.id)}
       >
-        <AskSummary ask={ask} workTitle={props.workTitle} />
+        <AskSummary ask={ask} workTitle={props.workTitle} now={now} />
         {!expanded && <AskRowActions ask={ask} handlers={handlers} />}
-        <span className="mi__age" data-hot={isHot(ask, now) || undefined}>
-          {ageLabel(ask.since, now)}
-        </span>
       </div>
       <AskExtras {...props} />
     </li>
@@ -115,6 +100,7 @@ function AskExtras(props: AskRowProps): React.JSX.Element {
 interface AskSummaryProps {
   ask: DeskAsk
   workTitle?: string
+  now: number
 }
 
 /** Core's own asks have a stock title ("Needs you"); the question or the line says more. */
@@ -126,10 +112,23 @@ function leadOf(ask: DeskAsk): string {
   return ask.kind === 'finished' ? `Finished · ${ask.detail}` : ask.detail
 }
 
-/** Under the lead and its detail: the work item, where it runs, and why core only guesses it asks. */
-function contextLineOf({ ask, workTitle }: AskSummaryProps): string {
-  const guess = ask.inferred && ask.askSignal ? `guessed: ${ASK_SIGNAL_REASONS[ask.askSignal]}` : ''
-  return [workTitle, ask.where ?? workLabel(ask.workKey), guess].filter(Boolean).join(' · ')
+/** Under the question: the task, where it runs, why core only guesses it asks, and how long ago. */
+function AskMeta({ ask, workTitle, now }: AskSummaryProps): React.JSX.Element {
+  const where = ask.where ?? workLabel(ask.workKey)
+  return (
+    <small className="mi__meta">
+      {workTitle && <b>{workTitle}</b>}
+      {where && <span className="mi__where">{where}</span>}
+      {ask.inferred && (
+        <span title={ask.askSignal ? `Guessed: ${ASK_SIGNAL_REASONS[ask.askSignal]}` : undefined}>
+          <Chip tone="waiting">Guessed from the screen</Chip>
+        </span>
+      )}
+      <span className="mi__age" data-hot={isHot(ask, now) || undefined}>
+        {`asked ${ageLabel(ask.since, now)} ago`}
+      </span>
+    </small>
+  )
 }
 
 /** The kind's icon, then what the ask says, led by the question. */
@@ -151,10 +150,12 @@ function QuestionFirst(props: AskSummaryProps): React.JSX.Element {
   const { ask } = props
   return (
     <span className="mi__lead">
-      <b title={ask.detail || undefined}>{leadOf(ask)}</b>
+      <b className="mi__question" title={ask.detail || undefined}>
+        {leadOf(ask)}
+      </b>
       {ask.facts.length > 0 && <em>{ask.facts.join(' · ')}</em>}
       {!hasStockTitle(ask) && ask.detail && <span className="mi__detail">{ask.detail}</span>}
-      <small>{contextLineOf(props)}</small>
+      <AskMeta {...props} />
     </span>
   )
 }

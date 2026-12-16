@@ -26,42 +26,27 @@ function threadWith(key: string, laneStates: TaskState[]): WorkThread {
 const idsOf = (groups: ReturnType<typeof taskGroups>) =>
   groups.map((g) => [g.id, g.threads.map((t) => t.key)])
 
-describe('taskGroups — the Needs you queue shows', () => {
-  it('puts a needs-you task in the group of its most urgent other lane', () => {
+describe('taskGroups — a task that asks', () => {
+  it('files under Needs you, as its glyph and now line say, whatever its other lanes do', () => {
     const asking = threadWith('rate-limits', ['needs-you', 'quiet', 'running'])
-    expect(idsOf(taskGroups([asking], 'move', { queueShown: true }))).toEqual([
-      ['running', ['rate-limits']],
-    ])
+    expect(idsOf(taskGroups([asking], 'move'))).toEqual([['needs-you', ['rate-limits']]])
   })
 
-  it('puts a task whose only lane asks in Quiet', () => {
+  it('files a task whose only lane asks under Needs you', () => {
     const asking = threadWith('staging-429s', ['needs-you'])
-    expect(idsOf(taskGroups([asking], 'move', { queueShown: true }))).toEqual([
-      ['quiet', ['staging-429s']],
-    ])
+    expect(idsOf(taskGroups([asking], 'move'))).toEqual([['needs-you', ['staging-429s']]])
   })
 
-  it('does not move a task into Done because one lane is done', () => {
+  it('files a half-shipped task that asks under Needs you, not Done', () => {
     const asking = threadWith('half-shipped', ['needs-you', 'done'])
-    expect(idsOf(taskGroups([asking], 'move', { queueShown: true }))).toEqual([
-      ['quiet', ['half-shipped']],
-    ])
+    expect(idsOf(taskGroups([asking], 'move'))).toEqual([['needs-you', ['half-shipped']]])
   })
 
-  it('leaves the threads in place when grouped by repo or by none', () => {
+  it('keeps the task in place when grouped by workspace or by none', () => {
     const asking = threadWith('rate-limits', ['needs-you', 'running'])
-    const [byRepo] = taskGroups([asking], 'repo', { queueShown: true })
+    const [byRepo] = taskGroups([asking], 'repo')
     expect(byRepo.threads[0].state).toBe('needs-you')
-    const [all] = taskGroups([asking], 'none', { queueShown: true })
+    const [all] = taskGroups([asking], 'none')
     expect(all.threads[0].state).toBe('needs-you')
-  })
-})
-
-describe('taskGroups — the Needs you queue is hidden', () => {
-  it('keeps a needs-you task in its Needs you group', () => {
-    const asking = threadWith('rate-limits', ['needs-you', 'running'])
-    expect(idsOf(taskGroups([asking], 'move', { queueShown: false }))).toEqual([
-      ['needs-you', ['rate-limits']],
-    ])
   })
 })

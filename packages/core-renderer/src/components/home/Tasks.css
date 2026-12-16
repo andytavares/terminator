@@ -31,6 +31,12 @@
   font-size: var(--tm-font-size-md);
   font-weight: 600;
 }
+.task-list__count,
+.task-group__count {
+  color: var(--tm-text-secondary);
+  font-size: var(--tm-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
 .task-list__head .desk-group-menu {
   margin-left: auto;
 }

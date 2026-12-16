@@ -17,7 +17,8 @@ import {
 const HOUR_MS = 3_600_000
 const AFTERNOON_HOUR = 14
 const TOMORROW_HOUR = 9
-const EXCERPT_LINES = 14
+/** How many lines of the agent's screen the answer band previews before the whole screen is asked for. */
+export const PREVIEW_LINES = 4
 const CHOICE_ACTION = /^choice-(\d+)$/
 
 export interface SnoozeChoice {
@@ -65,13 +66,13 @@ export async function runFeedAction(
   return result.ok
 }
 
-/** The last lines of the session's screen, as text; empty when its terminal is not open. */
+/** The lines of the session's screen that hold text; empty when its terminal is not open. */
 export function terminalExcerpt(sessionId: string | undefined): string[] {
   if (sessionId === undefined) return []
   const rows = useSessionStore.getState().getTerminalInstance(sessionId)?.readVisibleRows() ?? []
   let end = rows.length
   while (end > 0 && rows[end - 1].trim() === '') end--
-  return rows.slice(Math.max(0, end - EXCERPT_LINES), end)
+  return rows.slice(0, end)
 }
 
 /** Opens an http(s) link; main's window-open handler hands it to the browser. */

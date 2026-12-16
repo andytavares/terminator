@@ -151,6 +151,11 @@ describe('HomeScreen — keys — search', () => {
     await user.keyboard('{Meta>}k{/Meta}')
     expect(screen.getByRole('searchbox', { name: 'Search work' }).matches(':focus')).toBe(true)
   })
+
+  it('invites a search or a prompt in words that fit the field', () => {
+    render(<HomeScreen />)
+    expect(screen.getByPlaceholderText('Search tasks, or type to start work')).toBeTruthy()
+  })
 })
 
 const bareThread = {

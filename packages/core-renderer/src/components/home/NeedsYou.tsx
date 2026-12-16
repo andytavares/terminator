@@ -1,6 +1,6 @@
 import React from 'react'
 import { MessageCircleQuestion, CircleCheck } from 'lucide-react'
-import { AskRow, QueueKeyHints, useFocusWithin } from './YourMove'
+import { AskRow, QueueKeyHints } from './YourMove'
 import { threadOfAsk } from '../../home/ask-threads'
 import { useListedOnHome } from './asks-on-home'
 import { QuietHeadline } from './QuietDesk'
@@ -9,7 +9,7 @@ import type { DeskState } from './useDeskModel'
 import './YourMove.css'
 
 export interface NeedsYouProps {
-  desk: Pick<DeskState, 'asks' | 'now' | 'counts' | 'threads'>
+  desk: Pick<DeskState, 'asks' | 'now' | 'threads'>
   cursor: DeskCursor
   handlers: AskHandlers
 }
@@ -21,31 +21,34 @@ function openCursor(desk: NeedsYouProps['desk'], cursor: DeskCursor): DeskCursor
   return { ...cursor, expandedId: cursor.expandedId ?? opened }
 }
 
-/** One dashed line when nothing asks: status by exception. */
+/** One calm line when nothing asks: status by exception, and how many tasks run meanwhile. */
 function NothingNeedsYou({ running }: { running: number }): React.JSX.Element {
   return (
     <div className="quiet">
       <CircleCheck aria-hidden="true" className="quiet__icon" />
-      <span>
-        <QuietHeadline />{' '}
-        {running > 0 && `${running} ${running === 1 ? 'agent is' : 'agents are'} running.`}
-      </span>
+      <QuietHeadline />
+      {running > 0 && (
+        <span>
+          {`${running} ${running === 1 ? 'task is' : 'tasks are'} running. Home tells you when ${running === 1 ? 'it needs' : 'one needs'} you.`}
+        </span>
+      )}
     </div>
   )
 }
 
 /** Everything waiting on the operator, across every task, reported asks before guessed ones. */
 export function NeedsYou({ desk, cursor, handlers }: NeedsYouProps): React.JSX.Element {
-  const focusWithin = useFocusWithin()
   useListedOnHome(desk.asks)
-  if (desk.asks.length === 0) return <NothingNeedsYou running={desk.counts.agentsWorking} />
+  if (desk.asks.length === 0)
+    return <NothingNeedsYou running={desk.threads.filter((t) => t.state === 'running').length} />
   const shown = openCursor(desk, cursor)
   return (
-    <section className="move" aria-label="Needs you" {...focusWithin.handlers}>
+    <section className="move" aria-label="Needs you">
       <header className="move__header">
         <MessageCircleQuestion aria-hidden="true" className="move__header-icon" />
-        <h2 className="move__title">Needs you · {desk.asks.length}</h2>
-        {focusWithin.focused && <QueueKeyHints />}
+        <h2 className="move__title">Needs you</h2>
+        <span className="move__count">{desk.asks.length}</span>
+        <QueueKeyHints />
       </header>
       <ul className="move__list">
         {desk.asks.map((ask) => (

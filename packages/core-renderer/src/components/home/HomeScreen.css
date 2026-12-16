@@ -35,13 +35,8 @@
   font-size: var(--tm-font-size-lg);
   font-weight: 600;
 }
-.hd__date,
 .hd__start {
   white-space: nowrap;
-}
-.hd__date {
-  color: var(--tm-text-secondary);
-  font-size: var(--tm-font-size-sm);
 }
 .hd .tmui-segmented {
   margin-left: 8px;
@@ -50,7 +45,7 @@
   flex: 1;
 }
 .hd__search {
-  width: min(330px, 100%);
+  width: min(380px, 100%);
 }
 .hd__start .tmui-kbd {
   background: transparent;

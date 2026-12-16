@@ -3,7 +3,6 @@ import type { WorkThread } from './work-threads'
 
 export interface DeskCounts {
   yourMove: number
-  agentsWorking: number
   waitingOnOthers: number
   failingChecks: number
 }
@@ -13,10 +12,6 @@ export function deskCounts(asks: readonly HomeAsk[], threads: readonly WorkThrea
   const live = threads.filter((t) => !t.archived)
   return {
     yourMove: asks.length,
-    agentsWorking: threads.reduce(
-      (sum, t) => sum + t.sessions.filter((s) => s.state === 'working').length,
-      0
-    ),
     waitingOnOthers: live.filter((t) => t.state === 'waiting').length,
     failingChecks: threads
       .flatMap((t) => t.facets)

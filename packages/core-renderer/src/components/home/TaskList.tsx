@@ -35,7 +35,8 @@ function GroupHeading({ group }: { group: DeskGroup }): React.JSX.Element {
   return (
     <div className={toggle ? 'task-group task-group--toggle' : 'task-group'} {...toggle}>
       {isState(group.id) && <StateGlyph state={group.id} />}
-      <h3>{`${group.label} · ${group.threads.length}`}</h3>
+      <h3>{group.label}</h3>
+      <span className="task-group__count">{group.threads.length}</span>
       {toggle && (
         <span className="task-group__toggle" aria-hidden="true">
           {expanded ? 'Hide ▾' : 'Show ▸'}
@@ -63,11 +64,14 @@ export function TaskList(): React.JSX.Element {
   const now = useNow(MINUTE_MS)
   const { text, taskState } = useDeskFilter()
   const shown = filterThreads(threads, { text, taskState })
-  const groups = taskGroups(shown, groupBy, { queueShown: !taskState })
+  const groups = taskGroups(shown, groupBy)
   return (
     <section aria-label="Tasks" className="task-list">
       <div className="task-list__head">
-        <h2>{`Tasks · ${groups.reduce((total, g) => total + g.threads.length, 0)}`}</h2>
+        <h2>Tasks</h2>
+        <span className="task-list__count">
+          {groups.reduce((total, g) => total + g.threads.length, 0)}
+        </span>
         <DeskGroupMenu />
       </div>
       {groups.map((group) => (

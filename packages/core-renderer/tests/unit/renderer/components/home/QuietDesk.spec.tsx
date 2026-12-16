@@ -32,8 +32,7 @@ const handoff = (id: string, status: Handoff['status'] = 'open'): Handoff => ({
   ticked: [],
 })
 
-const counts = { yourMove: 0, agentsWorking: 0, waitingOnOthers: 0, failingChecks: 0 }
-const quietDesk = { asks: [], now: Date.now(), counts, threads: [] } as NeedsYouProps['desk']
+const quietDesk = { asks: [], now: Date.now(), threads: [] } as NeedsYouProps['desk']
 const cursor = { selectedId: null, expandedId: null, snoozingId: null, replying: false }
 
 beforeEach(() => {

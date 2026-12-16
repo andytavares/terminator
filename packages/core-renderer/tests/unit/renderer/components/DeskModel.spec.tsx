@@ -82,11 +82,11 @@ describe('useOrderedThreadKeys', () => {
   it('lists the rows as drawn: by state, with archived work left out', () => {
     act(() => useDeskSelection.getState().toggleGroup('quiet'))
     const { result } = renderHook(() => useOrderedThreadKeys())
-    // TAV-31 asks, so Needs you above the list holds it and the list files it under its other lanes.
+    // TAV-31 asks, so the list files it under Needs you, first.
     expect(result.current).toEqual([
+      'linear:TAV-31',
       'linear:TAV-20',
       `${REPO_ROOT}#tav-14`,
-      'linear:TAV-31',
       'session:scratch',
     ])
     act(() => useParkedThreads.getState().park('session:scratch'))

@@ -100,8 +100,8 @@ describe('A numbered question in one lane of a task', () => {
     screenSettles('api-gateway', ASKING_ROWS)
 
     const tasks = screen.getByRole('region', { name: 'Tasks' })
-    await user.click(await within(tasks).findByRole('button', { name: 'Show Quiet' }))
     expect(within(tasks).getAllByRole('button', { name: TASK.title })).toHaveLength(1)
+    expect(within(tasks).getByRole('heading', { level: 3 }).textContent).toBe('Needs you')
     const needsYou = await screen.findByRole('region', { name: 'Needs you' })
     expect(within(needsYou).getAllByRole('listitem')).toHaveLength(1)
     expect(within(needsYou).getByText(QUESTION)).toBeTruthy()
@@ -115,6 +115,31 @@ describe('A numbered question in one lane of a task', () => {
     screenSettles('api-gateway', ['answered-1'])
     expect(screen.queryByRole('region', { name: 'Needs you' })).toBeNull()
     expect(screen.getByText('Nothing needs you.')).toBeTruthy()
+  })
+})
+
+describe('The terminal preview of a question', () => {
+  const EARLIER = ['npm run build', 'built in 2s', 'Running checks']
+
+  it('shows the last 4 lines, and the whole screen once asked', async () => {
+    const user = userEvent.setup()
+    render(<HomeScreen />)
+    screenSettles('api-gateway', [...EARLIER, ...ASKING_ROWS])
+    const preview = await screen.findByLabelText('Terminal excerpt')
+    expect(preview.textContent?.split('\n')).toEqual(ASKING_ROWS)
+    await user.click(screen.getByRole('button', { name: 'Show the whole screen' }))
+    expect(screen.getByLabelText('Terminal excerpt').textContent?.split('\n')).toEqual([
+      ...EARLIER,
+      ...ASKING_ROWS,
+    ])
+    expect(screen.queryByRole('button', { name: 'Show the whole screen' })).toBeNull()
+  })
+
+  it('offers no toggle when the screen fits in 4 lines', async () => {
+    render(<HomeScreen />)
+    screenSettles('api-gateway', ASKING_ROWS)
+    await screen.findByLabelText('Terminal excerpt')
+    expect(screen.queryByRole('button', { name: 'Show the whole screen' })).toBeNull()
   })
 })
 

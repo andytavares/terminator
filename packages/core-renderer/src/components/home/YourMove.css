@@ -24,6 +24,10 @@
   font-weight: 600;
   color: var(--tm-text-primary);
 }
+.move__count {
+  color: var(--tm-text-secondary);
+  font-size: var(--tm-font-size-sm);
+}
 .move__hint {
   margin-left: auto;
   display: flex;
@@ -48,14 +52,14 @@
 }
 .mi {
   display: grid;
-  grid-template-columns: 22px 1fr auto 58px;
+  grid-template-columns: 22px 1fr auto;
   align-items: start;
   gap: 12px;
   padding: 8px 14px;
   cursor: pointer;
 }
 .mi[data-expanded] {
-  grid-template-columns: 22px 1fr 58px;
+  grid-template-columns: 22px 1fr;
 }
 .mi[aria-current] {
   background: var(--tm-overlay-soft);
@@ -90,16 +94,30 @@
   min-width: 0;
   align-self: first baseline;
 }
-.mi__lead b {
+.mi__question {
+  font-size: var(--tm-font-size-2xl);
   font-weight: 600;
+  line-height: 1.25;
 }
 .mi__lead em {
   font-style: normal;
   color: var(--tm-text-secondary);
 }
-.mi__lead small {
-  color: var(--tm-text-faint);
+.mi__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 4px;
+  color: var(--tm-text-secondary);
   font-size: var(--tm-font-size-sm);
+}
+.mi__meta b {
+  color: var(--tm-text-primary);
+  font-weight: 600;
+}
+.mi__where {
+  font-family: var(--tm-font-mono);
 }
 .mi__lead .mi__detail {
   display: -webkit-box;
@@ -123,12 +141,8 @@
   margin-right: 6px;
 }
 .mi__age {
-  /* The age's smaller text shares the first line's baseline with the question. */
-  align-self: first baseline;
-  color: var(--tm-text-secondary);
-  text-align: right;
+  margin-left: auto;
   font-variant-numeric: tabular-nums;
-  font-size: var(--tm-font-size-sm);
 }
 .mi__age[data-hot] {
   color: var(--tm-warning);
@@ -136,8 +150,7 @@
 
 .answer {
   display: grid;
-  grid-template-columns: 1fr 330px;
-  gap: 16px;
+  gap: 10px;
   padding: 4px 14px 14px 48px;
 }
 .answer__term {
@@ -153,20 +166,23 @@
   white-space: pre;
   overflow: hidden;
 }
-.answer__side {
-  display: grid;
+.answer__preview {
+  display: flex;
+  align-items: flex-start;
   gap: 8px;
-  align-content: start;
 }
-.answer__side .tmui-button {
-  justify-content: flex-start;
+.answer__preview .answer__term {
+  flex: 1;
+  min-width: 0;
+}
+.answer__side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 .answer__side .tmui-button .tmui-kbd {
   margin-right: 6px;
-}
-.answer__label {
-  color: var(--tm-text-secondary);
-  font-size: var(--tm-font-size-sm);
 }
 .answer__more {
   display: flex;
@@ -199,7 +215,8 @@
 
 .quiet {
   margin: 14px 18px 0;
-  border: 1px dashed var(--tm-border-strong);
+  border: 1px solid var(--tm-border);
+  background: var(--tm-bg-card);
   border-radius: 10px;
   padding: 12px 14px;
   display: flex;

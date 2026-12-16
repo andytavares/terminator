@@ -42,14 +42,14 @@ async function clickOnceDrawn(control: Locator): Promise<void> {
 async function opensOnHomeWithNothingOpen(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible()
   await expect(page.getByText('Nothing needs you.')).toBeVisible()
-  await expect(tasks(page).getByText('Tasks · 0')).toBeVisible()
+  await expect(tasks(page).locator('.task-list__count')).toHaveText('0')
 }
 
 async function listsTerminalUnderItsWork(page: Page): Promise<void> {
   await createWorkspace(page, 'Repo One', e2eTempDir('home-'))
   await addAndSelectProject(page, 'Repo One', BRANCH)
   await openHome(page)
-  await expect(tasks(page).getByText('Tasks · 1')).toBeVisible()
+  await expect(tasks(page).locator('.task-list__count')).toHaveText('1')
   await expect(tasks(page).getByRole('button', { name: BRANCH })).toBeVisible()
 }
 

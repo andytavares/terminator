@@ -46,7 +46,7 @@ export function HomeScreen(_props: HomeScreenProps = {}): React.JSX.Element {
 
   return (
     <section className="desk" aria-label="Home" tabIndex={-1} ref={rootRef} onKeyDown={onKeyDown}>
-      <DeskHeader ref={searchRef} now={desk.now} />
+      <DeskHeader ref={searchRef} />
       <Suspense fallback={null}>
         {view === 'insights' ? (
           <Insights />

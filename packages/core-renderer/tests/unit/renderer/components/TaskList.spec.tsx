@@ -94,14 +94,27 @@ function storeCreatedTasks(): void {
 }
 
 const groupHeadings = () => screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
+const groupCounts = () =>
+  screen.getAllByRole('heading', { level: 3 }).map((h) => h.nextElementSibling?.textContent)
+const countOf = (group: string) => groupCounts()[groupHeadings().indexOf(group)]
 const rowNamed = (title: string) => screen.getByRole('button', { name: title })
+
+describe('TaskList — a task that asks', () => {
+  it('is listed under Needs you, first, as its glyph says', () => {
+    render(<TaskList />)
+    expect(groupHeadings()[0]).toBe('Needs you')
+    expect(groupCounts()[0]).toBe('1')
+  })
+})
 
 describe('TaskList', () => {
   it('lists tasks in focus order with a count per group, and never a stage', () => {
     render(<TaskList />)
     expect(screen.getByRole('region', { name: 'Tasks' })).toBeTruthy()
-    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Tasks · 4')
-    expect(groupHeadings()).toEqual(['Running · 1', 'Waiting on others · 1', 'Quiet · 2'])
+    const title = screen.getByRole('heading', { level: 2 })
+    expect([title.textContent, title.nextElementSibling?.textContent]).toEqual(['Tasks', '4'])
+    expect(groupHeadings()).toEqual(['Needs you', 'Running', 'Waiting on others', 'Quiet'])
+    expect(groupCounts()).toEqual(['1', '1', '1', '1'])
     expect(screen.queryByText(/\bstage\b|Building|In review|Shipped/i)).toBeNull()
   })
 
@@ -112,12 +125,6 @@ describe('TaskList', () => {
     expect(building.getByText('Writing ReviewHeader tests')).toBeTruthy()
     expect(building.getByText('1 m')).toBeTruthy()
     expect(building.getByRole('img', { name: 'Running' })).toBeTruthy()
-  })
-
-  it('lists a task that asks under Needs you only when the queue is hidden', () => {
-    deskFilter.taskState = 'needs-you'
-    render(<TaskList />)
-    expect(groupHeadings()).toEqual(['Needs you · 1'])
   })
 
   it('collapses Quiet to one line until Show is pressed', async () => {
@@ -135,7 +142,7 @@ describe('TaskList — a folded group header is one button', () => {
   it('opens and closes when the header row itself is clicked, not only its label', async () => {
     const user = userEvent.setup()
     render(<TaskList />)
-    await user.click(screen.getByRole('heading', { level: 3, name: 'Quiet · 2' }))
+    await user.click(screen.getByRole('heading', { level: 3, name: 'Quiet' }))
     expect(screen.getByRole('button', { name: 'Scratch shell' })).toBeTruthy()
     expect(quietHeader().getAttribute('aria-expanded')).toBe('true')
     expect(within(quietHeader()).getByText('Hide ▾')).toBeTruthy()
@@ -166,7 +173,7 @@ describe('TaskList — pulse line', () => {
   it('shows only the state pressed on the pulse line', () => {
     deskFilter.taskState = 'running'
     render(<TaskList />)
-    expect(groupHeadings()).toEqual(['Running · 1'])
+    expect(groupHeadings()).toEqual(['Running'])
   })
 })
 
@@ -274,7 +281,7 @@ describe('TaskList — done and archived', () => {
     await user.click(screen.getByRole('button', { name: 'Show Quiet' }))
     fireEvent.contextMenu(rowNamed('Staging 429s'))
     await user.click(screen.getByRole('menuitem', { name: 'Mark done' }))
-    await waitFor(() => expect(groupHeadings()).toContain('Done · 1'))
+    await waitFor(() => expect(groupHeadings()).toContain('Done'))
     expect(screen.queryByRole('button', { name: 'Staging 429s' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Show Done' }))
     expect(within(rowNamed('Staging 429s')).getByRole('img', { name: 'Done' })).toBeTruthy()
@@ -309,11 +316,11 @@ describe('ArchivedTasks', () => {
         <ArchivedTasks />
       </>
     )
-    expect(groupHeadings()).toContain('Quiet · 2')
+    const before = Number(countOf('Quiet'))
     await userEvent.click(screen.getByRole('button', { name: 'Archived tasks (1)' }))
     await userEvent.click(screen.getByRole('button', { name: 'Restore Old spike' }))
     await footerButtonLeaves(/^Archived tasks/)
-    expect(groupHeadings()).toContain('Quiet · 3')
+    expect(countOf('Quiet')).toBe(String(before + 1))
   })
 })
 
@@ -334,10 +341,11 @@ describe('SettledTasks', () => {
       </>
     )
     expect(screen.queryByRole('button', { name: 'Flaky probe' })).toBeNull()
+    const before = Number(countOf('Quiet'))
     await user.click(screen.getByRole('button', { name: 'Settled (1)' }))
     await user.click(screen.getByRole('button', { name: 'Restore Flaky probe' }))
     await footerButtonLeaves(/^Settled/)
-    expect(groupHeadings()).toContain('Quiet · 3')
+    expect(countOf('Quiet')).toBe(String(before + 1))
   })
 })
 

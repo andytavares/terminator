@@ -13,14 +13,6 @@ const VIEWS = [
   { value: 'scheduled', label: 'Scheduled' },
 ] as const
 
-/** "Saturday 18 October". */
-function deskDate(now: number): string {
-  const day = new Date(now)
-  const formatPart = (options: Intl.DateTimeFormatOptions): string =>
-    day.toLocaleDateString('en-GB', options)
-  return `${formatPart({ weekday: 'long' })} ${formatPart({ day: 'numeric' })} ${formatPart({ month: 'long' })}`
-}
-
 const openStartWork = (): void => useStartWorkStore.getState().openLauncher()
 
 /** Search, New chat and Start work on the Desk; the time window and repo filter on Insights; a new run on
@@ -52,17 +44,13 @@ const DeskHeaderTools = forwardRef<HTMLInputElement, { view: HomeViewName }>(
   }
 )
 
-/** Home's title and date, the Today | Insights | Scheduled switch, and the view's own tools. */
-export const DeskHeader = forwardRef<HTMLInputElement, { now: number }>(function DeskHeader(
-  { now },
-  searchRef
-) {
+/** Home's title, the Today | Insights | Scheduled switch, and the view's own tools. */
+export const DeskHeader = forwardRef<HTMLInputElement>(function DeskHeader(_props, searchRef) {
   const view = useHomeView((s) => s.view)
   const show = useHomeView((s) => s.show)
   return (
     <header className="hd">
       <h1 className="hd__title">Home</h1>
-      <span className="hd__date">{deskDate(now)}</span>
       <SegmentedControl<HomeViewName>
         label="View"
         options={VIEWS}

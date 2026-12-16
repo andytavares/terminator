@@ -6,7 +6,7 @@ import { useFocusStore } from '../../home/focus-store'
 import { usePlan } from './usePlan'
 import { usePlanSheet } from './plan-sheet'
 
-/** The plan's two buttons, for the end of the status line: hidden once today's plan is started or skipped. */
+/** The plan's offer, for the end of the status line: what it is for and its two buttons, hidden once today's plan is started or skipped. */
 export function PlanStrip({ now }: { now: number }): React.JSX.Element | null {
   const dismissedOn = useFocusStore((s) => s.planDismissedOn)
   const dismissPlan = useFocusStore((s) => s.dismissPlan)
@@ -15,6 +15,7 @@ export function PlanStrip({ now }: { now: number }): React.JSX.Element | null {
   const carriedNote = carried > 0 ? `${carried} ${plural(carried, 'task')} carried over · ` : ''
   return (
     <span className="plan-strip__actions">
+      <span className="plan-strip__hint">{`Pick up to ${FOCUS_LIMIT} tasks to focus on today.`}</span>
       <Button
         size="sm"
         title={`${carriedNote}pick up to ${FOCUS_LIMIT} to focus on · press P`}

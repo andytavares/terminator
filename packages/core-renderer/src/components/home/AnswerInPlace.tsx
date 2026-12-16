@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react'
 import { Clock, SquareTerminal } from 'lucide-react'
 import { Button, Kbd } from '@terminator/extension-ui'
-import { terminalExcerpt } from './desk-actions'
+import { PREVIEW_LINES, terminalExcerpt } from './desk-actions'
 import { recordUse } from '../../usage/record'
 import type { AskHandlers, DeskCursor } from './use-desk-controller'
 import type { DeskAsk } from '../../home/core-asks'
@@ -12,18 +12,33 @@ export interface AnswerInPlaceProps {
   handlers: AskHandlers
 }
 
-/** The agent's last screen as text, its numbered answers and a reply box, inside the band. */
+/** The last 4 lines of the agent's screen, or all of it once asked for; the screen is read once. */
+function TerminalPreview({ sessionId }: { sessionId: string | undefined }): React.JSX.Element {
+  const screen = useMemo(() => terminalExcerpt(sessionId), [sessionId])
+  const [whole, setWhole] = useState(false)
+  const lines = whole ? screen : screen.slice(-PREVIEW_LINES)
+  return (
+    <div className="answer__preview">
+      <pre className="answer__term" aria-label="Terminal excerpt">
+        {lines.length > 0 ? lines.join('\n') : 'The terminal has nothing to show.'}
+      </pre>
+      {!whole && screen.length > PREVIEW_LINES && (
+        <Button size="sm" variant="ghost" onClick={() => setWhole(true)}>
+          Show the whole screen
+        </Button>
+      )}
+    </div>
+  )
+}
+
+/** The agent's last screen as text, then its numbered answers and a reply box, inside the band. */
 export function AnswerInPlace(props: AnswerInPlaceProps): React.JSX.Element {
   const { ask, cursor, handlers } = props
-  const excerpt = useMemo(() => terminalExcerpt(ask.sessionId), [ask.sessionId])
   return (
     <div className="answer">
-      <pre className="answer__term" aria-label="Terminal excerpt">
-        {excerpt.length > 0 ? excerpt.join('\n') : 'The terminal has nothing to show.'}
-      </pre>
+      <TerminalPreview sessionId={ask.sessionId} />
       <div className="answer__side">
-        <div className="answer__label">Answer</div>
-        <ChoiceList ask={ask} handlers={handlers} />
+        <ChoiceList ask={ask} onChoose={(action) => handlers.act(ask, action)} />
         <ReplyField
           replying={cursor.replying}
           onSend={(text) => {
@@ -37,8 +52,12 @@ export function AnswerInPlace(props: AnswerInPlaceProps): React.JSX.Element {
   )
 }
 
-function ChoiceList(props: Pick<AnswerInPlaceProps, 'ask' | 'handlers'>): React.JSX.Element {
-  const { ask, handlers } = props
+/** The ask's numbered answers as buttons; each records a use, then answers with `choice-N`. */
+export function ChoiceList(props: {
+  ask: DeskAsk
+  onChoose: (action: string) => void
+}): React.JSX.Element {
+  const { ask, onChoose } = props
   return (
     <>
       {(ask.choices ?? []).map((choice) => (
@@ -46,7 +65,7 @@ function ChoiceList(props: Pick<AnswerInPlaceProps, 'ask' | 'handlers'>): React.
           key={choice.number}
           onClick={() => {
             recordUse('core.home.answer')
-            handlers.act(ask, `choice-${choice.number}`)
+            onChoose(`choice-${choice.number}`)
           }}
         >
           <Kbd>{choice.number}</Kbd>
@@ -76,7 +95,7 @@ function GhostActions(props: Pick<AnswerInPlaceProps, 'ask' | 'handlers'>): Reac
   )
 }
 
-function ReplyField(props: {
+export function ReplyField(props: {
   replying: boolean
   onSend: (text: string) => void
 }): React.JSX.Element {
