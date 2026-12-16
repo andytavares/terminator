@@ -214,6 +214,25 @@ async function recordTask(text: string, workspaces: Workspace[], branch: string)
   await useTaskStore.getState().create({ title, lanes })
 }
 
+const CARRIED_PICKS = ['agent', 'model', 'effort']
+
+/** Gives the new session the agent, model and effort picked in the empty chat; a refusal is ignored. */
+async function carryPicks(fromSessionId: string, started: AgentStarted): Promise<void> {
+  const before = await window.electronAPI.agents.configGet({ sessionId: fromSessionId })
+  if (!('data' in before)) return
+  for (const id of CARRIED_PICKS) {
+    const picked = before.data.find((option) => option.id === id)
+    const now = started.configOptions.find((option) => option.id === id)
+    if (!picked || !now || picked.currentValue === now.currentValue) continue
+    if (!now.options.some((choice) => choice.value === picked.currentValue)) continue
+    await window.electronAPI.agents.setConfig({
+      sessionId: started.sessionId,
+      configId: id,
+      value: picked.currentValue,
+    })
+  }
+}
+
 interface FirstMessage {
   text: string
   images?: ChatImage[]
@@ -233,6 +252,7 @@ async function moveChat(sessionId: string, chat: ChatContext, message: FirstMess
   if (placed instanceof Error) return placed.message
   const started = await startInFolders(placed, firstLineTitle(message.text))
   if (typeof started === 'string') return started
+  await carryPicks(sessionId, started)
   sendPrompt(started.sessionId, message.text, message.images)
   revealSession(started.sessionId)
   if (branch !== null && workspaces.length > 1) await recordTask(message.text, workspaces, branch)
