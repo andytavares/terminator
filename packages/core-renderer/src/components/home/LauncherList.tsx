@@ -117,7 +117,7 @@ function Tickets({ view, selectedIndex, select, start }: TicketsProps): React.JS
           {group.issues.map((issue) => {
             const index = at++
             return (
-              <TicketRow
+              <TicketOption
                 key={issue.id}
                 issue={issue}
                 selected={index === selectedIndex}
@@ -131,7 +131,7 @@ function Tickets({ view, selectedIndex, select, start }: TicketsProps): React.JS
   )
 }
 
-function TicketRow({
+function TicketOption({
   issue,
   ...rest
 }: Pick<RowProps, 'selected' | 'onSelect'> & { issue: IssueSummary }) {

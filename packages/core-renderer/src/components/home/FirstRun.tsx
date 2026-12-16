@@ -49,7 +49,7 @@ function Step({ number, title, detail, current, children }: StepProps): React.JS
   )
 }
 
-function startWork(): void {
+function openLauncherFromFirstRun(): void {
   useStartWorkStore.getState().openLauncher()
 }
 
@@ -67,7 +67,7 @@ function Steps({ onAddWorkspace }: { onAddWorkspace: () => void }): React.JSX.El
         </Button>
       </Step>
       <Step number={2} title="Start work" detail="Pick workspaces and an agent, or type a prompt.">
-        <Button icon={Plus} shortcut="⌘N" onClick={startWork}>
+        <Button icon={Plus} shortcut="⌘N" onClick={openLauncherFromFirstRun}>
           Start work
         </Button>
       </Step>

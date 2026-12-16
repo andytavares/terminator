@@ -14,7 +14,7 @@ import type { WorkThread } from '../../home/work-threads'
 
 const NO_TITLES: IssueTitles = new Map()
 
-function AskAnswers({ ask }: { ask: DeskAsk }): React.JSX.Element {
+function DrawerAskAnswers({ ask }: { ask: DeskAsk }): React.JSX.Element {
   const [replying, setReplying] = useState(false)
   const sessionId = ask.sessionId
   return (
@@ -51,7 +51,7 @@ export function OpenAskSection({ thread }: { thread: WorkThread }): React.JSX.El
   return (
     <section className="desk-dr-ask" aria-label="Open ask">
       <p className="desk-dr-ask__q">{`${repoName} asks: ${ask.detail}`}</p>
-      <AskAnswers key={ask.id} ask={ask} />
+      <DrawerAskAnswers key={ask.id} ask={ask} />
     </section>
   )
 }
