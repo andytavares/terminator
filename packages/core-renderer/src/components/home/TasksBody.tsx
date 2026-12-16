@@ -3,7 +3,7 @@ import { PulseLine } from './PulseLine'
 import { NeedsYou } from './NeedsYou'
 import { TaskList } from './TaskList'
 import { HomeFooter } from './HomeFooter'
-import { FirstRun, useIsFirstRun } from './FirstRun'
+import { FirstRun, useFirstTaskUse, useIsFirstRun } from './FirstRun'
 import { HomeHandoffs } from '../handoffs/HomeHandoffs'
 import { useDeskFilter } from './desk-filter'
 import { usePlanSheet } from './plan-sheet'
@@ -25,11 +25,19 @@ function useSheetOpen(): boolean {
   return open
 }
 
+/** First run shows only with no workspace and nothing else on Home: a scratch terminal or a run
+ * with no workspace still shows. Records a use once the first task appears after it. */
+function useFirstRunOf(desk: TasksBodyProps['desk']): boolean {
+  const firstRun = useIsFirstRun() && desk.asks.length === 0 && desk.allThreads.length === 0
+  useFirstTaskUse(firstRun, desk.allThreads.length)
+  return firstRun
+}
+
 /** Home's Tasks layout: the status line, what needs you, then the tasks in a fixed order. */
 export function TasksBody({ desk, controller }: TasksBodyProps): React.JSX.Element {
   const pressed = useDeskFilter((s) => s.taskState)
   const sheetOpen = useSheetOpen()
-  const firstRun = useIsFirstRun()
+  const firstRun = useFirstRunOf(desk)
   const showQueue = pressed === null || pressed === 'needs-you'
   const quietWhileSearching = desk.asks.length === 0 && desk.searching
   if (firstRun) {

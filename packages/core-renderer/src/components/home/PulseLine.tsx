@@ -23,7 +23,7 @@ function deskDate(now: number): string {
 }
 
 /** Each state counts the open tasks in it. */
-function pulseCounts(desk: Pick<DeskState, 'threads'>): Record<TaskState, number> {
+export function pulseCounts(desk: Pick<DeskState, 'threads'>): Record<TaskState, number> {
   const live = desk.threads.filter((thread) => !thread.archived)
   return Object.fromEntries(
     TASK_STATES.map((state) => [state, live.filter((t) => t.state === state).length])

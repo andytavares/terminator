@@ -68,12 +68,29 @@ type Fields = ReturnType<typeof useLauncherFields>
 const clampIndex = (rows: LauncherRow[], chosen: number | null): number =>
   Math.min(chosen ?? defaultRowIndex(rows), rows.length - 1)
 
+/** What decides the workspace: only a ticket row names one. */
+const guessKeyOf = (row: LauncherRow | undefined): string =>
+  row?.kind === 'ticket' ? row.issue.key : 'none'
+
+/** The row the workspace follows. A branch row lies past the guess list, which has no branches,
+ * so it keeps the guess of the row before it: a branch belongs to the workspace already shown. */
+function useWorkspaceGuess(
+  guessRows: LauncherRow[],
+  index: number | null
+): LauncherRow | undefined {
+  const [last, setLast] = useState<LauncherRow | undefined>(undefined)
+  if (index !== null && index >= guessRows.length) return last
+  const guess = guessRows[clampIndex(guessRows, index)]
+  if (guessKeyOf(guess) !== guessKeyOf(last)) setLast(guess)
+  return guess
+}
+
 /** The lists, the selected row and the workspace, which depend on one another in that order. */
 function useLauncherData(fields: Fields, promptOnly: boolean) {
   const { mode, query, selectedIndex, pickedRepoId } = fields
   const { issues, loading: ticketsLoading } = useMyTicketList()
   const guessRows = useRows({ query, issues, git: NO_GIT }).rows
-  const guess = promptOnly ? guessRows[0] : guessRows[clampIndex(guessRows, selectedIndex)]
+  const guess = useWorkspaceGuess(guessRows, promptOnly ? 0 : selectedIndex)
   // No workspace belongs to a typed prompt only.
   const keepsGlobal = mode === 'start' && (promptOnly || guess?.kind === 'prompt')
   const picked = pickedRepoId === GLOBAL_CHOICE && !keepsGlobal ? null : pickedRepoId
@@ -101,6 +118,15 @@ function shownBranchOf(ownBranch: boolean, names: Array<string | null>): string 
   return ownBranch ? (names.find((name) => name !== null) ?? null) : null
 }
 
+/** The branch the receipt shows, and whether the agent is still naming it. */
+function useShownBranch(text: string, ownBranch: boolean, typedBranch: string | null) {
+  const named = useAgentBranchName(text, ownBranch)
+  return {
+    shownBranch: shownBranchOf(ownBranch, [typedBranch, named.branch, promptBranch(text)]),
+    naming: named.naming && typedBranch === null,
+  }
+}
+
 /** Everything the launcher draws and the actions read, worked out from the fields. */
 function useLauncherView(fields: Fields) {
   const editing = useStartWorkStore((s) => s.editing)
@@ -113,14 +139,13 @@ function useLauncherView(fields: Fields) {
   const when = isPrompt ? fields.when : { ...fields.when, when: 'now' as const }
   // A prompt run by an agent gets a branch of its own unless the person chose the repo folder.
   const ownBranch = isPrompt && isAgentRun(runAs) && !useRepoFolder && !data.global
-  const named = useAgentBranchName(query.trim(), ownBranch)
   const text = query.trim()
-  const shownBranch = shownBranchOf(ownBranch, [fields.typedBranch, named, promptBranch(text)])
+  const { shownBranch, naming } = useShownBranch(text, ownBranch, fields.typedBranch)
   const hasTarget = isPrompt ? text !== '' : data.selected !== undefined
   const view = {
     ...{ mode, query, runAs, agentId, agentName, choices, runAsOptions, ...data },
     ...{ panel: fields.panel, error: fields.error, when, useRepoFolder, isPrompt, ownBranch },
-    ...{ shownBranch, editing, promptOnly, hasTarget, editingBranch: fields.editingBranch },
+    ...{ shownBranch, naming, editing, promptOnly, hasTarget, editingBranch: fields.editingBranch },
     repoPicked: fields.pickedRepoId !== null,
   }
   return view

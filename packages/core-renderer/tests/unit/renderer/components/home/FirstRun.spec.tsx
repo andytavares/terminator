@@ -3,7 +3,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-vi.mock('../../../../../src/usage/record', () => ({ recordUse: vi.fn() }))
+const recordUse = vi.hoisted(() => vi.fn())
+vi.mock('../../../../../src/usage/record', () => ({ recordUse }))
 vi.mock('../../../../../src/components/home/PulseLine', () => ({
   PulseLine: () => <div>Pulse line</div>,
 }))
@@ -30,11 +31,11 @@ import { useStartWorkStore } from '../../../../../src/components/home/start-work
 import { useWorkspaceStore } from '../../../../../src/stores/workspace.store'
 import { workspaceFixture } from '../../../../../../test-support/src/renderer-stores'
 
-const desk = { asks: [], searching: false, now: 0 } as never
+const desk = { asks: [], allThreads: [], searching: false, now: 0 }
 const controller = { cursor: 0, handlers: {} } as never
 
-function renderBody(): void {
-  render(<TasksBody desk={desk} controller={controller} />)
+function renderBody(world: Partial<typeof desk> = {}): void {
+  render(<TasksBody desk={{ ...desk, ...world } as never} controller={controller} />)
 }
 
 beforeEach(() => {
@@ -85,6 +86,30 @@ describe('Home first run actions', () => {
   })
 })
 
+const usesOfFirstTask = () =>
+  recordUse.mock.calls.filter(([id]) => id === 'core.home.first-run.first-task')
+
+describe('Home first run, the first task', () => {
+  it('records a use when the first task appears after first run, and only once', () => {
+    recordUse.mockClear()
+    const view = render(<TasksBody desk={desk as never} controller={controller} />)
+    expect(usesOfFirstTask()).toHaveLength(0)
+    const withTask = { ...desk, allThreads: [{ key: 'scratch:s-1' }] }
+    view.rerender(<TasksBody desk={withTask as never} controller={controller} />)
+    view.rerender(<TasksBody desk={{ ...withTask } as never} controller={controller} />)
+    expect(usesOfFirstTask()).toHaveLength(1)
+  })
+})
+
+describe('Home first run, the first task — never shown', () => {
+  it('records nothing for a profile that never saw first run', () => {
+    recordUse.mockClear()
+    useWorkspaceStore.setState({ workspaces: [workspaceFixture({ id: 'ws-api' })] })
+    renderBody({ allThreads: [{ key: 'scratch:s-1' }] as never })
+    expect(usesOfFirstTask()).toHaveLength(0)
+  })
+})
+
 describe('Home first run visibility', () => {
   it('hides the status line, the tasks and the footer', () => {
     renderBody()
@@ -97,6 +122,20 @@ describe('Home first run visibility', () => {
     useWorkspaceStore.setState({ workspaces: [workspaceFixture({ id: 'ws-api' })] })
     renderBody()
     expect(screen.getByText('Pulse line')).toBeTruthy()
+    expect(screen.getByText('Task rows')).toBeTruthy()
+    expect(screen.queryByText('Add a workspace')).toBeNull()
+  })
+})
+
+describe('Home first run visibility — something already on Home', () => {
+  it('shows the normal Home when a scratch terminal or a run with no workspace asks', () => {
+    renderBody({ asks: [{ id: 'ask-scratch' }] as never })
+    expect(screen.getByText('Pulse line')).toBeTruthy()
+    expect(screen.queryByText('Add a workspace')).toBeNull()
+  })
+
+  it('shows the normal Home when a task exists without a workspace', () => {
+    renderBody({ allThreads: [{ key: 'scratch:s-1' }] as never })
     expect(screen.getByText('Task rows')).toBeTruthy()
     expect(screen.queryByText('Add a workspace')).toBeNull()
   })

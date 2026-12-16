@@ -16,13 +16,13 @@ import './AcrossRepos.css'
 const titleOf = (prompt: string): string =>
   (prompt.trim().split('\n')[0] ?? '').slice(0, TASK_TITLE_MAX_LENGTH)
 
-/** What the person has typed and ticked. The title and branch start from the launcher's prompt,
- * which each agent is first told; both can be changed. */
+/** What the person has typed and ticked. The title and branch follow the launcher's prompt,
+ * which each agent is first told, until the person changes them. */
 function useAcrossFields(workspaces: Workspace[], prompt: string) {
-  const [title, setTitle] = useState(() => titleOf(prompt))
-  const [typedBranch, setTypedBranch] = useState<string | null>(() =>
-    prompt.trim() === '' ? null : promptBranch(prompt.trim())
-  )
+  const [typedTitle, setTitle] = useState<string | null>(null)
+  const [typedBranch, setTypedBranch] = useState<string | null>(null)
+  const title = typedTitle ?? titleOf(prompt)
+  const text = prompt.trim()
   const [ticket, setTicket] = useState<IssueSummary | null>(null)
   const [runAs, setRunAs] = useState<RunAs>('agent')
   const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set())
@@ -34,7 +34,7 @@ function useAcrossFields(workspaces: Workspace[], prompt: string) {
     })
   return {
     ...{ title, ticket, prompt, runAs, setTitle, setTicket, setRunAs, toggle },
-    branch: typedBranch ?? branchSlug(title),
+    branch: typedBranch ?? (text === '' ? branchSlug(title) : promptBranch(text)),
     setBranch: setTypedBranch,
     chosen: workspaces.filter((w) => !unticked.has(w.id)),
   }
@@ -83,6 +83,11 @@ function useAcrossRun(fields: Fields, onClose: () => void) {
 
 type Run = ReturnType<typeof useAcrossRun>
 
+/** Enter starts only from a place the person types; a checkbox, a select or a button keeps it. */
+const isTextEntry = (target: EventTarget): boolean =>
+  target instanceof HTMLTextAreaElement ||
+  (target instanceof HTMLInputElement && target.type === 'text')
+
 /** A title, a branch and at least one repo: enough to start. */
 const isReady = (fields: Fields): boolean =>
   fields.title.trim() !== '' && fields.branch !== '' && fields.chosen.length > 0
@@ -102,7 +107,7 @@ export function AcrossRepos({ prompt, field, onClose }: AcrossReposProps): React
   const run = useAcrossRun(fields, onClose)
   const ready = isReady(fields)
   const onKeyDown = (e: React.KeyboardEvent): void => {
-    if (e.key !== 'Enter' || e.shiftKey || e.target instanceof HTMLButtonElement) return
+    if (e.key !== 'Enter' || e.shiftKey || !isTextEntry(e.target)) return
     e.preventDefault()
     if (ready && !run.busy && !run.finished) void run.start()
   }

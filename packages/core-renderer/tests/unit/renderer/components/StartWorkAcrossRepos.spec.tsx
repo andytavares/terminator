@@ -147,6 +147,34 @@ describe('Start work, Across repos — the prompt', () => {
   })
 })
 
+describe('Start work, Across repos — typing after it opens', () => {
+  it('fills the title and branch from what is typed in the field until they are changed', async () => {
+    const user = userEvent.setup()
+    await openFromPrompt(user, '')
+    await user.type(screen.getByRole('textbox', { name: FIELD }), 'Add caching')
+    const title = screen.getByRole('textbox', { name: 'Task title' }) as HTMLInputElement
+    const branch = screen.getByRole('textbox', {
+      name: 'Branch in every workspace',
+    }) as HTMLInputElement
+    expect(title.value).toBe('Add caching')
+    expect(branch.value).toBe('prompt/add-caching')
+    expect(startButton(/Start in 3 workspaces/).hasAttribute('disabled')).toBe(false)
+  })
+})
+
+describe('Start work, Across repos — Enter on a control', () => {
+  it('ticks and unticks with the keyboard without starting', async () => {
+    const user = userEvent.setup()
+    const onClose = await openAcrossRepos(user)
+    screen.getByRole('checkbox', { name: 'web' }).focus()
+    await user.keyboard('{Enter}')
+    screen.getByRole('combobox', { name: 'Ticket' }).focus()
+    await user.keyboard('{Enter}')
+    expect(launched.agentInBranch).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+})
+
 describe('Start work, Across repos — Terminal only', () => {
   it('starts a terminal in each lane for Terminal only, and no agent', async () => {
     const user = userEvent.setup()

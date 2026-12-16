@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Pencil } from 'lucide-react'
 import { Button, Kbd } from '@terminator/extension-ui'
 import { describeRepeat } from '../../../../core-shared/src/recurrence'
@@ -49,16 +49,30 @@ function BranchEdit({ view, actions }: Pick<Launcher, 'view' | 'actions'>): Reac
         Edit
       </Button>
       {view.editingBranch && (
-        <input
-          autoFocus
-          onFocus={(e) => e.target.select()}
-          className="start-work__branch-input"
-          aria-label="Branch name"
-          value={view.shownBranch ?? ''}
-          onChange={(e) => actions.setBranchName(e.target.value)}
-        />
+        <BranchInput initial={view.shownBranch ?? ''} onChange={actions.setBranchName} />
       )}
     </>
+  )
+}
+
+/** Holds what is typed, so the field can be empty while Start falls back to the suggested name. */
+function BranchInput(props: {
+  initial: string
+  onChange: (name: string) => void
+}): React.JSX.Element {
+  const [draft, setDraft] = useState(props.initial)
+  return (
+    <input
+      autoFocus
+      onFocus={(e) => e.target.select()}
+      className="start-work__branch-input"
+      aria-label="Branch name"
+      value={draft}
+      onChange={(e) => {
+        setDraft(e.target.value)
+        props.onChange(e.target.value)
+      }}
+    />
   )
 }
 
@@ -82,6 +96,7 @@ function PromptBranch({ view, actions }: Pick<Launcher, 'view' | 'actions'>): Re
       {' '}
       on a new branch <Mono>{view.shownBranch}</Mono> <BranchEdit {...{ view, actions }} />, in a
       new worktree from {base}
+      {view.naming && <span className="start-work__naming">. The agent is still naming it</span>}
     </>
   )
 }

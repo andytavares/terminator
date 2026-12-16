@@ -85,23 +85,29 @@ async function readRepoGit(folderPath: string): Promise<RepoGit> {
 /** A pause in typing this long starts asking the agent for a branch name. */
 const NAMING_PAUSE_MS = 800
 
-/** The branch the agent names for `prompt`, asked for once typing pauses; null until it answers. */
-export function useAgentBranchName(prompt: string, enabled: boolean): string | null {
-  const [named, setNamed] = useState<{ prompt: string; branch: string } | null>(null)
+/** The agent's name for a prompt's branch, and whether it is still being asked for. */
+export interface AgentBranchName {
+  branch: string | null
+  naming: boolean
+}
+
+/** The branch the agent names for `prompt`, asked for once typing pauses; naming until it answers. */
+export function useAgentBranchName(prompt: string, enabled: boolean): AgentBranchName {
+  const [answered, setAnswered] = useState<{ prompt: string; branch: string | null } | null>(null)
   useEffect(() => {
     if (!enabled || prompt === '') return
     let current = true
     const timer = setTimeout(() => {
-      void askBranchName(prompt).then(
-        (branch) => current && branch !== null && setNamed({ prompt, branch })
-      )
+      void askBranchName(prompt).then((branch) => current && setAnswered({ prompt, branch }))
     }, NAMING_PAUSE_MS)
     return () => {
       current = false
       clearTimeout(timer)
     }
   }, [prompt, enabled])
-  return enabled && named?.prompt === prompt ? named.branch : null
+  if (!enabled || prompt === '') return { branch: null, naming: false }
+  const settled = answered?.prompt === prompt
+  return { branch: settled ? answered.branch : null, naming: !settled }
 }
 
 export interface RowSource {

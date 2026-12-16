@@ -403,6 +403,20 @@ describe('StartWork — the receipt, editing the branch', () => {
   })
 })
 
+describe('StartWork — the receipt, clearing the branch', () => {
+  it('lets the branch field be emptied and retyped', async () => {
+    const user = userEvent.setup()
+    await open()
+    await typePrompt(user, 'tidy the readme')
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    const field = screen.getByRole('textbox', { name: 'Branch name' }) as HTMLInputElement
+    await user.clear(field)
+    expect(field.value).toBe('')
+    await user.type(field, 'docs/x')
+    expect(field.value).toBe('docs/x')
+  })
+})
+
 describe('StartWork — Start passes the branch the receipt shows', () => {
   it('passes the plain name when the agent has not answered, and never waits for it', async () => {
     const user = userEvent.setup()
@@ -432,6 +446,31 @@ describe('StartWork — Start passes the branch the receipt shows', () => {
         draft: expect.objectContaining({ newBranchName: 'fix/dev-build' }),
       })
     )
+  })
+})
+
+describe('StartWork — the receipt while the agent names the branch', () => {
+  it('says the agent is still naming the branch, then drops it once the name arrives', async () => {
+    const user = userEvent.setup()
+    let answer: (value: { text: string }) => void = () => {}
+    nameBranch.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    await open()
+    await typePrompt(user, 'tidy the readme')
+    await waitFor(() => expect(receipt()).toContain('The agent is still naming it'))
+    expect(receipt()).toContain('prompt/tidy-the-readme')
+    answer({ text: 'fix/readme' })
+    await waitFor(() => expect(receipt()).toContain('fix/readme'))
+    expect(receipt()).not.toContain('still naming')
+  })
+
+  it('does not say it once you typed a name of your own', async () => {
+    const user = userEvent.setup()
+    nameBranch.mockReturnValue(new Promise(() => {}))
+    await open()
+    await typePrompt(user, 'tidy the readme')
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    await user.type(screen.getByRole('textbox', { name: 'Branch name' }), 'x')
+    expect(receipt()).not.toContain('still naming')
   })
 })
 
@@ -1113,6 +1152,69 @@ describe('StartWork — workspace picker, where it shows', () => {
       links: new Map([['p-atlas', { tracker: 'linear', key: 'TAV-1' }]]),
     } as never)
     await open()
+    expect(pickerButton().getAttribute('aria-label')).toBe('Workspace: atlas')
+  })
+})
+
+/** Tickets from two teams with only TAV linked to atlas, and a second branch in terminator. */
+function seedTwoTeams(): void {
+  const ops = linearIssue({ key: 'OPS-9', title: 'Rotate keys', type: 'started', branchName: null })
+  const tav = linearIssue({ key: 'TAV-40', title: 'Sort', type: 'triage', branchName: null })
+  useIntegrationsStore.setState({
+    listMine: vi.fn(async () => ({ issues: [ops, tav], failures: [] })),
+    links: new Map([['p-atlas', { tracker: 'linear', key: 'TAV-1' }]]),
+  } as never)
+  useWorkspaceStore.setState({
+    activeWorkspaceId: 'ws-1',
+    projectsByWorkspaceId: new Map([
+      ['ws-1', [mainProject]],
+      ['ws-2', [secondWorkspaceProject]],
+    ]),
+  })
+  git.listBranches.mockImplementation(async (root) => ({
+    branches:
+      root === '/atlas'
+        ? [{ name: 'atlas-main', isCurrent: true, isRemote: false }]
+        : [
+            { name: 'main', isCurrent: true, isRemote: false },
+            { name: 'rate-limits', isCurrent: false, isRemote: false },
+          ],
+  }))
+}
+
+describe('StartWork — workspace picker, a branch row', () => {
+  beforeEach(() => {
+    seedTwoWorkspaces()
+    seedTwoTeams()
+  })
+
+  it('keeps the workspace the branch belongs to, not the one of the last ticket', async () => {
+    const user = userEvent.setup()
+    await open()
+    expect(pickerButton().getAttribute('aria-label')).toBe('Workspace: terminator')
+    await user.click(await screen.findByRole('option', { name: /rate-limits/ }))
+    expect(pickerButton().getAttribute('aria-label')).toBe('Workspace: terminator')
+  })
+})
+
+describe('StartWork — workspace picker, a branch row of a linked workspace', () => {
+  beforeEach(seedTwoWorkspaces)
+
+  it('stays on the workspace the ticket chose when one of its branches is picked', async () => {
+    const user = userEvent.setup()
+    useWorkspaceStore.setState({
+      activeWorkspaceId: 'ws-1',
+      projectsByWorkspaceId: new Map([
+        ['ws-1', [mainProject]],
+        ['ws-2', [secondWorkspaceProject]],
+      ]),
+    })
+    useIntegrationsStore.setState({
+      links: new Map([['p-atlas', { tracker: 'linear', key: 'TAV-1' }]]),
+    } as never)
+    await open()
+    expect(pickerButton().getAttribute('aria-label')).toBe('Workspace: atlas')
+    await user.click(await screen.findByRole('option', { name: /atlas-main/ }))
     expect(pickerButton().getAttribute('aria-label')).toBe('Workspace: atlas')
   })
 })

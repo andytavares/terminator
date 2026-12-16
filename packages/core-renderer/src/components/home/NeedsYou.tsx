@@ -4,6 +4,7 @@ import { AskRow, QueueKeyHints } from './YourMove'
 import { threadOfAsk } from '../../home/ask-threads'
 import { useListedOnHome } from './asks-on-home'
 import { QuietHeadline } from './QuietDesk'
+import { pulseCounts } from './PulseLine'
 import type { AskHandlers, DeskCursor } from './use-desk-controller'
 import type { DeskState } from './useDeskModel'
 import './YourMove.css'
@@ -39,8 +40,7 @@ function NothingNeedsYou({ running }: { running: number }): React.JSX.Element {
 /** Everything waiting on the operator, across every task, reported asks before guessed ones. */
 export function NeedsYou({ desk, cursor, handlers }: NeedsYouProps): React.JSX.Element {
   useListedOnHome(desk.asks)
-  if (desk.asks.length === 0)
-    return <NothingNeedsYou running={desk.threads.filter((t) => t.state === 'running').length} />
+  if (desk.asks.length === 0) return <NothingNeedsYou running={pulseCounts(desk).running} />
   const shown = openCursor(desk, cursor)
   return (
     <section className="move" aria-label="Needs you">

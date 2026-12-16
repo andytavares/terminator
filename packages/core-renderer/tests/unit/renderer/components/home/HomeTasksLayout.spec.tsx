@@ -350,6 +350,15 @@ describe('Home — the calm line', () => {
     expect(screen.getByText('2 tasks are running. Home tells you when one needs you.')).toBeTruthy()
   })
 
+  it('leaves an archived running task out, as the status line does', () => {
+    state.threads = [
+      thread('a', 'running', 'working'),
+      { ...thread('b', 'running', 'working'), archived: true },
+    ]
+    render(<HomeScreen />)
+    expect(screen.getByText('1 task is running. Home tells you when it needs you.')).toBeTruthy()
+  })
+
   it('says one task runs in the singular', () => {
     state.threads = [thread('a', 'running', 'working')]
     render(<HomeScreen />)

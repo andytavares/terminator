@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { FolderPlus, Plus } from 'lucide-react'
 import { Button } from '@terminator/extension-ui'
 import { CreateWorkspaceDialog } from '../sidebar/CreateWorkspaceDialog'
@@ -10,6 +10,20 @@ import './FirstRun.css'
 /** True once the workspaces have loaded and there are none: Home has nothing to show yet. */
 export function useIsFirstRun(): boolean {
   return useWorkspaceStore((s) => s.workspacesLoaded && s.workspaces.length === 0)
+}
+
+/** Records one use when the first task appears on a Home that showed first run. */
+export function useFirstTaskUse(firstRun: boolean, taskCount: number): void {
+  const sawFirstRun = useRef(false)
+  useEffect(() => {
+    if (firstRun) sawFirstRun.current = true
+    else if (sawFirstRun.current && taskCount > 0) {
+      sawFirstRun.current = false
+      recordUse('core.home.first-run.first-task', 'app', {
+        declare: { label: 'First task after first run', kind: 'control', source: 'core' },
+      })
+    }
+  }, [firstRun, taskCount])
 }
 
 interface StepProps {
@@ -36,9 +50,6 @@ function Step({ number, title, detail, current, children }: StepProps): React.JS
 }
 
 function startWork(): void {
-  recordUse('core.home.first-run.start-work', 'click', {
-    declare: { label: 'Start work from first run', kind: 'control', source: 'core' },
-  })
   useStartWorkStore.getState().openLauncher()
 }
 
