@@ -10,10 +10,7 @@ import { useWorkspaceStore } from '../../../../src/stores/workspace.store'
 import { useTaskStore } from '../../../../src/stores/task.store'
 import { useHomeFeedStore } from '../../../../src/stores/home-feed.store'
 import { useDismissalsStore } from '../../../../src/home/dismissals'
-import { useSettingsStore } from '../../../../src/stores/settings.store'
-import { defaultGlobalSettings } from '../../../../../core-shared/src/settings-defaults'
 import type { HomeAsk } from '../../../../../core-shared/src/schemas/home-feed.schema'
-import type { HomeLayout } from '../../../../../core-shared/src/schemas/settings.schema'
 import type { Task } from '../../../../../core-shared/src/schemas/tasks.schema'
 import { installElectronApi } from '../../../../../test-support/src/electron-api'
 import {
@@ -83,13 +80,6 @@ function screenSettles(sessionId: string, rows: string[]): void {
   )
 }
 
-function useLayout(homeLayout: HomeLayout): void {
-  const defaults = defaultGlobalSettings('/bin/zsh')
-  resetStore(useSettingsStore, {
-    globalSettings: { ...defaults, ui: { ...defaults.ui, homeLayout } },
-  })
-}
-
 beforeEach(() => {
   vi.clearAllMocks()
   localStorage.clear()
@@ -105,7 +95,6 @@ beforeEach(() => {
 
 describe('A numbered question in one lane of a task', () => {
   it('is in Needs you once, and pressing 1 on Home answers it in that terminal', async () => {
-    useLayout('tasks')
     const user = userEvent.setup()
     render(<HomeScreen />)
     screenSettles('api-gateway', ASKING_ROWS)
@@ -153,7 +142,6 @@ function raiseAlert(patch: Partial<HomeAsk>): void {
 describe('An alert a Claude terminal raised with a Reply button', () => {
   // Needs you opens the selected answer row, so the reply field is already showing.
   it("shows that terminal's screen beside the reply field, and sending types the reply into it", async () => {
-    useLayout('tasks')
     const user = userEvent.setup()
     screenRows = ['Tests pass. Ship it?']
     raiseAlert({
@@ -178,7 +166,6 @@ describe('An alert a Claude terminal raised with a Reply button', () => {
 
 describe('An alert with a long detail', () => {
   it('names its whole detail on the row, for a detail cut to three lines', async () => {
-    useLayout('tasks')
     const detail = `${'The migration touched forty tables. '.repeat(12)}Review before merging.`
     raiseAlert({ detail })
     render(<HomeScreen />)
@@ -189,24 +176,19 @@ describe('An alert with a long detail', () => {
 })
 
 describe('An alert whose detail has line breaks', () => {
-  it.each<HomeLayout>(['tasks', 'classic'])(
-    'keeps the detail in its own element with its line breaks, in the %s layout',
-    async (layout) => {
-      useLayout(layout)
-      const detail = 'Run this in web-console:\nnpm test\nIt should print 0 failures.'
-      raiseAlert({ detail, where: 'Claude · web-console' })
-      render(<HomeScreen />)
+  it('keeps the detail in its own element with its line breaks', async () => {
+    const detail = 'Run this in web-console:\nnpm test\nIt should print 0 failures.'
+    raiseAlert({ detail, where: 'Claude · web-console' })
+    render(<HomeScreen />)
 
-      await screen.findByText('Agent says')
-      const shown = screen.getByText(detail, { normalizer: (text) => text })
-      expect(shown.textContent).toBe(detail)
-    }
-  )
+    await screen.findByText('Agent says')
+    const shown = screen.getByText(detail, { normalizer: (text) => text })
+    expect(shown.textContent).toBe(detail)
+  })
 })
 
 describe('An alert button that dismisses', () => {
   it('takes the alert off Needs you when pressed', async () => {
-    useLayout('tasks')
     const user = userEvent.setup()
     raiseAlert({
       kind: 'finished',

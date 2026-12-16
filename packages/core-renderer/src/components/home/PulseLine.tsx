@@ -3,7 +3,7 @@ import { TASK_STATES, type TaskState } from '../../home/task-state'
 import { useDeskFilter } from './desk-filter'
 import { StateGlyph } from './StateGlyph'
 import { PlanStrip } from './PlanStrip'
-import { WaitedOnYou } from './SummaryLine'
+import { WaitedOnYou } from './WaitedOnYou'
 import type { DeskState } from './useDeskModel'
 
 /** Needs you is counted once, in its own section's heading, so the line leaves it out. */

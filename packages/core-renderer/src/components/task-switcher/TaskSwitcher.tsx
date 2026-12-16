@@ -35,7 +35,7 @@ export function TaskSwitcher(): React.JSX.Element | null {
 
 function useChoices(text: string): { groups: ThreadGroup[]; threads: WorkThread[] } {
   const all = useWorkThreads().threads
-  const groups = groupThreads(filterThreads(all, { text, count: null, taskState: null }))
+  const groups = groupThreads(filterThreads(all, { text, taskState: null }))
   return { groups, threads: groups.flatMap((g) => g.threads) }
 }
 

@@ -26,7 +26,6 @@ const globalSettings: GlobalSettingsValue = {
     hideSidebarOnHome: true,
     nameSessionsFromPrompt: true,
     showUsageTab: true,
-    homeLayout: 'tasks',
     sidebarMode: 'tree',
   },
   sidebar: { staleAfterMs: 7_200_000 },
@@ -57,22 +56,6 @@ describe('GlobalSettings — Usage in the sidebar', () => {
     expect((checkbox as HTMLInputElement).checked).toBe(true)
     await user.click(checkbox)
     expect(mockUpdateGlobal).toHaveBeenCalledWith({ ui: { showUsageTab: false } })
-  })
-})
-
-describe('GlobalSettings — Home layout', () => {
-  it('offers Classic and Tasks, shows the saved one, and saves a change', async () => {
-    const user = userEvent.setup()
-    render(<GlobalSettings page="interface" />)
-    const layout = screen.getByRole('combobox', { name: 'Home layout' }) as HTMLSelectElement
-    expect(
-      within(layout)
-        .getAllByRole('option')
-        .map((o) => o.textContent)
-    ).toEqual(['Classic', 'Tasks'])
-    expect(layout.value).toBe('tasks')
-    await user.selectOptions(layout, 'Classic')
-    expect(mockUpdateGlobal).toHaveBeenCalledWith({ ui: { homeLayout: 'classic' } })
   })
 })
 

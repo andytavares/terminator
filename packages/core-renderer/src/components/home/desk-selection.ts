@@ -5,14 +5,12 @@ import { latestResumableSession, type WorkThread } from '../../home/work-threads
 import { resumeSession } from '../../terminal/start-session'
 import { useToastStore } from '../../stores/toast.store'
 import {
-  deskGroups,
   filterThreads,
   taskGroups,
   visibleThreadKeys,
   type DeskGroup,
   type DeskGroupBy,
 } from './desk-groups'
-import { useHomeLayout } from './home-layout'
 import { useDeskFilter } from './desk-filter'
 
 interface DeskSelectionState {
@@ -55,12 +53,11 @@ export const useDeskSelection = create<DeskSelectionState>((set) => ({
 /** The keys of the rows on Home, top to bottom, as drawn: a folded group has none. */
 export function useOrderedThreadKeys(): string[] {
   const { threads } = useWorkThreads()
-  const { text, count, taskState } = useDeskFilter()
+  const { text, taskState } = useDeskFilter()
   const groupBy = useDeskSelection((s) => s.groupBy)
   const expandedGroupIds = useDeskSelection((s) => s.expandedGroupIds)
-  const grouped = useHomeLayout() === 'tasks' ? taskGroups : deskGroups
   return visibleThreadKeys(
-    grouped(filterThreads(threads, { text, count, taskState }), groupBy, {
+    taskGroups(filterThreads(threads, { text, taskState }), groupBy, {
       queueShown: !taskState,
     }),
     expandedGroupIds

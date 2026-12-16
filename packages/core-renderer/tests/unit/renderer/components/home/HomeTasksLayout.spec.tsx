@@ -20,12 +20,6 @@ vi.mock('../../../../../src/components/home/useWorkThreads', () => ({
     settledThreads: [],
   }),
 }))
-vi.mock('../../../../../src/components/home/InFlight', () => ({
-  InFlight: () => <div>In flight rows</div>,
-}))
-vi.mock('../../../../../src/components/home/TodayRail', () => ({
-  TodayRail: () => <div>Today rail</div>,
-}))
 vi.mock('../../../../../src/components/home/TicketsColumn', () => ({
   TicketsColumn: () => <div>Tickets column</div>,
 }))
@@ -53,7 +47,6 @@ import { useFocusStore } from '../../../../../src/home/focus-store'
 import { useSettingsStore } from '../../../../../src/stores/settings.store'
 import { useIntegrationsStore } from '../../../../../src/stores/integrations.store'
 import { defaultGlobalSettings } from '../../../../../../core-shared/src/settings-defaults'
-import type { HomeLayout } from '../../../../../../core-shared/src/schemas/settings.schema'
 import type { Handoff } from '../../../../../../core-shared/src/schemas/handoff.schema'
 import { useHandoffsStore } from '../../../../../src/stores/handoffs.store'
 import { useExtensionRegistry } from '../../../../../src/extensions/registry'
@@ -82,10 +75,11 @@ const thread = (key: string, taskState: string, sessionState = 'idle') => ({
   sessions: [{ state: sessionState }],
 })
 
-function useLayout(layout: HomeLayout): void {
+/** A profile saved before the Classic layout was retired still carries the field in its store. */
+function useStoredHomeLayout(homeLayout: string): void {
   const defaults = defaultGlobalSettings('/bin/zsh')
   useSettingsStore.setState({
-    globalSettings: { ...defaults, ui: { ...defaults.ui, homeLayout: layout } },
+    globalSettings: { ...defaults, ui: { ...defaults.ui, homeLayout } as typeof defaults.ui },
   })
 }
 
@@ -106,7 +100,7 @@ beforeEach(() => {
   useIntegrationsStore.setState({ connections: [] })
   resetStore(useHandoffsStore)
   resetStore(useExtensionRegistry)
-  useLayout('tasks')
+  useSettingsStore.setState({ globalSettings: defaultGlobalSettings('/bin/zsh') })
 })
 
 const home = () => screen.getByRole('region', { name: 'Home' })
@@ -122,33 +116,23 @@ const recordUse = vi.hoisted(() => vi.fn())
 vi.mock('../../../../../src/usage/record', () => ({ recordUse }))
 
 describe('Home — the layout setting', () => {
-  it('draws Needs you above Tasks and no In flight region in the Tasks layout', () => {
+  it('draws Needs you above Tasks', () => {
     state.facts = [asking()]
     render(<HomeScreen />)
     const needsYou = screen.getByRole('region', { name: 'Needs you' })
     const tasks = screen.getByRole('region', { name: 'Tasks' })
     expect(needsYou.compareDocumentPosition(tasks) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(screen.queryByText('In flight rows')).toBeNull()
-    expect(screen.queryByText('Today rail')).toBeNull()
     expect(screen.getByRole('heading', { name: 'Needs you · 1' })).toBeTruthy()
   })
 
-  it('still draws In flight and Your move in the Classic layout', () => {
-    useLayout('classic')
+  it('draws the Tasks layout for a profile that still stores Classic', () => {
+    useStoredHomeLayout('classic')
     state.facts = [asking()]
     render(<HomeScreen />)
-    expect(screen.getByText('In flight rows')).toBeTruthy()
-    expect(screen.getByRole('region', { name: 'Your move' })).toBeTruthy()
-    expect(screen.queryByRole('region', { name: 'Needs you' })).toBeNull()
-  })
-
-  it('calls the Desk view Today in the Tasks layout and Desk in Classic', () => {
-    const { unmount } = render(<HomeScreen />)
+    expect(screen.getByRole('region', { name: 'Needs you' })).toBeTruthy()
     expect(screen.getByRole('radio', { name: 'Today' })).toBeTruthy()
-    unmount()
-    useLayout('classic')
-    render(<HomeScreen />)
-    expect(screen.getByRole('radio', { name: 'Desk' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Your move' })).toBeNull()
+    expect(screen.queryByRole('radio', { name: 'Desk' })).toBeNull()
   })
 })
 
@@ -228,18 +212,6 @@ describe('Home — key hints show only while the queue has focus', () => {
     act(() => home().focus())
     expect(within(queue).queryByText(/from anywhere/)).toBeNull()
   })
-
-  it('hides the Your move key hints until focus moves into the section', () => {
-    useLayout('classic')
-    state.facts = [asking()]
-    render(<HomeScreen />)
-    const queue = screen.getByRole('region', { name: 'Your move' })
-    expect(within(queue).queryByText(/settle/)).toBeNull()
-    const open = within(queue).getByRole('button', { name: 'Open' })
-    act(() => open.focus())
-    expect(open.matches(':focus')).toBe(true)
-    expect(within(queue).getByText(/settle/)).toBeTruthy()
-  })
 })
 
 describe("Home — Needs you keeps an extension's title", () => {
@@ -271,15 +243,6 @@ describe('Home — Needs you leads with the question', () => {
       )
     ).toBeTruthy()
     expect(within(queue).queryByText('Needs you')).toBeNull()
-  })
-
-  it('keeps Needs you in the Classic layout', () => {
-    useLayout('classic')
-    state.facts = [asking()]
-    render(<HomeScreen />)
-    expect(
-      within(screen.getByRole('region', { name: 'Your move' })).getByText('Needs you')
-    ).toBeTruthy()
   })
 })
 

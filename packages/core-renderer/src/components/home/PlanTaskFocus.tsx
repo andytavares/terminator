@@ -1,7 +1,7 @@
 import React from 'react'
 import { ListTodo, Star } from 'lucide-react'
 import { FOCUS_LIMIT } from '../../home/focus'
-import { ColumnTitle } from './PlanTheDay'
+import { ColumnTitle } from './PlanColumns'
 import { toggleFocus } from './task-actions'
 import { toggleArchived } from './thread-actions'
 import type { WorkThread } from '../../home/work-threads'

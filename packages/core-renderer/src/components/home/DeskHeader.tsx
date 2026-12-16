@@ -6,15 +6,12 @@ import { useStartWorkStore } from './start-work'
 import { startChat } from '../../terminal/chat'
 import { useHomeView, type HomeViewName } from './home-view'
 import { InsightsBar } from './InsightsBar'
-import { useHomeLayout } from './home-layout'
-import type { HomeLayout } from '../../../../core-shared/src/schemas/settings.schema'
 
-const viewsFor = (layout: HomeLayout) =>
-  [
-    { value: 'desk', label: layout === 'tasks' ? 'Today' : 'Desk' },
-    { value: 'insights', label: 'Insights' },
-    { value: 'scheduled', label: 'Scheduled' },
-  ] as const
+const VIEWS = [
+  { value: 'desk', label: 'Today' },
+  { value: 'insights', label: 'Insights' },
+  { value: 'scheduled', label: 'Scheduled' },
+] as const
 
 /** "Saturday 18 October". */
 function deskDate(now: number): string {
@@ -55,12 +52,11 @@ const DeskHeaderTools = forwardRef<HTMLInputElement, { view: HomeViewName }>(
   }
 )
 
-/** Home's title and date, the Desk | Insights | Scheduled switch, and the view's own tools. */
+/** Home's title and date, the Today | Insights | Scheduled switch, and the view's own tools. */
 export const DeskHeader = forwardRef<HTMLInputElement, { now: number }>(function DeskHeader(
   { now },
   searchRef
 ) {
-  const layout = useHomeLayout()
   const view = useHomeView((s) => s.view)
   const show = useHomeView((s) => s.show)
   return (
@@ -69,7 +65,7 @@ export const DeskHeader = forwardRef<HTMLInputElement, { now: number }>(function
       <span className="hd__date">{deskDate(now)}</span>
       <SegmentedControl<HomeViewName>
         label="View"
-        options={viewsFor(layout)}
+        options={VIEWS}
         value={view}
         onChange={show}
         size="sm"

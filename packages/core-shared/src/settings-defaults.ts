@@ -15,7 +15,6 @@ export function defaultGlobalSettings(defaultShell: string): GlobalSettings {
       hideSidebarOnHome: true,
       nameSessionsFromPrompt: true,
       showUsageTab: true,
-      homeLayout: 'tasks',
       sidebarMode: 'tree',
     },
     sidebar: { staleAfterMs: 2 * 60 * 60 * 1000 },

@@ -17,7 +17,7 @@ export interface TasksBodyProps {
   controller: DeskController
 }
 
-/** Closing Home closes the sheet; P pressed on the Classic layout must not leave it waiting. */
+/** Closing Home closes the sheet, so the sheet never waits open for the next visit. */
 function useSheetOpen(): boolean {
   const open = usePlanSheet((s) => s.open)
   useEffect(() => () => usePlanSheet.getState().hide(), [])

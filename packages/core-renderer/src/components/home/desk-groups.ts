@@ -1,4 +1,3 @@
-import type { DeskCount } from './desk-filter'
 import { TASK_STATES, type TaskState } from '../../home/task-state'
 import { focusFirst, groupThreads, type WorkThread } from '../../home/work-threads'
 
@@ -112,18 +111,8 @@ export function visibleThreadKeys(groups: readonly DeskGroup[], expandedIds: rea
 
 export interface DeskFilterValue {
   text: string
-  count: DeskCount | null
   /** The state pressed on the Tasks layout's pulse line. */
   taskState?: TaskState | null
-}
-
-const failingFilter = (t: WorkThread): boolean => t.prChip?.tone === 'bad'
-
-const COUNT_MATCHES: Record<DeskCount, (thread: WorkThread) => boolean> = {
-  'your-move': (t) => t.state === 'needs-you',
-  agents: (t) => t.state === 'running',
-  others: (t) => t.state === 'waiting',
-  failing: failingFilter,
 }
 
 function matchesText(thread: WorkThread, text: string): boolean {
@@ -136,9 +125,6 @@ function matchesText(thread: WorkThread, text: string): boolean {
 /** The threads the Desk's search box and the summary counts leave showing. */
 export function filterThreads(threads: readonly WorkThread[], filter: DeskFilterValue) {
   return threads.filter(
-    (t) =>
-      matchesText(t, filter.text) &&
-      (!filter.count || COUNT_MATCHES[filter.count](t)) &&
-      (!filter.taskState || t.state === filter.taskState)
+    (t) => matchesText(t, filter.text) && (!filter.taskState || t.state === filter.taskState)
   )
 }

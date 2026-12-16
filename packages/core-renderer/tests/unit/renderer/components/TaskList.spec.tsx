@@ -24,7 +24,6 @@ vi.mock('../../../../src/components/session/SessionLinkDialog', () => ({
 }))
 const deskFilter = vi.hoisted(() => ({
   text: '',
-  count: null as string | null,
   taskState: null as string | null,
 }))
 vi.mock('../../../../src/components/home/desk-filter', () => ({
@@ -60,7 +59,6 @@ beforeEach(() => {
   vi.clearAllMocks()
   localStorage.clear()
   deskFilter.text = ''
-  deskFilter.count = null
   deskFilter.taskState = null
   spies.facts = FACTS
   seedDesk()

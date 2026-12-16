@@ -55,7 +55,6 @@ export function NeedsYou({ desk, cursor, handlers }: NeedsYouProps): React.JSX.E
             now={desk.now}
             cursor={shown}
             handlers={handlers}
-            glyphs
             workTitle={threadOfAsk(ask, desk.threads)?.title}
           />
         ))}

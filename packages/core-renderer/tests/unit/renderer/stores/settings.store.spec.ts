@@ -57,7 +57,6 @@ const DEFAULT_SETTINGS: GlobalSettings = {
     hideSidebarOnHome: true,
     nameSessionsFromPrompt: true,
     showUsageTab: true,
-    homeLayout: 'tasks',
     sidebarMode: 'tree',
   },
   sidebar: { staleAfterMs: 2 * 60 * 60 * 1000 },
@@ -258,7 +257,6 @@ const GLOBAL_SAVES = [
   ['updateShowMetricsBar', [true], { ui: { showMetricsBar: true } }],
   ['updateHideSidebarOnHome', [false], { ui: { hideSidebarOnHome: false } }],
   ['updateShowUsageTab', [false], { ui: { showUsageTab: false } }],
-  ['updateHomeLayout', ['classic'], { ui: { homeLayout: 'classic' } }],
   ['updateSidebarMode', ['inbox'], { ui: { sidebarMode: 'inbox' } }],
   ['updatePromptForName', [true], { terminal: { promptForName: true } }],
   [

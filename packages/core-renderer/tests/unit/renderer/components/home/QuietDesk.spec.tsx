@@ -1,7 +1,6 @@
 import React from 'react'
 import { describe, it, expect, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { QuietDesk } from '../../../../../src/components/home/QuietDesk'
 import { NeedsYou } from '../../../../../src/components/home/NeedsYou'
 import { useHandoffsStore } from '../../../../../src/stores/handoffs.store'
 import { resetStore } from '../../../../../../test-support/src/renderer-stores'
@@ -46,7 +45,7 @@ describe('Home quiet line', () => {
     resetStore(useHandoffsStore, {
       handoffs: [handoff('1'), handoff('2'), handoff('3'), handoff('4'), handoff('5', 'done')],
     })
-    render(<QuietDesk desk={{ counts, doneToday: 0 }} />)
+    render(<NeedsYou desk={quietDesk} cursor={cursor} handlers={{} as NeedsYouProps['handlers']} />)
     expect(screen.getByText('No session needs you.')).toBeTruthy()
     expect(screen.getByText('4 handoffs to do.')).toBeTruthy()
     expect(screen.queryByText('Nothing needs you.')).toBeNull()
@@ -60,7 +59,7 @@ describe('Home quiet line', () => {
   })
 
   it('says nothing needs you when no handoff is open', () => {
-    render(<QuietDesk desk={{ counts, doneToday: 0 }} />)
+    render(<NeedsYou desk={quietDesk} cursor={cursor} handlers={{} as NeedsYouProps['handlers']} />)
     expect(screen.getByText('Nothing needs you.')).toBeTruthy()
   })
 })

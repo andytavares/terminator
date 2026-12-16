@@ -504,10 +504,6 @@ Press `Tab` to choose how to run it: as an **agent in an agent tab** (the defaul
 
 The single-letter keys act only while focus is inside Home. They never act while a terminal or a text field has focus, so typing a reply never moves the selection.
 
-#### The Classic layout
-
-To keep the earlier layout, set **Settings → Interface → Home layout** to **Classic**. Classic is the Desk: a summary line, the **Your move** band, the **In flight** list and the **Today** rail, with the same answers and keys. Its rows use the same five states and the same drawer. Neither layout has a stage bar. Tasks, **Add to task…**, the sidebar's **Group → Task** and `Cmd+J` work with both.
-
 ### Insights
 
 ![Insights, a card for each question](screenshots/11b-home-insights.png)
@@ -532,7 +528,7 @@ On the first view of Home each day, a one-line **Plan today** strip sits under t
 - **Tickets** lists your tickets, when an issue tracker is connected. Without a tracker, the sheet ends with a note to connect Linear in **Settings → Integrations**.
 - **Open tasks** lists your open tasks. Press one to star it. **Today's focus** has three slots. A starred task fills the next free slot, and the star shows on the task's row on Home and in `Cmd+J`. A task that has been quiet for three days or more says so, for example "quiet 4 days", with an **Archive** button. Terminator archives nothing unless you press it.
 
-A line under the columns says how many agents already run, across how many tasks. **Start the day** or **Skip today** closes the sheet and hides the strip until tomorrow. In the Classic layout, the same plan opens above the Desk.
+A line under the columns says how many agents already run, across how many tasks. **Start the day** or **Skip today** closes the sheet and hides the strip until tomorrow.
 
 ### Saying what a session is for
 

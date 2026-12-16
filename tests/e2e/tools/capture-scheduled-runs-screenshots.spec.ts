@@ -109,10 +109,7 @@ async function seedRuns(page: Page, apiGateway: string, webConsole: string): Pro
 }
 
 async function startWorkWithGlobalRepeat(page: Page): Promise<void> {
-  await page
-    .getByRole('radio', { name: 'Desk' })
-    .or(page.getByRole('radio', { name: 'Today' }))
-    .click()
+  await page.getByRole('radio', { name: 'Today' }).click()
   await page.getByRole('button', { name: /^Start work/ }).click()
   const launcher = page.getByRole('dialog', { name: 'Start work' })
   await launcher.getByRole('tab', { name: 'Prompt' }).click()
