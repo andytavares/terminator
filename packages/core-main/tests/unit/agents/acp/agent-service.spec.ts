@@ -617,6 +617,85 @@ function heldTurn(agent: FakeAgent) {
 const flushed = (service: Started['service'], sessionId: string) =>
   service.setConfig(sessionId, 'mode', 'auto')
 
+const EFFORT_UPDATE = {
+  sessionUpdate: 'config_option_update' as const,
+  configOptions: [
+    {
+      id: 'effort',
+      name: 'Effort',
+      type: 'select' as const,
+      currentValue: 'high',
+      options: [{ value: 'high', name: 'High' }],
+    },
+  ],
+}
+const EFFORT = [
+  {
+    id: 'effort',
+    name: 'Effort',
+    currentValue: 'high',
+    options: [{ value: 'high', name: 'High' }],
+  },
+]
+// What the fake agent answers a setting with, flattened as the window reads it.
+const FAKE_AGENT_OPTIONS = [
+  {
+    id: 'mode',
+    name: 'Mode',
+    currentValue: 'auto',
+    options: [
+      { value: 'auto', name: 'Auto' },
+      { value: 'default', name: 'Default' },
+    ],
+  },
+  {
+    id: 'model',
+    name: 'Model',
+    currentValue: 'opus',
+    options: [
+      { value: 'opus', name: 'Opus' },
+      { value: 'haiku', name: 'Haiku' },
+    ],
+  },
+]
+
+describe('config options', () => {
+  it('answers the options the session started with, and none for an unknown session', async () => {
+    const { service, sessionId } = await started()
+    expect(service.configOf(sessionId)).toEqual(FAKE_AGENT_OPTIONS)
+    expect(service.configOf('no-such-session')).toEqual([])
+  })
+
+  it('takes the options an agent sends in a config_option_update and broadcasts them', async () => {
+    const { service, agent, broadcast, sessionId } = await started()
+    await agent.toClient.sessionUpdate({ sessionId: SESSION_ID, update: EFFORT_UPDATE })
+    await eventually(() => expect(service.configOf(sessionId)).toEqual(EFFORT))
+    expect(broadcast).toHaveBeenCalledWith('agents:config', { sessionId, configOptions: EFFORT })
+  })
+
+  it('broadcasts the options the agent answers a setting with', async () => {
+    const { service, broadcast, sessionId } = await started()
+    await service.setConfig(sessionId, 'model', 'haiku')
+    expect(broadcast).toHaveBeenCalledWith('agents:config', {
+      sessionId,
+      configOptions: FAKE_AGENT_OPTIONS,
+    })
+  })
+})
+
+describe('config options of a resumed session', () => {
+  it('tells the window nothing of an update replayed while the session loads', async () => {
+    const { service, firstAgent, broadcast } = setup()
+    const starting = startedOn(service, { cwd: '/work', resume: SESSION_ID })
+    const agent = await firstAgent
+    agent.onLoad = () =>
+      agent.toClient.sessionUpdate({ sessionId: SESSION_ID, update: EFFORT_UPDATE })
+    const { sessionId } = await starting
+    expect(broadcast.mock.calls.filter(([channel]) => channel === 'agents:config')).toEqual([])
+    expect(service.configOf(sessionId)).toEqual(FAKE_AGENT_OPTIONS)
+  })
+})
+
 describe('cancel, setConfig and models', () => {
   it('cancel tells the agent and cancels the open asks', async () => {
     const context = await started()

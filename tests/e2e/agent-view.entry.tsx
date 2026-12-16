@@ -114,6 +114,7 @@ window.electronAPI = electronApiOf({
     prompt: (input) => sent(input, { stopReason: 'end_turn' }),
     queueGet: () => ok(queueOf()),
     babysitGet: () => ok({ on: false, status: null }),
+    configGet: () => ok([]),
     onUpdate: (listener) => {
       pushUpdate = listener
       return () => {}
@@ -123,6 +124,7 @@ window.electronAPI = electronApiOf({
     onEnd: never,
     onQueueChanged: never,
     onBabysitChanged: never,
+    onConfigChanged: never,
   },
 })
 

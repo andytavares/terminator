@@ -255,7 +255,8 @@ export interface AgentConfigOption {
   id: string
   name: string
   currentValue: string
-  options: Array<{ value: string; name: string }>
+  /** `description` is the agent's own line about a choice, when it gives one. */
+  options: Array<{ value: string; name: string; description?: string }>
 }
 
 export interface StartAgentInput {

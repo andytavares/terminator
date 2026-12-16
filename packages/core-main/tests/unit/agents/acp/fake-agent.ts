@@ -35,6 +35,8 @@ export interface FakeAgent {
   exit(code: number | null): void
   /** Ends the connection's stream, as a dying process does before its exit is seen. */
   disconnect(): void
+  /** What the agent does while it loads a session, before it answers; by default nothing. */
+  onLoad: () => Promise<void>
   /** What a prompt does; by default it ends the turn at once. */
   onPrompt: (params: PromptRequest) => Promise<PromptResponse>
   /** Errors the agent answers a request with instead of succeeding. */
@@ -111,6 +113,19 @@ function recorderFor(fake: FakeAgent): Recorder {
     }
 }
 
+/** The agent's answer to a mode change. */
+function setModeAnswer(fake: FakeAgent) {
+  return async ({ modeId }: SetSessionModeRequest) => {
+    if (fake.failures.setSessionMode) throw fake.failures.setSessionMode
+    // As the adapter answers over ACP: its plain Error becomes an internal error with details.
+    if (!availableAdapterModes().includes(modeId))
+      throw RequestError.internalError({
+        details: `Mode ${modeId} is not available in this session`,
+      })
+    return {}
+  }
+}
+
 /** The agent's answers to the session requests: open, load, mode and settings. */
 function withSessionHandlers(app: AgentApp, fake: FakeAgent, recorded: Recorder): AgentApp {
   return app
@@ -123,20 +138,12 @@ function withSessionHandlers(app: AgentApp, fake: FakeAgent, recorded: Recorder)
     )
     .onRequest(
       methods.agent.session.load,
-      recorded('loadSession', async () => ({ configOptions: CONFIG_OPTIONS }))
-    )
-    .onRequest(
-      methods.agent.session.setMode,
-      recorded('setSessionMode', async ({ modeId }: SetSessionModeRequest) => {
-        if (fake.failures.setSessionMode) throw fake.failures.setSessionMode
-        // As the adapter answers over ACP: its plain Error becomes an internal error with details.
-        if (!availableAdapterModes().includes(modeId))
-          throw RequestError.internalError({
-            details: `Mode ${modeId} is not available in this session`,
-          })
-        return {}
+      recorded('loadSession', async () => {
+        await fake.onLoad()
+        return { configOptions: CONFIG_OPTIONS }
       })
     )
+    .onRequest(methods.agent.session.setMode, recorded('setSessionMode', setModeAnswer(fake)))
     .onRequest(
       methods.agent.session.setConfigOption,
       recorded('setSessionConfigOption', configOptionsAnswer)
@@ -187,6 +194,7 @@ function newFake(
     failures,
     advertised,
     onSteer: async () => ({ outcome: 'steered' }),
+    onLoad: async () => undefined,
     exit: () => undefined,
     disconnect: () => undefined,
     onPrompt: async () => ({ stopReason: 'end_turn' }),

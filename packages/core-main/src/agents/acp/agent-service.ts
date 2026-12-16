@@ -135,6 +135,8 @@ export interface AgentService extends AgentsAPI {
   setBabysit(sessionId: string, on: boolean): void
   /** The Babysit mode and status line as they stand, for a tab that opens after they were set. */
   babysitOf(sessionId: string): AgentBabysit
+  /** The session's config options (agent, model, effort…) as they stand; none when it is not live. */
+  configOf(sessionId: string): AgentConfigOption[]
   readHistory(sessionId: string): AgentUpdate[]
   readTimedHistory(sessionId: string): TimedUpdate[]
   disposeAll(): Promise<void>
@@ -205,14 +207,14 @@ interface Session {
   cancels: number
 }
 
-function flattenChoices(
-  choices: Array<
-    { value: string; name: string } | { options: Array<{ value: string; name: string }> }
-  >
-) {
+type Choice = { value: string; name: string; description?: string | null }
+
+function flattenChoices(choices: Array<Choice | { options: Choice[] }>) {
   return choices
     .flatMap((choice) => ('options' in choice ? choice.options : [choice]))
-    .map(({ value, name }) => ({ value, name }))
+    .map(({ value, name, description }) =>
+      typeof description === 'string' ? { value, name, description } : { value, name }
+    )
 }
 
 /** The select options of a session; a toggle has no choices to show. */
@@ -420,7 +422,11 @@ class AcpAgentService implements AgentService {
     createElicitation: (params) => this.createElicitation(params),
     sessionUpdate: (params) => {
       const session = this.live(params.sessionId)
-      if (session) return this.publishUpdate(session, params.update as AgentUpdate)
+      if (session) {
+        if (params.update.sessionUpdate === 'config_option_update')
+          this.publishConfig(session, params.update.configOptions)
+        return this.publishUpdate(session, params.update as AgentUpdate)
+      }
       logger.warn('agent update for no live session', {
         sessionId: params.sessionId,
         kind: params.update.sessionUpdate,
@@ -878,7 +884,7 @@ class AcpAgentService implements AgentService {
         configId,
         value,
       })
-      session.configOptions = toConfigOptions(response.configOptions)
+      this.publishConfig(session, response.configOptions)
       return true
     } catch (error) {
       logger.error('agent setting was refused', { error: String(error) })
@@ -1016,6 +1022,20 @@ class AcpAgentService implements AgentService {
   private publishBabysit(session: Session, babysit: AgentBabysit): void {
     session.babysit = babysit
     this.deps.broadcast('agents:babysit', { sessionId: session.id, cwd: session.cwd, ...babysit })
+  }
+
+  private publishConfig(session: Session, options: SessionConfigOption[]): void {
+    session.configOptions = toConfigOptions(options)
+    // A resumed session's history replays before it is open; its options come with the load.
+    if (session.replaying) return
+    this.deps.broadcast('agents:config', {
+      sessionId: session.id,
+      configOptions: session.configOptions,
+    })
+  }
+
+  configOf(sessionId: string): AgentConfigOption[] {
+    return this.live(sessionId)?.configOptions ?? []
   }
 
   babysitOf(sessionId: string): AgentBabysit {

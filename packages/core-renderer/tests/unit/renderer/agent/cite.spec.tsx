@@ -54,6 +54,8 @@ function installAgents(): void {
       onEnd: noEvents,
       onQueueChanged: noEvents,
       onBabysitChanged: noEvents,
+      onConfigChanged: noEvents,
+      configGet: async () => ({ data: [] }),
       babysitGet: async () => ({ data: { on: false, status: null } }),
     },
   })

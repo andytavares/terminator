@@ -1,0 +1,70 @@
+.agent-config {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  min-width: 0;
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-secondary);
+}
+
+.agent-config__anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.agent-config__button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tm-space-1);
+  padding: 2px var(--tm-space-2);
+  border: 0;
+  border-radius: var(--tm-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.agent-config__button:hover {
+  background: var(--tm-bg-elevated);
+}
+
+.agent-config__button svg,
+.agent-config__item svg {
+  width: 14px;
+  height: 14px;
+}
+
+.agent-config__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.agent-config__filter {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--tm-space-1) var(--tm-space-2);
+  font: inherit;
+}
+
+.agent-config__note,
+.agent-config__refused {
+  margin: 0;
+  color: var(--tm-text-muted);
+}
+
+.agent-config__note {
+  padding: var(--tm-space-2);
+  border-top: 1px solid var(--tm-border);
+}
+
+.agent-config__choice {
+  display: grid;
+  text-align: start;
+}
+
+.agent-config__choice small {
+  color: var(--tm-text-muted);
+}

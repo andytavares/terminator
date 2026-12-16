@@ -42,6 +42,8 @@ const agents = {
   chatFolder: vi.fn<ElectronAPI['agents']['chatFolder']>(),
   start: vi.fn<ElectronAPI['agents']['start']>(),
   prompt: vi.fn<ElectronAPI['agents']['prompt']>(),
+  configGet: vi.fn<ElectronAPI['agents']['configGet']>(),
+  setConfig: vi.fn<ElectronAPI['agents']['setConfig']>(),
 }
 const git = {
   isRepo: vi.fn<ElectronAPI['git']['isRepo']>(),
@@ -59,6 +61,8 @@ beforeEach(() => {
     data: { sessionId: 'agent-2', agentId: 'claude', configOptions: [] },
   })
   agents.prompt.mockResolvedValue({ data: { stopReason: 'end_turn' } })
+  agents.configGet.mockResolvedValue({ data: [] })
+  agents.setConfig.mockResolvedValue({ data: true })
   git.isRepo.mockImplementation(async (path) => ({ isRepo: true, root: path }))
   git.listBranches.mockResolvedValue({ branches: [] })
   git.listWorktrees.mockResolvedValue({ worktrees: [] })
@@ -491,6 +495,108 @@ describe('sendFirstMessage — tried again after a repo failed', () => {
       ['ws-web', 'feat/rate-limits'],
       ['ws-web', 'feat/rate-limits'],
     ])
+  })
+})
+
+/** A picker with `name` as its id, showing `current` among `values`. */
+type Picker =
+  Awaited<ReturnType<ElectronAPI['agents']['configGet']>> extends infer R
+    ? R extends { data: infer D }
+      ? D extends (infer O)[]
+        ? O
+        : never
+      : never
+    : never
+const picker = (id: string, current: string, values: string[]): Picker => ({
+  id,
+  name: id,
+  currentValue: current,
+  options: values.map((value) => ({ value, name: value })),
+})
+
+/** A chat on a folder whose pickers show `before`; the agent it starts shows `after`, and its
+ * options follow each pick it takes, as main's would. `rebuild` stands in for an agent whose
+ * lists change after a pick, such as a different agent offering other models. */
+function chatPickedWith(
+  before: Picker[],
+  after: Picker[],
+  rebuild: (options: Picker[]) => Picker[] = (options) => options
+): void {
+  chatWith([{ kind: 'folder', path: '/Users/me/notes' }])
+  let current = after
+  agents.configGet.mockImplementation(async ({ sessionId }: { sessionId: string }) => ({
+    data: sessionId === 'chat-1' ? before : current,
+  }))
+  agents.setConfig.mockImplementation(async ({ configId, value }: SetConfig) => {
+    const took = current.map((o) => (o.id === configId ? { ...o, currentValue: value } : o))
+    current = rebuild(took)
+    return { data: true }
+  })
+  agents.start.mockResolvedValue({
+    data: { sessionId: 'agent-2', agentId: 'claude', configOptions: after },
+  })
+}
+
+type SetConfig = { sessionId: string; configId: string; value: string }
+
+const modelAndEffort = (model: string, effort: string): Picker[] => [
+  picker('model', model, ['opus', 'haiku']),
+  picker('effort', effort, ['high', 'low']),
+]
+
+describe('sendFirstMessage — picks changed in the empty chat', () => {
+  it('sets the changed model and effort on the new session before its prompt', async () => {
+    chatPickedWith(modelAndEffort('haiku', 'low'), modelAndEffort('opus', 'high'))
+    expect(await sendFirstMessage('chat-1', 'Tidy these notes')).toBeNull()
+    expect(agents.configGet).toHaveBeenCalledWith({ sessionId: 'chat-1' })
+    expect(agents.setConfig.mock.calls).toEqual([
+      [{ sessionId: 'agent-2', configId: 'model', value: 'haiku' }],
+      [{ sessionId: 'agent-2', configId: 'effort', value: 'low' }],
+    ])
+    const lastSet = Math.max(...agents.setConfig.mock.invocationCallOrder)
+    expect(agents.prompt.mock.invocationCallOrder[0]).toBeGreaterThan(lastSet)
+  })
+
+  it('sets nothing when the new session already shows the same picks', async () => {
+    chatPickedWith(modelAndEffort('opus', 'high'), modelAndEffort('opus', 'high'))
+    await sendFirstMessage('chat-1', 'Tidy these notes')
+    expect(agents.setConfig).not.toHaveBeenCalled()
+  })
+})
+
+describe('sendFirstMessage — an agent pick that changes the other lists', () => {
+  it('picks the model against the list the new agent offers, not the one it started with', async () => {
+    const workerModels = (options: Picker[]): Picker[] =>
+      options.map((o) => (o.id === 'model' ? picker('model', 'opus', ['opus', 'haiku']) : o))
+    chatPickedWith(
+      [picker('agent', 'at:worker', ['default', 'at:worker']), picker('model', 'haiku', ['haiku'])],
+      [picker('agent', 'default', ['default', 'at:worker']), picker('model', 'opus', ['opus'])],
+      workerModels
+    )
+    await sendFirstMessage('chat-1', 'Tidy these notes')
+    expect(agents.setConfig.mock.calls).toEqual([
+      [{ sessionId: 'agent-2', configId: 'agent', value: 'at:worker' }],
+      [{ sessionId: 'agent-2', configId: 'model', value: 'haiku' }],
+    ])
+  })
+})
+
+describe('sendFirstMessage — picks the new session cannot take', () => {
+  it('skips a value the new session does not offer, and still sends the message', async () => {
+    chatPickedWith(
+      [picker('model', 'haiku', ['opus', 'haiku'])],
+      [picker('model', 'opus', ['opus'])]
+    )
+    expect(await sendFirstMessage('chat-1', 'Tidy these notes')).toBeNull()
+    expect(agents.setConfig).not.toHaveBeenCalled()
+    expect(agents.prompt).toHaveBeenCalledTimes(1)
+  })
+
+  it('still sends the message when the new session refuses a pick', async () => {
+    chatPickedWith(modelAndEffort('haiku', 'high'), modelAndEffort('opus', 'high'))
+    agents.setConfig.mockResolvedValue({ error: 'refused', message: 'no' })
+    expect(await sendFirstMessage('chat-1', 'Tidy these notes')).toBeNull()
+    expect(agents.prompt).toHaveBeenCalledTimes(1)
   })
 })
 

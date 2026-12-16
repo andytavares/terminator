@@ -34,6 +34,9 @@ vi.mock('../../../../../src/stores/attached-context.store', async (importOrigina
   attachSessions,
 }))
 
+const startChat = vi.hoisted(() => vi.fn())
+vi.mock('../../../../../src/terminal/chat', () => ({ startChat }))
+
 const runAskAction = vi.hoisted(() => vi.fn(async () => {}))
 const openAsk = vi.hoisted(() => vi.fn(async () => {}))
 vi.mock('../../../../../src/components/home/desk-actions', async (importOriginal) => ({
@@ -630,6 +633,13 @@ describe('InboxList — the toolbar', () => {
   it('searches with the placeholder "Search work"', () => {
     renderInbox([threadOf('a')])
     expect(screen.getByPlaceholderText('Search work')).toBeTruthy()
+  })
+
+  it('starts a chat from the New chat button', async () => {
+    const user = userEvent.setup()
+    renderInbox([threadOf('a')])
+    await user.click(screen.getByRole('button', { name: 'New chat' }))
+    expect(startChat).toHaveBeenCalledOnce()
   })
 
   it('filters to one repo from the Filter menu, shows a chip, and the chip clears it', async () => {

@@ -8,6 +8,9 @@ const ITEMS = '[role^="menuitem"]:not(:disabled)'
 
 /** Arrow keys, Home and End move between the items; a button takes Enter and Space itself. */
 function moveBetweenItems(event: React.KeyboardEvent<HTMLDivElement>): void {
+  // A text field in the menu, like a filter, keeps its own Home and End.
+  if (event.target instanceof HTMLInputElement && (event.key === 'Home' || event.key === 'End'))
+    return
   const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(ITEMS))
   const at = items.indexOf(document.activeElement as HTMLElement)
   const target = {

@@ -281,3 +281,16 @@ test('the Inbox adds, renames and removes a workspace', async () => {
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(emptyLine).toBeVisible()
 })
+
+test('New chat at the top of the Inbox opens a new chat in one click', async () => {
+  const { page } = handle
+  await showInbox(page)
+  await page.locator('.inbox__controls').getByRole('button', { name: 'New chat' }).click()
+  await expect(page.getByRole('heading', { name: 'What do you want to work on?' })).toBeVisible()
+})
+
+test('New chat at the top of the tree sidebar opens a new chat in one click', async () => {
+  const { page } = handle
+  await page.locator('.sidebar-header').getByRole('button', { name: 'New chat' }).click()
+  await expect(page.getByRole('heading', { name: 'What do you want to work on?' })).toBeVisible()
+})

@@ -1,9 +1,10 @@
 import React, { useState } from 'react'
-import { Check, Plus, SlidersHorizontal } from 'lucide-react'
+import { Check, MessageSquarePlus, Plus, SlidersHorizontal } from 'lucide-react'
 import { IconButton, Menu, MenuItem } from '@terminator/extension-ui'
 import { useWorkspaceStore } from '../../stores/workspace.store'
 import { useExtensionRegistry, type WorkspaceTabRegistration } from '../../extensions/registry'
 import { useStartWorkStore } from '../home/start-work'
+import { startChat } from '../../terminal/chat'
 import { SidebarSearch } from './SidebarSearch'
 import type { InboxFilter } from './inbox'
 
@@ -25,7 +26,7 @@ export interface ControlsProps {
   onSelectWorkspaceTab: SelectWorkspaceTab
 }
 
-/** Search on a row of its own; under it the count line (`children`), Filter and Start work. */
+/** Search on a row of its own; under it the count line (`children`), Filter, New chat and Start work. */
 export function InboxControls(
   props: ControlsProps & { children: React.ReactNode }
 ): React.JSX.Element {
@@ -40,6 +41,12 @@ export function InboxControls(
       />
       {children}
       <FilterButton {...props} />
+      <IconButton
+        icon={MessageSquarePlus}
+        label="New chat"
+        description="New chat (⌘⌥N)"
+        onClick={() => void startChat()}
+      />
       <IconButton
         icon={Plus}
         label="Start work"

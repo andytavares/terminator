@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { AgentPermissionAsk, AgentUpdate } from '@terminator/extension-sdk'
+import type { AgentConfigOption, AgentPermissionAsk, AgentUpdate } from '@terminator/extension-sdk'
 import type { AgentQuestionsAsk } from '../../../../core-shared/src/types/index'
 import type { QueuedMessage } from '../../../../core-shared/src/schemas/agents.schema'
 import { emptyTranscript, foldHistory, foldUpdates, type Transcript } from './fold-updates'
@@ -138,4 +138,24 @@ export function useBabysit(sessionId: string): BabysitState {
     })
   }, [sessionId])
   return babysit
+}
+
+/** The settings the session's agent offers (agent, model, effort…) and the choice each holds.
+ * Main holds them, and pushes the agent's own answer after a change. */
+export function useAgentConfig(sessionId: string): AgentConfigOption[] {
+  // Kept with the session they belong to, so a switch shows nothing until the new ones come.
+  const [held, setHeld] = useState<{ sessionId: string; options: AgentConfigOption[] }>()
+  useEffect(() => {
+    // A push that lands while the first read is out is newer than that read's answer.
+    let pushed = false
+    void window.electronAPI.agents.configGet({ sessionId }).then((answer) => {
+      if (!pushed && 'data' in answer) setHeld({ sessionId, options: answer.data })
+    })
+    return window.electronAPI.agents.onConfigChanged((p) => {
+      if (p.sessionId !== sessionId) return
+      pushed = true
+      setHeld({ sessionId, options: p.configOptions })
+    })
+  }, [sessionId])
+  return held?.sessionId === sessionId ? held.options : []
 }

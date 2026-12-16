@@ -1,4 +1,4 @@
-import type { AgentStarted } from '@terminator/extension-sdk'
+import type { AgentConfigOption, AgentStarted } from '@terminator/extension-sdk'
 import { useChatContextStore, type ChatContext, type ChatRoot } from '../stores/chat-context.store'
 import { useWorkspaceStore } from '../stores/workspace.store'
 import { useSessionStore } from '../stores/session.store'
@@ -214,6 +214,29 @@ async function recordTask(text: string, workspaces: Workspace[], branch: string)
   await useTaskStore.getState().create({ title, lanes })
 }
 
+const CARRIED_PICKS = ['agent', 'model', 'effort']
+
+/** Gives the new session the agent, model and effort picked in the empty chat; a refusal is ignored.
+ * One pick at a time, against the new session's current options: an agent switch rebuilds them. */
+async function carryPicks(fromSessionId: string, started: AgentStarted): Promise<void> {
+  const before = await window.electronAPI.agents.configGet({ sessionId: fromSessionId })
+  if (!('data' in before)) return
+  let now = started.configOptions
+  for (const id of CARRIED_PICKS) {
+    const value = before.data.find((option) => option.id === id)?.currentValue
+    if (value === undefined || !needsPick(now, id, value)) continue
+    await window.electronAPI.agents.setConfig({ sessionId: started.sessionId, configId: id, value })
+    const after = await window.electronAPI.agents.configGet({ sessionId: started.sessionId })
+    if ('data' in after) now = after.data
+  }
+}
+
+/** Whether the session offers `value` for `id` and holds another one now. */
+function needsPick(options: AgentConfigOption[], id: string, value: string): boolean {
+  const option = options.find((o) => o.id === id)
+  return !!option && option.currentValue !== value && option.options.some((o) => o.value === value)
+}
+
 interface FirstMessage {
   text: string
   images?: ChatImage[]
@@ -233,6 +256,7 @@ async function moveChat(sessionId: string, chat: ChatContext, message: FirstMess
   if (placed instanceof Error) return placed.message
   const started = await startInFolders(placed, firstLineTitle(message.text))
   if (typeof started === 'string') return started
+  await carryPicks(sessionId, started)
   sendPrompt(started.sessionId, message.text, message.images)
   revealSession(started.sessionId)
   if (branch !== null && workspaces.length > 1) await recordTask(message.text, workspaces, branch)

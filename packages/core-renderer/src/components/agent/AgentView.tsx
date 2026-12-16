@@ -57,6 +57,7 @@ import {
 } from './fold-updates'
 import { CitationChip, Composer, FileChip, SessionChip, type ComposerHandle } from './Composer'
 import { CiteLayer } from './cite'
+import { AgentConfigPickers } from './AgentConfigPickers'
 import { JumpToLatest, useAtLatest } from './follow-latest'
 import { hasAttachedContext, splitAttachedContext } from './attached-context'
 import {
@@ -1459,7 +1460,12 @@ function ComposerOrExit({ composer, ...props }: ComposerOrExitProps): React.JSX.
       onShowSource={props.onShowSource}
       usage={transcript.usage ?? undefined}
       commands={transcript.commands}
-      actions={<BabysitToggle sessionId={sessionId} />}
+      actions={
+        <>
+          <AgentConfigPickers sessionId={sessionId} />
+          <BabysitToggle sessionId={sessionId} />
+        </>
+      }
       context={<AgentEnvironmentLine worktree={props.worktree} onSetUp={setUp} />}
       placeholder={props.asking ? 'Or tell the agent what to do instead' : undefined}
     />
