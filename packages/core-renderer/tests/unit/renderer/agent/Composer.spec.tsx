@@ -691,14 +691,14 @@ const heldItems = (...types: string[]) => ({
   files: [],
 })
 
-const SECOND_LINE = 'Images go as pictures. Every other file goes as context.'
-
 describe('Composer — dragging files over it', () => {
   it('offers to attach a JSON file, and says what each kind becomes', async () => {
     await mountComposer()
     fireEvent.dragOver(composer(), { dataTransfer: heldItems('application/json') })
     expect(screen.getByText('Drop to attach 1 file')).toBeTruthy()
-    expect(screen.getByText(SECOND_LINE)).toBeTruthy()
+    expect(
+      screen.getByText('Images go as pictures. Every other file goes as context.')
+    ).toBeTruthy()
   })
 
   it('counts several files in the plural', async () => {
