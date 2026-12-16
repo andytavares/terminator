@@ -1,0 +1,32 @@
+name: Artifact rerun probe
+
+# Throwaway: can a rerun attempt download what attempt 1 uploaded?
+on:
+  pull_request:
+    paths: [.github/workflows/artifact-rerun-probe.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - run: echo "uploaded by attempt ${{ github.run_attempt }}" > probe.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: probe
+          path: probe.txt
+          retention-days: 1
+
+  consume:
+    needs: upload
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Fail attempt 1
+        if: github.run_attempt == '1'
+        run: exit 1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: probe
+      - run: cat probe.txt
