@@ -19,6 +19,14 @@ const service = vi.hoisted(() => ({
   openAsks: vi.fn(),
   setBabysit: vi.fn(),
   babysitOf: vi.fn(() => ({ on: true, status: 'Waiting on 3 checks' })),
+  configOf: vi.fn(() => [
+    {
+      id: 'model',
+      name: 'Model',
+      currentValue: 'opus',
+      options: [{ value: 'opus', name: 'Opus' }],
+    },
+  ]),
 }))
 
 vi.mock('electron', () => ({
@@ -56,6 +64,7 @@ describe('agents channels', () => {
         'agents:cancel',
         'agents:chat-folder',
         'agents:close',
+        'agents:config-get',
         'agents:history',
         'agents:known',
         'agents:list',
@@ -204,5 +213,21 @@ describe('agents babysit', () => {
       data: { on: true, status: 'Waiting on 3 checks' },
     })
     expect(service.babysitOf).toHaveBeenCalledWith('s1')
+  })
+})
+
+describe('agents:config-get', () => {
+  it('answers the config options of a session as they stand', async () => {
+    expect(await invoke('agents:config-get', { sessionId: 's1' })).toEqual({
+      data: [
+        {
+          id: 'model',
+          name: 'Model',
+          currentValue: 'opus',
+          options: [{ value: 'opus', name: 'Opus' }],
+        },
+      ],
+    })
+    expect(service.configOf).toHaveBeenCalledWith('s1')
   })
 })

@@ -19,6 +19,7 @@
 
 import type { z } from 'zod'
 import type {
+  AgentConfigOption,
   AgentDescriptor,
   AgentPermissionAsk,
   AgentStarted,
@@ -1959,6 +1960,19 @@ export const ELECTRON_API_MANIFEST = [
     remote: 'omit',
   }),
   method({
+    path: 'agents.configGet',
+    kind: 'invoke',
+    channel: 'agents:config-get',
+    mcp: false,
+    signature:
+      signature<
+        (
+          input: z.input<typeof AgentSessionInputSchema>
+        ) => Promise<{ data: AgentConfigOption[] } | { error: string; message: string }>
+      >(),
+    remote: 'omit',
+  }),
+  method({
     path: 'agents.answerQuestions',
     kind: 'invoke',
     channel: 'agents:answer-questions',
@@ -2099,6 +2113,18 @@ export const ELECTRON_API_MANIFEST = [
             on: boolean
             status: string | null
           }) => void
+        ) => Unsubscribe
+      >(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'agents.onConfigChanged',
+    kind: 'event',
+    channel: 'agents:config',
+    signature:
+      signature<
+        (
+          handler: (payload: { sessionId: string; configOptions: AgentConfigOption[] }) => void
         ) => Unsubscribe
       >(),
     remote: 'omit',
