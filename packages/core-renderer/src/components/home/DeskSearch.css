@@ -1,5 +1,8 @@
+/* The wrap sits in the header's flex row, so it carries the width: the placeholder fits whole. */
 .hd__search-wrap {
   position: relative;
+  width: min(380px, 100%);
+  min-width: 0;
 }
 .hd__results {
   position: absolute;

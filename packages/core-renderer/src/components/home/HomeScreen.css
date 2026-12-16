@@ -45,7 +45,7 @@
   flex: 1;
 }
 .hd__search {
-  width: min(380px, 100%);
+  width: 100%;
 }
 .hd__start .tmui-kbd {
   background: transparent;
