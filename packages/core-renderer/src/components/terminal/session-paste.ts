@@ -5,6 +5,7 @@ import { useToastStore } from '../../stores/toast.store'
 import { recordUse } from '../../usage/record'
 import {
   promptWithContext,
+  noAttachedContext,
   resolveSessionContext,
   type SessionContext,
 } from '../agent/attached-context'
@@ -30,7 +31,7 @@ export async function pasteSessionContext(sessionId: string, carriedIds: string[
     })
     return
   }
-  const block = promptWithContext('', { sessions, citations: [] })
+  const block = promptWithContext('', { ...noAttachedContext, sessions })
   useSessionStore.getState().getTerminalInstance(sessionId)?.terminal.paste(block)
   recordUse('core.terminal.paste-session-context')
 }

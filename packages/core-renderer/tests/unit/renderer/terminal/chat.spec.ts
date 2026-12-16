@@ -12,7 +12,10 @@ vi.mock('../../../../src/components/sidebar/create-project', async (importOrigin
 }))
 
 import { startChat, sendFirstMessage } from '../../../../src/terminal/chat'
-import { promptWithContext } from '../../../../src/components/agent/attached-context'
+import {
+  noAttachedContext,
+  promptWithContext,
+} from '../../../../src/components/agent/attached-context'
 import { useChatContextStore, type ChatRoot } from '../../../../src/stores/chat-context.store'
 import { useWorkspaceStore } from '../../../../src/stores/workspace.store'
 import { useSessionStore } from '../../../../src/stores/session.store'
@@ -232,7 +235,10 @@ describe('sendFirstMessage — a first message of attached context only', () => 
   it('keeps the chat named Chat and asks for no name', async () => {
     chatTab()
     const citation = { entryIndex: 0, quote: 'a monad', comment: 'Explain this' }
-    await sendFirstMessage('chat-1', promptWithContext('', { sessions: [], citations: [citation] }))
+    await sendFirstMessage(
+      'chat-1',
+      promptWithContext('', { ...noAttachedContext, citations: [citation] })
+    )
     expect(chatTitle()).toBe('Chat')
     expect(sessions.suggestName).not.toHaveBeenCalled()
   })
@@ -251,7 +257,7 @@ describe('sendFirstMessage — naming from the first message turned off', () => 
     nameFromPrompt(false)
     chatTab()
     const citation = { entryIndex: 0, quote: 'a monad', comment: 'Explain this' }
-    const text = promptWithContext('', { sessions: [], citations: [citation] })
+    const text = promptWithContext('', { ...noAttachedContext, citations: [citation] })
     await sendFirstMessage('chat-1', text)
     expect(chatTitle()).toBe('Chat')
   })

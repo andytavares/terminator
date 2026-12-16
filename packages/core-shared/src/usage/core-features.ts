@@ -75,7 +75,7 @@ export const CORE_FEATURES: FeatureDeclaration[] = [
   { id: 'core.agent.find', label: 'Find in an agent tab', kind: 'control', source: 'core' },
   {
     id: 'core.agent.attach',
-    label: 'Attach an image for an agent',
+    label: 'Attach a file for an agent',
     kind: 'control',
     source: 'core',
   },

@@ -8,6 +8,7 @@ import {
   resolveSessionContext,
   type AttachedContext,
   type Citation,
+  type FileContext,
   type SessionContext,
 } from '../components/agent/attached-context'
 
@@ -20,6 +21,8 @@ interface AttachedContextState {
   sendRequests: Map<string, number>
   addSessions: (tabId: string, contexts: SessionContext[]) => void
   removeSession: (tabId: string, sessionId: string) => void
+  addFiles: (tabId: string, files: FileContext[]) => void
+  removeFile: (tabId: string, index: number) => void
   addCitation: (tabId: string, citation: Citation) => void
   updateCitation: (tabId: string, index: number, comment: string) => void
   removeCitation: (tabId: string, index: number) => void
@@ -63,6 +66,14 @@ const withCitations =
   (change: (citations: Citation[]) => Citation[]): Change =>
   (attached) => ({ ...attached, citations: change(attached.citations) })
 
+const withAddedFiles =
+  (files: FileContext[]): Change =>
+  (attached) => ({ ...attached, files: [...attached.files, ...files] })
+
+const withoutFileAt =
+  (index: number): Change =>
+  (attached) => ({ ...attached, files: attached.files.filter((_, i) => i !== index) })
+
 const commentedAt = (index: number, comment: string): Change =>
   withCitations((citations) => citations.map((c, i) => (i === index ? { ...c, comment } : c)))
 
@@ -79,6 +90,8 @@ export const useAttachedContextStore = create<AttachedContextState>((set) => ({
   sendRequests: new Map(),
   addSessions: (tabId, contexts) => changeTab(set, tabId, withSessions(tabId, contexts)),
   removeSession: (tabId, sessionId) => changeTab(set, tabId, withoutAttachedSession(sessionId)),
+  addFiles: (tabId, files) => changeTab(set, tabId, withAddedFiles(files)),
+  removeFile: (tabId, index) => changeTab(set, tabId, withoutFileAt(index)),
   addCitation: (tabId, citation) =>
     changeTab(
       set,

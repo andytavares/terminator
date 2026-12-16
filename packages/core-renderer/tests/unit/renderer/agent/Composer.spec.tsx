@@ -481,7 +481,7 @@ describe('Composer — editing a queued message beside attached chips', () => {
   it('keeps the chips already above the box and adds the queued ones', async () => {
     const user = userEvent.setup()
     const quote: Citation = { entryIndex: 2, quote: 'only on 5xx', comment: 'and 429' }
-    const queued = promptWithContext('Then lint', { sessions: [], citations: [quote] })
+    const queued = promptWithContext('Then lint', { ...noAttachedContext, citations: [quote] })
     agents.queueGet.mockResolvedValue({ data: [{ text: queued }] })
     await mountComposer(true)
     await dropSession()
@@ -524,57 +524,203 @@ describe('Composer — image tiles', () => {
   })
 })
 
-describe('Composer — a file it cannot attach', () => {
-  it('says the file is not an image, and the line goes on Dismiss', async () => {
-    const user = userEvent.setup({ applyAccept: false })
+const withFilePath = (path: string): void => {
+  installElectronApi({
+    agents: { ...agents, onQueueChanged: queues.addListener },
+    getFilePath: () => path,
+  })
+}
+
+// Invalid UTF-8, so it cannot go as text and travels as a path.
+const binaryPdf = (): File =>
+  new File([new Uint8Array([0xff, 0xfe, 0x00])], 'design-notes.pdf', { type: 'application/pdf' })
+
+const packageJson = (): File =>
+  new File(['{"name":"terminator"}'], 'package.json', { type: 'application/json' })
+
+describe('Composer — a file that is not an image tile', () => {
+  it('attaches a PDF picked with the paperclip as a chip that holds its path', async () => {
+    const user = userEvent.setup()
+    withFilePath('/Users/me/design-notes.pdf')
     await mountComposer()
-    const pdf = new File(['%PDF'], 'design-notes.pdf', { type: 'application/pdf' })
-    await user.upload(screen.getByLabelText('Attach an image'), pdf)
-    expect(screen.getByRole('alert').textContent).toBe(
-      "design-notes.pdf isn't an image. Attach a PNG, JPEG, GIF or WebP."
+    const pdf = binaryPdf()
+    await user.upload(screen.getByLabelText('Attach files', { selector: 'input' }), pdf)
+    expect(await screen.findByRole('button', { name: 'Remove design-notes.pdf' })).toBeTruthy()
+    expect(attached().files).toEqual([
+      {
+        name: 'design-notes.pdf',
+        type: 'application/pdf',
+        size: 3,
+        source: { kind: 'path', path: '/Users/me/design-notes.pdf' },
+      },
+    ])
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('attaches an image over 5 MB as a file chip, not a tile', async () => {
+    const user = userEvent.setup()
+    withFilePath('/Users/me/huge.png')
+    await mountComposer()
+    const big = new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'huge.png', { type: 'image/png' })
+    await user.upload(screen.getByLabelText('Attach files', { selector: 'input' }), big)
+    expect(await screen.findByRole('button', { name: 'Remove huge.png' })).toBeTruthy()
+    expect(attached().files.map((file) => file.name)).toEqual(['huge.png'])
+    expect(screen.queryByRole('img', { name: 'huge.png' })).toBeNull()
+  })
+})
+
+describe('Composer — a file with no path', () => {
+  it('says the file is not on disk, and the line goes on Dismiss', async () => {
+    const user = userEvent.setup()
+    withFilePath('')
+    await mountComposer()
+    const pdf = binaryPdf()
+    await user.upload(screen.getByLabelText('Attach files', { selector: 'input' }), pdf)
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      "design-notes.pdf isn't a file on disk, so the agent can't read it. Save it as a file, then attach that."
     )
     await user.click(screen.getByRole('button', { name: 'Dismiss' }))
     expect(screen.queryByRole('alert')).toBeNull()
   })
+})
 
-  it('says an image over 5 MB is too large', async () => {
-    const user = userEvent.setup()
+describe('Composer — the paperclip', () => {
+  it('names the paperclip for any file', async () => {
     await mountComposer()
-    const big = new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'huge.png', { type: 'image/png' })
-    await user.upload(screen.getByLabelText('Attach an image'), big)
-    expect(screen.getByRole('alert').textContent).toBe('huge.png is larger than 5 MB.')
+    expect(screen.getByRole('button', { name: 'Attach files' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Add an image' })).toBeNull()
   })
 })
 
-const imageDrag = (count: number) => ({
+describe('Composer — files dropped on it', () => {
+  it('shows a dropped JSON file as a chip with a remove button and no alert', async () => {
+    await mountComposer()
+    fireEvent.drop(box(), { dataTransfer: { types: ['Files'], files: [packageJson()] } })
+    expect(await screen.findByText('package.json')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Remove package.json' })).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('shows the size of the file in KB on its chip', async () => {
+    await mountComposer()
+    fireEvent.drop(box(), { dataTransfer: { types: ['Files'], files: [packageJson()] } })
+    expect(await screen.findByText('1 KB')).toBeTruthy()
+  })
+
+  it('shows a dropped PNG as a tile and a dropped JSON file as a chip together', async () => {
+    await mountComposer()
+    const files = [twoKilobytes('shot.png'), packageJson()]
+    fireEvent.drop(box(), { dataTransfer: { types: ['Files'], files } })
+    expect(await screen.findByRole('button', { name: 'Remove package.json' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Remove shot.png' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'shot.png' })).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+})
+
+describe('Composer — taking a file chip away', () => {
+  it('takes the chip away with its remove button', async () => {
+    const user = userEvent.setup()
+    await mountComposer()
+    fireEvent.drop(box(), { dataTransfer: { types: ['Files'], files: [packageJson()] } })
+    await user.click(await screen.findByRole('button', { name: 'Remove package.json' }))
+    expect(screen.queryByText('package.json')).toBeNull()
+    expect(attached().files).toEqual([])
+  })
+})
+
+describe('Composer — pasting', () => {
+  it('attaches a file pasted into the text box', async () => {
+    const user = userEvent.setup()
+    await mountComposer()
+    await user.click(box())
+    const clipboard = { files: [packageJson()], types: ['Files'], getData: () => '' }
+    await user.paste(clipboard as unknown as DataTransfer)
+    expect(await screen.findByRole('button', { name: 'Remove package.json' })).toBeTruthy()
+  })
+
+  it('keeps the name of a pasted file out of the text box', async () => {
+    const user = userEvent.setup()
+    await mountComposer()
+    await user.click(box())
+    // Finder puts the file's name on the clipboard as text beside the file itself.
+    const getData = (type: string) => (type.startsWith('text') ? 'package.json' : '')
+    const clipboard = { files: [packageJson()], types: ['Files', 'text/plain'], getData }
+    await user.paste(clipboard as unknown as DataTransfer)
+    expect(await screen.findByRole('button', { name: 'Remove package.json' })).toBeTruthy()
+    expect(box().value).toBe('')
+  })
+
+  it('lets plain text paste as usual', async () => {
+    const user = userEvent.setup()
+    await mountComposer()
+    await user.click(box())
+    await user.paste('retry on 429')
+    expect(box().value).toBe('retry on 429')
+  })
+})
+
+describe('Composer — sending a file', () => {
+  it('sends a message that holds only a file, with its <files> block in the prompt', async () => {
+    const user = userEvent.setup()
+    await mountComposer()
+    fireEvent.drop(box(), { dataTransfer: { types: ['Files'], files: [packageJson()] } })
+    await screen.findByText('package.json')
+    await user.click(screen.getByRole('button', { name: 'Send' }))
+    expect(agents.prompt).toHaveBeenCalledOnce()
+    const { text } = agents.prompt.mock.calls[0][0]
+    expect(text).toContain('<files>')
+    expect(text).toContain('package.json')
+    expect(screen.queryByText('package.json')).toBeNull()
+  })
+
+  it('counts an attached file in a queued message', async () => {
+    const user = userEvent.setup()
+    await mountComposer(true)
+    await user.type(box(), 'look')
+    fireEvent.drop(box(), { dataTransfer: { types: ['Files'], files: [packageJson()] } })
+    await screen.findByText('package.json')
+    await user.keyboard('{Enter}')
+    expect(await screen.findByText('look · 1 attached')).toBeTruthy()
+  })
+})
+
+const heldItems = (...types: string[]) => ({
   types: ['Files'],
-  items: Array.from({ length: count }, () => ({ kind: 'file', type: 'image/png' })),
+  items: types.map((type) => ({ kind: 'file', type })),
   files: [],
 })
 
-describe('Composer — dragging images over it', () => {
-  it('offers to attach how many images are held, and what it takes', async () => {
+describe('Composer — dragging files over it', () => {
+  it('offers to attach a JSON file, and says what each kind becomes', async () => {
     await mountComposer()
-    fireEvent.dragOver(composer(), { dataTransfer: imageDrag(2) })
-    expect(screen.getByText('Drop to attach 2 images')).toBeTruthy()
-    expect(screen.getByText('PNG, JPEG, GIF or WebP, up to 5 MB each')).toBeTruthy()
-    fireEvent.dragLeave(composer(), { relatedTarget: document.body })
-    expect(screen.queryByText('Drop to attach 2 images')).toBeNull()
+    fireEvent.dragOver(composer(), { dataTransfer: heldItems('application/json') })
+    expect(screen.getByText('Drop to attach 1 file')).toBeTruthy()
+    expect(
+      screen.getByText('Images go as pictures. Every other file goes as context.')
+    ).toBeTruthy()
   })
 
-  it('names a single image in the singular', async () => {
+  it('counts several files in the plural', async () => {
     await mountComposer()
-    fireEvent.dragOver(composer(), { dataTransfer: imageDrag(1) })
-    expect(screen.getByText('Drop to attach 1 image')).toBeTruthy()
+    fireEvent.dragOver(composer(), { dataTransfer: heldItems('', 'text/plain', 'application/pdf') })
+    expect(screen.getByText('Drop to attach 3 files')).toBeTruthy()
   })
 
-  it('attaches the images dropped anywhere on the composer, once', async () => {
+  it('names the images and the other files held together', async () => {
     await mountComposer()
-    const files = [twoKilobytes('shot.png')]
-    fireEvent.dragOver(composer(), { dataTransfer: imageDrag(1) })
-    fireEvent.drop(composer(), { dataTransfer: { types: ['Files'], files } })
-    expect(await screen.findByText('1 image · 2 KB')).toBeTruthy()
-    expect(screen.queryByText('Drop to attach 1 image')).toBeNull()
+    fireEvent.dragOver(composer(), { dataTransfer: heldItems('image/png', 'application/json') })
+    expect(screen.getByText('Drop to attach 1 image and 1 file')).toBeTruthy()
+    fireEvent.dragOver(composer(), {
+      dataTransfer: heldItems('image/png', 'image/gif', 'application/json', ''),
+    })
+    expect(screen.getByText('Drop to attach 2 images and 2 files')).toBeTruthy()
+  })
+
+  it('counts an image of a type that is not a tile type as a file', async () => {
+    await mountComposer()
+    fireEvent.dragOver(composer(), { dataTransfer: heldItems('image/svg+xml') })
+    expect(screen.getByText('Drop to attach 1 file')).toBeTruthy()
   })
 })
 
