@@ -388,7 +388,7 @@ const messagePrompt = (text: string, images: PromptImage[] = []): PromptRequest[
   ...images.map(({ mimeType, data }) => ({ type: 'image' as const, mimeType, data })),
 ]
 
-const IMAGES_REFUSED_MESSAGE = '\n\nThis agent cannot read images. Send the message without them.'
+const IMAGES_REFUSED_MESSAGE = 'This agent cannot read images. Send the message without them.'
 
 /** Where two spellings of a folder meet; a folder that is gone keeps its own spelling. */
 function canonical(folder: string): string {
@@ -691,13 +691,16 @@ class AcpAgentService implements AgentService {
     images: PromptImage[] = []
   ): Promise<{ stopReason: string }> {
     const session = this.live(sessionId)
-    if (!session || !this.readsImages(session, images)) return { stopReason: 'error' }
-    return this.promptSession(session, messagePrompt(text, images))
+    if (!session) return { stopReason: 'error' }
+    const content = messagePrompt(text, images)
+    if (!this.readsImages(session, content)) return { stopReason: 'error' }
+    return this.promptSession(session, content)
   }
 
-  /** False, with a notice in the transcript, when the agent cannot read the images. */
-  private readsImages(session: Session, images: PromptImage[]): boolean {
-    if (images.length === 0 || session.capabilities.image) return true
+  /** False when the agent cannot read the images: the message and a notice go in the transcript. */
+  private readsImages(session: Session, content: PromptRequest['prompt']): boolean {
+    if (session.capabilities.image || !content.some((block) => block.type === 'image')) return true
+    this.publishSent(session, content)
     this.publishUpdate(session, noticeOf(IMAGES_REFUSED_MESSAGE))
     return false
   }
@@ -720,8 +723,9 @@ class AcpAgentService implements AgentService {
 
   async steer(sessionId: string, text: string, images: PromptImage[] = []): Promise<void> {
     const session = this.live(sessionId)
-    if (!session || !this.readsImages(session, images)) return
+    if (!session) return
     const prompt = messagePrompt(text, images)
+    if (!this.readsImages(session, prompt)) return
     const outcome = session.capabilities.steering ? await this.steered(session, prompt) : 'failed'
     if (outcome === 'joined') return this.publishSent(session, prompt)
     // A failed request may leave a turn running; a prompt beside it is not allowed.
@@ -792,8 +796,9 @@ class AcpAgentService implements AgentService {
     const [next, ...rest] = session.queue
     if (stopReason !== 'end_turn' || session.ended || next === undefined) return
     this.setQueue(session, rest)
-    if (!this.readsImages(session, next.images ?? [])) return this.sendNext(session, stopReason)
-    void this.promptSession(session, messagePrompt(next.text, next.images))
+    const content = messagePrompt(next.text, next.images)
+    if (!this.readsImages(session, content)) return this.sendNext(session, stopReason)
+    void this.promptSession(session, content)
   }
 
   private async runTurn(
