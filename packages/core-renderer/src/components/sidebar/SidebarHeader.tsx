@@ -1,5 +1,7 @@
 import React from 'react'
-import { Plus } from 'lucide-react'
+import { MessageSquarePlus, Plus } from 'lucide-react'
+import { IconButton } from '@terminator/extension-ui'
+import { startChat } from '../../terminal/chat'
 import { SidebarSearch } from './SidebarSearch'
 import './SidebarHeader.css'
 
@@ -25,6 +27,7 @@ export function SidebarHeader({
       <div className="sidebar-header__search-row">
         <SidebarSearch query={searchQuery} onChange={onSearchChange} onClear={onSearchClear} />
         {children}
+        <NewChatButton />
         <button
           className="sidebar-header__add"
           onClick={onAddWorkspace}
@@ -35,5 +38,17 @@ export function SidebarHeader({
         </button>
       </div>
     </div>
+  )
+}
+
+function NewChatButton(): React.JSX.Element {
+  return (
+    <IconButton
+      icon={MessageSquarePlus}
+      size="sm"
+      label="New chat"
+      description="New chat (⌘⌥N)"
+      onClick={() => void startChat()}
+    />
   )
 }
