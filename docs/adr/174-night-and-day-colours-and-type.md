@@ -6,6 +6,8 @@
 
 **Amends**: [ADR 140](140-each-background-token-has-one-role.md)
 
+**Amended by**: [ADR 177](177-a-primary-button-is-twilight.md) (a primary button is filled with the twilight accent)
+
 ## Context
 
 The app looked like many dark tools: grey on grey, one indigo accent and IBM Plex at 11px to 13px. Nothing drew the eye to the one thing an operator must act on, which is an agent waiting on them. The research artifact "Night and day: a full UI transformation for Terminator" proposed new values, two new faces and one colour kept for asks. The maintainer approved it on 2026-12-16.

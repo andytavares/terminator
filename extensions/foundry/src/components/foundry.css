@@ -3332,9 +3332,9 @@
 }
 
 .fdry-hall-hud .fdry-hall-btn.is-primary {
-  border-color: var(--tm-ink);
-  background: var(--tm-ink);
-  color: var(--tm-on-ink);
+  border-color: var(--tm-accent);
+  background: var(--tm-accent);
+  color: var(--tm-on-accent);
 }
 
 .fdry-hall-hud__order {
