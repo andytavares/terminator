@@ -7,5 +7,5 @@
 .frame-tab__count {
   color: var(--tm-text-muted);
   font-family: var(--tm-font-mono);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
 }

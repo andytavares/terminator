@@ -19,7 +19,7 @@
   flex: none;
   margin: 0;
   padding: var(--tm-space-3) var(--tm-space-6) 0;
-  font: 600 var(--tm-font-size-xl) / 1.3 var(--tm-font-ui);
+  font: var(--tm-font-weight-medium) var(--tm-font-size-xl) / 1.3 var(--tm-font-ui);
   color: var(--tm-text-primary);
 }
 
@@ -131,7 +131,7 @@
 .pr-overview-section-head h2 {
   margin: 0;
   font-size: var(--tm-font-size-lg);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 /* Checks: one hairline row per check, a state dot then the name. */
@@ -217,7 +217,7 @@
   border-bottom-color: var(--tm-border-strong);
   color: var(--tm-text-muted);
   font-size: var(--tm-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .pr-overview-reading .tmui-markdown h1,
@@ -225,7 +225,7 @@
 .pr-overview-reading .tmui-markdown h3,
 .pr-overview-reading .tmui-markdown h4 {
   font-size: var(--tm-font-size-lg);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 /* Issue refs, in the properties rail */
@@ -256,7 +256,7 @@
 .pr-overview-issue-ref-link {
   color: var(--tm-accent-text);
   text-decoration: none;
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .pr-overview-issue-ref-link:hover {
@@ -265,7 +265,7 @@
 
 .pr-overview-issue-ref-label {
   color: var(--tm-text-primary);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 /* Filled in from the application's tracker connection; absent when nothing is connected. */
@@ -335,7 +335,7 @@
 
 .pr-issue-comment-header strong {
   color: var(--tm-text-primary);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .pr-issue-comment-header button {

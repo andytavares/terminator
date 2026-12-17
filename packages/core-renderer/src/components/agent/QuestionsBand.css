@@ -13,7 +13,7 @@
 /* The question reads first on the amber sheet. */
 .questions-band__header strong {
   font-size: var(--tm-font-size-xl);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .questions-band__count {
@@ -29,12 +29,12 @@
 }
 
 .questions-band__label {
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .questions-band__label small {
   margin-left: var(--tm-space-2);
-  font-weight: 400;
+  font-weight: var(--tm-font-weight-regular);
   font-size: var(--tm-font-size-sm);
 }
 
@@ -64,7 +64,7 @@
   display: flex;
   align-items: center;
   gap: var(--tm-space-2);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 /* Indented past the 14px input and its gap, so the hint lines up with the title. */

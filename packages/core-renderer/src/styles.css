@@ -225,7 +225,7 @@ button {
   padding: var(--tm-space-1) var(--tm-space-2) var(--tm-space-1);
   overflow: hidden;
   font-size: var(--tm-font-size-xs);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-muted);
   text-overflow: ellipsis;
   white-space: nowrap;

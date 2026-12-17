@@ -39,7 +39,7 @@
 .usage__of {
   color: var(--tm-text-secondary);
   font-size: var(--tm-font-size-md);
-  font-weight: 400;
+  font-weight: var(--tm-font-weight-regular);
 }
 
 .usage__chips {
@@ -111,7 +111,7 @@
 .usage__none {
   color: var(--tm-text-secondary);
   font-size: var(--tm-font-size-md);
-  font-weight: 400;
+  font-weight: var(--tm-font-weight-regular);
 }
 
 /* The empty page: a greyed example row above the one action. */
@@ -156,7 +156,7 @@
 .usage-drawer__title {
   margin: 0;
   font-size: var(--tm-font-size-lg);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .usage-drawer__sub {
@@ -182,10 +182,9 @@
 
 .usage-drawer__heading {
   margin: 0 0 var(--tm-space-2);
-  text-transform: none;
   letter-spacing: 0;
   font-size: var(--tm-font-size-md);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
 }
 

@@ -80,6 +80,14 @@ describe('the type scale', () => {
     expect(matchesInStylesheets(RAW_FONT_SIZE)).toEqual([])
   })
 
+  it('weighs every font from the weight tokens, in the core and every extension', () => {
+    const rawFontWeight =
+      /(?<![-\w])font-weight:(?!\s*(?:var\(--tm-font-weight-|inherit\b|normal\b))[^;}]+/g
+    const shorthandWeight = /(?<![-\w])font:\s*(?:[a-z-]+\s+)*(?:\d{3}|bold)\b[^;}]*/g
+    expect(matchesInStylesheets(rawFontWeight)).toEqual([])
+    expect(matchesInStylesheets(shorthandWeight)).toEqual([])
+  })
+
   it('writes headings and labels in sentence case, never forced to capitals', () => {
     expect(matchesInStylesheets(/text-transform:\s*uppercase/gi)).toEqual([])
   })

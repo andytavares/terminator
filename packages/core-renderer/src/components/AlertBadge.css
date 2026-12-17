@@ -6,10 +6,10 @@
   height: 16px;
   padding: 0 4px;
   border-radius: 8px;
-  background: #e03131;
-  color: #fff;
+  background: var(--tm-danger);
+  color: var(--tm-on-danger);
   font-size: var(--tm-font-size-xs);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   line-height: 1;
   flex-shrink: 0;
   pointer-events: none;

@@ -4,7 +4,7 @@
   left: 0;
   right: 0;
   height: 280px;
-  background: #0a0a0d;
+  background: var(--tm-bg-surface);
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
   flex-direction: column;
@@ -32,10 +32,9 @@
 }
 
 .log-window__title {
-  text-transform: none;
   letter-spacing: 0;
   font-size: var(--tm-font-size-md);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
 }
 
@@ -95,12 +94,12 @@
 }
 
 .log-entry--warn {
-  border-left-color: #facc15;
+  border-left-color: var(--tm-warning);
 }
 
 .log-entry--error {
-  border-left-color: #f87171;
-  background: rgba(239, 68, 68, 0.05);
+  border-left-color: var(--tm-danger);
+  background: var(--tm-danger-dim);
 }
 
 .log-entry__ts {
@@ -111,22 +110,22 @@
 
 .log-entry__level {
   flex-shrink: 0;
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   user-select: none;
   width: 32px;
 }
 
 .log-entry--log .log-entry__level {
-  color: #6b7280;
+  color: var(--tm-text-muted);
 }
 .log-entry--info .log-entry__level {
-  color: #60a5fa;
+  color: var(--tm-accent-text);
 }
 .log-entry--warn .log-entry__level {
-  color: #facc15;
+  color: var(--tm-warning);
 }
 .log-entry--error .log-entry__level {
-  color: #f87171;
+  color: var(--tm-danger);
 }
 
 .log-entry__msg {
@@ -137,8 +136,8 @@
 }
 
 .log-entry--error .log-entry__msg {
-  color: #fca5a5;
+  color: var(--tm-danger);
 }
 .log-entry--warn .log-entry__msg {
-  color: #fde68a;
+  color: var(--tm-warning);
 }

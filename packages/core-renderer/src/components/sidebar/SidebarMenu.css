@@ -48,10 +48,9 @@
 .sidebar-menu__heading {
   padding: 5px 8px 3px;
   font-family: var(--tm-font-mono);
-  text-transform: none;
   letter-spacing: 0;
   font-size: var(--tm-font-size-md);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
 }
 

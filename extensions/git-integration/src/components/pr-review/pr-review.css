@@ -178,7 +178,7 @@
   margin: 0;
   padding: 8px 12px 4px;
   font-size: var(--tm-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-secondary);
 }
 
@@ -206,7 +206,7 @@
 .pr-checks-icon {
   flex-shrink: 0;
   font-size: var(--tm-font-size-xs);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   width: 14px;
   text-align: center;
 }
@@ -290,7 +290,7 @@
   align-items: center;
   padding: 8px 10px;
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-muted);
   border-bottom: 1px solid var(--tm-border);
   flex-shrink: 0;
@@ -366,7 +366,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--tm-font-size-lg);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
 }
 .chapter-nav-summary {
@@ -468,7 +468,7 @@
 }
 .inline-comment-author {
   font-size: var(--tm-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
 }
 .inline-comment-time {

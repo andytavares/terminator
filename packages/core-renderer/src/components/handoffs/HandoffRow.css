@@ -42,7 +42,7 @@
   background: var(--tm-ask);
   color: var(--tm-on-ask);
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   font-variant-numeric: tabular-nums;
 }
 
@@ -73,7 +73,7 @@
 
 .handoff-row__title {
   min-width: 0;
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   line-height: 1.35;
   overflow-wrap: anywhere;
 }

@@ -21,7 +21,7 @@
 .rc-bar__title {
   margin: 0;
   font-size: var(--tm-font-size-lg);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
 }
 
@@ -111,7 +111,7 @@
 .rc-band__title {
   margin: 0;
   font-size: var(--tm-font-size-2xl);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   line-height: 1.3;
 }
 
@@ -228,7 +228,7 @@
 .rc-devices__title {
   margin: 0;
   font-size: var(--tm-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .rc-count {
@@ -283,7 +283,7 @@
 }
 
 .rc-device__label {
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .rc-device__meta {

@@ -29,7 +29,7 @@
 .task-list__head h2 {
   margin: 0;
   font-size: var(--tm-font-size-md);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 .task-list__count,
 .task-group__count {
@@ -51,10 +51,9 @@
 }
 .task-group h3 {
   margin: 0;
-  text-transform: none;
   letter-spacing: 0;
   font-size: var(--tm-font-size-md);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
 }
 .task-group .state-glyph {
@@ -122,7 +121,7 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 .task-row__name {
   overflow: hidden;
@@ -133,7 +132,7 @@
   color: var(--tm-text-muted);
   font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
-  font-weight: 400;
+  font-weight: var(--tm-font-weight-regular);
 }
 .task-row__star {
   display: inline-flex;

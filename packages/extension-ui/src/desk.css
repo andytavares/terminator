@@ -136,7 +136,7 @@
 }
 .tmui-stage-bar--large .tmui-stage-bar__segment[data-state='current'] {
   color: var(--tm-text-primary);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 .tmui-stage-bar--large .tmui-stage-bar__name {
   position: static;
@@ -157,27 +157,25 @@
   background: var(--tm-bg-card);
 }
 .tmui-metric-card__question {
-  text-transform: none;
   letter-spacing: 0;
   font-size: var(--tm-font-size-sm);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-secondary);
 }
 .tmui-metric-card__qualifier {
   color: var(--tm-text-faint);
-  font-weight: 500;
-  text-transform: none;
+  font-weight: var(--tm-font-weight-medium);
 }
 .tmui-metric-card__value {
   margin-top: 4px;
   font-size: var(--tm-font-size-display);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   font-variant-numeric: tabular-nums;
 }
 .tmui-metric-card__unit {
   color: var(--tm-text-secondary);
   font-size: var(--tm-font-size-md);
-  font-weight: 400;
+  font-weight: var(--tm-font-weight-regular);
 }
 .tmui-metric-card__sub {
   margin-top: 2px;
@@ -292,10 +290,9 @@ button.tmui-checkbox {
 .tmui-data-table__head {
   border-bottom-color: var(--tm-border-strong);
   background: var(--tm-bg-card);
-  text-transform: none;
   letter-spacing: 0;
   font-size: var(--tm-font-size-sm);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-secondary);
 }
 .tmui-data-table__sort {
@@ -317,7 +314,7 @@ button.tmui-checkbox {
   background: var(--tm-bg-card);
   color: var(--tm-text-secondary);
   font-size: var(--tm-font-size-sm);
-  font-weight: 400;
+  font-weight: var(--tm-font-weight-regular);
 }
 .tmui-data-table__group-heading {
   display: flex;

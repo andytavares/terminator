@@ -27,7 +27,7 @@
 .scheduled__headline {
   margin: 0 0 var(--tm-space-3);
   font-size: var(--tm-font-size-xl);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   line-height: 1.25;
 }
 
@@ -46,7 +46,7 @@
   display: block;
   max-width: 40ch;
   overflow: hidden;
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -68,7 +68,7 @@
 .scheduled__day-title {
   margin: 0;
   font-size: var(--tm-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-secondary);
 }
 

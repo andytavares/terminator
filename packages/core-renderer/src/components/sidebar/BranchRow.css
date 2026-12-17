@@ -164,7 +164,7 @@
 
 .branch-row__stats b {
   color: var(--tm-success);
-  font-weight: 400;
+  font-weight: var(--tm-font-weight-regular);
 }
 
 .branch-row__stats i {
@@ -189,7 +189,7 @@
   white-space: nowrap;
   font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
-  font-weight: 400;
+  font-weight: var(--tm-font-weight-regular);
   font-variant-numeric: tabular-nums;
 }
 

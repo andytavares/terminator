@@ -123,7 +123,7 @@
 .app-band__count--ask {
   background: var(--tm-ask);
   color: var(--tm-on-ask);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .app-band__dot {

@@ -37,12 +37,12 @@
   background: var(--tm-bg-elevated);
   border-bottom: 1px solid var(--tm-border);
   font-size: var(--tm-font-size-md);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .rs-chapter-progress {
   font-size: var(--tm-font-size-sm);
-  font-weight: 400;
+  font-weight: var(--tm-font-weight-regular);
   color: var(--tm-text-muted);
   font-variant-numeric: tabular-nums;
 }

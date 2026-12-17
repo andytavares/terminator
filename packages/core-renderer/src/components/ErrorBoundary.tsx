@@ -77,8 +77,12 @@ const RECOVER_STYLE: React.CSSProperties = {
 function ErrorScreen({ message, onRecover }: { message: string; onRecover: () => void }) {
   return (
     <div style={SCREEN_STYLE}>
-      <div style={{ fontSize: 32 }}>⚠</div>
-      <div style={{ fontSize: 16, fontWeight: 600 }}>Something went wrong</div>
+      <div style={{ fontSize: 'var(--tm-font-size-headline)' }}>⚠</div>
+      <div
+        style={{ fontSize: 'var(--tm-font-size-lg)', fontWeight: 'var(--tm-font-weight-medium)' }}
+      >
+        Something went wrong
+      </div>
       <div style={MESSAGE_STYLE}>{message}</div>
       <button style={RECOVER_STYLE} onClick={onRecover}>
         Try to recover

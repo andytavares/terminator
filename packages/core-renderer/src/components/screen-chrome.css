@@ -25,7 +25,7 @@
 .wall__title {
   margin: 0 6px 0 0;
   font-size: var(--tm-font-size-lg);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .wall__meta {
@@ -136,7 +136,7 @@
 .wall__headline {
   margin: 0;
   font-size: var(--tm-font-size-xl);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   line-height: 1.25;
   color: var(--tm-text-primary);
 }

@@ -4,19 +4,17 @@
 
 .settings-section__title {
   margin-bottom: 16px;
-  text-transform: none;
   letter-spacing: 0;
   font-size: var(--tm-font-size-md);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
 }
 
 .settings-section__field {
   margin-bottom: 16px;
-  text-transform: none;
   letter-spacing: 0;
   font-size: var(--tm-font-size-sm);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-secondary);
 }
 
@@ -36,10 +34,9 @@
 .settings-section__label {
   display: block;
   margin-bottom: 6px;
-  text-transform: none;
   letter-spacing: 0;
   font-size: var(--tm-font-size-sm);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-secondary);
 }
 
@@ -49,7 +46,6 @@
   gap: 7px;
   cursor: pointer;
   font-size: var(--tm-font-size-sm);
-  text-transform: none;
   letter-spacing: 0;
   color: var(--tm-text-primary);
 }

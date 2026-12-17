@@ -27,7 +27,7 @@
 .tmui-top-bar__title {
   margin: 0 var(--tm-space-1) 0 var(--tm-space-1);
   font-size: var(--tm-font-size-lg);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-strong);
   color: var(--tm-text-primary);
   white-space: nowrap;
   overflow: hidden;

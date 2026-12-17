@@ -51,12 +51,12 @@
   padding: 10px 10px 4px;
   color: var(--tm-text-secondary);
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .handoffs-screen__group-count {
   color: var(--tm-text-muted);
-  font-weight: 400;
+  font-weight: var(--tm-font-weight-regular);
 }
 
 .handoffs-screen__hints {

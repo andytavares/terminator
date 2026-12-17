@@ -16,17 +16,16 @@
 
 .pr-rail-heading {
   margin: 0 0 10px;
-  text-transform: none;
   letter-spacing: 0;
   font-size: var(--tm-font-size-lg);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
 }
 
 /* A signal off its calm default is semibold in its colour; calm values stay plain. */
 .pr-rail-signal--warning .pr-rail-signal-value,
 .pr-rail-signal--danger .pr-rail-signal-value {
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 .pr-rail-signal--warning .pr-rail-signal-value {
   color: var(--tm-warning);

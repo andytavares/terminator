@@ -31,14 +31,14 @@
 .desk-dr-h h1 {
   margin: 0;
   font-size: var(--tm-font-size-headline);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-strong);
   line-height: 1.25;
 }
 .desk-dr-h__key {
   color: var(--tm-text-secondary);
   font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-md);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
 }
 .desk-dr-h__acts {
   display: flex;
@@ -48,7 +48,7 @@
 }
 .desk-pr__head {
   margin: 6px 0 4px;
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 .task-output__detail {
   color: var(--tm-text-muted);
@@ -83,7 +83,7 @@
   margin: 12px 0 7px;
   color: var(--tm-text-secondary);
   font-size: var(--tm-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   letter-spacing: 0.02em;
 }
 .desk-dr__outputs {
@@ -186,7 +186,7 @@
 }
 .desk-tl b {
   color: var(--tm-text-primary);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .task-summary {
@@ -250,7 +250,7 @@
 .desk-dr-ask__q {
   margin: 0 0 var(--tm-space-2);
   font-size: var(--tm-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 .desk-dr-ask__answers {
   display: flex;

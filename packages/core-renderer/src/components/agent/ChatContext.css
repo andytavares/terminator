@@ -16,7 +16,7 @@
 .chat-greeting__title {
   margin: 0;
   font-size: var(--tm-font-size-xl);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
 }
 
@@ -60,7 +60,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .chat-greeting__card-line {
@@ -79,7 +79,7 @@
   margin: 0;
   color: var(--tm-text-secondary);
   font-size: var(--tm-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .chat-greeting__skill-list {

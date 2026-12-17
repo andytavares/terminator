@@ -137,7 +137,7 @@
   gap: var(--tm-space-1);
   border-radius: var(--tm-radius-lg);
   background: var(--tm-scrim);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .agent-composer__drop svg {
@@ -151,5 +151,5 @@
 }
 
 .agent-composer__drop-sessions {
-  font-weight: 400;
+  font-weight: var(--tm-font-weight-regular);
 }

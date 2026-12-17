@@ -35,17 +35,12 @@ body,
 .mobile-list__date {
   margin: 0;
   font-size: var(--tm-font-size-sm);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-muted);
 }
 
 .mobile-list__headline {
   margin: 8px 0 14px;
-  font-size: var(--tm-font-size-headline);
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: -0.012em;
-  color: var(--tm-text-primary);
 }
 
 .mobile-list__search {
@@ -86,7 +81,7 @@ body,
 .mobile-list__workspace-name {
   margin: 0;
   font-size: var(--tm-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -95,7 +90,7 @@ body,
 
 .mobile-list__workspace-count {
   font-size: var(--tm-font-size-sm);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-muted);
 }
 
@@ -126,9 +121,11 @@ button.mobile-list__terminal:active {
   min-width: 0;
 }
 
-.mobile-list__terminal-label {
+/* A terminal's name, in the list and over the open terminal. */
+.mobile-list__terminal-label,
+.mobile-terminal-header__title {
   font-size: var(--tm-font-size-lg);
-  font-weight: 550;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -183,7 +180,7 @@ button.mobile-list__terminal:active {
   margin: 0;
   font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -192,7 +189,7 @@ button.mobile-list__terminal:active {
 .mobile-ask__question {
   margin: 0;
   font-size: var(--tm-font-size-xl);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
@@ -216,7 +213,7 @@ button.mobile-list__terminal:active {
   color: var(--tm-ask);
   font-family: var(--tm-font-ui);
   font-size: var(--tm-font-size-lg);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   text-align: left;
   overflow-wrap: anywhere;
   cursor: pointer;
@@ -230,7 +227,7 @@ button.mobile-list__terminal:active {
   color: var(--tm-on-ask);
   font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 /* ── Terminal view ─────────────────────────────────────────────── */
@@ -271,12 +268,6 @@ button.mobile-list__terminal:active {
 
 .mobile-terminal-header__title {
   margin: 0;
-  font-size: var(--tm-font-size-lg);
-  font-weight: 600;
-  color: var(--tm-text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .mobile-terminal-container {
@@ -336,7 +327,7 @@ button.mobile-list__terminal:active {
 
 .mobile-context-menu__label {
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-muted);
   margin: 0;
   padding: 6px 12px 4px;
@@ -425,7 +416,7 @@ button.mobile-list__terminal:active {
   color: var(--tm-text-secondary);
   font-size: var(--tm-font-size-md);
   font-family: var(--tm-font-mono);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   cursor: pointer;
   display: flex;
   align-items: center;

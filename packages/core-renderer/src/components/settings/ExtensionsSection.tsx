@@ -201,7 +201,7 @@ function ExtensionEntry({ ext, listing, expanded, onToggleSettings }: EntryProps
       <div className="extension-item">
         <Puzzle className="extension-item__icon" aria-hidden="true" />
         <div className="extension-item__meta">
-          <span className="extension-item__name">{ext.name}</span>
+          <span className="extension-item__name tmui-truncate">{ext.name}</span>
           <span className="extension-item__version">{ext.version}</span>
           {ext.status === 'error' && (
             <span className="extension-item__status--error" title={ext.errorMessage}>

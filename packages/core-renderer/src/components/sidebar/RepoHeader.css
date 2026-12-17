@@ -28,7 +28,7 @@
   padding: 0 10px 0 8px;
   font-family: var(--tm-font-ui);
   font-size: var(--tm-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   letter-spacing: -0.005em;
   color: var(--tm-text-primary);
   user-select: none;
@@ -101,7 +101,7 @@
   text-align: right;
   font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
-  font-weight: 400;
+  font-weight: var(--tm-font-weight-regular);
   color: var(--tm-text-muted);
   font-variant-numeric: tabular-nums;
   flex: 0 0 auto;

@@ -17,7 +17,7 @@
 /* A key the shortcut names */
 .rc-kbd,
 .vm-kbd {
-  font: 500 var(--tm-font-size-xs) / 1 var(--tm-font-mono);
+  font: var(--tm-font-weight-medium) var(--tm-font-size-xs) / 1 var(--tm-font-mono);
   border: 1px solid var(--tm-border-strong);
   border-bottom-width: 2px;
   border-radius: 4px;
@@ -37,7 +37,7 @@
   border-radius: 8px;
   background: var(--tm-accent-dim);
   color: var(--tm-accent-text);
-  font: 600 var(--tm-font-size-xs) / 1 var(--tm-font-ui);
+  font: var(--tm-font-weight-medium) var(--tm-font-size-xs) / 1 var(--tm-font-ui);
 }
 
 /* A rounded label */

@@ -208,7 +208,7 @@ function WindowTitlebar({ note, noteWindow }: WindowTitlebarProps): React.JSX.El
   const statusLabel = { saving: 'Saving…', saved: 'Saved' }[saveStatus as string] ?? ''
   return (
     <div className="notepad-window__titlebar">
-      <span className="notepad-window__title">{note.title || 'Untitled'}</span>
+      <span className="notepad-window__title tmui-truncate">{note.title || 'Untitled'}</span>
       <div className="notepad-window__titlebar-right">
         <ViewModeButtons noteWindow={noteWindow} />
         <NoteTags tags={note.tags} />

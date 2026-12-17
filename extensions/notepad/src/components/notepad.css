@@ -202,7 +202,7 @@
   padding: 16px 0 6px;
   color: var(--tm-text-muted);
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .notepad-outline__title {
@@ -540,7 +540,7 @@
 .notepad-note-row__title {
   display: block;
   font-size: var(--tm-font-size-md);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -650,7 +650,7 @@
   border: none;
   outline: none;
   font-size: var(--tm-font-size-2xl);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
   margin: 18px 0 6px;
   padding: 0 4px;
@@ -788,7 +788,7 @@
   border: 1px solid var(--tm-accent, color-mix(in srgb, var(--tm-accent) 30%, transparent));
   color: var(--tm-accent-text);
   font-size: var(--tm-font-size-xs);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   padding: 2px 6px 2px 8px;
   border-radius: 10px;
   white-space: nowrap;
@@ -913,14 +913,14 @@
 
 .notepad-comment-column__title {
   font-size: var(--tm-font-size-md);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
   flex: 1;
 }
 
 .notepad-comment-column__badge {
   font-size: var(--tm-font-size-xs);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   background: var(--tm-overlay);
   color: var(--tm-text-secondary);
   border-radius: 10px;
@@ -960,7 +960,7 @@
 
 .notepad-export-dialog__field-label {
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-muted);
   margin-bottom: 6px;
 }
@@ -1017,7 +1017,7 @@
 
 .notepad-export-dialog__preview-filename {
   color: var(--tm-text-primary);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   margin-bottom: 4px;
 }
 
@@ -1095,7 +1095,7 @@ input[type='checkbox'].notepad-task-checkbox {
 }
 
 .notepad-table th {
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-secondary);
   border-bottom-color: var(--tm-border-strong);
 }
@@ -1127,7 +1127,7 @@ input[type='checkbox'].notepad-task-checkbox {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--notepad-alert-color);
 }
 
@@ -1183,7 +1183,7 @@ input[type='checkbox'].notepad-task-checkbox {
   background: var(--tm-accent);
   color: var(--tm-on-accent);
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1193,7 +1193,7 @@ input[type='checkbox'].notepad-task-checkbox {
 
 .notepad-comment__author-name {
   font-size: var(--tm-font-size-md);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
   flex: 1;
 }
@@ -1245,7 +1245,7 @@ input[type='checkbox'].notepad-task-checkbox {
 
 .notepad-comment__reply-label {
   flex-shrink: 0;
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-muted);
 }
 
@@ -1403,7 +1403,7 @@ input[type='checkbox'].notepad-task-checkbox {
   background: color-mix(in srgb, var(--tm-warning) 10%, transparent);
   color: var(--tm-warning);
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .notepad-comment-orphaned-section .notepad-comment {
@@ -1712,11 +1712,8 @@ input[type='checkbox'].notepad-task-checkbox {
 
 .notepad-window__title {
   font-size: var(--tm-font-size-md);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   -webkit-app-region: drag;
   flex: 1;
   min-width: 0;
@@ -1791,7 +1788,7 @@ input[type='checkbox'].notepad-task-checkbox {
 
 .notepad-search-overlay__result-title {
   font-size: var(--tm-font-size-md);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
   margin-bottom: 2px;
 }
@@ -2011,7 +2008,7 @@ input[type='checkbox'].notepad-task-checkbox {
   background: var(--tm-danger);
   color: var(--tm-on-accent);
   font-size: var(--tm-font-size-xs);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   min-width: 14px;
   height: 14px;
   border-radius: 7px;
@@ -2045,7 +2042,7 @@ input[type='checkbox'].notepad-task-checkbox {
 
 .diagram-comment-popover__title {
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-muted);
 }
 
@@ -2072,7 +2069,7 @@ input[type='checkbox'].notepad-task-checkbox {
 
 .diagram-comment-popover__author {
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-muted);
 }
 

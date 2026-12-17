@@ -21,7 +21,7 @@
 }
 
 .rd-bar .rd-t {
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .rd-sp {
@@ -41,7 +41,7 @@
 
 .rd-headline {
   margin: var(--tm-space-2) 0 0;
-  font: 600 var(--tm-font-size-2xl) / 1.25 var(--tm-font-ui);
+  font: var(--tm-font-weight-medium) var(--tm-font-size-2xl) / 1.25 var(--tm-font-ui);
   color: var(--tm-text-primary);
 }
 
@@ -160,9 +160,8 @@
   padding: var(--tm-space-4) var(--tm-space-6) 6px;
   background: var(--tm-bg-base);
   border-bottom: 1px solid var(--tm-border);
-  font: 600 var(--tm-font-size-sm) / 1 var(--tm-font-ui);
+  font: var(--tm-font-weight-medium) var(--tm-font-size-sm) / 1 var(--tm-font-ui);
   letter-spacing: 0;
-  text-transform: none;
   color: var(--tm-text-primary);
   display: flex;
   gap: 8px;
@@ -206,7 +205,7 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .rd-row .rd-tx {
@@ -222,12 +221,12 @@
 }
 
 .rd-row .rd-no {
-  font-weight: 400;
+  font-weight: var(--tm-font-weight-regular);
   color: var(--tm-text-muted);
 }
 
 .rd-row .rd-ti small {
-  font-weight: 400;
+  font-weight: var(--tm-font-weight-regular);
   color: var(--tm-text-muted);
   font-size: var(--tm-font-size-sm);
 }
@@ -318,7 +317,7 @@
   margin: 0;
   color: var(--tm-text-primary);
   font-size: var(--tm-font-size-md);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .rd-error-body p {
@@ -428,13 +427,13 @@
   padding: 6px 10px;
   background: var(--tm-bg-elevated);
   border-bottom: 1px solid var(--tm-border);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   cursor: pointer;
 }
 
 .rp-count {
   margin-left: auto;
-  font-weight: 400;
+  font-weight: var(--tm-font-weight-regular);
   font-size: var(--tm-font-size-sm);
   color: var(--tm-text-secondary);
   font-variant-numeric: tabular-nums;

@@ -15,7 +15,7 @@
   max-width: 900px;
   margin: 0;
   font-size: var(--tm-font-size-headline);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-strong);
   line-height: 1.25;
 }
 
@@ -83,7 +83,7 @@
   display: block;
   margin-top: 1px;
   font-size: var(--tm-font-size-xl);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   font-variant-numeric: tabular-nums;
 }
 
@@ -101,7 +101,7 @@
 
 .ins__note b {
   color: var(--tm-text-secondary);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .ins__lr {

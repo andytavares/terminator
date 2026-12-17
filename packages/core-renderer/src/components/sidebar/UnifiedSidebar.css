@@ -125,10 +125,9 @@
   gap: 7px;
   padding: 0 10px 0 8px;
   font-family: var(--tm-font-ui);
-  text-transform: none;
   letter-spacing: 0;
   font-size: var(--tm-font-size-md);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
   user-select: none;
 }
@@ -149,9 +148,8 @@
 
 .unified-sidebar__subheading {
   padding: 10px 10px 2px;
-  text-transform: none;
   letter-spacing: 0;
   font-size: var(--tm-font-size-md);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
 }

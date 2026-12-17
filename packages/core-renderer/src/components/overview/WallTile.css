@@ -69,7 +69,7 @@
 .wall-tile__task {
   flex: none;
   max-width: 45%;
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-term-fg);
   white-space: nowrap;
   overflow: hidden;

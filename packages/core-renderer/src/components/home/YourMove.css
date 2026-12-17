@@ -15,7 +15,7 @@
 .move__title {
   margin: 0;
   font-size: var(--tm-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
 }
 .move__count {
@@ -90,7 +90,7 @@
 }
 .quiet b {
   color: var(--tm-text-primary);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 .quiet__icon {
   width: 16px;

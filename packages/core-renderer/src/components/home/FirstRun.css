@@ -15,7 +15,7 @@
 .first-run__title {
   margin: 0;
   font-size: var(--tm-font-size-headline);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-strong);
   line-height: 1.25;
 }
 .first-run__lead {
@@ -60,7 +60,7 @@
 .first-run__text b {
   color: var(--tm-text-primary);
   font-size: var(--tm-font-size-lg);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 .first-run__later {
   color: var(--tm-text-muted);
@@ -74,7 +74,7 @@
   margin: 0 0 var(--tm-space-2);
   color: var(--tm-text-secondary);
   font-size: var(--tm-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 .first-run__note {
   margin: 0;

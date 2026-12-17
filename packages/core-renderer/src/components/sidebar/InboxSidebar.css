@@ -70,11 +70,11 @@
   padding: 10px 4px 2px;
   color: var(--tm-text-muted);
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .inbox__heading span {
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   letter-spacing: 0;
 }
 
@@ -265,7 +265,7 @@
   display: -webkit-box;
   overflow: hidden;
   font-size: var(--tm-font-size-sm);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   line-height: 1.35;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;

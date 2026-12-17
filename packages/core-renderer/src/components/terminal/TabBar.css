@@ -99,7 +99,7 @@
 .tab-bar__tab--active {
   background: transparent;
   color: var(--tm-text-primary);
-  font-weight: 550;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 /* The active terminal tab is marked by an ink underline, never a fill or a colour. */
@@ -136,7 +136,7 @@
   font-size: var(--tm-font-size-xs);
   padding: 2px 5px;
   border-radius: 4px;
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   background: var(--tm-agent-dim);
   color: var(--tm-agent);
   border: 1px solid color-mix(in srgb, var(--tm-agent) 30%, transparent);

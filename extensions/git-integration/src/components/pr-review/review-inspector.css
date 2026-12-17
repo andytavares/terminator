@@ -20,7 +20,7 @@
   margin: 0;
   padding: 0 var(--tm-space-3);
   font-size: var(--tm-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .ri-panel {
@@ -64,14 +64,14 @@
   gap: var(--tm-space-2);
   margin: 0;
   font-size: var(--tm-font-size-lg);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .ri-chip {
   padding: 2px var(--tm-space-2);
   border-radius: var(--tm-radius-sm);
   font-size: var(--tm-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   white-space: nowrap;
 }
 
@@ -107,7 +107,7 @@
 
 .ri-factor b {
   display: block;
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .ri-factor small {
@@ -138,15 +138,8 @@
 
 .ri-factor-note {
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   white-space: nowrap;
-  color: var(--tm-text-secondary);
-}
-
-.ri-importers-heading {
-  margin: var(--tm-space-2) 0 var(--tm-space-1);
-  font-size: var(--tm-font-size-sm);
-  font-weight: 500;
   color: var(--tm-text-secondary);
 }
 
