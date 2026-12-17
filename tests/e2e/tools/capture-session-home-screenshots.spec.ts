@@ -56,7 +56,7 @@ async function startTaskAcrossRepos(page: Page): Promise<void> {
   await openHome(page)
   await page.getByRole('button', { name: /^Start work/ }).click()
   const launcher = page.getByRole('dialog', { name: 'Start work' })
-  await launcher.getByRole('button', { name: 'Same task in several workspaces' }).click()
+  await launcher.getByRole('button', { name: 'Reach: One workspace' }).click()
   await launcher.getByRole('textbox', { name: 'Task title' }).fill(TITLE)
   await launcher.getByRole('textbox', { name: 'Branch in every workspace' }).fill(BRANCH)
   await launcher.getByRole('radio', { name: 'Terminal only' }).click()

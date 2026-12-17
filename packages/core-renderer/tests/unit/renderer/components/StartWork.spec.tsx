@@ -204,7 +204,7 @@ const startFrom = (user: UserEvent, name: 'My tickets' | 'Prompt' | 'Branch' | '
   name === 'Terminal' ? openMode(user, /^Terminal in /) : Promise.resolve(user)
 /** The two "Or open" modes that were behind More. */
 const openMore = (user: UserEvent, name: 'Scratch terminal' | 'Across workspaces') =>
-  openMode(user, name === 'Across workspaces' ? 'Same task in several workspaces' : name)
+  openMode(user, name === 'Across workspaces' ? 'Reach: One workspace' : name)
 /** Opens the Agent chip's choices. */
 const showRunAs = (user: UserEvent) => openChip(user, 'Agent')
 const pickerButton = () => screen.getByRole('button', { name: /^Workspace: / })
@@ -325,7 +325,6 @@ describe('StartWork — one launcher', () => {
     expect(screen.queryByRole('button', { name: 'More' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Terminal in terminator' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Scratch terminal' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Same task in several workspaces' })).toBeTruthy()
   })
 
   it('gives typed text exactly one prompt row, first', async () => {
@@ -337,6 +336,30 @@ describe('StartWork — one launcher', () => {
     expect(
       screen.getAllByRole('option', { name: /Start an agent with what you typed/ })
     ).toHaveLength(1)
+  })
+})
+
+describe('StartWork — the Reach chip', () => {
+  it('sits on the chip row after Workspace, Agent and When', async () => {
+    const user = userEvent.setup()
+    await open()
+    await user.type(searchBox(), 'fix the flaky test')
+    const chips = screen.getAllByRole('button', { name: /^(Workspace|Agent|When|Reach): / })
+    expect(chips.map((chip) => chip.getAttribute('aria-label')?.split(':')[0])).toEqual([
+      'Workspace',
+      'Agent',
+      'When',
+      'Reach',
+    ])
+  })
+
+  it('goes to several workspaces and back with one press each', async () => {
+    const user = userEvent.setup()
+    await open()
+    await user.click(screen.getByRole('button', { name: 'Reach: One workspace' }))
+    expect(screen.getByRole('textbox', { name: 'Branch in every workspace' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Reach: Several workspaces' }))
+    expect(screen.queryByRole('textbox', { name: 'Branch in every workspace' })).toBeNull()
   })
 })
 
