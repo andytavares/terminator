@@ -162,26 +162,27 @@
   --tm-font-ui:
     'Instrument Sans Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   /* The terminal's 16 colours. Terminals stay dark in the light theme (ADR 174).
-     So only this block defines them. */
+     So only this block defines them. Programs colour their output with them, so the
+     hues stay clear of grey (ADR 180). */
   --tm-term-bg: #0b0d14;
   --tm-term-fg: #cdd1d9;
   --tm-term-cursor: #c7cbd3;
   --tm-term-selection: rgba(149, 171, 216, 0.3);
   --tm-term-black: #1f2433;
-  --tm-term-red: #d5908a;
-  --tm-term-green: #87c0a1;
-  --tm-term-yellow: #d2b77f;
-  --tm-term-blue: #95abd8;
-  --tm-term-magenta: #bca2d0;
-  --tm-term-cyan: #88bfcc;
+  --tm-term-red: #ee857e;
+  --tm-term-green: #4fc08b;
+  --tm-term-yellow: #e1b34d;
+  --tm-term-blue: #7ea6f9;
+  --tm-term-magenta: #c190e4;
+  --tm-term-cyan: #03bcd8;
   --tm-term-white: #b9bec8;
   --tm-term-bright-black: #767c88;
-  --tm-term-bright-red: #e4a59f;
-  --tm-term-bright-green: #a0d2b6;
-  --tm-term-bright-yellow: #e3cb99;
-  --tm-term-bright-blue: #abbee5;
-  --tm-term-bright-magenta: #cdb7de;
-  --tm-term-bright-cyan: #a3d0dc;
+  --tm-term-bright-red: #fea69e;
+  --tm-term-bright-green: #7dd7a8;
+  --tm-term-bright-yellow: #f5cf7d;
+  --tm-term-bright-blue: #a3c0fe;
+  --tm-term-bright-magenta: #d7adf6;
+  --tm-term-bright-cyan: #60d3ee;
   --tm-term-bright-white: #dbdee5;
 }
 
