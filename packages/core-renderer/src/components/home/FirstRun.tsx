@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { FolderPlus, Plus } from 'lucide-react'
-import { Button } from '@terminator/extension-ui'
+import { AskSheet, Button } from '@terminator/extension-ui'
 import { CreateWorkspaceDialog } from '../sidebar/CreateWorkspaceDialog'
 import { useStartWorkStore } from './start-work'
 import { useWorkspaceStore } from '../../stores/workspace.store'
@@ -8,8 +8,17 @@ import { recordUse } from '../../usage/record'
 import './FirstRun.css'
 
 /** True once the workspaces have loaded and there are none: Home has nothing to show yet. */
-export function useIsFirstRun(): boolean {
+function useIsFirstRun(): boolean {
   return useWorkspaceStore((s) => s.workspacesLoaded && s.workspaces.length === 0)
+}
+
+/** First run shows only with no workspace and nothing else on Home: a scratch terminal or a run
+ * with no workspace still shows. */
+export function useShowsFirstRun(desk: {
+  asks: readonly unknown[]
+  allThreads: readonly unknown[]
+}): boolean {
+  return useIsFirstRun() && desk.asks.length === 0 && desk.allThreads.length === 0
 }
 
 /** Records one use when the first task appears on a Home that showed first run. */
@@ -74,11 +83,32 @@ function Steps({ onAddWorkspace }: { onAddWorkspace: () => void }): React.JSX.El
       <Step
         number={3}
         title="Answer here"
-        detail="When an agent asks a question, it shows at the top of Home. Press 1 to 9 to answer."
+        detail="When an agent asks, the question turns amber. Press 1 to 9 to answer."
       >
         <span className="first-run__later">After step 2</span>
       </Step>
     </ol>
+  )
+}
+
+/** A greyed example of an ask, so the first one is no surprise. It answers nothing. */
+function ExampleAsk(): React.JSX.Element {
+  return (
+    <div className="first-run__example" aria-hidden="true" inert>
+      <p className="first-run__example-label">What an ask looks like · example</p>
+      <AskSheet
+        question="Do you want to create BoardScreen.tsx?"
+        task="Your task"
+        where="your-repo / your-branch"
+        asked="asked just now"
+        choices={[
+          { number: 1, label: 'Yes' },
+          { number: 2, label: 'Yes, and allow edits this session' },
+          { number: 3, label: 'No' },
+        ]}
+        onChoose={() => undefined}
+      />
+    </div>
   )
 }
 
@@ -87,10 +117,13 @@ export function FirstRun(): React.JSX.Element {
   const [addingWorkspace, setAddingWorkspace] = useState(false)
   return (
     <section className="first-run" aria-label="Get started">
-      <h2 className="first-run__lead">
+      <p className="first-run__welcome">Welcome to Terminator</p>
+      <h1 className="first-run__title">Give your agents something to do.</h1>
+      <p className="first-run__lead">
         Home shows what your agents are doing, and stops you only when one needs you.
-      </h2>
+      </p>
       <Steps onAddWorkspace={() => setAddingWorkspace(true)} />
+      <ExampleAsk />
       <p className="first-run__note">
         Insights and Scheduled fill in once your agents have done some work.
       </p>

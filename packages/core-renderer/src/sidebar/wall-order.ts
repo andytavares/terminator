@@ -33,9 +33,9 @@ export interface WallTaskBand {
 
 const NOT_IN_A_TASK = 'Not in a task'
 
-function thenBy(prefs: WallPrefs, tasks: ReadonlyMap<string, WallTask>) {
+function thenBy(prefs: WallPrefs, tasks: ReadonlyMap<string, WallTask>, asks: Asks) {
   return (a: SessionFacts, b: SessionFacts): number => {
-    if (prefs.thenBy === 'task') return byTask(tasks)(a, b)
+    if (prefs.thenBy === 'task') return byTask(tasks, asks)(a, b)
     if (prefs.thenBy === 'recent') return byRecentlyOpened(a, b)
     if (prefs.thenBy === 'workspace-project') {
       const where = (f: SessionFacts) => `${f.workspaceName ?? ''}/${f.projectName ?? ''}/${f.name}`
@@ -56,16 +56,41 @@ function bandOf(title: string, order: number, tiles: readonly SessionFacts[]): W
   return { title, order, repoCount: repos.size, terminalCount: tiles.length }
 }
 
-/** Tasks by title, tiles in no task last, each in the order it was started. */
-function byTask(tasks: ReadonlyMap<string, WallTask>) {
+/** Which tiles ask, and which tasks hold one. Empty when pinning is off. */
+interface Asks {
+  tile: (f: SessionFacts) => boolean
+  taskIds: ReadonlySet<string | null>
+}
+
+function asksOf(
+  open: readonly SessionFacts[],
+  tasks: ReadonlyMap<string, WallTask>,
+  pinNeeds: boolean
+): Asks {
+  const tile = (f: SessionFacts) => pinNeeds && f.state === 'awaiting-input'
+  const taskIds = new Set(open.filter(tile).map((f) => tasks.get(f.sessionId)?.id ?? null))
+  return { tile, taskIds }
+}
+
+/** Tasks that ask first, then by title, tiles in no task last; in a task, the tiles that ask
+ *  first, then each in the order it was started. */
+function byTask(tasks: ReadonlyMap<string, WallTask>, asks: Asks) {
   const taskOf = (f: SessionFacts) => tasks.get(f.sessionId) ?? null
+  const asking = (f: SessionFacts) => Number(asks.tile(f))
+  const taskAsks = (task: WallTask | null) => asks.taskIds.has(task?.id ?? null)
   return (a: SessionFacts, b: SessionFacts): number => {
     const [taskA, taskB] = [taskOf(a), taskOf(b)]
-    if (taskA?.id === taskB?.id) return byStarted(a, b)
-    if (taskA === null || taskB === null) return taskA === null ? 1 : -1
-    // Two tasks can share a title; the id keeps each one's tiles in one run.
-    return taskA.title.localeCompare(taskB.title) || taskA.id.localeCompare(taskB.id)
+    if (taskA?.id === taskB?.id) return asking(b) - asking(a) || byStarted(a, b)
+    if (taskAsks(taskA) !== taskAsks(taskB)) return taskAsks(taskA) ? -1 : 1
+    return byTaskTitle(taskA, taskB)
   }
+}
+
+/** Two different tasks by title, no task last. */
+function byTaskTitle(taskA: WallTask | null, taskB: WallTask | null): number {
+  if (taskA === null || taskB === null) return taskA === null ? 1 : -1
+  // Two tasks can share a title; the id keeps each one's tiles in one run.
+  return taskA.title.localeCompare(taskB.title) || taskA.id.localeCompare(taskB.id)
 }
 
 interface TaskRun {
@@ -122,21 +147,22 @@ export function placeWall(
   tasks: ReadonlyMap<string, WallTask> = new Map()
 ): WallLayout {
   const open = facts.filter((f) => !f.isClosed)
-  const needs = prefs.pinNeeds
-    ? open.filter((f) => f.state === 'awaiting-input').sort(byStarted)
-    : []
+  const byTaskBands = prefs.thenBy === 'task'
+  const asks = asksOf(open, tasks, prefs.pinNeeds)
+  // By task, a tile that asks leads its own task's band instead of a Needs you band.
+  const needs = byTaskBands ? [] : open.filter(asks.tile).sort(byStarted)
   const needsIds = new Set(needs.map((f) => f.sessionId))
-  const rest = open.filter((f) => !needsIds.has(f.sessionId)).sort(thenBy(prefs, tasks))
+  const rest = open.filter((f) => !needsIds.has(f.sessionId)).sort(thenBy(prefs, tasks, asks))
 
   const first = needs.length + 2
-  const placed = prefs.thenBy === 'task' ? orderByTask(rest, first, tasks) : orderPlain(rest, first)
+  const placed = byTaskBands ? orderByTask(rest, first, tasks) : orderPlain(rest, first)
   const orderOf = new Map(placed.orderOf)
   needs.forEach((f, i) => orderOf.set(f.sessionId, i + 1))
 
   const placements = [...open]
     .sort((a, b) => a.sessionId.localeCompare(b.sessionId))
     .map((f): WallPlacement => {
-      const pinned = needsIds.has(f.sessionId)
+      const pinned = asks.tile(f)
       return {
         sessionId: f.sessionId,
         band: pinned ? 'needs' : 'rest',
@@ -146,4 +172,20 @@ export function placeWall(
     })
 
   return { placements, needsCount: needs.length, taskBands: placed.taskBands }
+}
+
+export function plural(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`
+}
+
+/** The Wall's headline: how many terminals, the tasks they span, and how many ask. */
+export function wallHeadline(
+  open: readonly SessionFacts[],
+  tasks: ReadonlyMap<string, WallTask>
+): string {
+  const taskCount = new Set(open.flatMap((f) => tasks.get(f.sessionId)?.id ?? [])).size
+  const asking = open.filter((f) => f.state === 'awaiting-input').length
+  const inTasks = taskCount === 0 ? '' : ` in ${plural(taskCount, 'task')}`
+  const asks = asking === 0 ? '' : ` ${asking} ${asking === 1 ? 'asks' : 'ask'} you.`
+  return `${plural(open.length, 'terminal')}${inTasks}.${asks}`
 }

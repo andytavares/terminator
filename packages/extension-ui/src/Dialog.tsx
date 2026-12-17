@@ -20,8 +20,10 @@ export interface DialogAction {
   /** Display-only hint, e.g. "⌘↵". */
   shortcut?: string
   /** The dialog's form submission: Enter in a field runs it, as in any form. At most one action
-   * submits; the content sits in a `<form>` when one does. */
+   * submits; the content sits in a `<form>` when one does. It shows ↵ unless it has a shortcut. */
   submit?: boolean
+  /** Backs out of the dialog as Escape does, so it shows Esc while Escape works. */
+  cancel?: boolean
 }
 
 export interface DialogProps {
@@ -104,7 +106,11 @@ function DialogContent(props: DialogProps & { titleId: string }): React.JSX.Elem
       {children !== undefined && <div className="tmui-dialog__body">{children}</div>}
       <div className="tmui-dialog__actions">
         {props.actions.map((action) => (
-          <DialogActionButton key={action.label} action={action} />
+          <DialogActionButton
+            key={action.label}
+            action={action}
+            hint={keyHint(action, props.dismissible !== false)}
+          />
         ))}
       </div>
       <button
@@ -122,17 +128,43 @@ function DialogContent(props: DialogProps & { titleId: string }): React.JSX.Elem
 
 const TONE_VARIANT = { default: 'secondary', primary: 'primary', danger: 'danger' } as const
 
-export function DialogActionButton({ action }: { action: DialogAction }): React.JSX.Element {
+interface KeyHint {
+  /** What the key cap shows. */
+  cap: string
+  /** The key as aria-keyshortcuts names it. */
+  key: string
+}
+
+/** Esc on the cancel action while Escape works, ↵ on the submitting one. */
+function keyHint(action: DialogAction, escapeWorks: boolean): KeyHint | undefined {
+  if (action.cancel === true && escapeWorks) return { cap: 'Esc', key: 'Escape' }
+  if (action.submit === true && action.shortcut === undefined) return { cap: '↵', key: 'Enter' }
+  return undefined
+}
+
+export function DialogActionButton({
+  action,
+  hint,
+}: {
+  action: DialogAction
+  hint?: KeyHint
+}): React.JSX.Element {
   return (
     <Button
       variant={TONE_VARIANT[action.tone ?? 'default']}
       disabled={action.disabled === true}
       type={action.submit === true ? 'submit' : 'button'}
+      aria-keyshortcuts={hint?.key}
       // A submitting action runs through the form's submit event, once.
       onClick={action.submit === true ? undefined : () => void action.onSelect()}
     >
       {action.label}
       {action.shortcut !== undefined && <kbd className="tmui-kbd">{action.shortcut}</kbd>}
+      {hint && (
+        <kbd className="tmui-kbd" aria-hidden="true">
+          {hint.cap}
+        </kbd>
+      )}
     </Button>
   )
 }

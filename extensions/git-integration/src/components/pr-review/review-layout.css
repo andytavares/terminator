@@ -19,7 +19,9 @@
     width: 44px;
   }
 
-  .pr-review-view .pr-review-panel--left .pr-review-panel-header {
+  .pr-review-view .pr-review-panel--left .pr-review-panel-header,
+  .pr-review-view .pr-review-panel--left .pr-review-rail-progress,
+  .pr-review-view .pr-review-panel--left .review-keys {
     display: none;
   }
 }

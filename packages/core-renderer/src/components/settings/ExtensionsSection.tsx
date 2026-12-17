@@ -1,4 +1,6 @@
 import React, { type JSX, useEffect, useState } from 'react'
+import { Ellipsis, Puzzle } from 'lucide-react'
+import { Button, IconButton, Menu, MenuItem } from '@terminator/extension-ui'
 import { dispatchNotification } from '../../lib/notifications'
 import { recordUse } from '../../usage/record'
 import {
@@ -16,12 +18,6 @@ type Extension = {
   version: string
   status: string
   errorMessage?: string
-}
-
-const STATUS_LABEL: Record<string, string> = {
-  enabled: 'Enabled',
-  disabled: 'Disabled',
-  error: 'Error',
 }
 
 type SetExtensions = React.Dispatch<React.SetStateAction<Extension[]>>
@@ -154,13 +150,13 @@ export function ExtensionsSection(): JSX.Element {
 
   return (
     <div className="settings-section">
-      <h3 className="settings-section__title">Extensions</h3>
-      <button
-        className="settings-section__btn"
-        onClick={() => installExtension(listing.setExtensions)}
-      >
-        Install from Directory
-      </button>
+      <div className="extensions-heading">
+        <h3 className="settings-section__title">Extensions</h3>
+        <span className="extensions-heading__count">{listing.extensions.length} installed</span>
+        <Button size="sm" onClick={() => void installExtension(listing.setExtensions)}>
+          Install from a folder
+        </Button>
+      </div>
       {listing.extensions.length === 0 && (
         <p className="settings-section__empty">No extensions installed.</p>
       )}
@@ -196,28 +192,31 @@ interface EntryProps {
   onToggleSettings: () => void
 }
 
-/** One extension: its name, version and status, its actions, and its settings once opened. */
+/** One extension: its name and version, a failure's why, its switch and its menu, and its
+ * settings once opened. */
 function ExtensionEntry({ ext, listing, expanded, onToggleSettings }: EntryProps): JSX.Element {
   const schema = listing.schemas.find((s) => s.extensionId === ext.id)
   return (
     <div className="extension-item-wrapper">
       <div className="extension-item">
-        <div className="extension-item__row">
-          <div className="extension-item__meta">
-            <span className="extension-item__name">{ext.name}</span>
-            <span className="extension-item__version">v{ext.version}</span>
-            <span
-              className={`extension-item__status extension-item__status--${ext.status}`}
-              title={ext.errorMessage}
-            >
-              {STATUS_LABEL[ext.status] ?? ext.status}
+        <Puzzle className="extension-item__icon" aria-hidden="true" />
+        <div className="extension-item__meta">
+          <span className="extension-item__name">{ext.name}</span>
+          <span className="extension-item__version">{ext.version}</span>
+          {ext.status === 'error' && (
+            <span className="extension-item__status--error" title={ext.errorMessage}>
+              Error
             </span>
-          </div>
-          <ExtensionActions
-            {...{ ext, listing, expanded, onToggleSettings }}
-            hasSettings={!!schema}
-          />
+          )}
         </div>
+        <button
+          className={`ext-toggle${ext.status === 'enabled' ? ' ext-toggle--on' : ''}`}
+          role="switch"
+          aria-checked={ext.status === 'enabled'}
+          aria-label={`Enable ${ext.name}`}
+          onClick={() => void toggleExtension(ext.id, ext.status)}
+        />
+        <ExtensionMenu {...{ ext, listing, expanded, onToggleSettings }} hasSettings={!!schema} />
       </div>
       {schema && expanded && (
         <SettingsList schema={schema} values={listing.values} onChange={listing.saveSetting} />
@@ -226,47 +225,54 @@ function ExtensionEntry({ ext, listing, expanded, onToggleSettings }: EntryProps
   )
 }
 
-/** Enable or Disable, Reload, Upgrade, Uninstall, and the settings toggle when it has any. */
-function ExtensionActions({
+/** Configure when it has settings, Reload, Upgrade and Uninstall, behind one button. */
+function ExtensionMenu({
   ext,
   listing,
   expanded,
   onToggleSettings,
   hasSettings,
 }: EntryProps & { hasSettings: boolean }): JSX.Element {
-  const { setExtensions } = listing
+  const [open, setOpen] = useState(false)
+  const label = `Actions for ${ext.name}`
   return (
-    <div className="extension-item__actions">
-      <button className="ext-btn" onClick={() => toggleExtension(ext.id, ext.status)}>
-        {ext.status === 'enabled' ? 'Disable' : 'Enable'}
-      </button>
-      <button className="ext-btn" onClick={() => reloadExtension(ext.id, setExtensions)}>
-        Reload
-      </button>
-      <button className="ext-btn" onClick={() => upgradeExtension(ext.id, setExtensions)}>
-        Upgrade
-      </button>
-      <button
-        className="ext-btn ext-btn--danger"
-        onClick={() => uninstallExtension(ext, setExtensions)}
-      >
-        Uninstall
-      </button>
-      {hasSettings && <ConfigureButton open={expanded} onClick={onToggleSettings} />}
-    </div>
+    <span className="extension-item__menu">
+      <IconButton icon={Ellipsis} size="sm" label={label} onClick={() => setOpen((v) => !v)} />
+      {open && (
+        <Menu label={label} align="end" onDismiss={() => setOpen(false)}>
+          <ExtensionMenuItems
+            {...{ ext, listing, expanded, onToggleSettings, hasSettings }}
+            onChosen={() => setOpen(false)}
+          />
+        </Menu>
+      )}
+    </span>
   )
 }
 
-function ConfigureButton({ open, onClick }: { open: boolean; onClick: () => void }) {
+/** Each item closes the menu, then runs. */
+function ExtensionMenuItems(
+  props: EntryProps & { hasSettings: boolean; onChosen: () => void }
+): JSX.Element {
+  const { ext, expanded, onToggleSettings, hasSettings, onChosen } = props
+  const { setExtensions } = props.listing
+  const choose = (run: () => unknown) => () => {
+    onChosen()
+    void run()
+  }
   return (
-    <button
-      className={`ext-btn ext-btn--settings${open ? ' ext-btn--settings-open' : ''}`}
-      onClick={onClick}
-      title="Configure"
-      aria-label="Configure"
-    >
-      ⚙
-    </button>
+    <>
+      {hasSettings && (
+        <MenuItem onSelect={choose(onToggleSettings)}>
+          {expanded ? 'Hide settings' : 'Configure'}
+        </MenuItem>
+      )}
+      <MenuItem onSelect={choose(() => reloadExtension(ext.id, setExtensions))}>Reload</MenuItem>
+      <MenuItem onSelect={choose(() => upgradeExtension(ext.id, setExtensions))}>Upgrade</MenuItem>
+      <MenuItem danger onSelect={choose(() => uninstallExtension(ext, setExtensions))}>
+        Uninstall
+      </MenuItem>
+    </>
   )
 }
 

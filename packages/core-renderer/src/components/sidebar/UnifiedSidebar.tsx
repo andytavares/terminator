@@ -1,6 +1,7 @@
 import type React from 'react'
 import { Suspense, lazy, useEffect, useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
+import { SegmentedControl } from '@terminator/extension-ui'
 import type { Workspace } from '../../../../core-shared/src/types/index'
 import { useExtensionRegistry } from '../../extensions/registry'
 import { useWorkThreads } from '../home/useWorkThreads'
@@ -26,7 +27,7 @@ import { ScratchSection } from './ScratchSection'
 import { useSidebarData, useSidebarRows, type SidebarData } from './useSidebarRows'
 import { useSidebarViews, type SidebarViews } from './useSidebarViews'
 import { useSidebarWidth } from './useSidebarWidth'
-import { useSidebarMode } from './sidebar-mode'
+import { useDeckGrouping, type DeckGrouping } from './deck-grouping'
 import { useEditorName } from './workspace-menu'
 import './UnifiedSidebar.css'
 
@@ -41,6 +42,10 @@ interface UnifiedSidebarProps {
   activeScratchSessionId: string | null
   onSelectScratchSession: (sessionId: string) => void
   visible: boolean
+  /** Above the work: the deck's head and its places. */
+  top?: React.ReactNode
+  /** Under the work: the deck's footer. */
+  bottom?: React.ReactNode
   /** Injected by tests so relative times and staleness are deterministic. */
   now?: number
 }
@@ -59,9 +64,12 @@ export function UnifiedSidebar(props: UnifiedSidebarProps): React.JSX.Element {
         aria-label="Sidebar"
         className={className}
         style={{ width }}
-        {...dismissSurfaceHandlers}
       >
-        <SidebarContent props={props} views={views} rows={rows} ctx={ctx} dialogs={dialogs} />
+        {props.top}
+        <div className="deck-work" {...dismissSurfaceHandlers}>
+          <SidebarContent props={props} views={views} rows={rows} ctx={ctx} dialogs={dialogs} />
+        </div>
+        {props.bottom}
         <ResizeHandle onMouseDown={onResizeMouseDown} onDoubleClick={onResizeDoubleClick} />
       </div>
       <IssueDialogs {...data} />
@@ -95,19 +103,56 @@ interface ContentProps {
   dialogs: ReturnType<typeof useSidebarDialog>
 }
 
-/** The Inbox, or the tree's controls and list, as the Sidebar setting says. */
+const GROUPINGS = [
+  { value: 'state', label: 'State' },
+  { value: 'repo', label: 'Repo' },
+  { value: 'task', label: 'Task' },
+] as const
+
+/** The work, under a heading that picks its grouping: by State (the Inbox), by Repo (the tree),
+ * or by Task. */
 function SidebarContent({ props, views, rows, ctx, dialogs }: ContentProps): React.JSX.Element {
-  if (useSidebarMode() === 'inbox') {
-    return (
-      <Suspense fallback={null}>
-        <InboxSidebar
-          now={props.now}
-          openDialog={dialogs.open}
-          onSelectWorkspaceTab={props.onSelectWorkspaceTab}
+  const { grouping, setGrouping } = useDeckGrouping()
+  return (
+    <>
+      <div className="deck-work-heading">
+        <h2>Work</h2>
+        <SegmentedControl
+          label="Group work by"
+          size="sm"
+          options={GROUPINGS}
+          value={grouping}
+          onChange={setGrouping}
         />
-      </Suspense>
-    )
-  }
+      </div>
+      <GroupedWork grouping={grouping} {...{ props, views, rows, ctx, dialogs }} />
+    </>
+  )
+}
+
+function GroupedWork(props: ContentProps & { grouping: DeckGrouping }): React.JSX.Element {
+  if (props.grouping !== 'state') return <TreeWork {...props} />
+  return (
+    <Suspense fallback={null}>
+      <InboxSidebar
+        now={props.props.now}
+        openDialog={props.dialogs.open}
+        onSelectWorkspaceTab={props.props.onSelectWorkspaceTab}
+      />
+    </Suspense>
+  )
+}
+
+/** The tree's controls and list, by repo as the view says, or by task. */
+function TreeWork({
+  grouping,
+  props,
+  views,
+  rows,
+  ctx,
+  dialogs,
+}: ContentProps & { grouping: DeckGrouping }): React.JSX.Element {
+  const groupBy = grouping === 'task' ? 'task' : ctx.groupBy
   return (
     <>
       <SidebarControls
@@ -115,7 +160,12 @@ function SidebarContent({ props, views, rows, ctx, dialogs }: ContentProps): Rea
         rows={rows}
         onAddWorkspace={() => dialogs.open({ kind: 'create-workspace' })}
       />
-      <SidebarListBody props={props} rows={rows} ctx={ctx} searchQuery={views.searchQuery} />
+      <SidebarListBody
+        props={props}
+        rows={rows}
+        ctx={{ ...ctx, groupBy }}
+        searchQuery={views.searchQuery}
+      />
     </>
   )
 }

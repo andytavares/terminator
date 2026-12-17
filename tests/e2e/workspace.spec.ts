@@ -22,8 +22,8 @@ test.afterAll(async () => {
 })
 
 const sessionTabs = () => handle.page.locator('.tab-bar__tab--session')
-const bandEntry = (name: string) =>
-  handle.page.locator(`.app-band__entry[aria-label="${name}"]`).first()
+const place = (name: string) =>
+  handle.page.getByRole('navigation', { name: 'Places' }).getByRole('button', { name })
 const clickSidebarSearch = () => handle.page.getByPlaceholder('Search…').click()
 const newBranchButton = () =>
   workspaceRow(handle.page, WS).locator('.repo-header__action[aria-label^="New branch in"]')
@@ -32,14 +32,8 @@ async function sidebarRendersPromptly(): Promise<void> {
   await expect(handle.page.locator('.unified-sidebar')).toBeVisible()
 }
 
-async function bandEntriesShowLabels(): Promise<void> {
-  await expect(handle.page.locator('.app-band__entry')).toContainText([
-    'Home',
-    'Overview',
-    'Usage',
-    'Actions',
-    'Alerts',
-  ])
+async function placesShowLabels(): Promise<void> {
+  await expect(handle.page.locator('.deck-place')).toContainText(['Home', 'Wall', 'Usage'])
 }
 
 async function homeClosesOnSidebarClick(): Promise<void> {
@@ -50,15 +44,32 @@ async function homeClosesOnSidebarClick(): Promise<void> {
 }
 
 async function overviewClosesOnSidebarClick(): Promise<void> {
-  await bandEntry('Overview').click()
-  await expect(bandEntry('Overview')).toHaveAttribute('aria-current', 'page')
+  await place('Wall').click()
+  await expect(place('Wall')).toHaveAttribute('aria-current', 'page')
+  await wallControlsSitInTheTopBarRow()
   await clickSidebarSearch()
-  await expect(bandEntry('Overview')).not.toHaveAttribute('aria-current', 'page')
+  await expect(place('Wall')).not.toHaveAttribute('aria-current', 'page')
+}
+
+/** The Wall's arrangement and New terminal share the top bar's one row, inside its box. */
+async function wallControlsSitInTheTopBarRow(): Promise<void> {
+  const bar = await handle.page.locator('.tmui-top-bar').boundingBox()
+  const newTerminal = await handle.page
+    .locator('.tmui-top-bar')
+    .getByRole('button', { name: 'New terminal' })
+    .boundingBox()
+  const pin = await handle.page
+    .getByRole('switch', { name: 'Pin sessions that need you' })
+    .boundingBox()
+  expect(newTerminal!.y + newTerminal!.height).toBeLessThanOrEqual(bar!.y + bar!.height)
+  expect(
+    Math.abs(newTerminal!.y + newTerminal!.height / 2 - (pin!.y + pin!.height / 2))
+  ).toBeLessThanOrEqual(1)
 }
 
 async function extensionClosesOnSidebarClick(): Promise<void> {
-  // Remote Control keeps the branch tree; Notes and Task Vault hide it while they show.
-  await bandEntry('Remote Control').click()
+  // Remote Control keeps the branch tree, as Notes and Vault do.
+  await place('Remote Control').click()
   await expect(handle.page.locator('[data-extension-panel]')).toHaveCount(1)
   await clickSidebarSearch()
   await expect(handle.page.locator('[data-extension-panel]')).toHaveCount(0)
@@ -67,8 +78,8 @@ async function extensionClosesOnSidebarClick(): Promise<void> {
 async function createDialogAsksNameFolderColour(): Promise<void> {
   const { page } = handle
   await page.click('.sidebar-header__add')
-  const dialog = page.getByRole('dialog', { name: 'Create Workspace' })
-  await expectCentredInWindow(dialog, 'Create Workspace')
+  const dialog = page.getByRole('dialog', { name: 'Add a workspace' })
+  await expectCentredInWindow(dialog, 'Add a workspace')
   await expect(page.getByPlaceholder('My Workspace')).toBeVisible()
   await expect(page.getByPlaceholder('/path/to/folder')).toBeVisible()
   await expect(page.locator('.dialog__colors')).toBeVisible()
@@ -180,7 +191,7 @@ async function removeTakesWorkspaceAway(): Promise<void> {
 
 async function theAppOpens(): Promise<void> {
   await test.step('the app renders the sidebar', sidebarRendersPromptly)
-  await test.step('each app band entry shows its label', bandEntriesShowLabels)
+  await test.step('each place in the deck shows its label', placesShowLabels)
   await test.step('Home closes when the sidebar is clicked', homeClosesOnSidebarClick)
   await test.step('Overview closes when the sidebar is clicked', overviewClosesOnSidebarClick)
   await test.step('an extension closes when the sidebar is clicked', extensionClosesOnSidebarClick)

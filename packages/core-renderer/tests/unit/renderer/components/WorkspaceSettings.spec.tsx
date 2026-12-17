@@ -89,7 +89,7 @@ describe('WorkspaceSettings', () => {
   it("loads the workspace's stored theme on mount", async () => {
     installSettingsOnlyInMain({ appearance: { theme: 'light' } })
     render(<WorkspaceSettings workspaceId="ws-1" />)
-    const light = await screen.findByRole('radio', { name: 'Light', checked: true })
+    const light = await screen.findByRole('radio', { name: 'Day', checked: true })
     expect(light).not.toBeNull()
   })
 })
@@ -101,13 +101,13 @@ function installSettingsOnlyInMain(overrides: WorkspaceSettingsValue['overrides'
 }
 
 describe('WorkspaceSettings — the theme', () => {
-  it('offers Match system, dark, light and the global default', () => {
+  it('offers Night, Day, Match the system and the global default', () => {
     render(<WorkspaceSettings workspaceId="ws-1" />)
     const radios = within(fieldOf('Theme')).getAllByRole('radio')
     expect(radios.map((radio) => (radio as HTMLInputElement).labels?.[0]?.textContent)).toEqual([
-      'Match system',
-      'Dark',
-      'Light',
+      'Night',
+      'Day',
+      'Match the system',
       'Use global default',
     ])
   })
@@ -115,7 +115,7 @@ describe('WorkspaceSettings — the theme', () => {
   it('saves the theme the user picks', async () => {
     const user = userEvent.setup()
     render(<WorkspaceSettings workspaceId="ws-1" />)
-    await user.click(within(fieldOf('Theme')).getByRole('radio', { name: 'Light' }))
+    await user.click(within(fieldOf('Theme')).getByRole('radio', { name: 'Day' }))
     expect(updateWorkspace).toHaveBeenCalledWith('ws-1', { appearance: { theme: 'light' } })
   })
 

@@ -302,6 +302,30 @@ function editOf(oldText: string | null, newText: string): AgentUpdate {
   }
 }
 
+describe('AgentView edit step row', () => {
+  it('shows the lines its edit added and removed on its row', async () => {
+    await mountView()
+    act(() =>
+      updates.deliver({
+        sessionId: 'agent-1',
+        update: {
+          sessionUpdate: 'tool_call',
+          toolCallId: 't1',
+          title: 'Edit src/a.ts',
+          kind: 'edit',
+          status: 'completed',
+          content: [{ type: 'diff', path: '/r/src/a.ts', oldText: 'a', newText: 'b\nc' }],
+        },
+        position: 1,
+        at: 0,
+      })
+    )
+    const row = within(screen.getByRole('group', { name: /^1 step/ }))
+    expect(row.getByText('+2')).toBeTruthy()
+    expect(row.getByText('−1')).toBeTruthy()
+  })
+})
+
 describe('AgentView tool call labels', () => {
   it('shows a command the agent ran once, under the title "Ran"', async () => {
     await mountView()
@@ -661,7 +685,7 @@ describe('AgentView turn state while the agent runs', () => {
   })
 })
 
-describe('AgentView plan in the running turn', () => {
+describe('AgentView plan in the context rail', () => {
   beforeEach(() => useSessionStore.getState().setAgentTurn('agent-1', true))
 
   it('holds the plan as a checklist with how many of its items are done', async () => {
@@ -675,9 +699,9 @@ describe('AgentView plan in the running turn', () => {
     }
     agents.history.mockResolvedValue({ data: [...turn.data, plan], at: [...turn.at, 3_600] })
     await mountView()
-    const log = within(screen.getByRole('log'))
-    expect(log.getByRole('list', { name: 'Plan' })).toBeTruthy()
-    expect(log.getByText('1 of 2 done')).toBeTruthy()
+    const rail = within(screen.getByRole('complementary', { name: 'About this chat' }))
+    expect(rail.getByRole('list', { name: 'Plan' })).toBeTruthy()
+    expect(rail.getByText('1 of 2 done')).toBeTruthy()
   })
 })
 
@@ -889,8 +913,10 @@ describe('AgentView changed in this turn, Open all diffs again', () => {
   })
 })
 
-describe('AgentView usage', () => {
-  it('shows usage as a percentage with the cost under the message box', async () => {
+const rail = () => within(screen.getByRole('complementary', { name: 'About this chat' }))
+
+describe('AgentView context rail usage', () => {
+  it('shows the context used and the cost from a usage update, and not in the composer', async () => {
     await mountView()
     act(() =>
       updates.deliver({
@@ -905,9 +931,49 @@ describe('AgentView usage', () => {
         at: 0,
       })
     )
+    expect(rail().getByText('25% used · $0.50')).toBeTruthy()
     const composer = screen.getByRole('group', { name: 'Message composer' })
-    expect(within(composer).getByText('25% context · $0.50')).toBeTruthy()
-    expect(screen.getAllByText(/25% context/)).toHaveLength(1)
+    expect(within(composer).queryByText(/25%/)).toBeNull()
+  })
+})
+
+describe('AgentView context rail files', () => {
+  it('lists each file the session changed once, across its turns', async () => {
+    await mountView()
+    act(() => {
+      deliverEdit(1, '/r/f1.ts', 'new')
+      deliverEdit(2, '/r/f2.ts', 'new')
+      updates.deliver({
+        sessionId: 'agent-1',
+        update: text('user_message_chunk', 'Again'),
+        position: 3,
+        at: 0,
+      })
+      deliverEdit(4, '/r/f1.ts', 'newer')
+    })
+    expect(rail().getByText('2 files')).toBeTruthy()
+    const files = rail().getByRole('list', { name: 'Changed in this chat' })
+    expect(
+      within(files)
+        .getAllByRole('listitem')
+        .map((row) => row.textContent)
+    ).toEqual(['f1.ts+2−2', 'f2.ts+1−1'])
+  })
+})
+
+describe('AgentView context rail place', () => {
+  afterEach(() => resetStore(useWorkspaceStore))
+
+  it("names the tab's workspace and the branch its project is on", async () => {
+    useWorkspaceStore.setState({
+      workspaces: [workspaceFixture({ id: 'w1', name: 'api-gateway' })],
+      projectsByWorkspaceId: new Map([
+        ['w1', [projectFixture({ id: 'p1', workspaceId: 'w1', gitBranch: 'rate-limits' })]],
+      ]),
+    })
+    await mountView()
+    const worksIn = rail().getByRole('group', { name: 'Works in' })
+    expect(worksIn.textContent).toBe('Works inapi-gatewayrate-limits')
   })
 })
 
@@ -1885,6 +1951,15 @@ describe('AgentView ask dock keys', () => {
     await user.keyboard('{Escape}')
     expect(agents.answer).toHaveBeenCalledWith(answered('reject'))
   })
+
+  it('answers with the option whose number is pressed while focus is in the dock', async () => {
+    const user = userEvent.setup()
+    agents.openAsks.mockResolvedValue({ data: [commandAsk] })
+    await mountView()
+    expect(screen.getByRole('group', { name: 'Run tests' }).matches(':focus')).toBe(true)
+    await user.keyboard('2')
+    expect(agents.answer).toHaveBeenCalledWith(answered('allow-with-updates'))
+  })
 })
 
 describe('AgentView ask dock and the box', () => {
@@ -1923,7 +1998,7 @@ describe('AgentView ask dock buttons', () => {
     const primary = screen
       .getAllByRole('button')
       .filter((button) => button.className.includes('tmui-button--primary'))
-    expect(primary.map((button) => button.textContent)).toEqual(['Yes↵'])
+    expect(primary.map((button) => button.textContent)).toEqual(['1Yes'])
     expect(screen.getByRole('button', { name: 'No' }).className).toContain('tmui-button--ghost')
   })
 })
@@ -2208,6 +2283,29 @@ describe('AgentView environment line', () => {
     const composer = within(screen.getByRole('group', { name: 'Message composer' }))
     await userEvent.click(await composer.findByRole('button', { name: 'Set up an environment' }))
     expect(box().value).toBe(environmentSetupPrompt())
+  })
+})
+
+describe('AgentView new chat skills', () => {
+  afterEach(() => resetStore(useChatContextStore))
+
+  it('lists the skills the agent offers and fills the box with the one clicked', async () => {
+    useChatContextStore.setState({ chats: new Map([['agent-1', { roots: [], mode: 'worktree' }]]) })
+    agents.history.mockResolvedValue(
+      replyOf([
+        {
+          sessionUpdate: 'available_commands_update',
+          availableCommands: [
+            { name: 'at:research', description: 'Turn a brief into a design document' },
+            { name: 'review', description: 'Review the current diff for bugs' },
+          ],
+        },
+      ])
+    )
+    await mountView()
+    const skills = within(screen.getByRole('list', { name: 'Start from a skill' }))
+    await userEvent.click(skills.getByRole('button', { name: /^\/review/ }))
+    expect(box().value).toBe('/review ')
   })
 })
 

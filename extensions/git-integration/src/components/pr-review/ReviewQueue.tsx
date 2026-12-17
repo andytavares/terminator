@@ -67,7 +67,8 @@ function useQueueRefresh(onRefresh: Props['onRefresh']) {
 
 type QueueRefresh = ReturnType<typeof useQueueRefresh>
 
-/** The decision bar: which repository, how many are open and wait on you, Pop out, Refresh. */
+/** The top bar (which repository, Pop out, Refresh), then the headline: how many are open
+ *  and how many wait on you, in the same page grammar as the band's Reviews page. */
 function QueueHeader(props: {
   store: QueueStore
   refresh: QueueRefresh
@@ -78,21 +79,33 @@ function QueueHeader(props: {
   const open = store.totalPrCount ?? store.prQueue.length
   const waiting = store.prQueue.filter((pr) => isMine(pr, store.currentUserLogin)).length
   return (
-    <div className="rd-bar">
-      <span className="rd-t">Code reviews</span>
-      <span className="rd-chip">{props.repoRoot.split('/').pop()}</span>
-      <span className="rd-state">
-        <span className="rd-dot" data-state={choose(waiting > 0, 'attention', 'ready')} />
-        {open} open, {waiting} {choose(waiting === 1, 'needs', 'need')} you
-      </span>
-      <span className="rd-sp" />
-      {props.onPopOut && (
-        <Button variant="ghost" size="sm" icon={ExternalLink} onClick={props.onPopOut}>
-          Pop out
-        </Button>
-      )}
-      <RefreshButton refresh={refresh} />
-    </div>
+    <>
+      <div className="rd-bar">
+        <span className="rd-t">Code reviews</span>
+        <span className="rd-chip">{props.repoRoot.split('/').pop()}</span>
+        <span className="rd-sp" />
+        {props.onPopOut && (
+          <Button variant="ghost" size="sm" icon={ExternalLink} onClick={props.onPopOut}>
+            Pop out
+          </Button>
+        )}
+        <RefreshButton refresh={refresh} />
+      </div>
+      <QueueHeadline open={open} waiting={waiting} />
+    </>
+  )
+}
+
+function QueueHeadline({ open, waiting }: { open: number; waiting: number }) {
+  return (
+    <header className="rd-head">
+      <h1 className="rd-headline">
+        <span className="rd-state">
+          <span className="rd-dot" data-state={choose(waiting > 0, 'attention', 'ready')} />
+          {open} open, {waiting} {choose(waiting === 1, 'needs', 'need')} you
+        </span>
+      </h1>
+    </header>
   )
 }
 

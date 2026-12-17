@@ -42,3 +42,29 @@ export const FRAME_ACTIVITY_MESSAGE = 'terminator:frame-activity'
 /** The input that keeps active time counting. Scrolling and moving the mouse count, because an
  * operator supervising agents reads far more often than they type or click. */
 export const ACTIVITY_EVENTS = ['keydown', 'pointerdown', 'pointermove', 'wheel'] as const
+
+/** Frame → embedding window: the view's own sections, drawn in the app's top bar. The data is
+ * `FrameTabs`; no tabs takes them away. The extension SDK's useTopBarTabs sends it. */
+export const FRAME_TABS_MESSAGE = 'terminator:frame-tabs'
+
+/** Embedding window → frame: the top bar shows the frame's tabs, so the view drops its own row. */
+export const TABS_SHOWN_MESSAGE = 'terminator:tabs-shown'
+
+/** Embedding window → frame: the operator picked a tab in the top bar. Carries `tab`, its id. */
+export const SELECT_TAB_MESSAGE = 'terminator:select-tab'
+
+export interface FrameTab {
+  id: string
+  label: string
+  /** A number after the label, such as the inbox's unprocessed items. */
+  count?: number
+  /** What a screen reader says when the label and count are not enough: "Forge, 2 need you". */
+  accessibleName?: string
+}
+
+export interface FrameTabs {
+  /** Names the group for assistive technology: "Vault sections". */
+  label: string
+  tabs: FrameTab[]
+  current: string
+}

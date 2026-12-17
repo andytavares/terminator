@@ -1,5 +1,5 @@
 import React from 'react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, act, within } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { ScheduledView } from '../../../../src/components/home/ScheduledView'
@@ -328,5 +328,22 @@ describe('ScheduledView — dragging a run to an agent tab', () => {
     const dataTransfer = { setData: vi.fn(), effectAllowed: '' }
     fireEvent.dragStart(rowOf('Triage the inbox'), { dataTransfer })
     expect(dataTransfer.setData).not.toHaveBeenCalledWith(SESSION_DRAG_TYPE, expect.anything())
+  })
+})
+
+describe('ScheduledView — the headline', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('says when the next run starts, in minutes', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-11-06T08:48:00'))
+    await shown()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Next run in 12 minutes.')
+  })
+
+  it('says no run is due when every run is paused', async () => {
+    schedules.list.mockResolvedValue({ data: [summarise] })
+    await shown()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('No run is due.')
   })
 })

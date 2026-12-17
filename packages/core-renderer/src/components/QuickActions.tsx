@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronRight, Pin, PinOff } from 'lucide-react'
-import { ModalShell } from '@terminator/extension-ui'
+import { Kbd, ModalShell } from '@terminator/extension-ui'
 import type { QuickAction, QuickActionGroup } from '../quick-actions/types'
 import { searchActions } from '../quick-actions/search'
 import { orderGroups } from '../quick-actions/rank'
@@ -197,10 +197,13 @@ function useTopRows(props: QuickActionsProps, groupById: Map<string, QuickAction
     if (!group) return []
     return actions.filter((a) => a.group === group.id).map((a) => actionRow(a, chord(group, a)))
   }, [contextGroupId, groupById, actions])
-  const pinnedRecent = useMemo<Row[]>(
-    () => [...pinned, ...recent].map((a) => pinnedRow(a, groupById)),
-    [pinned, recent, groupById]
-  )
+  const { pinnedRecent, cannotRun } = useMemo(() => {
+    const listed = [...pinned, ...recent].map((a) => pinnedRow(a, groupById)) as ActionRow[]
+    return {
+      pinnedRecent: listed.filter((row) => !row.action.disabledReason),
+      cannotRun: listed.filter((row) => row.action.disabledReason),
+    }
+  }, [pinned, recent, groupById])
   const groupRows = useMemo<Row[]>(
     () => orderGroups(groups, contextGroupId).map(groupRow),
     [groups, contextGroupId]
@@ -210,10 +213,10 @@ function useTopRows(props: QuickActionsProps, groupById: Map<string, QuickAction
     [actions]
   )
   const all = useMemo(
-    () => [...context, ...pinnedRecent, ...groupRows, ...go],
-    [context, pinnedRecent, groupRows, go]
+    () => [...context, ...pinnedRecent, ...cannotRun, ...groupRows, ...go],
+    [context, pinnedRecent, cannotRun, groupRows, go]
   )
-  return { context, pinnedRecent, groupRows, go, all }
+  return { context, pinnedRecent, cannotRun, groupRows, go, all }
 }
 
 /** A pinned or recent action, keyed by its chord and named with its group. */
@@ -344,44 +347,63 @@ function PanelBody(props: PanelPartProps): React.JSX.Element {
   )
 }
 
-/** Each top-level section in order, numbering its rows on from the section before. */
+/** The top level in three columns: Groups, Go, then the context group with pinned and recent.
+ * The highlight still moves through the sections in the order the keys always used. */
 function TopSections({ panel, rows, pins, onTogglePin, contextGroupId }: PanelPartProps) {
   const contextGroup = contextGroupId ? rows.groupById.get(contextGroupId) : undefined
-  const sections = withOffsets([
+  const [context, pinnedRecent, cannotRun, groupList, go] = withOffsets([
     [contextGroup ? `${contextGroup.label} · here` : '', rows.context],
     ['Pinned & recent', rows.pinnedRecent],
-    ['Groups', rows.groupRows, 'qa-list--cols'],
-    ['Go', rows.go, 'qa-list--cols'],
+    ['Cannot run now', rows.cannotRun],
+    ['Groups', rows.groupRows],
+    ['Go', rows.go],
   ])
+  const columns: Array<[string, PlacedSection[]]> = [
+    ['Groups', [groupList]],
+    ['Go', [go]],
+    ['Pinned and recent', [context, pinnedRecent, cannotRun]],
+  ]
   return (
-    <>
-      {sections.map(([label, list, className, start]) => {
-        if (list.length === 0) return null
-        return (
-          <React.Fragment key={label}>
-            <div className="qa-section-label">{label}</div>
-            <ul
-              className={`qa-list${className ? ` ${className}` : ''}`}
-              role="listbox"
-              aria-label={label}
-            >
-              <RowList rows={list} offset={start} {...{ panel, pins, onTogglePin }} />
-            </ul>
-          </React.Fragment>
-        )
-      })}
-    </>
+    <div className="qa-columns">
+      {columns.map(([name, sections]) => (
+        <Column key={name} name={name} sections={sections} {...{ panel, pins, onTogglePin }} />
+      ))}
+    </div>
   )
 }
 
-type Section = [label: string, rows: Row[], className?: string]
+type ColumnProps = Omit<RowListProps, 'rows' | 'offset'> & {
+  name: string
+  sections: PlacedSection[]
+}
+
+/** One column: each of its sections that has rows, under its label. */
+function Column({ name, sections, ...rowProps }: ColumnProps): React.JSX.Element {
+  return (
+    <section className="qa-column" aria-label={name}>
+      {sections.map(([label, list, start]) =>
+        list.length === 0 ? null : (
+          <React.Fragment key={label}>
+            <div className="qa-section-label">{label}</div>
+            <ul className="qa-list" role="listbox" aria-label={label}>
+              <RowList rows={list} offset={start} {...rowProps} />
+            </ul>
+          </React.Fragment>
+        )
+      )}
+    </section>
+  )
+}
+
+type Section = [label: string, rows: Row[]]
+type PlacedSection = [label: string, rows: Row[], start: number]
 
 /** Each section with the index its first row has in the highlight order. */
-function withOffsets(sections: Section[]): Array<[string, Row[], string | undefined, number]> {
+function withOffsets(sections: Section[]): PlacedSection[] {
   const starts = sections.map((_, i) =>
     sections.slice(0, i).reduce((sum, [, rows]) => sum + rows.length, 0)
   )
-  return sections.map(([label, rows, className], i) => [label, rows, className, starts[i]])
+  return sections.map(([label, rows], i) => [label, rows, starts[i]])
 }
 
 interface RowListProps {
@@ -508,7 +530,7 @@ function ActionRowEnd({ action, pinned, onTogglePin }: ActionRowEndProps): React
           <Pin />
         </span>
       )}
-      {action.shortcut && <kbd className="qa-row__shortcut">{action.shortcut}</kbd>}
+      {action.shortcut && <Kbd>{action.shortcut}</Kbd>}
       <button
         type="button"
         className="qa-pin-toggle"
@@ -533,12 +555,12 @@ function PanelFooter({ mode, statusMessage }: { mode: Mode; statusMessage: strin
         <span className="qa-footer__message">{statusMessage}</span>
       ) : mode === 'search' ? (
         <span className="qa-footer__hint">
-          <kbd>↑↓</kbd> move · <kbd>↵</kbd> run · <kbd>esc</kbd> close
+          <Kbd>↑↓</Kbd> move <Kbd>↵</Kbd> run <Kbd>esc</Kbd> close
         </span>
       ) : (
         <span className="qa-footer__hint">
-          <kbd>a–z</kbd> run · <kbd>/</kbd> search · <kbd>⌫</kbd> back · <kbd>⌘.</kbd> pin ·{' '}
-          <kbd>esc</kbd> close
+          <Kbd>a–z</Kbd> run <Kbd>/</Kbd> search <Kbd>⌫</Kbd> back <Kbd>⌘.</Kbd> pin <Kbd>esc</Kbd>{' '}
+          close
         </span>
       )}
     </div>

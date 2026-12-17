@@ -738,6 +738,7 @@ function finishedAgentMonitorTests() {
 // in markdown — the same card the list views draw, not a second rendering of it.
 describe('FactoryHall gates and links', () => {
   describe('links', factoryHallLinksTests)
+  describe('the control strip', controlStripTests)
   describe('gate cards', gateCardsTests)
   describe('a ready-for-review gate', aReadyForReviewGateTests)
   describe('a new limit', aNewLimitTests)
@@ -761,6 +762,39 @@ function factoryHallLinksTests() {
     await user.click(within(bar).getByRole('link', { name: 'TAV-15' }))
     expect(openExternal).toHaveBeenCalledWith(pullUrl)
     expect(openExternal).toHaveBeenCalledWith(ticketUrl)
+  })
+}
+
+function controlStripTests() {
+  const standing = {
+    kind: 'running',
+    turn: 'you',
+    label: 'needs you',
+    headline: 'Mark the pull request ready for review',
+    detail: '',
+    done: 2,
+    total: 8,
+    gateId: 'G-1',
+  }
+
+  it('shows the order progress and one needs-you chip above the hall', async () => {
+    mount({ view: hallView({ title: 'Add retry backoff', waiting: [readyGate()], standing }) })
+    const bar = await screen.findByRole('group', { name: 'Order bar' })
+    expect(within(bar).getByText('Add retry backoff')).toBeTruthy()
+    expect(within(bar).getByLabelText('2 of 8 steps done')).toBeTruthy()
+    expect(within(bar).getByText('2/8')).toBeTruthy()
+    expect(within(bar).getByText('1 needs you')).toBeTruthy()
+  })
+
+  it('counts two waits as two that need you', async () => {
+    mount({
+      view: hallView({
+        waiting: [readyGate(), readyGate({ id: 'G-2', orderId: 'WO-1' })],
+        standing,
+      }),
+    })
+    const bar = await screen.findByRole('group', { name: 'Order bar' })
+    expect(await within(bar).findByText('2 need you')).toBeTruthy()
   })
 }
 

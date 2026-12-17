@@ -152,6 +152,12 @@ const oneOfEachState = () =>
   })
 
 describe('EnvironmentsScreen — slots and counts', () => {
+  it('heads the page with how many environments are up, leaving out the starting one', () => {
+    oneOfEachState()
+    render(<EnvironmentsScreen />)
+    expect(screen.getByRole('heading', { level: 1, name: '1 environment is up.' })).toBeTruthy()
+  })
+
   it('counts up and starting as slots in use, and every one not stopped as active', () => {
     oneOfEachState()
     render(<EnvironmentsScreen />)
@@ -172,9 +178,18 @@ describe('EnvironmentsScreen — slots and counts', () => {
   })
 })
 
+describe('EnvironmentsScreen — uptime', () => {
+  it('shows the state without an uptime when the start time is unknown', () => {
+    resetStore(useEnvironmentsStore, { environments: [environment(COUPON, { startedAt: null })] })
+    render(<EnvironmentsScreen />)
+    const row = screen.getByRole('row', { name: 'feat/coupon' })
+    expect(within(row).getByText('Up')).toBeTruthy()
+  })
+})
+
 describe('EnvironmentsScreen — rows', () => {
   it('shows the branch, workspace, uptime, preview and extra ports of a running environment', () => {
-    const startedAt = new Date(Date.now() - 42 * MINUTE_MS).toISOString()
+    const startedAt = new Date(Date.now() - (3 * 60 + 12) * MINUTE_MS).toISOString()
     const url = 'http://localhost:3000'
     resetStore(useEnvironmentsStore, {
       environments: [environment(COUPON, { startedAt, url, ports: [3000, 5432, 6379] })],
@@ -182,7 +197,7 @@ describe('EnvironmentsScreen — rows', () => {
     render(<EnvironmentsScreen />)
     const row = screen.getByRole('row', { name: 'feat/coupon' })
     expect(within(row).getByText('storefront')).toBeTruthy()
-    expect(within(row).getByText('Up 42 min')).toBeTruthy()
+    expect(within(row).getByText('Up 3h 12m')).toBeTruthy()
     expect(within(row).getByRole('link', { name: 'localhost:3000' })).toBeTruthy()
     expect(within(row).getByText('+2 ports')).toBeTruthy()
   })

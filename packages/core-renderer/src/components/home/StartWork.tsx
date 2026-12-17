@@ -4,7 +4,7 @@ import { Kbd, ModalShell } from '@terminator/extension-ui'
 import { AcrossRepos } from './AcrossRepos'
 import { LauncherList, OrOpen } from './LauncherList'
 import { LauncherReceipt } from './LauncherReceipt'
-import { LauncherSetup } from './LauncherSetup'
+import { LauncherSetup, ReachChip } from './LauncherSetup'
 import { runLabel } from './WhenChoices'
 import { nextRunOf } from './scheduled-runs'
 import { cycleRunAs } from './start-work'
@@ -61,7 +61,7 @@ export function StartWork({ onClose }: { onClose: () => void }): React.JSX.Eleme
       <div className="start-work" onKeyDown={(e) => handleKey(e, launcher)}>
         {view.editing !== null && <EditHead editing={view.editing} />}
         {view.mode === 'across' ? (
-          <AcrossRepos prompt={view.query} onClose={onClose} field={field} />
+          <AcrossRepos prompt={view.query} onClose={onClose} field={<AcrossTop {...launcher} />} />
         ) : (
           <>
             {field}
@@ -79,6 +79,18 @@ export function StartWork({ onClose }: { onClose: () => void }): React.JSX.Eleme
         )}
       </div>
     </ModalShell>
+  )
+}
+
+/** The several-workspaces form's top: the same field, and the Reach chip to go back. */
+function AcrossTop(launcher: Launcher): React.JSX.Element {
+  return (
+    <>
+      <Field {...launcher} />
+      <div className="start-work__setup">
+        <ReachChip {...launcher} />
+      </div>
+    </>
   )
 }
 

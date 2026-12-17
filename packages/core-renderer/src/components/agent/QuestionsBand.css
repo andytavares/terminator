@@ -6,18 +6,19 @@
 
 .questions-band__header svg {
   flex-shrink: 0;
-  width: 14px;
-  height: 14px;
-  color: var(--tm-warning);
+  width: 16px;
+  height: 16px;
 }
 
+/* The question reads first on the amber sheet. */
 .questions-band__header strong {
-  font-weight: 500;
+  font-size: var(--tm-font-size-xl);
+  font-weight: 600;
 }
 
 .questions-band__count {
   margin-left: auto;
-  color: var(--tm-text-muted);
+  font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-sm);
 }
 
@@ -28,12 +29,12 @@
 }
 
 .questions-band__label {
-  color: var(--tm-text-secondary);
+  font-weight: 600;
 }
 
 .questions-band__label small {
   margin-left: var(--tm-space-2);
-  color: var(--tm-text-muted);
+  font-weight: 400;
   font-size: var(--tm-font-size-sm);
 }
 
@@ -47,14 +48,16 @@
   display: grid;
   gap: 2px;
   padding: var(--tm-space-2) 10px;
-  border: 1px solid var(--tm-border-strong);
-  border-radius: var(--tm-radius-sm);
+  border: 1px solid color-mix(in srgb, var(--tm-on-ask) 30%, transparent);
+  border-radius: var(--tm-radius-md);
   cursor: pointer;
 }
 
+/* A picked answer is ink on the amber sheet. */
 .questions-band__choice--picked {
-  border-color: var(--tm-accent);
-  background: var(--tm-accent-dim);
+  border-color: var(--tm-on-ask);
+  background: var(--tm-on-ask);
+  color: var(--tm-ask);
 }
 
 .questions-band__choice-title {
@@ -67,14 +70,53 @@
 /* Indented past the 14px input and its gap, so the hint lines up with the title. */
 .questions-band__choice-hint {
   padding-left: 22px;
-  color: var(--tm-text-muted);
+  opacity: 0.8;
   font-size: var(--tm-font-size-sm);
+}
+
+/* The free-text reply: a quiet well on the amber sheet, with its R key cap at the end. */
+.questions-band__reply {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  padding-right: var(--tm-space-2);
+  border-radius: var(--tm-radius-md);
+  background: color-mix(in srgb, var(--tm-on-ask) 10%, transparent);
+}
+
+.questions-band__reply .tmui-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--tm-on-ask);
+}
+
+.questions-band__reply .tmui-input::placeholder {
+  color: var(--tm-on-ask);
+  opacity: 0.6;
+}
+
+.questions-band__reply .tmui-kbd {
+  background: var(--tm-ask);
+  color: var(--tm-on-ask);
+  border-color: transparent;
 }
 
 .questions-band__actions {
   display: flex;
   align-items: center;
   gap: var(--tm-space-2);
+}
+
+.questions-band__actions .tmui-button {
+  background: var(--tm-on-ask);
+  color: var(--tm-ask);
+  border-color: transparent;
+}
+
+.questions-band__actions .tmui-button.questions-band__skip {
+  background: transparent;
+  color: var(--tm-on-ask);
 }
 
 .questions-band__actions .tmui-kbd {

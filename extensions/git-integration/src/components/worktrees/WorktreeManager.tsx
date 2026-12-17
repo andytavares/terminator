@@ -18,7 +18,13 @@ import { gitAPI } from '../../api/git'
 import type { LocalInventoryRow } from '../../git/local-inventory'
 import type { RemoveItem, RemoveResult } from '../../git/remove-local'
 import type { CleanupReport } from '../../ipc/worktrees.ipc'
-import { changeCount, worktreeStatus, type SessionInfo, type ViewRow } from './worktree-status'
+import {
+  changeCount,
+  worktreeStatus,
+  worktreeVerdict,
+  type SessionInfo,
+  type ViewRow,
+} from './worktree-status'
 import './worktrees.css'
 
 /** One workspace's repository, or every workspace the app knows. */
@@ -374,6 +380,12 @@ function WorktreeCell(props: { row: ViewRow }): React.JSX.Element {
   )
 }
 
+function VerdictCell({ row }: { row: ViewRow }): React.JSX.Element | null {
+  const verdict = worktreeVerdict(row)
+  if (!verdict) return null
+  return <Chip tone={verdict.tone}>{verdict.text}</Chip>
+}
+
 function columnsFor(
   selection: Selection,
   openRemoval: (rows: ViewRow[]) => void
@@ -381,6 +393,7 @@ function columnsFor(
   return [
     { id: 'select', header: '', render: (row) => <SelectCell row={row} selection={selection} /> },
     { id: 'worktree', header: 'Worktree', render: (row) => <WorktreeCell row={row} /> },
+    { id: 'verdict', header: 'Clean up says', render: (row) => <VerdictCell row={row} /> },
     {
       id: 'actions',
       header: '',
@@ -439,7 +452,15 @@ function summarySentence(groups: WorktreeGroup[], allWorkspaces: boolean): strin
   return `${rows.length} ${plural(rows.length, 'worktree')}${where}. ${rows.filter(isStaleRow).length} can go.`
 }
 
+/** "2 of 7 worktrees are safe to remove.": the page's headline, from each row's verdict. */
+function safeSentence(groups: WorktreeGroup[]): string {
+  const rows = groups.flatMap((group) => group.rows)
+  const safe = rows.filter((row) => worktreeVerdict(row)?.text === 'Safe to remove').length
+  return `${safe} of ${rows.length} ${plural(rows.length, 'worktree')} ${plural(safe, 'is', 'are')} safe to remove.`
+}
+
 interface ToolbarProps {
+  headline: string
   summary: string
   selectedCount: number
   onCleanup: () => void
@@ -451,8 +472,8 @@ function Toolbar(props: ToolbarProps): React.JSX.Element {
   return (
     <div className="wt-toolbar">
       <div className="wt-heading">
-        <h2 className="wt-title">Worktrees</h2>
         <span className="wt-muted">{props.summary}</span>
+        <h1 className="wt-title">{props.headline}</h1>
       </div>
       <div className="wt-actions">
         <Button variant="primary" size="sm" icon={Trash2} onClick={props.onCleanup}>
@@ -558,6 +579,7 @@ function ManagerView(props: ManagerViewProps): React.JSX.Element {
     .flatMap((group) => group.rows)
     .filter((row) => selection.selected.has(rowKey(row)))
   const toolbar = {
+    headline: safeSentence(groups),
     summary: summarySentence(groups, props.allWorkspaces),
     selectedCount: selectedRows.length,
     onCleanup: props.onCleanup,

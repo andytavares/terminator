@@ -13,7 +13,7 @@ An extension-first, AI-focused terminal emulator built on Electron. It organizes
   - its `+n/−n`;
   - either how many terminals share its state, or how long since it last did anything.
 
-  A branch with no terminals is still listed. The kind glyph marks the exception, not the rule: a plain checkout is marked and a worktree is not. Repo colour is one 2px rail and a small swatch. State is a small chip, amber when a branch needs you and green while it works, so the eye goes to state first. Four views ship built in — **Everything**, **Needs me**, **Active**, **Stale**. They sit behind a **Filter** menu that also counts what it hides and offers the way back. Grouping and sort live in **Display**. Sort orders the whole column, repo headers included. **Manual** is the order you dragged repos and branches into. Dropping one switches the view to Manual, because any other sort would recompute over it. The sidebar has two menus and two bands of chrome, and the first row of work sits 98px from the top instead of 165px. `⌘P` lists terminals alongside commands. `⌘]` / `⌘[` cycle recently used terminals across branches. (`⌘⇧A`, "jump to the next session waiting on you", reads a stale copy of session state and does not currently find anything. This is a known defect, tracked separately.)
+  A branch with no terminals is still listed. The kind glyph marks the exception, not the rule: a plain checkout is marked and a worktree is not. Repo colour is one 2px rail and a small swatch. State is a small chip, amber when a branch needs you and green while it works, so the eye goes to state first. Four views ship built in — **Everything**, **Needs me**, **Active**, **Stale**. They sit behind a **Filter** menu that also counts what it hides and offers the way back. Grouping and sort live in **Display**. Sort orders the whole column, repo headers included. **Manual** is the order you dragged repos and branches into. Dropping one switches the view to Manual, because any other sort would recompute over it. The sidebar has two menus and two bands of chrome, and the first row of work sits 98px from the top instead of 165px. `⌘P` lists terminals alongside commands. `⌘]` / `⌘[` cycle recently used terminals across branches. `⌘⇧A` jumps to the next session waiting on you, from a terminal or from Home.
 
 - **Stale session cleanup** — A session goes stale once it has exited, or once it has been quiet longer than your threshold (default 2 hours, configurable in settings). **A session waiting on you is never stale, however long it waits.** In the Stale view you can shift-click a range and close it in one action. If any of those sessions live in a git worktree, the confirmation names the exact paths that will leave disk before you agree.
 
@@ -120,25 +120,25 @@ paths:
 
 ## Tech Stack
 
-| Layer                  | Technology                                  |
-| ---------------------- | ------------------------------------------- |
-| Framework              | Electron 44.x                               |
-| Extension backends     | Electron `utilityProcess` (extension host)  |
-| Language               | TypeScript 5.x (strict)                     |
-| UI                     | React 18.x + Zustand + Lucide React (icons) |
-| Terminal rendering     | @xterm/xterm 6.x + @xterm/addon-fit         |
-| PTY management         | node-pty 1.x (main process only)            |
-| Persistence            | electron-store 8.x                          |
-| Application database   | `node:sqlite` (SQLite, built into Node 24)  |
-| Schema validation      | Zod 3.x                                     |
-| Remote server          | Fastify 5.x + @fastify/websocket 11.x       |
-| Browser SPA            | @xterm/xterm 6.x + @xterm/addon-fit         |
-| Password hashing       | Node `crypto.scrypt` (random salt)          |
-| Build                  | electron-vite 5.x + vite 7.x (remote SPA)   |
-| Unit/integration tests | Vitest 4.x                                  |
-| E2E tests              | Playwright 1.x                              |
-| Design system          | `@terminator/extension-ui` + Storybook      |
-| Fonts                  | IBM Plex Sans and Mono (@fontsource)        |
+| Layer                  | Technology                                              |
+| ---------------------- | ------------------------------------------------------- |
+| Framework              | Electron 44.x                                           |
+| Extension backends     | Electron `utilityProcess` (extension host)              |
+| Language               | TypeScript 5.x (strict)                                 |
+| UI                     | React 18.x + Zustand + Lucide React (icons)             |
+| Terminal rendering     | @xterm/xterm 6.x + @xterm/addon-fit                     |
+| PTY management         | node-pty 1.x (main process only)                        |
+| Persistence            | electron-store 8.x                                      |
+| Application database   | `node:sqlite` (SQLite, built into Node 24)              |
+| Schema validation      | Zod 3.x                                                 |
+| Remote server          | Fastify 5.x + @fastify/websocket 11.x                   |
+| Browser SPA            | @xterm/xterm 6.x + @xterm/addon-fit                     |
+| Password hashing       | Node `crypto.scrypt` (random salt)                      |
+| Build                  | electron-vite 5.x + vite 7.x (remote SPA)               |
+| Unit/integration tests | Vitest 4.x                                              |
+| E2E tests              | Playwright 1.x                                          |
+| Design system          | `@terminator/extension-ui` + Storybook                  |
+| Fonts                  | Instrument Sans and Martian Mono (@fontsource-variable) |
 
 Exact versions are in `package.json` (one version per package across the repository, [ADR-097](docs/adr/097-one-version-per-dependency.md)). Each extension declares its own dependencies in its own `package.json`: CodeMirror and Excalidraw in notepad, Fastify in remote-control, web-tree-sitter in git-integration.
 

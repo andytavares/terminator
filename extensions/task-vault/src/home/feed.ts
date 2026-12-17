@@ -24,7 +24,7 @@ function dueAsk(task: IndexedTask, today: string): HomeAsk {
     kind: 'task',
     title: task.dueDate === today ? 'Task due' : 'Task overdue',
     detail: task.text,
-    where: fact ? `Task Vault · ${fact}` : 'Task Vault',
+    where: fact ? `Vault · ${fact}` : 'Vault',
     facts: fact ? [fact] : [],
     workKey: null,
     since: new Date(`${task.dueDate}T00:00:00`).toISOString(),
@@ -48,7 +48,7 @@ function focusCandidate(task: IndexedTask): HomeFocusCandidate {
   }
 }
 
-/** What Task Vault shows on Home: due and overdue tasks, and today's tasks. */
+/** What Vault shows on Home: due and overdue tasks, and today's tasks. */
 export function buildHomeFeed(input: HomeFeedInput): HomeFeed {
   const asks = input.tasks
     .filter((t) => t.dueDate && t.dueDate <= input.today && !FINISHED.includes(t.status))

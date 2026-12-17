@@ -156,7 +156,7 @@ async function sessionActions(page: Page): Promise<void> {
 // ---------------------------------------------------------------------------
 
 async function homeAndResumeOpenHome(page: Page): Promise<void> {
-  const home = page.getByRole('heading', { name: 'Home', exact: true })
+  const home = page.getByRole('region', { name: 'Home', exact: true })
   for (const label of ['Home', 'Resume a conversation…']) {
     await projectGroup(page, 'alpha').click()
     await expect(home).toBeHidden()
@@ -166,10 +166,10 @@ async function homeAndResumeOpenHome(page: Page): Promise<void> {
 }
 
 async function overviewTogglesWall(page: Page): Promise<void> {
-  const wall = page.getByRole('heading', { name: 'Overview', exact: true })
-  await runQuickActionFromPanel(page, 'Overview')
+  const wall = page.locator('.wall')
+  await runQuickActionFromPanel(page, 'Wall')
   await expect(wall).toBeVisible()
-  await runQuickActionFromPanel(page, 'Overview')
+  await runQuickActionFromPanel(page, 'Wall')
   await expect(wall).toBeHidden()
 }
 

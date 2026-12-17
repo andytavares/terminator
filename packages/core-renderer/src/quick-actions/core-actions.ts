@@ -348,7 +348,7 @@ const TOP_ACTIONS: CoreActionSpec[] = [
   },
   {
     id: 'core.toggle-overview',
-    label: 'Overview',
+    label: 'Wall',
     group: 'top',
     mnemonic: 'o',
     shortcut: '⌘⇧E',

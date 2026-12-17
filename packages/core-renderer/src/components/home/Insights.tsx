@@ -14,6 +14,7 @@ import {
 import { FirstPassCard, ShippedCard, StartToMergeCard, WaitCard } from './InsightsCards'
 import { AgentTimeCard, LookingBackCard, ShipSections } from './InsightsLower'
 import { TimeBreakdownCard } from './TimeBreakdownCard'
+import { InsightsHeadline } from './InsightsHeadline'
 import { useInsightsData, type InsightsData } from './useInsightsData'
 import { useInsightsWindow } from './insights-window'
 import './Insights.css'
@@ -92,6 +93,7 @@ export function Insights(): React.JSX.Element {
   const feed = useFeedForInsights()
   return (
     <section className="ins" aria-label="Insights" aria-busy={!data.loaded}>
+      <InsightsHeadline attention={data.attention} measures={feed.measures} chosen={chosen} />
       <QuestionsRow {...{ chosen, data, feed }} />
       <TimeRow {...{ chosen, data, feed }} />
       <LookingBackRow data={data} feed={feed} />

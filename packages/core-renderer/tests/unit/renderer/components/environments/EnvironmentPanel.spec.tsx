@@ -85,11 +85,26 @@ const renderOnTab = (panelTab: 'network' | 'ports') => {
   return render(<EnvironmentPanel worktree={WORKTREE} onClose={vi.fn()} />)
 }
 
-describe('EnvironmentPanel — header', () => {
-  it('names the branch, the backend, the size and the address', async () => {
+describe('EnvironmentPanel — headline', () => {
+  it('heads the panel with how long the environment has been up', async () => {
+    const startedAt = new Date(Date.now() - 14 * 60_000).toISOString()
+    resetStore(useEnvironmentsStore, {
+      environments: [{ ...environment, startedAt }],
+      panelTab: 'log',
+    })
     await renderPanel()
-    expect(screen.getByText('feat/coupon-rounding')).toBeTruthy()
-    expect(screen.getByText('Apple container · 2 CPU · 4 GB · 192.168.64.7')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Up for 14 minutes.' })).toBeTruthy()
+  })
+})
+
+describe('EnvironmentPanel — header', () => {
+  it('names the branch, and lists the backend, the size and the address as resources', async () => {
+    await renderPanel()
+    expect(screen.getByText('Environment · feat/coupon-rounding')).toBeTruthy()
+    const resources = screen.getByRole('list', { name: 'Resources' })
+    expect(within(resources).getByText('Apple container')).toBeTruthy()
+    expect(within(resources).getByText('2 CPU, 4 GB')).toBeTruthy()
+    expect(within(resources).getByText('192.168.64.7')).toBeTruthy()
   })
 
   it('says the environment is starting while it starts', async () => {
@@ -98,7 +113,7 @@ describe('EnvironmentPanel — header', () => {
       panelTab: 'log',
     })
     await renderPanel()
-    expect(screen.getByText('Starting')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Starting.' })).toBeTruthy()
   })
 
   it('opens the preview outside the app', async () => {
@@ -153,6 +168,37 @@ describe('EnvironmentPanel — network times', () => {
     egress.mockResolvedValue({ data: [] })
     renderOnTab('network')
     expect(await screen.findByText('Nothing was blocked.')).toBeTruthy()
+  })
+})
+
+describe('EnvironmentPanel — network answers', () => {
+  const allowedEvent = (host: string) => ({ ...blockedEvent(host), action: 'allow' as const })
+
+  beforeEach(() => {
+    egress.mockImplementation(async ({ blockedOnly }: { blockedOnly: boolean }) => ({
+      data: blockedOnly
+        ? [blockedEvent('api.stripe.com')]
+        : [
+            allowedEvent('registry.npmjs.org'),
+            allowedEvent('registry.npmjs.org'),
+            allowedEvent('github.com'),
+            blockedEvent('api.stripe.com'),
+          ],
+    }))
+  })
+
+  it('lists the allowed hosts with how often each was used, most used first', async () => {
+    renderOnTab('network')
+    const table = await screen.findByRole('table', { name: 'Allowed hosts' })
+    const rows = within(table).getAllByRole('row').slice(1)
+    expect(rows.map((row) => row.textContent)).toEqual(['registry.npmjs.org2', 'github.com1'])
+  })
+
+  it('keeps a host blocked: its row goes and nothing is allowed', async () => {
+    renderOnTab('network')
+    await userEvent.click(await screen.findByRole('button', { name: 'Keep blocked' }))
+    expect(screen.queryByRole('row', { name: /api\.stripe\.com/ })).toBeNull()
+    expect(allowHost).not.toHaveBeenCalled()
   })
 })
 

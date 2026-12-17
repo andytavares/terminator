@@ -82,15 +82,10 @@ function PasswordEntry({ onSet, onGenerate }: PasswordEntryProps): React.JSX.Ele
         placeholder="New password"
         style={{ flex: 1 }}
       />
-      <Button
-        size="sm"
-        style={NO_SHRINK}
-        disabled={draft.trim() === ''}
-        onClick={() => void setChosen()}
-      >
+      <Button style={NO_SHRINK} disabled={draft.trim() === ''} onClick={() => void setChosen()}>
         Set password
       </Button>
-      <Button size="sm" style={NO_SHRINK} onClick={() => void onGenerate()}>
+      <Button style={NO_SHRINK} onClick={() => void onGenerate()}>
         Generate new
       </Button>
     </div>
@@ -112,14 +107,10 @@ function GeneratedPassword(props: GeneratedPasswordProps): React.JSX.Element {
   return (
     <div style={ROW_STYLE}>
       <code style={{ userSelect: 'all', wordBreak: 'break-all' }}>{password}</code>
-      <Button
-        size="sm"
-        style={NO_SHRINK}
-        onClick={() => void navigator.clipboard.writeText(password)}
-      >
+      <Button style={NO_SHRINK} onClick={() => void navigator.clipboard.writeText(password)}>
         Copy
       </Button>
-      <Button size="sm" style={NO_SHRINK} onClick={onDone}>
+      <Button style={NO_SHRINK} onClick={onDone}>
         Done
       </Button>
       <span className="settings-section__hint">Copy it now: it will not be shown again.</span>

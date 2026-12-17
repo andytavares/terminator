@@ -237,12 +237,7 @@ function AddTaskRow(props: AddTaskRowProps): React.JSX.Element {
         onCancel={() => composer.set(false)}
         disabled={add.adding}
       />
-      <Button
-        variant="primary"
-        size="sm"
-        onClick={() => void add.submit()}
-        disabled={add.adding || !add.text.trim()}
-      >
+      <Button size="sm" onClick={() => void add.submit()} disabled={add.adding || !add.text.trim()}>
         Add
       </Button>
       <IconButton icon={X} label="Cancel" size="sm" onClick={() => composer.set(false)} />
@@ -441,7 +436,7 @@ function EmptyDay(props: EmptyDayProps): React.JSX.Element {
       heading={props.dayName === 'today' ? "Today's page is empty" : `${props.dayName} is empty`}
       description="Write what you plan to work on, or pull something across from the inbox."
       actions={[
-        { label: 'Add task', tone: 'primary', shortcut: 'N', onSelect: props.onAdd },
+        { label: 'Add task', shortcut: 'N', onSelect: props.onAdd },
         { label: 'Open inbox', onSelect: () => props.onOpenInbox?.() },
       ]}
     />

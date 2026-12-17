@@ -62,7 +62,12 @@ interface Fixture {
   ticketKey?: string
   links?: WorkThread['links']
   /** Replaces the lanes: one entry per lane, in order. */
-  lanes?: Array<{ repoName: string; state?: TaskState; sessionIds: string[] }>
+  lanes?: Array<{
+    repoName: string
+    state?: TaskState
+    sessionIds: string[]
+    repoColor?: string
+  }>
 }
 
 /** One lane per entry of `laneSessionIds`, each in the fixture's repo. */
@@ -184,7 +189,7 @@ beforeEach(() => {
 })
 
 describe('InboxList — order', () => {
-  it('shows Needs you, Running, then Other work with pinned first, and a collapsed settled section', async () => {
+  it('shows Needs you, Working, then Quiet with pinned first, and a collapsed settled section', async () => {
     const user = userEvent.setup()
     useWorkMarks.setState({ pinned: { pinned: 1 }, settled: { done: 1 } })
     renderInbox([
@@ -208,11 +213,11 @@ describe('InboxList — section headings', () => {
     renderInbox([
       threadOf('a', { state: 'needs-you' }),
       threadOf('b', { state: 'needs-you' }),
-      threadOf('c', { state: 'waiting' }),
+      threadOf('c', { state: 'running' }),
+      threadOf('d', { state: 'waiting' }),
     ])
-    expect(screen.getByRole('heading', { name: 'Needs you 2' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Other work 1' })).toBeTruthy()
-    expect(screen.queryByRole('heading', { name: /^Running/ })).toBeNull()
+    const headings = screen.getAllByRole('heading').map((heading) => heading.textContent)
+    expect(headings).toEqual(['Needs you 2', 'Working 1', 'Quiet 1'])
   })
 
   it('pins a card to the top of Other work', async () => {
@@ -367,6 +372,19 @@ describe('InboxList — the second line of a compact row', () => {
   it('shows the terminal line when there is no now line', () => {
     renderInbox([threadOf('a')])
     expect(within(openButtonOf('Work a')).getByText('api · a-branch · No terminal')).toBeTruthy()
+  })
+})
+
+describe('InboxList — a compact State row', () => {
+  it('shows the state glyph, then a meta line led by the repo colour swatch', () => {
+    const lanes = [{ repoName: 'web', repoColor: '#3fe0a5', sessionIds: [] }]
+    renderInbox([threadOf('a', { lanes, nowLine: 'npm ci' })])
+    const open = openButtonOf('Work a')
+    expect(within(open).getByRole('img', { name: 'Running' })).toBeTruthy()
+    const meta = within(open).getByText('web · web-branch · No terminal · npm ci')
+    // eslint-disable-next-line testing-library/no-node-access -- the swatch is decorative and hidden, so no query reaches it
+    const swatch = meta.querySelector<HTMLElement>('.inbox-card__swatch')
+    expect(swatch?.style.background).toBe('rgb(63, 224, 165)')
   })
 })
 
@@ -804,7 +822,7 @@ describe('InboxList — a finished turn', () => {
     })
     renderInbox([quiet], NOW, [finishedAsk])
     expect(screen.queryByRole('heading', { name: /^Needs you/ })).toBeNull()
-    expect(screen.getByRole('heading', { name: 'Other work 1' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Quiet 1' })).toBeTruthy()
   })
 })
 

@@ -51,6 +51,7 @@ vi.mock('../../../../src/components/session/SessionLinkDialog', () => ({
 }))
 
 import { OverviewScreen } from '../../../../src/components/overview/OverviewScreen'
+import { TopBarHost } from '../shell/top-bar-host'
 import { useSessionRecordsStore } from '../../../../src/stores/session-records.store'
 import { useMetricsStore } from '../../../../src/stores/metrics.store'
 import { useExtensionRegistry } from '../../../../src/extensions/registry'
@@ -94,6 +95,8 @@ beforeEach(() => {
   ]
 })
 
+const renderWall = () => render(<OverviewScreen />, { wrapper: TopBarHost })
+
 const tiles = () => screen.getAllByRole('article')
 
 const overviewTileOf = (name: string) =>
@@ -101,7 +104,7 @@ const overviewTileOf = (name: string) =>
 
 describe('OverviewScreen — the Monitor wall', () => {
   it('draws every open session as a tile, and no closed history', () => {
-    render(<OverviewScreen />)
+    renderWall()
     expect(tiles().map((t) => t.getAttribute('aria-label'))).toEqual([
       'Personal / terminator / main, claude',
       'Personal / terminator / main, vitest',
@@ -109,8 +112,12 @@ describe('OverviewScreen — the Monitor wall', () => {
     ])
   })
 
-  it('pins sessions that need you in a band, double width, before everything else', () => {
-    render(<OverviewScreen />)
+  it('by state, pins sessions that need you in a band, double width, before everything else', () => {
+    localStorage.setItem(
+      'terminator.wall.prefs',
+      JSON.stringify({ size: 'm', pinNeeds: true, thenBy: 'state' })
+    )
+    renderWall()
     const heading = screen.getByRole('heading', { name: 'Needs you' })
     expect(heading.style.order).toBe('0')
     const needs = tiles().find((t) => t.getAttribute('aria-label')?.endsWith('claude'))!
@@ -120,7 +127,7 @@ describe('OverviewScreen — the Monitor wall', () => {
 
   it('draws no band when nothing needs you', () => {
     state.facts = state.facts.filter((f) => f.state !== 'awaiting-input')
-    render(<OverviewScreen />)
+    renderWall()
     expect(screen.queryByRole('heading', { name: 'Needs you' })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Everything else' })).toBeNull()
   })
@@ -128,7 +135,7 @@ describe('OverviewScreen — the Monitor wall', () => {
 
 describe('OverviewScreen — the Monitor wall — keeps every tile in one grid, so a state change moves a tile without remounting it', () => {
   it('keeps every tile in one grid, so a state change moves a tile without remounting it', () => {
-    const { rerender } = render(<OverviewScreen />)
+    const { rerender } = renderWall()
     const grid = screen.getByRole('group', { name: 'Terminals' })
     // eslint-disable-next-line testing-library/no-node-access -- the claim is that each tile is a direct child of the one grid
     expect(tiles().every((t) => t.parentElement === grid)).toBe(true)
@@ -144,7 +151,7 @@ describe('OverviewScreen — the Monitor wall — keeps every tile in one grid, 
 
   it('stops pinning when the switch is turned off, and remembers it', async () => {
     const user = userEvent.setup()
-    render(<OverviewScreen />)
+    renderWall()
     const pin = screen.getByRole('switch', { name: 'Pin sessions that need you' })
     expect(pin.getAttribute('aria-checked')).toBe('true')
     await user.click(pin)
@@ -156,7 +163,7 @@ describe('OverviewScreen — the Monitor wall — keeps every tile in one grid, 
 describe('OverviewScreen — the Monitor wall — changes tile size and remembers it', () => {
   it('changes tile size and remembers it', async () => {
     const user = userEvent.setup()
-    render(<OverviewScreen />)
+    renderWall()
     const sizes = screen.getByRole('radiogroup', { name: 'Tile size' })
     expect(within(sizes).getByRole('radio', { name: 'Medium' }).getAttribute('aria-checked')).toBe(
       'true'
@@ -171,7 +178,7 @@ describe('OverviewScreen — the Monitor wall — order', () => {
   it('orders the rest as chosen and remembers it', async () => {
     const user = userEvent.setup()
     state.facts = state.facts.map((f) => (f.sessionId === 'c' ? { ...f, lastAttendedAt: 10 } : f))
-    render(<OverviewScreen />)
+    renderWall()
     const tileOrder = (name: string) => Number(overviewTileOf(name).style.order)
     // By state the working vitest comes before the idle zsh.
     expect(tileOrder('vitest')).toBeLessThan(tileOrder('zsh'))
@@ -185,7 +192,7 @@ describe('OverviewScreen — the Monitor wall — order', () => {
       'terminator.wall.prefs',
       JSON.stringify({ size: 's', pinNeeds: false, thenBy: 'state' })
     )
-    render(<OverviewScreen />)
+    renderWall()
     expect(screen.getByRole('group', { name: 'Terminals' }).getAttribute('data-size')).toBe('s')
     expect(screen.queryByRole('heading', { name: 'Needs you' })).toBeNull()
   })
@@ -194,7 +201,7 @@ describe('OverviewScreen — the Monitor wall — order', () => {
 describe('OverviewScreen — the Monitor wall — filters tiles by what is typed', () => {
   it('filters tiles by what is typed', async () => {
     const user = userEvent.setup()
-    render(<OverviewScreen />)
+    renderWall()
     await user.type(screen.getByRole('searchbox', { name: 'Filter sessions' }), 'ghostty')
     expect(tiles()).toHaveLength(1)
     expect(tiles()[0].getAttribute('aria-label')).toContain('zsh')
@@ -202,7 +209,7 @@ describe('OverviewScreen — the Monitor wall — filters tiles by what is typed
 
   it('says when nothing matches the filter, and clears it', async () => {
     const user = userEvent.setup()
-    render(<OverviewScreen />)
+    renderWall()
     const search = screen.getByRole('searchbox', { name: 'Filter sessions' }) as HTMLInputElement
     await user.type(search, 'nothing like this')
     expect(screen.getByText('No sessions match')).toBeTruthy()
@@ -212,7 +219,7 @@ describe('OverviewScreen — the Monitor wall — filters tiles by what is typed
 
   it('opens a session from its tile', async () => {
     const user = userEvent.setup()
-    render(<OverviewScreen />)
+    renderWall()
     await user.click(screen.getByRole('button', { name: 'Open zsh' }))
     expect(navigate).toHaveBeenCalledWith('c')
   })
@@ -221,7 +228,7 @@ describe('OverviewScreen — the Monitor wall — filters tiles by what is typed
 describe('OverviewScreen — the Monitor wall — saves a description typed on a tile', () => {
   it('saves a description typed on a tile', async () => {
     const user = userEvent.setup()
-    render(<OverviewScreen />)
+    renderWall()
     const box = within(overviewTileOf('claude')).getByRole('textbox', {
       name: 'What is this session doing?',
     })
@@ -233,7 +240,7 @@ describe('OverviewScreen — the Monitor wall — saves a description typed on a
   })
 
   it('shows the process load of each session on the wall', async () => {
-    render(<OverviewScreen />)
+    renderWall()
     expect(await within(overviewTileOf('vitest')).findByText(/12\.5%/)).toBeTruthy()
     expect(useMetricsStore.getState().processesBySessionId.has('a')).toBe(false)
   })
@@ -245,7 +252,7 @@ describe('OverviewScreen — the Monitor wall — when the pid lookup fails', ()
     ['reports an error', () => metricsApi.getPids.mockResolvedValue({ error: 'nope' })],
   ])('shows no load when the pid lookup %s', async (_case, failLookup) => {
     failLookup()
-    render(<OverviewScreen />)
+    renderWall()
     await act(async () => {})
     expect(useMetricsStore.getState().pollingActive).toBe(true)
     expect(metricsApi.getProcesses).not.toHaveBeenCalled()
@@ -255,7 +262,7 @@ describe('OverviewScreen — the Monitor wall — when the pid lookup fails', ()
 
 describe('OverviewScreen — the Monitor wall — closing it, and with nothing open', () => {
   it('stops polling when the wall closes', async () => {
-    const { unmount } = render(<OverviewScreen />)
+    const { unmount } = renderWall()
     await act(async () => {})
     unmount()
     expect(useMetricsStore.getState().pollingActive).toBe(false)
@@ -266,7 +273,7 @@ describe('OverviewScreen — the Monitor wall — closing it, and with nothing o
     const user = userEvent.setup()
     state.facts = []
     useExtensionRegistry.getState().setActiveGlobalTab('core.overview')
-    render(<OverviewScreen />)
+    renderWall()
     await act(async () => {})
     expect(screen.getByText('No terminals are open')).toBeTruthy()
     expect(metricsApi.getPids).not.toHaveBeenCalled()
@@ -278,7 +285,7 @@ describe('OverviewScreen — the Monitor wall — closing it, and with nothing o
 describe('OverviewScreen — the Monitor wall — opens the link dialog for a session, and closes it', () => {
   it('opens the link dialog for a session, and closes it', async () => {
     const user = userEvent.setup()
-    render(<OverviewScreen />)
+    renderWall()
     const host = tiles().find((t) => t.getAttribute('aria-label')?.endsWith('claude'))!
     await user.click(within(host).getByRole('button', { name: 'Link a ticket' }))
     expect(screen.getByRole('dialog', { name: 'Link claude' })).toBeTruthy()
@@ -290,7 +297,7 @@ describe('OverviewScreen — the Monitor wall — opens the link dialog for a se
   // in the sidebar.
   it('starts a scratch terminal from its bar', async () => {
     const user = userEvent.setup()
-    render(<OverviewScreen />)
+    renderWall()
     await user.click(screen.getByRole('button', { name: 'New terminal' }))
     await user.click(screen.getByRole('menuitem', { name: 'New scratch terminal' }))
     expect(startScratch).toHaveBeenCalled()
@@ -298,7 +305,7 @@ describe('OverviewScreen — the Monitor wall — opens the link dialog for a se
 
   it('ends a session from its tile', async () => {
     const user = userEvent.setup()
-    render(<OverviewScreen />)
+    renderWall()
     await user.click(within(overviewTileOf('zsh')).getByRole('button', { name: /^Close / }))
     expect(closeFromFacts).toHaveBeenCalledWith(expect.objectContaining({ sessionId: 'c' }))
   })
@@ -317,7 +324,7 @@ describe('OverviewScreen — starting and resuming from the wall', () => {
         ['w1', [projectOf({ id: 'p1', workspaceId: 'w1', name: 'main' })]],
       ]),
     })
-    render(<OverviewScreen />)
+    renderWall()
     await user.click(screen.getByRole('button', { name: 'New terminal' }))
     await user.click(screen.getByRole('menuitem', { name: 'New terminal in repo / main' }))
     expect(startSessionInBranch).toHaveBeenCalledWith('p1')
@@ -344,15 +351,14 @@ describe('OverviewScreen — starting and resuming from the wall — resumes a s
       resumable: true,
     })
     state.facts = [stopped]
-    render(<OverviewScreen />)
+    renderWall()
     await user.click(screen.getByRole('button', { name: 'Resume claude' }))
     expect(resumeSession).toHaveBeenCalledWith(stopped)
   })
 })
 
 describe('OverviewScreen — ordered by task', () => {
-  it('bands the tiles under their task', async () => {
-    const user = userEvent.setup()
+  it('bands the tiles under their task, and puts the terminal that asks first and wide', () => {
     state.threads = [
       {
         taskId: 'task-1',
@@ -361,11 +367,48 @@ describe('OverviewScreen — ordered by task', () => {
         sessions: state.facts.filter((f) => f.sessionId === 'c'),
       },
     ]
-    render(<OverviewScreen />)
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Then by' }), 'Task')
+    renderWall()
     const band = screen.getByRole('heading', { name: /Login rework/ })
     expect(band.textContent).toContain('1 workspace · 1 terminal')
-    expect(screen.getByRole('heading', { name: /Not in a task/ })).toBeTruthy()
     expect(Number(band.style.order)).toBeLessThan(Number(overviewTileOf('zsh').style.order))
+    const loose = screen.getByRole('heading', { name: /Not in a task/ })
+    const asking = overviewTileOf('claude')
+    expect(Number(loose.style.order)).toBeLessThan(Number(asking.style.order))
+    expect(Number(asking.style.order)).toBeLessThan(Number(overviewTileOf('vitest').style.order))
+    expect(asking.style.gridColumn).toBe('span 2')
+    expect(screen.queryByRole('heading', { name: 'Needs you' })).toBeNull()
+  })
+})
+
+describe('OverviewScreen — headline and tile header', () => {
+  it('states how many terminals are live and how many ask', () => {
+    renderWall()
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('3 terminals. 1 asks you.')
+  })
+
+  it('names the task a terminal works on in its tile header', () => {
+    state.threads = [
+      {
+        taskId: 'task-1',
+        archived: false,
+        title: 'Login rework',
+        sessions: state.facts.filter((f) => f.sessionId === 'c'),
+      },
+    ]
+    renderWall()
+    expect(within(overviewTileOf('zsh')).getByText('Login rework')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(
+      '3 terminals in 1 task. 1 asks you.'
+    )
+  })
+})
+
+describe('OverviewScreen — top bar', () => {
+  it('puts New terminal and the arrangement controls in the top bar actions', () => {
+    renderWall()
+    const actions = screen.getByRole('group', { name: 'Top bar actions' })
+    expect(within(actions).getByRole('button', { name: 'New terminal' })).toBeTruthy()
+    expect(within(actions).getByRole('radiogroup', { name: 'Tile size' })).toBeTruthy()
+    expect(within(actions).getByRole('combobox', { name: 'Then by' })).toBeTruthy()
   })
 })

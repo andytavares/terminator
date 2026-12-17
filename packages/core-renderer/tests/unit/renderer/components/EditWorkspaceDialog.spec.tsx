@@ -45,6 +45,12 @@ describe('EditWorkspaceDialog', () => {
     expect(screen.getByDisplayValue('tag1')).toBeTruthy()
   })
 
+  it('names each field, so the name is found apart from the folder above it', () => {
+    render(<EditWorkspaceDialog workspace={ws} onClose={vi.fn()} />)
+    expect(screen.getByRole('textbox', { name: 'Name *' })).toHaveProperty('value', 'My Work')
+    expect(screen.getByRole('textbox', { name: 'Folder' })).toHaveProperty('value', '/home/work')
+  })
+
   it('saves the new name to the workspace', async () => {
     const user = userEvent.setup()
     render(<EditWorkspaceDialog workspace={ws} onClose={vi.fn()} />)

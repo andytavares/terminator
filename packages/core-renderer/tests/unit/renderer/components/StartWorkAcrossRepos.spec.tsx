@@ -96,11 +96,11 @@ beforeEach(() => {
 
 const FIELD = 'Tell an agent what to do, or search your tickets and branches'
 
-/** Types `prompt` in the launcher's field, then opens "Same task in several workspaces". */
+/** Types `prompt` in the launcher's field, then turns the Reach chip to several workspaces. */
 async function openFromPrompt(user: UserEvent, prompt: string, onClose = vi.fn()) {
   render(<StartWork onClose={onClose} />)
   if (prompt !== '') await user.type(screen.getByRole('textbox', { name: FIELD }), prompt)
-  await user.click(screen.getByRole('button', { name: 'Same task in several workspaces' }))
+  await user.click(screen.getByRole('button', { name: 'Reach: One workspace' }))
   return onClose
 }
 

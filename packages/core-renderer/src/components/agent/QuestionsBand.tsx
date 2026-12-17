@@ -84,14 +84,33 @@ function FieldInput(props: FieldProps): React.JSX.Element {
   if (field.input === 'one') return <OneChoice {...props} />
   if (field.input === 'many') return <ManyChoices {...props} />
   return (
-    <input
-      className="tmui-input"
-      aria-label={field.title ?? field.key}
-      placeholder={field.description ?? undefined}
-      value={typeof value === 'string' ? value : ''}
-      onChange={(event) => onChange(event.target.value)}
-    />
+    <span className="questions-band__reply">
+      <input
+        className="tmui-input"
+        aria-label={field.title ?? field.key}
+        placeholder={field.description ?? 'Reply in your own words'}
+        value={typeof value === 'string' ? value : ''}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      <span aria-hidden="true">
+        <Kbd>R</Kbd>
+      </span>
+    </span>
   )
+}
+
+const isTextBox = (target: EventTarget): boolean =>
+  target instanceof HTMLTextAreaElement ||
+  (target instanceof HTMLInputElement && target.type === 'text')
+
+/** R, outside a text box, moves focus to the first free-text field, so the reply starts empty. */
+function focusReplyOnR(event: React.KeyboardEvent<HTMLElement>): void {
+  const plain = !event.metaKey && !event.ctrlKey && !event.altKey
+  if (event.key.toLowerCase() !== 'r' || !plain || isTextBox(event.target)) return
+  const reply = event.currentTarget.querySelector<HTMLInputElement>('.questions-band__reply input')
+  if (reply === null) return
+  event.preventDefault()
+  reply.focus()
 }
 
 /** A question's header and text above its choices; a text field names itself. */
@@ -163,13 +182,15 @@ interface QuestionsBandProps {
   onAnswer: (content: AgentQuestionsContent | null) => void
 }
 
-/** An agent's questions: Send answers (or Cmd+Enter) sends them, Skip declines them. */
+/** An agent's questions: Send answers (or Cmd+Enter) sends them, Skip declines them, and R
+ *  goes to the free-text field when the agent gave one. */
 export function QuestionsBand({ ask, onAnswer }: QuestionsBandProps): React.JSX.Element {
   const [values, setValues] = useState<Record<string, Value>>({})
   const answered = Object.keys(contentOf(values)).length
   const send = (): void => onAnswer(contentOf(values))
-  const onKeyDown = (event: React.KeyboardEvent): void => {
+  const onKeyDown = (event: React.KeyboardEvent<HTMLElement>): void => {
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) send()
+    focusReplyOnR(event)
   }
   return (
     <div

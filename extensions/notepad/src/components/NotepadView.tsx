@@ -155,11 +155,23 @@ function NoNoteOpen(): React.JSX.Element {
   )
 }
 
+/** A greyed note, so the empty screen shows what a note looks like before there is one. */
+function ExampleNote(): React.JSX.Element {
+  return (
+    <div className="notepad-example" aria-hidden="true">
+      <b>Standup, Tuesday</b>
+      <span>Ship the rate-limits pull request. Ask about the gateway timeout.</span>
+      <span>#work</span>
+    </div>
+  )
+}
+
 function EmptyNotepad({ search }: { search: React.ReactNode }): React.JSX.Element {
   const setShowQuickCreate = useNotesStore((s) => s.setShowQuickCreate)
   return (
     <div className="notepad-view notepad-view--empty-screen">
       {search}
+      <ExampleNote />
       <EmptyState
         icon={NotebookPen}
         heading="No notes yet"

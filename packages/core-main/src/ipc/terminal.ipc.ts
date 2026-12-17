@@ -51,6 +51,16 @@ const TerminalAcknowledgeSchema = z.object({
   count: z.number().int().nonnegative(),
 })
 
+const ChoicePromptReportSchema = z.object({
+  sessionId: z.string(),
+  prompt: z
+    .object({
+      question: z.string(),
+      options: z.array(z.object({ number: z.number().int(), label: z.string() })),
+    })
+    .nullable(),
+})
+
 /**
  * The linked issue, for scripts and prompts inside the project's terminals.
  *
@@ -214,7 +224,7 @@ function closeChannels(ptyManager: PtyManager): ChannelSpec[] {
   ]
 }
 
-/** Keystrokes, flow-control acknowledgements and resizes: sent, never answered. */
+/** Keystrokes, flow-control acknowledgements, resizes and screen prompts: sent, never answered. */
 function registerStreamHandlers({ ptyManager, relay }: TerminalContext): void {
   onChannel('terminal:input', (_event, payload) => {
     const parsed = TerminalInputSchema.safeParse(payload)
@@ -234,6 +244,11 @@ function registerStreamHandlers({ ptyManager, relay }: TerminalContext): void {
     if (parsed.success) {
       ptyManager.resize(parsed.data.sessionId, parsed.data.cols, parsed.data.rows)
     }
+  })
+
+  onChannel('terminal:choice-prompt', (_event, payload) => {
+    const parsed = ChoicePromptReportSchema.safeParse(payload)
+    if (parsed.success) ptyManager.setChoicePrompt(parsed.data.sessionId, parsed.data.prompt)
   })
 }
 

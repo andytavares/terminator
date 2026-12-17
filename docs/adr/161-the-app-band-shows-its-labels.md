@@ -1,6 +1,6 @@
 # ADR 161: The app band shows its labels
 
-**Status**: Accepted
+**Status**: Superseded by [ADR 175](175-the-deck-replaces-the-band-and-tree.md)
 
 **Date**: 2026-12-06
 

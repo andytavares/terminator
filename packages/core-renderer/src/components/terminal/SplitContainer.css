@@ -22,9 +22,11 @@
   flex-direction: column;
 }
 
+/* A hairline on the terminal palette: --tm-border is drawn for the page and
+   vanishes on the dark pane in the Day theme. */
 .split-container__divider {
   flex-shrink: 0;
-  background: var(--tm-border);
+  background: color-mix(in srgb, var(--tm-term-white) 14%, transparent);
   position: relative;
   z-index: 10;
 }

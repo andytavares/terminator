@@ -7,7 +7,8 @@ import { useReconnect } from '../../../../src/hooks/useReconnect'
 const mockGetWsTicket = vi.fn()
 const mockResizeTerminal = vi.fn()
 
-vi.mock('../../../../src/api/remote-client', () => ({
+vi.mock('../../../../src/api/remote-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../../src/api/remote-client')>()),
   getWsTicket: mockGetWsTicket,
   resizeTerminal: mockResizeTerminal,
 }))
@@ -112,9 +113,24 @@ describe('MobileTerminalView', () => {
     const user = userEvent.setup()
     const onBack = vi.fn()
     const { MobileTerminalView } = await import('../../../../src/components/MobileTerminalView')
-    render(<MobileTerminalView sessionId="s1" cwd="/tmp" onBack={onBack} />)
+    render(<MobileTerminalView sessionId="s1" title="tmp" onBack={onBack} />)
     await user.click(screen.getByRole('button', { name: /back/i }))
     expect(onBack).toHaveBeenCalledTimes(1)
+  })
+
+  it('heads the view with its task and branch', async () => {
+    const { MobileTerminalView } = await import('../../../../src/components/MobileTerminalView')
+    render(
+      <MobileTerminalView
+        sessionId="s1"
+        title="Fix flaky login test"
+        branch="fix/login-flake"
+        onBack={vi.fn()}
+      />
+    )
+    const heading = screen.getByRole('heading', { name: 'Fix flaky login test' })
+    expect(heading.textContent).toBe('Fix flaky login test')
+    expect(screen.getByText('fix/login-flake').textContent).toBe('fix/login-flake')
   })
 })
 
@@ -126,7 +142,7 @@ describe('MobileTerminalView — shows reconnecting banner when status is reconn
       onOpenWsFailed: vi.fn(),
     })
     const { MobileTerminalView } = await import('../../../../src/components/MobileTerminalView')
-    render(<MobileTerminalView sessionId="s1" cwd="/tmp" onBack={vi.fn()} />)
+    render(<MobileTerminalView sessionId="s1" title="tmp" onBack={vi.fn()} />)
     expect(screen.getByText(/reconnecting/i).textContent).toMatch(/reconnecting/i)
   })
 
@@ -137,7 +153,7 @@ describe('MobileTerminalView — shows reconnecting banner when status is reconn
       onOpenWsFailed: vi.fn(),
     })
     const { MobileTerminalView } = await import('../../../../src/components/MobileTerminalView')
-    render(<MobileTerminalView sessionId="s1" cwd="/tmp" onBack={vi.fn()} />)
+    render(<MobileTerminalView sessionId="s1" title="tmp" onBack={vi.fn()} />)
     expect(screen.getByRole('button', { name: /retry/i }).textContent).toMatch(/retry/i)
   })
 })
@@ -151,7 +167,7 @@ describe('MobileTerminalView — says why it was turned away', () => {
     async (status, text) => {
       vi.mocked(useReconnect).mockReturnValue({ status, retry: vi.fn(), onOpenWsFailed: vi.fn() })
       const { MobileTerminalView } = await import('../../../../src/components/MobileTerminalView')
-      render(<MobileTerminalView sessionId="s1" cwd="/tmp" onBack={vi.fn()} />)
+      render(<MobileTerminalView sessionId="s1" title="tmp" onBack={vi.fn()} />)
       expect(screen.getByRole('alert').textContent).toMatch(text)
       expect(screen.getByRole('button', { name: /retry/i }).textContent).toMatch(/retry/i)
     }
@@ -162,7 +178,7 @@ describe('MobileTerminalView — sends key sequence to WebSocket when toolbar ke
   it('sends key sequence to WebSocket when toolbar key is pressed', async () => {
     const user = userEvent.setup()
     const { MobileTerminalView } = await import('../../../../src/components/MobileTerminalView')
-    render(<MobileTerminalView sessionId="s1" cwd="/tmp" onBack={vi.fn()} />)
+    render(<MobileTerminalView sessionId="s1" title="tmp" onBack={vi.fn()} />)
     // Flush microtasks so openWs async chain completes and wsRef.current is set
     await act(async () => {})
     await user.click(screen.getByRole('button', { name: 'ctrl-c' }))
@@ -180,7 +196,7 @@ describe('MobileTerminalView — opens no socket and starts reconnecting when no
       onOpenWsFailed,
     })
     const { MobileTerminalView } = await import('../../../../src/components/MobileTerminalView')
-    render(<MobileTerminalView sessionId="s1" cwd="/tmp" onBack={vi.fn()} />)
+    render(<MobileTerminalView sessionId="s1" title="tmp" onBack={vi.fn()} />)
     await act(async () => {})
     expect(WsMockCtor).not.toHaveBeenCalled()
     expect(onOpenWsFailed).toHaveBeenCalledTimes(1)
@@ -188,11 +204,11 @@ describe('MobileTerminalView — opens no socket and starts reconnecting when no
 
   it('closes previous WebSocket when openWs is called a second time', async () => {
     const { MobileTerminalView } = await import('../../../../src/components/MobileTerminalView')
-    const { rerender } = render(<MobileTerminalView sessionId="s1" cwd="/tmp" onBack={vi.fn()} />)
+    const { rerender } = render(<MobileTerminalView sessionId="s1" title="tmp" onBack={vi.fn()} />)
     // Let first openWs complete so wsRef.current is set
     await act(async () => {})
     // Re-render with a different sessionId — triggers a new openWs call while prev socket exists
-    rerender(<MobileTerminalView sessionId="s2" cwd="/tmp" onBack={vi.fn()} />)
+    rerender(<MobileTerminalView sessionId="s2" title="tmp" onBack={vi.fn()} />)
     await act(async () => {})
     expect(mockWs.close).toHaveBeenCalled()
   })
@@ -203,7 +219,7 @@ describe('MobileTerminalView — writes incoming message data to terminal when a
     mockTermBuffer.baseY = 76 // 76 + 24 >= 100 → at bottom
     mockGetWsTicket.mockResolvedValue('ticket-abc')
     const { MobileTerminalView } = await import('../../../../src/components/MobileTerminalView')
-    render(<MobileTerminalView sessionId="s1" cwd="/tmp" onBack={vi.fn()} />)
+    render(<MobileTerminalView sessionId="s1" title="tmp" onBack={vi.fn()} />)
     await act(async () => {})
     expect(capturedMessageHandler).not.toBeNull()
     capturedMessageHandler!(new MessageEvent('message', { data: 'hello' }))
@@ -216,7 +232,7 @@ describe('MobileTerminalView — writes incoming message data to terminal when a
     mockTermBuffer.length = 100
     mockGetWsTicket.mockResolvedValue('ticket-abc')
     const { MobileTerminalView } = await import('../../../../src/components/MobileTerminalView')
-    render(<MobileTerminalView sessionId="s3" cwd="/tmp" onBack={vi.fn()} />)
+    render(<MobileTerminalView sessionId="s3" title="tmp" onBack={vi.fn()} />)
     await act(async () => {})
     expect(capturedMessageHandler).not.toBeNull()
     capturedMessageHandler!(new MessageEvent('message', { data: 'output' }))
@@ -228,7 +244,7 @@ describe('MobileTerminalView — writes incoming message data to terminal when a
 describe('MobileTerminalView — forwards xterm onData keystrokes to WebSocket', () => {
   it('forwards xterm onData keystrokes to WebSocket', async () => {
     const { MobileTerminalView } = await import('../../../../src/components/MobileTerminalView')
-    render(<MobileTerminalView sessionId="s1" cwd="/tmp" onBack={vi.fn()} />)
+    render(<MobileTerminalView sessionId="s1" title="tmp" onBack={vi.fn()} />)
     await act(async () => {})
     expect(capturedOnDataHandler).not.toBeNull()
     capturedOnDataHandler!('ls\r')
@@ -237,7 +253,7 @@ describe('MobileTerminalView — forwards xterm onData keystrokes to WebSocket',
 
   it('does not send keystroke when WebSocket readyState is not OPEN', async () => {
     const { MobileTerminalView } = await import('../../../../src/components/MobileTerminalView')
-    render(<MobileTerminalView sessionId="s1" cwd="/tmp" onBack={vi.fn()} />)
+    render(<MobileTerminalView sessionId="s1" title="tmp" onBack={vi.fn()} />)
     await act(async () => {})
     expect(capturedOnDataHandler).not.toBeNull()
     mockWs.readyState = 0 // CONNECTING

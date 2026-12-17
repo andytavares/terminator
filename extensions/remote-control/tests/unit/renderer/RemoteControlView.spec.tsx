@@ -68,6 +68,7 @@ function remoteViewTests() {
   remoteViewDeviceTests()
   remoteViewFailureTests()
   describe('a tunnel that failed', remoteViewTunnelTests)
+  describe('the password', remoteViewPasswordTests)
   describe('configuration and control', remoteViewControlTests)
   describe('stored settings', remoteViewStoredSettingsTests)
   describe('usage', remoteViewUsageTests)
@@ -225,6 +226,17 @@ function remoteViewStoredSettingsTests() {
   })
 }
 
+function remoteViewPasswordTests() {
+  it('keeps the password on the page, with Settings still closed', async () => {
+    render(<RemoteControlView />)
+    await screen.findByText(/A password is set/)
+    expect(screen.getByRole('button', { name: /Settings/ }).getAttribute('aria-expanded')).toBe(
+      'false'
+    )
+    expect(screen.getByPlaceholderText('New password')).toBeTruthy()
+  })
+}
+
 function remoteViewControlTests() {
   it('keeps configuration out of the way until it is wanted', async () => {
     render(<RemoteControlView />)
@@ -281,8 +293,17 @@ function remoteViewUsageTests() {
   })
 }
 
+/** A phone watching a terminal whose session id must never reach the screen. */
+const PHONE_ON_FIX_FLAKY_LOGIN = {
+  id: 'a',
+  label: 'iPhone',
+  viewing: 'ses-7f3a',
+  watching: { title: 'Fix flaky login test', branch: 'fix/flaky-login' },
+}
+
 function remoteViewDeviceListTests() {
   describe('listing', remoteViewDeviceListingTests)
+  describe('what a device watches', remoteViewDeviceWatchingTests)
   describe('nothing connected', remoteViewNoDeviceTests)
 }
 
@@ -292,12 +313,11 @@ function remoteViewDeviceListingTests() {
     await screen.findByText('Off')
     emit('remote:status', ON)
     emit('remote:devices', {
-      devices: [
-        { id: 'a', label: 'iPhone', viewing: 'fix/sidebar-sorting', connectedAt: Date.now() },
-      ],
+      devices: [{ ...PHONE_ON_FIX_FLAKY_LOGIN, connectedAt: Date.now() }],
     })
     expect(screen.getByText('iPhone')).toBeTruthy()
-    expect(screen.getByText('fix/sidebar-sorting')).toBeTruthy()
+    expect(screen.getByText('Watching Fix flaky login test · fix/flaky-login')).toBeTruthy()
+    expect(screen.queryByText(/ses-7f3a/)).toBeNull()
   })
 
   it('offers to disconnect one', async () => {
@@ -306,10 +326,44 @@ function remoteViewDeviceListingTests() {
     await screen.findByText('Off')
     emit('remote:status', ON)
     emit('remote:devices', {
-      devices: [{ id: 'a', label: 'iPad', viewing: 'scratch', connectedAt: Date.now() }],
+      devices: [
+        { id: 'a', label: 'iPad', viewing: 'ses-1', watching: null, connectedAt: Date.now() },
+      ],
     })
     await user.click(screen.getByRole('button', { name: 'Disconnect' }))
     expect(invoke).toHaveBeenCalledWith('remote:disconnect-device', { id: 'a' })
+  })
+}
+
+function remoteViewDeviceWatchingTests() {
+  it('says so when a device watches no terminal', async () => {
+    render(<RemoteControlView />)
+    await screen.findByText('Off')
+    emit('remote:status', ON)
+    emit('remote:devices', {
+      devices: [
+        {
+          id: 'a',
+          label: 'Chrome on Mac',
+          viewing: 'Terminator in the browser',
+          watching: null,
+          connectedAt: Date.now(),
+        },
+      ],
+    })
+    expect(screen.getByText('Not watching a terminal')).toBeTruthy()
+  })
+
+  it('heads the screen with the terminal the phone watches', async () => {
+    render(<RemoteControlView />)
+    await screen.findByText('Off')
+    emit('remote:status', ON)
+    emit('remote:devices', {
+      devices: [{ ...PHONE_ON_FIX_FLAKY_LOGIN, connectedAt: Date.now() }],
+    })
+    expect(
+      screen.getByRole('heading', { name: 'Your phone is watching Fix flaky login test.' })
+    ).toBeTruthy()
   })
 }
 
@@ -319,5 +373,12 @@ function remoteViewNoDeviceTests() {
     await screen.findByText('Off')
     emit('remote:status', ON)
     expect(screen.getByText(/Scan the code to add this phone/)).toBeTruthy()
+  })
+
+  it('heads the screen with no phone connected', async () => {
+    render(<RemoteControlView />)
+    await screen.findByText('Off')
+    emit('remote:status', ON)
+    expect(screen.getByRole('heading', { name: 'No phone is connected.' })).toBeTruthy()
   })
 }

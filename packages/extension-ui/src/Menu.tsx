@@ -1,4 +1,5 @@
 import React from 'react'
+import type { LucideIcon } from 'lucide-react'
 import { Popover, type PopoverProps } from './Popover'
 import './extension-ui.css'
 
@@ -43,25 +44,33 @@ export interface MenuItemProps {
   onSelect: () => void
   /** Draws the item in the destructive style. */
   danger?: boolean
+  /** Drawn before the label. */
+  icon?: LucideIcon
+  /** The key that runs it where the menu opens, e.g. "T": shown at the end, announced through
+   * aria-keyshortcuts so the item stays named by its label. */
+  shortcut?: string
   className?: string
   children: React.ReactNode
 }
 
-export function MenuItem({
-  onSelect,
-  danger,
-  className,
-  children,
-}: MenuItemProps): React.JSX.Element {
+export function MenuItem(props: MenuItemProps): React.JSX.Element {
+  const { onSelect, danger, icon: Icon, shortcut, className, children } = props
   const classes = ['tmui-menu__item', danger && 'tmui-menu__item--danger', className]
   return (
     <button
       type="button"
       role="menuitem"
       className={classes.filter(Boolean).join(' ')}
+      aria-keyshortcuts={shortcut}
       onClick={onSelect}
     >
+      {Icon && <Icon aria-hidden="true" />}
       {children}
+      {shortcut !== undefined && (
+        <kbd className="tmui-menu__shortcut" aria-hidden="true">
+          {shortcut}
+        </kbd>
+      )}
     </button>
   )
 }

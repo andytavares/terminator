@@ -1835,6 +1835,7 @@ function noFilesBudgetAndNoControlsTests() {
 // document: an operator reported the rail's cards as too condensed to read.
 describe('walking the Forge', () => {
   describe('the blocking step', theBlockingStepTests)
+  describe('the checks list', theChecksListTests)
   describe('moving between steps', movingBetweenStepsTests)
 })
 
@@ -1896,6 +1897,20 @@ function theBlockingStepTests() {
     expect(planStep.className).toContain('fdry-rail-step--bad')
     const intentStep = within(stepList()).getByRole('button', { name: /^Intent/ })
     expect(intentStep.className).toContain('fdry-rail-step--done')
+  })
+}
+
+function theChecksListTests() {
+  it('asks whether the order compiles, and counts the checks it passes', async () => {
+    mountBlocked()
+    await screen.findByRole('heading', { name: 'The plan and how it is proven' })
+    const checks = stepList()
+    expect(within(checks).getByRole('heading', { name: /^Does this order compile\?/ })).toBeTruthy()
+    const all = within(checks).getAllByRole('button')
+    const passed = all.filter((check) => check.className.includes('fdry-rail-step--done'))
+    expect(within(checks).getByText(`${passed.length} of ${all.length}`)).toBeTruthy()
+    expect(passed.length).toBeGreaterThan(0)
+    expect(passed.length).toBeLessThan(all.length)
   })
 }
 

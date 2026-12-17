@@ -5,6 +5,7 @@ import { createDoubleEscapeDetector } from '../../../core-shared/src/double-esca
 import { FRAME_PORT_MESSAGE } from '../../../core-shared/src/frame-wire'
 import { focusActiveTerminal } from '../lib/focus-terminal'
 import { useFitContentHeight } from './fit-content-height'
+import { FrameTopBarTabs } from './frame-top-bar-tabs'
 
 interface Props {
   extensionId: string
@@ -62,6 +63,11 @@ function frameSrc(props: Props): string {
   if (repoRoot) params.set('repoRoot', repoRoot)
   if (fitContent) params.set('fit', 'content')
   return `/ext/${extensionId}/?${params.toString()}`
+}
+
+/** Where the frame's page is served from, so a message to it reaches no other page. */
+function frameOrigin({ extensionId }: Surface, desktop: boolean): string {
+  return desktop ? `ext://${extensionId}` : window.location.origin
 }
 
 /** Desktop src: the extension's own ext:// URL, shaped as ExtensionViewHost.buildUrl shapes it. */
@@ -247,6 +253,7 @@ function ExtensionFrame(props: Props): React.JSX.Element {
         allow="clipboard-read; clipboard-write"
       />
       {!loaded && <LoadingOverlay />}
+      {isActive && <FrameTopBarTabs iframeRef={iframeRef} origin={frameOrigin(props, desktop)} />}
     </div>
   )
 }

@@ -540,7 +540,6 @@ function AddProjectTask({ tasks }: { tasks: ProjectTasks }): React.JSX.Element {
         disabled={adding}
       />
       <Button
-        variant="primary"
         className="projects-browser__add-btn"
         onClick={() => void add()}
         disabled={adding || !addingText.trim()}

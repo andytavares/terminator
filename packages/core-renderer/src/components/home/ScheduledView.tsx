@@ -35,6 +35,28 @@ import './ScheduledView.css'
 
 type SavedRuns = ReturnType<typeof useSavedRuns>
 
+const MINUTE_MS = 60_000
+
+/** "Next run in 12 minutes.", in hours past an hour, and as a time past a day. */
+function nextRunSentence(at: Date | null, now: Date): string {
+  if (at === null) return 'No run is due.'
+  const minutes = Math.max(1, Math.round((at.getTime() - now.getTime()) / MINUTE_MS))
+  if (minutes < 60) return `Next run in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return `Next run in ${hours} ${hours === 1 ? 'hour' : 'hours'}.`
+  return `Next run ${runLabel(at)}.`
+}
+
+/** The page's status as one sentence: when the next run starts. */
+function NextRunHeadline({ runs }: { runs: Schedule[] }): React.JSX.Element {
+  const now = new Date()
+  return (
+    <h1 className="scheduled__headline">
+      {nextRunSentence(soonestRun(runs, now)?.at ?? null, now)}
+    </h1>
+  )
+}
+
 /** "5 scheduled runs · 1 paused · next: Mon 9 Nov 08:30, Summarise …". */
 function SummaryLine({ runs }: { runs: Schedule[] }): React.JSX.Element {
   const paused = runs.filter((s) => s.paused).length
@@ -184,20 +206,27 @@ function nextRunCell(schedule: Schedule): React.ReactNode {
   return at === null ? 'None' : runLabel(at)
 }
 
+/** A greyed example run, then the one way to save a real one. The top bar holds the primary. */
 function NoRuns(): React.JSX.Element {
   return (
-    <EmptyState
-      icon={CalendarClock}
-      heading="No scheduled runs"
-      description="Type a prompt in Start work and set When to Once or Repeat to save one."
-      actions={[
-        {
-          label: 'New scheduled run',
-          tone: 'primary',
-          onSelect: () => useStartWorkStore.getState().openScheduledRun(),
-        },
-      ]}
-    />
+    <>
+      <div className="scheduled__example" aria-hidden="true">
+        <b>Summarise yesterday’s merged pull requests</b>
+        <span>No workspace</span>
+        <span>Weekdays 09:00</span>
+      </div>
+      <EmptyState
+        icon={CalendarClock}
+        heading="No scheduled runs"
+        description="Type a prompt in Start work and set When to Once or Repeat to save one."
+        actions={[
+          {
+            label: 'New scheduled run',
+            onSelect: () => useStartWorkStore.getState().openScheduledRun(),
+          },
+        ]}
+      />
+    </>
   )
 }
 
@@ -245,6 +274,7 @@ export function ScheduledView(): React.JSX.Element | null {
       ) : (
         <>
           <SummaryLine runs={saved.runs} />
+          <NextRunHeadline runs={saved.runs} />
           <DataTable
             label="Scheduled runs"
             columns={columns}

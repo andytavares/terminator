@@ -1,0 +1,91 @@
+/* The rail beside the transcript: plain sections, no cards, divided by space. */
+.agent-rail {
+  flex: none;
+  box-sizing: border-box;
+  width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-6);
+  padding: var(--tm-space-4);
+  overflow-y: auto;
+  border-left: 1px solid var(--tm-border);
+  font-size: var(--tm-font-size-sm);
+}
+
+.agent-rail__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-2);
+}
+
+.agent-rail__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--tm-space-2);
+  margin: 0;
+  font-size: var(--tm-font-size-sm);
+  font-weight: 600;
+  color: var(--tm-text-secondary);
+}
+
+.agent-rail__count {
+  font-weight: 400;
+  color: var(--tm-text-muted);
+}
+
+.agent-rail__where,
+.agent-rail__files li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--tm-space-2);
+  min-width: 0;
+  margin: 0;
+}
+
+.agent-rail__branch,
+.agent-rail__path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-font-size-xs);
+}
+
+.agent-rail__branch {
+  margin-left: auto;
+  color: var(--tm-text-secondary);
+}
+
+.agent-rail__files {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agent-rail__path {
+  flex: 1;
+}
+
+.agent-rail__files .agent-changes__added,
+.agent-rail__files .agent-changes__removed {
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-font-size-xs);
+}
+
+.agent-rail__meter {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--tm-bg-elevated);
+  overflow: hidden;
+}
+
+.agent-rail__meter-fill {
+  display: block;
+  height: 100%;
+  background: var(--tm-accent);
+}

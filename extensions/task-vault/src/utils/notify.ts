@@ -27,7 +27,7 @@ const pendingClicks = new Map<string, () => void>()
  * `target` is the key, or the key with a click handler. The key identifies this specific notification kind (e.g. 'taskCompleted'),
  * unique within task-vault, so the user can configure its delivery target(s)
  * independently of every other task-vault notification (Settings →
- * Task Vault → Configure). The toast, if the settings ask for one, is drawn by toastPushed.
+ * Vault → Configure). The toast, if the settings ask for one, is drawn by toastPushed.
  */
 export function notify(type: ToastType, message: string, target: string | NotifyOptions): void {
   const opts = typeof target === 'string' ? { key: target } : target

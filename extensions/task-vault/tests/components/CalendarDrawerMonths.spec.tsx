@@ -96,11 +96,11 @@ function dayTests() {
     expect(screen.getByText('Saturday 10 January')).toBeTruthy()
   })
 
-  it('opens the chosen day in Task Vault', async () => {
+  it('opens the chosen day in Vault', async () => {
     const user = userEvent.setup()
     render(<CalendarDrawer />)
     await user.click(await screen.findByRole('button', { name: '2026-01-10 · 1 of 2 still open' }))
-    await user.click(await screen.findByRole('button', { name: 'Open in Task Vault' }))
+    await user.click(await screen.findByRole('button', { name: 'Open in Vault' }))
     await eventually(() =>
       expect(bridge.calls('task-vault:open-panel')).toEqual([
         { date: '2026-01-10', taskId: undefined },

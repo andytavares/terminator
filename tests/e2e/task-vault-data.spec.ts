@@ -8,7 +8,7 @@ import { openExtensionSettings } from './extension-settings-page'
 import { allTasks, openVault, todayTasks } from './task-vault-harness'
 import { expectCentredInWindow } from './modal-centre'
 
-// Task Vault's data tools and its database actions in Settings: the SQL
+// Vault's data tools and its database actions in Settings: the SQL
 // console, export to JSON, reset, re-initialise, and import of the export.
 // The steps run in order: the import restores the file the export wrote.
 
@@ -46,7 +46,7 @@ function dataTools() {
 async function openVaultDataTools(tab: 'Export and import' | 'Database'): Promise<void> {
   await vault.getByRole('button', { name: 'Data tools' }).click()
   await dataTools().getByRole('tab', { name: tab }).click()
-  await expectCentredInWindow(dataTools(), `Task Vault: Data tools, ${tab}`)
+  await expectCentredInWindow(dataTools(), `Vault: Data tools, ${tab}`)
 }
 
 /** Saves the vault's next download to `filePath`. The frame downloads through
@@ -132,7 +132,7 @@ async function exportJson(): Promise<void> {
 async function taskVaultSettingsAction(label: string): Promise<void> {
   const { page } = handle
   await page.bringToFront()
-  const row = await openExtensionSettings(page, 'Task Vault')
+  const row = await openExtensionSettings(page, 'Vault')
   await row.getByRole('button', { name: label, exact: true }).click()
 }
 

@@ -1,6 +1,6 @@
 {
   "id": "terminator.task-vault",
-  "name": "Task Vault",
+  "name": "Vault",
   "version": "0.1.22",
   "description": "GTD+BuJo+PARA daily productivity system backed by the shared SQLite database.",
   "main": "src/index.js",
@@ -8,10 +8,9 @@
   "minAppVersion": "0.1.0",
   "contributes": {
     "globalTab": {
-      "label": "Task Vault",
+      "label": "Vault",
       "icon": "calendar",
-      "view": "main",
-      "ownNavigation": true
+      "view": "main"
     },
     "sidebarPanel": {
       "label": "Vault Calendar",
@@ -28,14 +27,14 @@
       },
       {
         "id": "task-vault:open",
-        "label": "Open Task Vault",
+        "label": "Open Vault",
         "description": "Open the vault on a task"
       }
     ],
     "quickActions": {
       "group": {
         "mnemonic": "v",
-        "label": "Task Vault"
+        "label": "Vault"
       }
     },
     "usage": [

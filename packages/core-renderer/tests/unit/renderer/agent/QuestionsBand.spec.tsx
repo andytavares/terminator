@@ -104,3 +104,22 @@ describe('QuestionsBand sending', () => {
     expect(onAnswer).toHaveBeenCalledWith(null)
   })
 })
+
+describe('QuestionsBand reply in your own words', () => {
+  it('offers the free-text field as "Reply in your own words" when the agent gives no hint', () => {
+    mountBand()
+    expect(screen.getByRole('textbox', { name: 'Other' }).getAttribute('placeholder')).toBe(
+      'Reply in your own words'
+    )
+  })
+
+  it('moves focus to the free-text field on R', async () => {
+    mountBand()
+    await userEvent.click(screen.getByRole('radio', { name: /Redis/ }))
+    expect(screen.getByRole('radio', { name: /Redis/ }).matches(':focus')).toBe(true)
+    await userEvent.keyboard('r')
+    const reply = screen.getByRole('textbox', { name: 'Other' }) as HTMLInputElement
+    expect(reply.matches(':focus')).toBe(true)
+    expect(reply.value).toBe('')
+  })
+})

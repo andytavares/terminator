@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { Settings, ArrowLeft, List, Factory } from 'lucide-react'
 import { Button, IconButton, Tab, TabList, TabsRoot } from '@terminator/extension-ui'
+import { useTopBarTabs } from '@terminator/extension-sdk/renderer'
 import { Inbox } from '../components/Inbox.js'
 import { useFoundryQuery, ANY_RECORD } from './foundry-query.js'
 import { foundryInvoke } from './foundry-invoke.js'
@@ -261,28 +262,40 @@ function useChrome(): Chrome {
 
 export function App(): React.JSX.Element {
   const chrome = useChrome()
-  const waiting = useAttention()
-  const { showing, forge } = chrome
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
-      <header className="sk-appbar">
-        <span className="sk-appbar__title">Foundry</span>
-        <SurfaceTabs showing={showing} waiting={waiting} onShow={chrome.show} />
-        {showing === 'forge' ? <ForgeViewToggle view={forge.view} onChoose={forge.choose} /> : null}
-        <IconButton
-          icon={Settings}
-          label="Settings"
-          className="fdry-settings-open"
-          pressed={showing === null}
-          onClick={chrome.openSettings}
-        />
-      </header>
+      <AppBar chrome={chrome} />
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         <Suspense fallback={null}>
           <ShownSurface chrome={chrome} />
         </Suspense>
       </div>
     </div>
+  )
+}
+
+/** The surfaces, unless the app's top bar shows them, then the Forge's view toggle and settings. */
+function AppBar({ chrome }: { chrome: Chrome }): React.JSX.Element {
+  const waiting = useAttention()
+  const { showing, forge } = chrome
+  const inTopBar = useSurfacesInTopBar({ showing, waiting, onShow: chrome.show })
+  return (
+    <header className="sk-appbar">
+      {inTopBar ? null : (
+        <>
+          <span className="sk-appbar__title">Foundry</span>
+          <SurfaceTabs showing={showing} waiting={waiting} onShow={chrome.show} />
+        </>
+      )}
+      {showing === 'forge' ? <ForgeViewToggle view={forge.view} onChoose={forge.choose} /> : null}
+      <IconButton
+        icon={Settings}
+        label="Settings"
+        className="fdry-settings-open"
+        pressed={showing === null}
+        onClick={chrome.openSettings}
+      />
+    </header>
   )
 }
 
@@ -305,18 +318,37 @@ interface SurfaceTabsProps {
   readonly onShow: (surface: Surface) => void
 }
 
+/** The count of what needs the operator on a surface: the queue above the Forge and the Forge's
+ * own questions are one screen, so one count. */
+function waitingOn(surface: Surface, waiting: Attention): number {
+  return surface === 'forge' ? waiting.inbox + waiting.forge : 0
+}
+
+function needsYou(label: string, count: number): string | undefined {
+  return count > 0 ? `${label}, ${count} ${count === 1 ? 'needs' : 'need'} you` : undefined
+}
+
+/** Hands the surfaces to the app's top bar; true once it shows them. */
+function useSurfacesInTopBar({ showing, waiting, onShow }: SurfaceTabsProps): boolean {
+  return useTopBarTabs({
+    label: 'Foundry surfaces',
+    tabs: SURFACES.map(({ id, label }) => {
+      const count = waitingOn(id, waiting)
+      return { id, label, count: count || undefined, accessibleName: needsYou(label, count) }
+    }),
+    current: showing ?? '',
+    onSelect: (id) => onShow(id as Surface),
+  })
+}
+
+/** Foundry's own tab row, for a window of its own. */
 function SurfaceTabs({ showing, waiting, onShow }: SurfaceTabsProps): React.JSX.Element {
   // Settings covers the surfaces, so while it is open none of them is selected.
   return (
     <TabsRoot selectedId={showing ?? ''} onSelect={(id) => onShow(id as Surface)}>
       <TabList label="Foundry surfaces" className="fdry-surface-tabs">
         {SURFACES.map((tab) => (
-          // The queue above the Forge and the Forge's own questions are one screen, so one count.
-          <SurfaceTab
-            key={tab.id}
-            tab={tab}
-            count={tab.id === 'forge' ? waiting.inbox + waiting.forge : 0}
-          />
+          <SurfaceTab key={tab.id} tab={tab} count={waitingOn(tab.id, waiting)} />
         ))}
       </TabList>
     </TabsRoot>
@@ -332,12 +364,7 @@ function SurfaceTab({ tab, count }: SurfaceTabProps): React.JSX.Element {
   // The count is in the accessible name, not only in a badge: "Forge 2" tells a
   // screen reader nothing about what the two are.
   return (
-    <Tab
-      id={tab.id}
-      accessibleName={
-        count > 0 ? `${tab.label}, ${count} ${count === 1 ? 'needs' : 'need'} you` : undefined
-      }
-    >
+    <Tab id={tab.id} accessibleName={needsYou(tab.label, count)}>
       {tab.label}
       {count > 0 ? (
         <span className="fdry-tab-count" aria-hidden="true">

@@ -4,7 +4,7 @@ import { invokeChannel, type ExtensionView } from './extension-page'
 import { goToSection, openVault, storedTask, type StoredTask } from './task-vault-harness'
 import { expectCentredInWindow } from './modal-centre'
 
-// Capturing into the Task Vault inbox and clarifying what was captured, the
+// Capturing into the Vault inbox and clarifying what was captured, the
 // GTD loop the inbox exists for. Each step drives the view the way a user does
 // and reads back what the vault stored; the steps run in order and build on
 // each other's inbox.
@@ -51,7 +51,7 @@ async function captureIntoInbox(): Promise<void> {
   await captureFromInbox('Call the plumber')
 
   await expect(vault.locator('.inbox-view__count')).toHaveText('1 item')
-  await expect(vault.locator('[data-view="inbox"] .vault-sidebar__badge')).toHaveText('1')
+  await expect(vault.page.getByRole('radio', { name: 'Inbox 1' })).toBeVisible()
   await expect.poll(() => inboxTexts()).toEqual(['Call the plumber'])
 }
 
@@ -157,13 +157,13 @@ async function captureFromQuickActions(): Promise<void> {
 
   const dialog = vault.getByRole('dialog', { name: 'Capture to Inbox' })
   await expect(dialog).toBeVisible()
-  await expectCentredInWindow(dialog, 'Task Vault: Capture to Inbox')
+  await expectCentredInWindow(dialog, 'Vault: Capture to Inbox')
   await dialog.getByRole('textbox').fill('Buy stamps')
   await dialog.getByRole('textbox').press('Enter')
 
   await expect(dialog).toHaveCount(0)
   await expect.poll(() => inboxTexts()).toEqual(['Buy stamps'])
-  await expect(vault.locator('[data-view="inbox"] .vault-sidebar__badge')).toHaveText('1')
+  await expect(vault.page.getByRole('radio', { name: 'Inbox 1' })).toBeVisible()
 }
 
 const THE_INBOX_LOOP: [string, (step: TestStepInfo) => Promise<void>][] = [

@@ -1,10 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { Terminal, type IBuffer, type IBufferNamespace, type IBufferLine } from '@xterm/xterm'
-import { TerminalInstance, XTERM_THEMES } from '../../../../src/components/terminal/TerminalSession'
+import { TerminalInstance } from '../../../../src/components/terminal/TerminalSession'
 import { MAX_WEBGL_CONTEXTS } from '../../../../src/terminal/webgl-contexts'
 import { installElectronApi } from '../../../../../test-support/src/electron-api'
 import { partialFake } from '../../../../../test-support/src/fakes'
+import { useSettingsStore } from '../../../../src/stores/settings.store'
+import { defaultGlobalSettings } from '../../../../../core-shared/src/settings-defaults'
 
 const mockResizeObserver = vi.fn()
 
@@ -201,6 +203,36 @@ describe('TerminalInstance', () => {
     const result = handler({ metaKey: false, ctrlKey: false, key: 'Enter', type: 'keydown' })
     expect(result).toBe(true)
     expect(instance.paste).not.toHaveBeenCalled()
+  })
+})
+
+/** Global settings whose terminal font is `fontFamily`; undefined leaves the bundled face. */
+function withTerminalFont(fontFamily: string | undefined): void {
+  const defaults = defaultGlobalSettings('/bin/zsh')
+  useSettingsStore.setState({
+    globalSettings: { ...defaults, terminal: { ...defaults.terminal, fontFamily } },
+  })
+}
+
+describe('TerminalInstance — the font', () => {
+  afterEach(() => {
+    useSettingsStore.setState({ globalSettings: null })
+    document.documentElement.style.removeProperty('--tm-font-mono')
+  })
+
+  it('opens in the font the user chose over the bundled face', () => {
+    withTerminalFont('JetBrains Mono')
+    const { terminal } = new TerminalInstance('ses-1', 1000)
+    expect(terminal.options.fontFamily).toBe('JetBrains Mono')
+  })
+
+  it('takes a font chosen while it is open, and the bundled face back when it is cleared', () => {
+    document.documentElement.style.setProperty('--tm-font-mono', 'Martian Mono')
+    const { terminal } = new TerminalInstance('ses-1', 1000)
+    withTerminalFont('JetBrains Mono')
+    const chosen = terminal.options.fontFamily
+    withTerminalFont(undefined)
+    expect([chosen, terminal.options.fontFamily]).toEqual(['JetBrains Mono', 'Martian Mono'])
   })
 })
 
@@ -1022,110 +1054,112 @@ describe('TerminalInstance — links — activate on cmd+click — the modifier'
   })
 })
 
-let observerCallback: MutationCallback
+const TOKENS_CSS = readFileSync('packages/extension-ui/src/tokens.css', 'utf8')
 
-let mockObserve: ReturnType<typeof vi.fn>
+/** A token's value as tokens.css writes it in the dark (default) block. */
+function darkToken(name: string): string {
+  const darkBlock = TOKENS_CSS.slice(
+    TOKENS_CSS.indexOf(':root'),
+    TOKENS_CSS.indexOf("[data-theme='light']")
+  )
+  const value = new RegExp(`${name}:\\s*([^;]+);`).exec(darkBlock)?.[1]
+  if (!value) throw new Error(`token ${name} not found`)
+  return value.trim()
+}
 
-let mockDisconnect: ReturnType<typeof vi.fn>
+/** The terminal theme a new TerminalInstance hands xterm. */
+function themeOfNewTerminal(): Record<string, string> {
+  new TerminalInstance('ses-theme', 1000)
+  return vi.mocked(Terminal).mock.results.at(-1)!.value.options.theme
+}
 
-/** The hooks every "TerminalInstance — xterm theming" describe registers. */
-function setUpTerminalInstanceXtermTheming(): void {
+/** The xterm colours tokens.css gives the terminal. */
+function paletteInTokens(): Record<string, string> {
+  return {
+    background: darkToken('--tm-term-bg'),
+    foreground: darkToken('--tm-term-fg'),
+    cursor: darkToken('--tm-term-cursor'),
+    selectionBackground: darkToken('--tm-term-selection'),
+    black: darkToken('--tm-term-black'),
+    red: darkToken('--tm-term-red'),
+    green: darkToken('--tm-term-green'),
+    yellow: darkToken('--tm-term-yellow'),
+    blue: darkToken('--tm-term-blue'),
+    magenta: darkToken('--tm-term-magenta'),
+    cyan: darkToken('--tm-term-cyan'),
+    white: darkToken('--tm-term-white'),
+    brightBlack: darkToken('--tm-term-bright-black'),
+    brightRed: darkToken('--tm-term-bright-red'),
+    brightGreen: darkToken('--tm-term-bright-green'),
+    brightYellow: darkToken('--tm-term-bright-yellow'),
+    brightBlue: darkToken('--tm-term-bright-blue'),
+    brightMagenta: darkToken('--tm-term-bright-magenta'),
+    brightCyan: darkToken('--tm-term-bright-cyan'),
+    brightWhite: darkToken('--tm-term-bright-white'),
+  }
+}
+
+/** The design tokens, on the document the way the app loads them. */
+function setUpDesignTokens(): void {
+  let style: HTMLStyleElement
   beforeEach(() => {
-    mockObserve = vi.fn()
-    mockDisconnect = vi.fn()
-    vi.stubGlobal(
-      'MutationObserver',
-      vi.fn().mockImplementation(function (cb: MutationCallback) {
-        observerCallback = cb
-        return { observe: mockObserve, disconnect: mockDisconnect }
-      })
-    )
+    style = document.createElement('style')
+    style.textContent = TOKENS_CSS
+    document.head.append(style)
+    document.documentElement.removeAttribute('data-theme')
+  })
+  afterEach(() => {
+    style.remove()
     document.documentElement.removeAttribute('data-theme')
   })
 }
 
-describe('XTERM_THEMES — the dark canvas', () => {
-  it('paints the dark terminal in the canvas colour, --tm-bg-base', () => {
-    const css = readFileSync('packages/extension-ui/src/tokens.css', 'utf8')
-    const darkBlock = css.slice(css.indexOf(':root'), css.indexOf("[data-theme='light']"))
-    const base = darkBlock.match(/--tm-bg-base:\s*(#[0-9a-fA-F]{6})/)?.[1]
-    expect(XTERM_THEMES.dark.background).toBe(base)
+describe('TerminalInstance — the terminal palette', () => {
+  setUpDesignTokens()
+
+  it('paints the terminal from the --tm-term-* tokens', () => {
+    expect(themeOfNewTerminal()).toMatchObject(paletteInTokens())
   })
-})
 
-describe('TerminalInstance — xterm theming', () => {
-  setUpTerminalInstanceXtermTheming()
+  it('stays dark in the light theme, with the same palette as the dark theme', () => {
+    const dark = themeOfNewTerminal()
+    document.documentElement.dataset.theme = 'light'
+    expect(themeOfNewTerminal()).toEqual(dark)
+  })
 
-  it.each(['dark', 'light'] as const)(
-    'carries distinct scrollbar slider colours in the %s theme, as xterm draws its own scrollbar',
-    (name) => {
-      const theme = XTERM_THEMES[name]
-      const colours = [
-        theme.scrollbarSliderBackground,
-        theme.scrollbarSliderHoverBackground,
-        theme.scrollbarSliderActiveBackground,
-      ]
-      for (const colour of colours) expect(colour).toMatch(/^rgba\(/)
-      expect(new Set(colours).size).toBe(3)
-    }
-  )
+  it('carries distinct scrollbar slider colours, as xterm draws its own scrollbar', () => {
+    const theme = themeOfNewTerminal()
+    const colours = [
+      theme.scrollbarSliderBackground,
+      theme.scrollbarSliderHoverBackground,
+      theme.scrollbarSliderActiveBackground,
+    ]
+    expect(colours).toEqual([
+      expect.stringMatching(/^rgba\(/),
+      expect.stringMatching(/^rgba\(/),
+      expect.stringMatching(/^rgba\(/),
+    ])
+    expect(new Set(colours).size).toBe(3)
+  })
 
-  it('sets dark theme on construction when data-theme is absent', () => {
-    new TerminalInstance('ses-theme', 1000)
-    const terminal = vi.mocked(Terminal).mock.results.at(-1)!.value
-    expect(terminal.options.theme).toEqual(XTERM_THEMES.dark)
+  it('draws in the mono token families, so box drawing falls back per glyph', () => {
+    const { terminal } = new TerminalInstance('ses-font', 1000)
+    expect(terminal.options.fontFamily).toBe(darkToken('--tm-font-mono'))
   })
 })
 
 describe('TerminalInstance — the padding around the terminal', () => {
-  setUpTerminalInstanceXtermTheming()
+  setUpDesignTokens()
 
   it("is painted in the terminal's own background, so no edge shows around it", () => {
     const instance = new TerminalInstance('ses-edge', 1000)
-    expect(instance.element.style.backgroundColor).toBe('rgb(25, 25, 29)')
+    expect(instance.element.style.backgroundColor).toBe('rgb(11, 13, 20)')
   })
 
-  it('follows the theme when it changes', () => {
+  it('stays dark in the light theme', () => {
+    document.documentElement.dataset.theme = 'light'
     const instance = new TerminalInstance('ses-edge-light', 1000)
-    document.documentElement.dataset.theme = 'light'
-    observerCallback([], {} as MutationObserver)
-    expect(instance.element.style.backgroundColor).toBe('rgb(245, 245, 245)')
-  })
-})
-
-describe('TerminalInstance — xterm theming — sets light theme on construction when data-theme="light"', () => {
-  setUpTerminalInstanceXtermTheming()
-
-  it('sets light theme on construction when data-theme="light"', () => {
-    document.documentElement.dataset.theme = 'light'
-    new TerminalInstance('ses-theme-light', 1000)
-    const terminal = vi.mocked(Terminal).mock.results.at(-1)!.value
-    expect(terminal.options.theme).toEqual(XTERM_THEMES.light)
-  })
-
-  it('updates terminal theme when MutationObserver fires a data-theme change', () => {
-    new TerminalInstance('ses-obs', 1000)
-    const terminal = vi.mocked(Terminal).mock.results.at(-1)!.value
-    expect(terminal.options.theme).toEqual(XTERM_THEMES.dark)
-
-    document.documentElement.dataset.theme = 'light'
-    observerCallback([], {} as MutationObserver)
-
-    expect(terminal.options.theme).toEqual(XTERM_THEMES.light)
-  })
-
-  it('attaches MutationObserver on document.documentElement', () => {
-    new TerminalInstance('ses-obs2', 1000)
-    expect(mockObserve).toHaveBeenCalledWith(
-      document.documentElement,
-      expect.objectContaining({ attributes: true, attributeFilter: ['data-theme'] })
-    )
-  })
-
-  it('disconnects MutationObserver on dispose', () => {
-    const instance = new TerminalInstance('ses-obs3', 1000)
-    instance.dispose()
-    expect(mockDisconnect).toHaveBeenCalled()
+    expect(instance.element.style.backgroundColor).toBe('rgb(11, 13, 20)')
   })
 })
 

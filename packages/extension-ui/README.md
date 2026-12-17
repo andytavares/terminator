@@ -88,7 +88,7 @@ event after Escape (`packages/test-support/src/native-dialog.ts`). `pressOutside
 `visual/modal-keys.visual.ts` assert focus and the inert page. `visual/modal-keys.visual.ts` presses real
 keys against the built Storybook.
 
-**Fonts** — `@terminator/extension-ui/fonts` imports the IBM Plex Sans and Mono
+**Fonts** — `@terminator/extension-ui/fonts` imports the Instrument Sans and Martian Mono
 faces that the tokens name. Every document imports it once from its entry: the core
 renderer, the Storybook preview and each extension view (`extensions/<name>/src/renderer/main.tsx`).
 An extension view inherits nothing from the core, and injected CSS cannot

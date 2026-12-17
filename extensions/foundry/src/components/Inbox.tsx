@@ -12,12 +12,12 @@ import {
   Gauge,
   CheckCircle2,
   Unplug,
-  Hand,
 } from 'lucide-react'
 import type { GateRuleId } from '../gates/rules.js'
 import { ExternalLink } from './ExternalLink.js'
 import { useFoundryQuery, ANY_RECORD } from '../renderer/foundry-query.js'
 import { Button } from '@terminator/extension-ui'
+import { AskSheet } from './AskSheet.js'
 import type { Signal } from '../sensors/types.js'
 import { foundryInvoke } from '../renderer/foundry-invoke.js'
 import type { FoundryApi } from '../ipc/foundry-api.js'
@@ -161,7 +161,7 @@ function WaitingOrders({
 }) {
   if (waiting.length === 0) return null
   return (
-    <ul className="fdry-queue" aria-label="Orders that need you">
+    <ul className="fdry-queue fdry-ask-sheets" aria-label="Orders that need you">
       {waiting.map((row) => (
         <WaitingRow key={row.orderId} row={row} onOpen={() => onOpenOrder?.(row.orderId)} />
       ))}
@@ -177,24 +177,15 @@ function WaitingRow({
   readonly onOpen: () => void
 }) {
   return (
-    <li className="fdry-gate is-warn">
-      <span className="fdry-gate-stripe" aria-hidden="true" />
-      <div className="fdry-waiting">
-        <span className="fdry-gate-icon" aria-hidden="true">
-          <Hand />
-        </span>
-        <WaitingText row={row} />
-        <div className="fdry-gate-actions">
-          <Button
-            variant="primary"
-            size="sm"
-            aria-label={`Open ${row.title} in the Forge`}
-            onClick={onOpen}
-          >
+    <li>
+      <AskSheet question={row.headline}>
+        <div className="fdry-waiting">
+          <WaitingText row={row} />
+          <Button size="sm" aria-label={`Open ${row.title} in the Forge`} onClick={onOpen}>
             Open
           </Button>
         </div>
-      </div>
+      </AskSheet>
     </li>
   )
 }
@@ -208,7 +199,6 @@ interface GateQueueProps {
 function WaitingText({ row }: { readonly row: InboxView['waiting'][number] }) {
   return (
     <div className="fdry-waiting-main">
-      <b>{row.headline}</b>
       <span className="fdry-waiting-title">{row.title}</span>
       <p>{row.detail}</p>
     </div>

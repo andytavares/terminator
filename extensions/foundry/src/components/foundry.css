@@ -2,25 +2,21 @@
    Every colour comes from a --tm-* token; the only literals are the two
    brand colours, which identify a product and must not shift with the theme. */
 
-@font-face {
-  font-family: 'VT323';
-  src: url('../../assets/VT323-Regular.woff2') format('woff2');
-  font-display: swap;
-}
-
 /* ─── The application chrome the extension inherits ─── */
 .sk-appbar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
+  gap: var(--tm-space-2);
+  height: 44px;
+  padding: 0 var(--tm-space-4);
   border-bottom: 1px solid var(--tm-border);
-  background: var(--tm-bg-surface);
+  background: var(--tm-bg-base);
   flex-shrink: 0;
 }
 .sk-appbar__title {
   font-weight: 600;
   font-size: var(--tm-font-size-md);
+  color: var(--tm-text-primary);
 }
 
 .fdry-settings-open {
@@ -341,12 +337,50 @@
 
 .fdry-rail {
   border-right: 1px solid var(--tm-border);
-  padding: 12px 8px;
+  padding: var(--tm-space-4) var(--tm-space-4) var(--tm-space-4) 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  background: var(--tm-bg-surface);
   overflow-y: auto;
+}
+
+/* "Does this order compile? 3 of 6", then one segment per check. */
+.fdry-rail-h {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0 0 var(--tm-space-2);
+  font-size: var(--tm-font-size-sm);
+  font-weight: 600;
+  color: var(--tm-text-primary);
+}
+
+.fdry-rail-bar {
+  display: flex;
+  gap: 4px;
+  margin-bottom: var(--tm-space-2);
+}
+
+.fdry-rail-bar > span {
+  flex: 1;
+  height: 4px;
+  border-radius: var(--tm-radius-xs);
+  background: var(--tm-track);
+}
+
+.fdry-rail-bar > .fdry-rail-bar--done {
+  background: var(--tm-success);
+}
+
+.fdry-rail-bar > .fdry-rail-bar--work {
+  background: var(--tm-accent);
+}
+
+.fdry-rail-bar > .fdry-rail-bar--you {
+  background: var(--tm-ask);
+}
+
+.fdry-rail-bar > .fdry-rail-bar--bad {
+  background: var(--tm-danger);
 }
 
 .fdry-rail-step {
@@ -354,10 +388,11 @@
   display: grid;
   grid-template-columns: 24px 1fr;
   gap: 8px;
-  padding: 8px 10px;
-  border-radius: var(--tm-radius-sm);
-  align-items: start;
+  padding: var(--tm-space-2) var(--tm-space-1);
   border: 0;
+  border-top: 1px solid var(--tm-border);
+  border-radius: 0;
+  align-items: start;
   background: transparent;
   font: inherit;
   text-align: left;
@@ -367,7 +402,6 @@
 
 .fdry-rail-step.is-on {
   background: var(--tm-bg-card);
-  box-shadow: inset 2px 0 0 var(--tm-accent);
 }
 
 .fdry-mk {
@@ -399,14 +433,17 @@
   line-height: 1.35;
 }
 
-.fdry-rail-step--done small {
+.fdry-rail-step--done .fdry-mk {
+  border-color: var(--tm-success);
   color: var(--tm-success);
 }
 .fdry-rail-step--work small {
   color: var(--tm-accent-text);
 }
-.fdry-rail-step--you small {
-  color: var(--tm-warning);
+.fdry-rail-step--you .fdry-mk {
+  border-color: var(--tm-ask);
+  background: var(--tm-ask);
+  color: var(--tm-on-ask);
 }
 .fdry-rail-step--bad small {
   color: var(--tm-danger);
@@ -1002,17 +1039,28 @@
 
 .fdry-ledger th {
   text-align: left;
-  font-weight: 600;
-  color: var(--tm-text-secondary);
+  font-weight: 500;
+  color: var(--tm-text-muted);
   border-bottom: 1px solid var(--tm-border);
   padding: 6px 10px 6px 0;
   white-space: nowrap;
 }
 
 .fdry-ledger td {
-  padding: 6px 10px 6px 0;
+  padding: 10px 10px 10px 0;
   border-bottom: 1px solid var(--tm-border);
   vertical-align: top;
+}
+
+.fdry-ledger td:first-child {
+  font-family: var(--tm-font-mono);
+  color: var(--tm-text-secondary);
+  white-space: nowrap;
+}
+
+.fdry-ledger-action {
+  font-weight: 500;
+  color: var(--tm-text-primary);
 }
 
 /* Who decided is the column the eye goes to, so it is the one that is chipped. */
@@ -1327,9 +1375,26 @@
 
 /* ─── Foundry: orders list and shell ─────────────────────────────── */
 
+/* One compact row, like the app's top-bar tabs: the selected tab is a raised
+   pill, not an underline. */
 .fdry-surface-tabs {
-  margin-left: 8px;
+  margin-left: var(--tm-space-2);
+  gap: 2px;
   border-bottom: 0;
+}
+
+.fdry-surface-tabs .tmui-tabs__tab {
+  margin-bottom: 0;
+  padding: 4px 10px;
+  border-bottom: 0;
+  border-radius: var(--tm-radius-sm);
+  font-size: var(--tm-font-size-md);
+}
+
+.fdry-surface-tabs .tmui-tabs__tab[aria-selected='true'] {
+  background: var(--tm-bg-elevated);
+  color: var(--tm-text-primary);
+  font-weight: 500;
 }
 
 /* How many things are waiting behind this tab.
@@ -1347,8 +1412,8 @@
   margin-left: 6px;
   padding: 0 4px;
   border-radius: 999px;
-  background: var(--tm-warning);
-  color: var(--tm-on-warning);
+  background: var(--tm-ask);
+  color: var(--tm-on-ask);
   font-size: var(--tm-font-size-xs);
   font-weight: 700;
   line-height: 1;
@@ -1357,10 +1422,19 @@
 .fdry-shell {
   display: flex;
   flex-direction: column;
-  padding: 16px;
+  /* One centred reading column, as wide as the page allows up to 960px. */
+  padding: var(--tm-space-8) max(var(--tm-space-4), calc((100% - 960px) / 2));
   height: 100%;
   overflow: auto;
   color: var(--tm-text-primary);
+}
+
+/* The page's one headline. */
+.fdry-page-h {
+  margin: 0 0 var(--tm-space-4);
+  font-size: var(--tm-font-size-headline);
+  font-weight: 600;
+  line-height: 1.25;
 }
 
 /* The Floor renders its own shell inside the one that framed it, and two
@@ -1585,23 +1659,41 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: 8px;
+  border-top: 1px solid var(--tm-border);
 }
 
-/* The list item is the card, so the links and answers below the door sit
-   inside it rather than hanging under it. */
+/* One hairline under each row, no box: the links and answers below the door
+   sit inside the row rather than hanging under it. */
 .fdry-orders > li {
-  background: var(--tm-bg-card);
-  border: 1px solid var(--tm-border);
-  border-radius: var(--tm-radius-md);
-  overflow: hidden;
+  border-bottom: 1px solid var(--tm-border);
 }
 
 .fdry-orders > li:hover {
   background: var(--tm-bg-card-hover);
 }
 
+/* An order whose move is yours: its question is the sheet, in the Ask colour. */
+.fdry-ask-sheets {
+  display: grid;
+  gap: var(--tm-space-3);
+  margin-bottom: var(--tm-space-6);
+}
+
+.fdry-ask-sheet {
+  border: 1px solid var(--tm-ask);
+  border-radius: var(--tm-radius-md);
+  background: var(--tm-ask-dim);
+  padding: var(--tm-space-4) var(--tm-space-4) var(--tm-space-2);
+}
+
+.fdry-ask-sheet__question {
+  margin: 0 0 var(--tm-space-2);
+  font-size: var(--tm-font-size-lg);
+  font-weight: 600;
+  color: var(--tm-text-primary);
+}
+
+.fdry-ask-sheet .fdry-order-open,
 .fdry-orders .fdry-order-open {
   appearance: none;
   width: 100%;
@@ -1615,6 +1707,14 @@
   padding: 11px 14px;
   cursor: pointer;
   color: inherit;
+}
+
+.fdry-ask-sheet .fdry-order-open {
+  padding: var(--tm-space-1) 0;
+}
+
+.fdry-ask-sheet .fdry-order-extras {
+  padding-left: 32px;
 }
 
 .fdry-order-mark svg {
@@ -1701,12 +1801,12 @@
    than "not muted" — otherwise the number on the chrome sends you to a list of
    identical rows and you open them one at a time to find out which. */
 .fdry-order-state.is-waiting {
-  color: var(--tm-warning);
+  color: var(--tm-ask-text);
   font-weight: 600;
 }
 
-.fdry-orders li:has(.fdry-order-state.is-waiting) .fdry-order-mark {
-  color: var(--tm-warning);
+.fdry-ask-sheet .fdry-order-mark {
+  color: var(--tm-ask-text);
 }
 
 /* ─── Foundry: the inbox ─────────────────────────────────────────
@@ -1809,7 +1909,6 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 10px 12px;
   min-width: 0;
 }
 
@@ -2044,9 +2143,23 @@
 
 .fdry-units {
   display: flex;
-  gap: 7px;
+  gap: var(--tm-space-2) 20px;
   flex-wrap: wrap;
   align-items: center;
+}
+
+/* Stations in a line: each after the first is joined to the one before it. */
+.fdry-units > .fdry-unit ~ .fdry-unit {
+  position: relative;
+}
+
+.fdry-units > .fdry-unit ~ .fdry-unit > .fdry-unit-label::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  width: 20px;
+  border-top: 1px solid var(--tm-border-strong);
 }
 
 .fdry-unit {
@@ -2160,9 +2273,40 @@
 /* ─── Foundry: settings ──────────────────────────────────────────── */
 
 .fdry-settings {
-  padding: 16px;
+  padding: var(--tm-space-6) var(--tm-space-4);
   color: var(--tm-text-primary);
-  max-width: 620px;
+  container-type: inline-size;
+}
+
+/* Models, asks, then sensors and checks, side by side; stacked when the page is narrow. */
+.fdry-settings__columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--tm-space-6);
+  align-items: start;
+}
+
+.fdry-settings__column > .settings-section__title:first-child {
+  margin-top: 0;
+}
+
+@container (max-width: 900px) {
+  .fdry-settings__columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.fdry-settings .settings-section__title {
+  margin: var(--tm-space-6) 0 var(--tm-space-1);
+  padding-bottom: var(--tm-space-2);
+  border-bottom: 1px solid var(--tm-border);
+  font-size: var(--tm-font-size-sm);
+}
+
+.fdry-settings .settings-section__hint {
+  margin: var(--tm-space-2) 0;
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-muted);
 }
 
 .fdry-models {
@@ -2891,14 +3035,14 @@
 
 .fdry-hall-shell {
   /* The order bar sits above the hall at its width, so the frame gives up its height. */
-  --fdry-hall-width: min(100%, calc((100vh - 160px) * var(--fdry-hall-aspect, 1.6)));
+  --fdry-hall-width: min(100%, calc((100vh - 96px) * var(--fdry-hall-aspect, 1.6)));
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--tm-space-2);
   height: 100%;
-  padding: 12px;
+  padding: var(--tm-space-2) var(--tm-space-4) var(--tm-space-4);
   overflow: hidden;
 }
 
@@ -3154,27 +3298,52 @@
   height: 12px;
 }
 
-/* The order's own status, in a bar above the hall so it never covers a station. */
+/* The control strip above the hall: app chrome, so the app's tokens, not the
+   world's fixed palette. It never covers a station. */
 .fdry-hall-hud {
   flex: none;
   width: var(--fdry-hall-width);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  font-family: var(--tm-font-mono);
-  color: #e6e9ee;
+  gap: var(--tm-space-2);
+  font-family: var(--tm-font-ui);
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-text-primary);
+}
+
+.fdry-hall-hud .fdry-hall-btn {
+  height: var(--tm-control-height-sm);
+  padding: 0 var(--tm-space-2);
+  border: 1px solid var(--tm-border-control);
+  border-radius: var(--tm-radius-sm);
+  background: transparent;
+  color: var(--tm-text-primary);
+  font-family: var(--tm-font-ui);
+  font-weight: 500;
+}
+
+.fdry-hall-hud .fdry-hall-btn:hover {
+  background: var(--tm-bg-card-hover);
+}
+
+.fdry-hall-hud .fdry-hall-btn:focus-visible {
+  outline: 2px solid var(--tm-accent);
+}
+
+.fdry-hall-hud .fdry-hall-btn.is-primary {
+  border-color: var(--tm-ink);
+  background: var(--tm-ink);
+  color: var(--tm-on-ink);
 }
 
 .fdry-hall-hud__order {
   display: flex;
+  flex: 1;
   align-items: center;
-  gap: 8px;
+  gap: var(--tm-space-3);
   min-width: 0;
-  padding: 4px 10px;
-  border: 1px solid #2c3340;
-  border-radius: 2px;
-  background: rgba(10, 12, 18, 0.86);
+  font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
 }
 
@@ -3182,75 +3351,70 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 32ch;
+  max-width: 40ch;
 }
 
 .fdry-hall-hud__progress {
   display: block;
-  flex: none;
-  width: 90px;
-  height: 6px;
-  border-radius: 1px;
-  background: #1d2530;
+  flex: 0 1 120px;
+  min-width: 48px;
+  height: 4px;
+  border-radius: var(--tm-radius-xs);
+  background: var(--tm-track);
   overflow: hidden;
 }
 
 .fdry-hall-hud__progress > span {
   display: block;
   height: 100%;
-  background: #8fe07e;
+  background: var(--tm-success);
 }
 
 .fdry-hall-hud__steps {
   font-variant-numeric: tabular-nums;
-  color: #98a2b1;
+  color: var(--tm-text-muted);
 }
 
 .fdry-hall-hud__needs {
-  padding: 4px 10px;
-  border-radius: 2px;
-  background: #e0a13a;
-  color: #1a1206;
+  padding: 2px var(--tm-space-2);
+  border-radius: var(--tm-radius-sm);
+  background: var(--tm-ask-dim);
+  color: var(--tm-ask-text);
+  font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
   font-weight: 600;
-  animation: fdry-card-pulse 1.6s ease-in-out infinite;
 }
 
 .fdry-hall-hud__alert {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 6px 4px 10px;
-  border: 2px solid #e0a13a;
-  border-radius: 2px;
-  background: #15110a;
-  color: #f5e6c8;
+  gap: var(--tm-space-2);
+  padding: 2px var(--tm-space-1) 2px var(--tm-space-2);
+  border-radius: var(--tm-radius-sm);
+  background: var(--tm-ask-dim);
+  color: var(--tm-ask-text);
   font-size: var(--tm-font-size-xs);
 }
 
 .fdry-hall-hud__tag {
-  padding: 4px 10px;
-  border-radius: 2px;
-  background: #72d8f2;
-  color: #06202a;
+  padding: 2px var(--tm-space-2);
+  border-radius: var(--tm-radius-sm);
+  background: var(--tm-accent-dim);
+  color: var(--tm-accent-text);
   font-size: var(--tm-font-size-xs);
   font-weight: 600;
 }
 
 .fdry-hall-hud__note {
-  padding: 4px 10px;
-  border: 1px solid #2c3340;
-  border-radius: 2px;
-  background: rgba(10, 12, 18, 0.86);
-  color: #98a2b1;
+  color: var(--tm-text-muted);
   font-size: var(--tm-font-size-xs);
 }
 
-/* Where the order's pull requests and ticket are, on the heads-up bar. */
+/* Where the order's pull requests and ticket are, on the control strip. */
 .fdry-hall-hud__links {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--tm-space-3);
   font-size: var(--tm-font-size-xs);
 }
 
@@ -3258,7 +3422,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  color: #72d8f2;
+  color: var(--tm-accent);
 }
 
 .fdry-hall-hud__links a svg {
@@ -3402,7 +3566,6 @@
   --fdry-crt-screen: #031509;
   --fdry-crt-amber: #ffb000;
   --fdry-crt-red: #ff5a3c;
-  --fdry-crt-font: 'VT323', var(--tm-font-mono);
 
   position: absolute;
   z-index: var(--tm-layer-modal);
@@ -3743,8 +3906,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .fdry-callout,
-  .fdry-card,
-  .fdry-hall-hud__needs {
+  .fdry-card {
     animation: none;
   }
 }
@@ -4158,4 +4320,20 @@ button.fdry-runlog__station {
   border-top: 1px solid var(--tm-border);
   color: var(--tm-text-muted);
   font-size: var(--tm-font-size-sm);
+}
+
+/* The empty Orders list: what an order looks like, greyed, with nothing to click. */
+.fdry-example {
+  margin: 0 0 var(--tm-space-4);
+  opacity: 0.45;
+  pointer-events: none;
+  user-select: none;
+}
+
+.fdry-example .fdry-orders {
+  display: block;
+}
+
+.fdry-example figcaption {
+  margin-top: var(--tm-space-2);
 }

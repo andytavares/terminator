@@ -94,6 +94,20 @@ export function LauncherSetup({
   )
 }
 
+/** One workspace or several: a press turns Start work into the several-workspaces form and back. */
+export function ReachChip({
+  view,
+  actions,
+}: Pick<Launcher, 'view' | 'actions'>): React.JSX.Element {
+  const value = view.mode === 'across' ? 'Several workspaces' : 'One workspace'
+  return (
+    <Button size="sm" aria-label={`Reach: ${value}`} onClick={() => actions.setMode('across')}>
+      <span className="start-work__chip-label">Reach</span>
+      {value}
+    </Button>
+  )
+}
+
 function Chips({ view, actions }: Pick<Launcher, 'view' | 'actions'>): React.JSX.Element {
   const { mode } = view
   const workspaceName = view.global ? 'No workspace' : (view.repo?.name ?? 'none')
@@ -120,6 +134,7 @@ function Chips({ view, actions }: Pick<Launcher, 'view' | 'actions'>): React.JSX
           {whenValueOf(view.when)}
         </SetupChip>
       )}
+      {mode === 'start' && <ReachChip {...{ view, actions }} />}
     </>
   )
 }

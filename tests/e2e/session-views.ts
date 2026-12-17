@@ -5,14 +5,16 @@ import { treeSettled } from './extension-page'
 
 // The session views the Home, wall, resume and Quick Actions flows move between.
 
-/** Presses the band entry named `entryName`, unless its view already shows, and waits for the
- * view's heading. The entry toggles by its own `aria-current`, which flips with the click; it is
+/** Presses the deck place named `entryName`, unless its view already shows, and waits for the
+ * view's region. The entry toggles by its own `aria-current`, which flips with the click; it is
  * read once the branch tree, which slides with that state, has stopped. */
-async function showView(page: Page, entryName: RegExp, heading: string): Promise<void> {
-  const entry = page.getByRole('button', { name: entryName })
+async function showView(page: Page, entryName: RegExp, region: string): Promise<void> {
+  const entry = page
+    .getByRole('navigation', { name: 'Places' })
+    .getByRole('button', { name: entryName })
   await treeSettled(page)
   if ((await entry.getAttribute('aria-current')) !== 'page') await entry.click()
-  await expect(page.getByRole('heading', { name: heading })).toBeVisible()
+  await expect(page.getByRole('region', { name: region, exact: true })).toBeVisible()
 }
 
 /** Shows Home, unless it already is. */
@@ -20,9 +22,9 @@ export function openHome(page: Page): Promise<void> {
   return showView(page, /^Home/, 'Home')
 }
 
-/** Shows the Overview wall, unless it already is. */
+/** Shows the Wall, unless it already is. */
 export function openOverview(page: Page): Promise<void> {
-  return showView(page, /^Overview/, 'Overview')
+  return showView(page, /^Wall/, 'Wall')
 }
 
 /** Waits until a terminal's input owns the keyboard: keys typed before then land on the page. */

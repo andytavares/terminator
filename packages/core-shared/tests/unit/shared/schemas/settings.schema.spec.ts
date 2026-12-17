@@ -8,23 +8,19 @@ import { defaultGlobalSettings } from '../../../../src/settings-defaults'
 
 const base = defaultGlobalSettings('/bin/zsh')
 
-describe('GlobalSettingsSchema — ui.hideSidebarOnHome', () => {
-  it('is on when the settings have never set it', () => {
-    expect(
-      GlobalSettingsSchema.parse({ ...base, ui: { hasSeenWelcome: true } }).ui.hideSidebarOnHome
-    ).toBe(true)
-  })
-
-  it('is on in the shipped defaults', () => {
-    expect(defaultGlobalSettings('/bin/zsh').ui.hideSidebarOnHome).toBe(true)
-  })
-
-  it('keeps an explicit off', () => {
-    const parsed = GlobalSettingsSchema.parse({
+// The deck is never hidden on Home (ADR 175), so the setting was retired.
+describe('GlobalSettingsSchema — a profile that still stores ui.hideSidebarOnHome', () => {
+  it.each([true, false])('parses %s and drops the retired field', (hideSidebarOnHome) => {
+    const parsed = GlobalSettingsSchema.safeParse({
       ...base,
-      ui: { hasSeenWelcome: true, hideSidebarOnHome: false },
+      ui: { hasSeenWelcome: true, hideSidebarOnHome },
     })
-    expect(parsed.ui.hideSidebarOnHome).toBe(false)
+    expect(parsed.success).toBe(true)
+    expect(parsed.success && parsed.data.ui).not.toHaveProperty('hideSidebarOnHome')
+  })
+
+  it('does not ship the field in the defaults', () => {
+    expect(defaultGlobalSettings('/bin/zsh').ui).not.toHaveProperty('hideSidebarOnHome')
   })
 })
 
@@ -81,7 +77,6 @@ describe('GlobalSettingsSchema defaults for fields an older file lacks', () => {
     expect(GlobalSettingsSchema.parse(withoutUi).ui).toEqual({
       hasSeenWelcome: false,
       editor: '',
-      hideSidebarOnHome: true,
       nameSessionsFromPrompt: true,
       showUsageTab: true,
       sidebarMode: 'tree',

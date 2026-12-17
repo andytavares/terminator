@@ -158,7 +158,7 @@ function AnnotationContent(at: LineRef) {
         <ThreadWithReply key={thread.id} ctx={ctx} thread={thread} />
       ))}
       {lookups.findingsForLine(lineNum, side).map((f) => (
-        <AgentNote key={f.id} severity={f.severity} body={f.body} />
+        <AgentNote key={f.id} finding={f} />
       ))}
       {lookups.draftsForLine(lineNum, side).map((d) => (
         <PendingDraft key={d.id} ctx={ctx} draft={d} />

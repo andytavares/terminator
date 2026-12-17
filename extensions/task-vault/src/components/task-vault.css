@@ -1,4 +1,4 @@
-/* Task Vault: one layer of rules, design-system tokens only. */
+/* Vault: one layer of rules, design-system tokens only. */
 
 .task-vault-view input[type='date'],
 .task-vault-view input[type='time'],
@@ -6,18 +6,27 @@
   color-scheme: dark;
 }
 
+/* The native pickers follow the theme: Day draws them light. */
+[data-theme='light'] .task-vault-view input[type='date'],
+[data-theme='light'] .task-vault-view input[type='time'],
+[data-theme='light'] .task-vault-view input[type='datetime-local'],
+[data-theme='light'] .daily-log__link-picker input,
+[data-theme='light'] .daily-log__migrate-picker input,
+[data-theme='light'] .create-project-form__field input {
+  color-scheme: light;
+}
+
 .task-vault-view {
   display: flex;
+  flex-direction: column;
   height: 100%;
   overflow: hidden;
-  background: var(--tm-bg-base);
-  color: var(--tm-text-primary);
-  font-family: var(--tm-font-ui);
   font-size: var(--tm-font-size-md);
 }
 
 .task-vault-view__content {
   flex: 1;
+  min-height: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -1072,28 +1081,32 @@
   max-width: 200px;
 }
 
-.vault-sidebar {
+/* The sections sit in one row above the page: the app keeps a single sidebar. */
+.vault-nav {
   display: flex;
-  flex-direction: column;
-  width: 160px;
+  align-items: center;
   flex-shrink: 0;
-  border-right: 1px solid var(--tm-border);
-  background: var(--tm-bg-surface);
-  padding: 8px 6px;
+  flex-wrap: wrap;
   gap: 2px;
+  min-width: 0;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--tm-border);
+  background: var(--tm-bg-base);
 }
 
-.vault-sidebar__item:hover {
+.vault-nav__item:hover {
   background: var(--tm-overlay-soft);
   color: var(--tm-text-primary);
 }
 
-.vault-sidebar__item--active {
+.vault-nav__item--active {
   color: var(--tm-text-primary);
-  background: color-mix(in srgb, var(--tm-accent) 13%, transparent);
+  background: var(--tm-bg-elevated);
   font-weight: 600;
-  border-left: 2px solid var(--tm-accent);
-  padding-left: 8px;
+}
+
+.vault-nav__spacer {
+  flex: 1 1 auto;
 }
 
 .daily-log__tasks h3 {
@@ -1106,7 +1119,7 @@
 }
 
 .daily-log__task:hover {
-  background: var(--tm-bg-card-hover);
+  background: var(--tm-overlay-soft);
 }
 
 .daily-log__task-actions {
@@ -1200,12 +1213,10 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--tm-accent) 20%, transparent);
 }
 
-.vault-sidebar__item {
+.vault-nav__item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 7px 10px;
+  padding: 5px 10px;
   background: none;
   border: none;
   border-radius: 6px;
@@ -1220,28 +1231,12 @@
   gap: 8px;
 }
 
-.vault-sidebar__item-icon {
-  flex-shrink: 0;
-  opacity: 0.5;
-  transition:
-    opacity 150ms ease-out,
-    color 150ms ease-out;
-  display: inline-flex;
-  align-items: center;
+.vault-nav__item-icon {
+  display: none;
 }
 
-.vault-sidebar__item-label {
-  flex: 1;
-  text-align: left;
-}
-
-.vault-sidebar__item:hover .vault-sidebar__item-icon {
-  opacity: 0.8;
-}
-
-.vault-sidebar__item--active .vault-sidebar__item-icon {
-  opacity: 1;
-  color: var(--tm-accent-text);
+.vault-nav__item-label {
+  white-space: nowrap;
 }
 
 .task-status {
@@ -3473,10 +3468,10 @@ h2.daily-log__date {
 
 .daily-log__list .daily-log__task,
 .daily-log__task {
-  min-height: 40px;
-  padding: 6px 4px;
+  min-height: 46px;
+  padding: 8px 4px;
   border: 0;
-  border-bottom: 1px solid var(--tm-overlay);
+  border-bottom: 1px solid var(--tm-border);
   border-radius: 0;
   background: transparent;
 }
@@ -3612,37 +3607,22 @@ h2.daily-log__date {
   gap: 6px;
 }
 
-.vault-sidebar__heading {
-  padding: 4px 10px 8px;
-  font-size: var(--tm-font-size-xs);
+.vault-nav__heading {
+  padding: 0 12px 0 0;
+  font-size: var(--tm-font-size-lg);
   font-weight: 600;
-  color: var(--tm-text-muted);
+  color: var(--tm-text-primary);
 }
 
-.vault-sidebar__badge {
-  margin-left: auto;
+.vault-nav__badge {
   color: var(--tm-text-muted);
   font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-sm);
   font-weight: 500;
 }
 
-.vault-sidebar__capture {
-  display: flex;
-  align-items: center;
+.vault-nav__capture {
   gap: 8px;
-  margin-top: auto;
-  padding: 8px 10px;
-  border: 1px solid var(--tm-border);
-  border-radius: 6px;
-  background: var(--tm-bg-card);
-  color: var(--tm-text-secondary);
-  font: inherit;
-  cursor: pointer;
-}
-
-.vault-sidebar__capture .tmui-kbd {
-  margin-left: auto;
 }
 
 .capture-modal__palette {
@@ -3921,4 +3901,132 @@ h2.daily-log__date {
   align-items: center;
   gap: 8px;
   padding: 4px 0;
+}
+
+/* The week of the day on the page: one hairline-divided strip, no box per day. */
+.week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  max-width: 720px;
+  margin-bottom: 20px;
+  border-top: 1px solid var(--tm-border);
+  border-bottom: 1px solid var(--tm-border);
+}
+
+.week-strip__day {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 8px;
+  border: 0;
+  border-right: 1px solid var(--tm-border);
+  background: none;
+  color: var(--tm-text-secondary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.week-strip__day:last-child {
+  border-right: 0;
+}
+
+.week-strip__day:hover {
+  background: var(--tm-overlay-soft);
+}
+
+.week-strip__day[aria-current='date'] {
+  color: var(--tm-text-primary);
+  background: var(--tm-bg-elevated);
+}
+
+.week-strip__name {
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-font-size-sm);
+}
+
+.week-strip__squares {
+  display: flex;
+  gap: 4px;
+  min-height: 10px;
+}
+
+.week-strip__squares .cal-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.week-strip__summary {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.week-strip__day:focus-visible {
+  outline: 2px solid var(--tm-accent);
+  outline-offset: -2px;
+}
+
+/* The day page's rail: the week as rows, then the inbox. */
+.vault-rail {
+  flex: 0 0 280px;
+  overflow-y: auto;
+  padding: 24px 20px;
+  border-left: 1px solid var(--tm-border);
+}
+
+.vault-rail__title {
+  margin: 0 0 8px;
+  font-size: var(--tm-font-size-sm);
+  font-weight: 600;
+  color: var(--tm-text-secondary);
+}
+
+.vault-rail .week-strip {
+  grid-template-columns: minmax(0, 1fr);
+  margin-bottom: 24px;
+  border-bottom: 0;
+}
+
+.vault-rail .week-strip__day {
+  display: grid;
+  grid-template-columns: 56px auto minmax(0, 1fr);
+  align-items: center;
+  border-right: 0;
+  border-bottom: 1px solid var(--tm-border);
+}
+
+.vault-rail .week-strip__summary {
+  justify-self: end;
+}
+
+.vault-rail__inbox {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tm-text-muted);
+  font: inherit;
+  font-size: var(--tm-font-size-sm);
+  cursor: pointer;
+}
+
+.vault-rail__inbox b {
+  color: var(--tm-text-secondary);
+}
+
+.vault-rail__inbox:focus-visible {
+  outline: 2px solid var(--tm-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1100px) {
+  .vault-rail {
+    display: none;
+  }
 }

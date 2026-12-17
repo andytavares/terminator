@@ -1,5 +1,5 @@
 import React from 'react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -8,6 +8,7 @@ import {
   ChatFolders,
   ChatGreeting,
 } from '../../../../src/components/agent/ChatContext'
+import { emptyTranscript } from '../../../../src/components/agent/fold-updates'
 import { useSessionRecordsStore } from '../../../../src/stores/session-records.store'
 import { useChatContextStore } from '../../../../src/stores/chat-context.store'
 import { useWorkspaceStore } from '../../../../src/stores/workspace.store'
@@ -39,7 +40,7 @@ function mountChat(sessionId = 'chat-1'): void {
   useChatContextStore.getState().open(sessionId)
   render(
     <>
-      <ChatGreeting sessionId={sessionId} />
+      <ChatGreeting sessionId={sessionId} transcript={emptyTranscript} onPick={vi.fn()} />
       <ChatContextRow sessionId={sessionId} problem={null} onRetry={vi.fn()} />
     </>
   )
@@ -67,7 +68,7 @@ describe('ChatContext — a new chat', () => {
   it('shows none of it for a tab that is not a new chat', () => {
     render(
       <>
-        <ChatGreeting sessionId="agent-1" />
+        <ChatGreeting sessionId="agent-1" transcript={emptyTranscript} onPick={vi.fn()} />
         <ChatContextRow sessionId="agent-1" problem={null} onRetry={vi.fn()} />
       </>
     )
@@ -76,6 +77,9 @@ describe('ChatContext — a new chat', () => {
     expect(screen.queryByRole('button', { name: 'Add workspace or folder' })).toBeNull()
   })
 })
+
+/** The Other folder… card's text: its name, then its line. */
+const OTHER_FOLDER = 'Other folder…Any folder on this Mac'
 
 const startingPoints = () =>
   within(screen.getByRole('group', { name: 'Start in' }))
@@ -96,7 +100,7 @@ describe('ChatGreeting — a chat with no folder', () => {
 
   it('offers the first three workspaces and Other folder…', () => {
     mountChat()
-    expect(startingPoints()).toEqual(['api-gateway', 'web-console', 'terminator', 'Other folder…'])
+    expect(startingPoints()).toEqual(['api-gateway', 'web-console', 'terminator', OTHER_FOLDER])
   })
 
   it('attaches a workspace when its chip is clicked', async () => {
@@ -108,8 +112,33 @@ describe('ChatGreeting — a chat with no folder', () => {
   it('attaches the folder picked from Other folder…', async () => {
     openDirectory.mockResolvedValue({ filePath: '/Users/me/notes/specs' })
     mountChat()
-    await userEvent.click(screen.getByRole('button', { name: 'Other folder…' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Other folder…/ }))
     expect(chatOf()?.roots).toEqual([{ kind: 'folder', path: '/Users/me/notes/specs' }])
+  })
+})
+
+describe('ChatGreeting — a workspace card', () => {
+  afterEach(() => resetStore(useWorkspaceStore))
+
+  it("shows the checkout's branch and how many worktrees the workspace has", () => {
+    resetStore(useWorkspaceStore, {
+      workspaces: [workspaceFixture({ id: 'ws-api', name: 'api-gateway' })],
+      projectsByWorkspaceId: new Map([
+        [
+          'ws-api',
+          [
+            projectFixture({ id: 'p-main', workspaceId: 'ws-api', gitBranch: 'main' }),
+            projectFixture({ id: 'p-a', workspaceId: 'ws-api', isWorktree: true }),
+            projectFixture({ id: 'p-b', workspaceId: 'ws-api', isWorktree: true }),
+          ],
+        ],
+      ]),
+    })
+    mountChat()
+    expect(startingPoints()).toEqual([
+      'api-gatewaymain · 2 worktrees',
+      'Other folder…Any folder on this Mac',
+    ])
   })
 })
 

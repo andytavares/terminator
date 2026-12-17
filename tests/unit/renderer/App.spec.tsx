@@ -114,10 +114,10 @@ vi.mock('../../../packages/core-renderer/src/components/sidebar/UnifiedSidebar',
   UnifiedSidebar: (props: SidebarProps) => {
     sidebar.props = props
     return (
-      <div
-        data-testid="unified-sidebar"
-        className={props.visible ? '' : 'unified-sidebar--hidden'}
-      />
+      <div data-testid="unified-sidebar" className={props.visible ? '' : 'unified-sidebar--hidden'}>
+        {props.top}
+        {props.bottom}
+      </div>
     )
   },
 }))
@@ -373,7 +373,7 @@ function showTab(projectId: string, sessionId: string): void {
   useSessionStore.getState().setActiveSessionForProject(projectId, sessionId)
 }
 
-/** The operator leaves Home for the main area, as clicking Home in the band does. */
+/** The operator leaves Home for the main area, as clicking Home in the deck does. */
 async function leaveHome(): Promise<void> {
   await userEvent.click(screen.getByRole('button', { name: /^Home/ }))
 }
@@ -726,7 +726,7 @@ describe('App — onSelectGlobalTab toggles activeGlobalTab off when same id cli
     registry().registerGlobalTab({ id: 'task-vault', label: 'Tasks', component: () => null })
     render(<App />)
     act(() => registry().setActiveGlobalTab('task-vault'))
-    // Pressed on the app band itself, which is where these destinations live.
+    // Pressed in the deck, which is where these places live.
     await user.click(screen.getByRole('button', { name: 'Tasks' }))
     expect(registry().activeGlobalTabId).toBeNull()
   })
@@ -1852,8 +1852,9 @@ describe('App — the shell around the main area', () => {
       component: () => null,
     })
     render(<App />)
-    const band = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))
-    expect(band.indexOf('First')).toBeLessThan(band.indexOf('Home'))
+    const first = screen.getByRole('button', { name: 'First' })
+    const home = screen.getByRole('button', { name: /^Home/ })
+    expect(first.compareDocumentPosition(home) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })
 
@@ -1959,26 +1960,9 @@ describe('App — extension:focus-view with no frame', () => {
   })
 })
 
-describe('App — the project tree on Home', () => {
-  it('is hidden on Home, shown by the sidebar toggle, and hidden again on returning', async () => {
-    const user = userEvent.setup()
+describe('App — the deck on Home', () => {
+  it('shows the deck on Home, where its places are the way out (ADR 175)', () => {
     setupApp({ activeWorkspaceId: 'ws-1' })
-    render(<App />)
-    const hidden = () => screen.getByTestId('unified-sidebar').className.includes('--hidden')
-    expect(hidden()).toBe(true)
-    act(() => main.events.toggleSidebar.deliver())
-    expect(hidden()).toBe(false)
-    await leaveHome()
-    expect(hidden()).toBe(false)
-    await user.click(screen.getByRole('button', { name: /^Home/ }))
-    expect(hidden()).toBe(true)
-  })
-
-  it('stays visible on Home when the setting is off', () => {
-    setupApp({
-      activeWorkspaceId: 'ws-1',
-      globalSettings: settingsWith({ ui: { hasSeenWelcome: true, hideSidebarOnHome: false } }),
-    })
     render(<App />)
     expect(screen.getByTestId('unified-sidebar').className).not.toContain('--hidden')
   })

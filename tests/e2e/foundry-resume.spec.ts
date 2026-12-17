@@ -8,6 +8,7 @@ import {
   foundryChannel,
   inFoundry as inFoundryFrame,
   openFoundry as openFoundryPanel,
+  showSurface,
 } from './foundry-harness'
 import { extensionPage } from './extension-page'
 
@@ -215,7 +216,7 @@ function inFoundry<T>(script: string): Promise<T> {
   return inFoundryFrame<T>(handle, script)
 }
 
-function clickByName(role: 'button' | 'tab', name: string): Promise<void> {
+function clickByName(role: 'button', name: string): Promise<void> {
   return clickInFoundry(handle, role, name)
 }
 
@@ -363,7 +364,7 @@ async function inboxRendersTheMove(): Promise<void> {
 /** Waits for the order's row in the Forge list, then opens it. */
 async function openOrderRowInView(id: string, missing: string): Promise<void> {
   const view = await extensionPage(handle, 'foundry')
-  const row = view.locator('.fdry-orders button', { hasText: id })
+  const row = view.locator('.fdry-order-open', { hasText: id })
   await expect(row, missing).toBeEnabled()
   await row.click()
 }
@@ -388,7 +389,7 @@ async function floorCarriesTheMove(): Promise<void> {
   await openFoundry()
 
   // The Forge tab, then the running order — which opens on the Floor.
-  await clickByName('tab', 'Forge')
+  await showSurface(handle, 'Forge')
   await openOrderRowInView(ORDER_ID, 'no row for the running order')
 
   // `Halted — your move`, not `Nothing is running this`: an orphan always raises
@@ -419,7 +420,7 @@ async function unshippedRunSaysSo(): Promise<void> {
 
   // The interrupted order is still open from the step before: "All orders" is
   // the way back to the list, and the list refetches on its own 4s timer.
-  await clickByName('tab', 'Forge')
+  await showSurface(handle, 'Forge')
   await clickByName('button', 'All orders')
   await openOrderRowInView(UNSHIPPED_ID, 'no row for the unshipped order')
 

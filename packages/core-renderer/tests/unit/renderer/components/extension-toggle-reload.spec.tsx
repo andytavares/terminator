@@ -40,18 +40,7 @@ describe('ExtensionsSection — switching a bundled extension off', () => {
     const user = userEvent.setup()
     render(<SettingsPanel onClose={() => {}} />)
     await user.click(screen.getByText('Extensions'))
-    await user.click(await screen.findByRole('button', { name: 'Disable' }))
+    await user.click(await screen.findByRole('switch', { name: `Enable ${notepad.name}` }))
     await eventually(() => expect(reload).toHaveBeenCalledTimes(1))
-  })
-})
-
-describe('ExtensionsSection — the status of an extension', () => {
-  it('writes the status in sentence case', async () => {
-    installMain({ extension: notepad })
-    const user = userEvent.setup()
-    render(<SettingsPanel onClose={() => {}} />)
-    await user.click(screen.getByText('Extensions'))
-    expect(await screen.findByText('Enabled')).toBeTruthy()
-    expect(screen.queryByText('enabled')).toBeNull()
   })
 })

@@ -1,5 +1,13 @@
 import React, { useState } from 'react'
-import { ChevronRight, Ellipsis, Plus } from 'lucide-react'
+import {
+  AppWindow,
+  ChevronRight,
+  Ellipsis,
+  GitBranch,
+  ListFilter,
+  Plus,
+  Settings,
+} from 'lucide-react'
 import { Button, IconButton } from '@terminator/extension-ui'
 import { useExtensionRegistry } from '../../extensions/registry'
 import { readStoredJson, writeStoredJson } from '../../home/local-storage'
@@ -135,6 +143,7 @@ function WorkspaceRow(props: RowProps): React.JSX.Element {
           y={menu.y}
           onDismiss={closeMenu}
           items={rowMenuItems(props, { filtered, toggleFilter }, closeMenu)}
+          title={repo.name}
         />
       )}
     </li>
@@ -213,21 +222,35 @@ function rowMenuItems(
   if (!workspace) return []
   const handlers = workspaceDialogActions(workspace, openDialog)
   const { open, manage } = workspaceMenuItems({ ...handlers, editorName }, closeMenu)
-  const tabs = [...useExtensionRegistry.getState().workspaceTabs.values()].map((tab) => ({
-    label: tab.label,
-    onSelect: () => onSelectWorkspaceTab(workspace.id, tab.id),
-  }))
+  const tabs = workspaceTabItems(workspace.id, onSelectWorkspaceTab)
   const settings = {
     label: 'Workspace settings',
+    icon: Settings,
     onSelect: () => useSettingsPanel.getState().open('workspace', workspace.id),
   }
   return [
-    { label: filtered ? 'Show all workspaces' : `Filter to ${repo.name}`, onSelect: toggleFilter },
-    { label: 'New branch', onSelect: handlers.onAddBranch },
+    {
+      label: filtered ? 'Show all workspaces' : `Filter to ${repo.name}`,
+      icon: ListFilter,
+      onSelect: toggleFilter,
+    },
+    { label: 'New branch', icon: GitBranch, onSelect: handlers.onAddBranch },
     ...open,
     ...setApart(tabs),
     ...setApart([settings, ...manage]),
   ].map((item) => ({ ...item, onSelect: afterClosing(closeMenu, item.onSelect) }))
+}
+
+/** One item per extension tab a workspace offers. */
+function workspaceTabItems(
+  workspaceId: string,
+  onSelectWorkspaceTab: RowProps['onSelectWorkspaceTab']
+): ContextMenuItem[] {
+  return [...useExtensionRegistry.getState().workspaceTabs.values()].map((tab) => ({
+    label: tab.label,
+    icon: AppWindow,
+    onSelect: () => onSelectWorkspaceTab(workspaceId, tab.id),
+  }))
 }
 
 /** The items, with a separator above the first. */

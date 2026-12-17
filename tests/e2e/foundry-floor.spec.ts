@@ -24,6 +24,7 @@ import {
   pressedByLabel,
   restartFoundry,
   stationCount,
+  showSurface,
 } from './foundry-harness'
 
 // What runs recorded, read back on every surface that shows it: the Factory view (kept
@@ -361,7 +362,7 @@ async function researchArtifactOnTheList(): Promise<void> {
 }
 
 async function ledgerFactoryNumbers(): Promise<void> {
-  await clickByName(handle, 'tab', 'Ledger')
+  await showSurface(handle, 'Ledger')
   await clickByName(handle, 'tab', 'Factory')
 
   await expect

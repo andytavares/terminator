@@ -17,6 +17,7 @@ import { PrList, PrListLegend, type PrListRow } from './PrList'
 import { prRowText, type PrRowFacts } from '../../review/pr-row-text'
 import { SortSelect } from './SortSelect'
 import { RepoPicker } from './RepoPicker'
+import { RepoFilter } from './RepoFilter'
 import { plural } from '@terminator/extension-sdk'
 import { choose, errorMessageOf } from '../text'
 import './review-dashboard.css'
@@ -497,33 +498,46 @@ function updatedText(fetchedAt: Date | null): string {
 interface BarProps {
   dash: Dashboard
   settings: Settings
-  groups: Groups
+  filter: RepoFilterState
   openPicker: () => void
 }
 
-/** The decision bar: title, how many wait on you, the lists, scope and Refresh. */
-function DashboardBar({ dash, settings, groups, openPicker }: BarProps) {
+/** The top bar: the page name, which repository it shows, the search scope and Refresh. */
+function DashboardBar({ dash, settings, filter, openPicker }: BarProps) {
   const scopeLabel = scopeLabelOf(settings.selectedRepos.length, dash.data.scopedTo)
-  const { capped } = dash.data
   return (
     <div className="rd-bar" data-testid="dashboard-bar">
       <span className="rd-t">Reviews</span>
-      <WaitingState count={sectionCount(capped, groups.needsYou, NEEDS_SECTIONS)} />
       <span className="rd-sp" />
-      <DashboardTabs groups={groups} capped={capped} />
-      <span className="rd-note">{updatedText(dash.data.fetchedAt)}</span>
+      <RepoFilter repos={filter.repos} value={filter.repo} onChange={filter.setRepo} />
       <Button
         aria-label={`${scopeLabel}, choose repositories`}
-        size="sm"
         icon={ListFilter}
         onClick={openPicker}
       >
         {scopeLabel}
       </Button>
-      <Button size="sm" onClick={dash.load} disabled={dash.loading}>
+      <Button onClick={dash.load} disabled={dash.loading}>
         Refresh
       </Button>
     </div>
+  )
+}
+
+/** When it was updated and the lists, over the headline that says how many wait on you. */
+function DashboardHead({ dash, groups }: { dash: Dashboard; groups: Groups }) {
+  const { capped } = dash.data
+  return (
+    <header className="rd-head">
+      <div className="rd-kicker">
+        <span className="rd-note">{updatedText(dash.data.fetchedAt)}</span>
+        <span className="rd-sp" />
+        <DashboardTabs groups={groups} capped={capped} />
+      </div>
+      <h1 className="rd-headline">
+        <WaitingState count={sectionCount(capped, groups.needsYou, NEEDS_SECTIONS)} />
+      </h1>
+    </header>
   )
 }
 
@@ -592,15 +606,33 @@ function LoadProblems({ dash, openPicker }: { dash: Dashboard; openPicker: () =>
   )
 }
 
+const ALL_REPOSITORIES = ''
+
+/** The repository the page shows: the one chosen, else all of them. */
+function useRepoFilter(prs: DashboardPR[]) {
+  const [chosen, setChosen] = useState<string | null>(null)
+  const repo = chosen ?? ALL_REPOSITORIES
+  const repos = [...new Set(prs.map((pr) => pr.repo))].sort()
+  const shown = choose(
+    repo === ALL_REPOSITORIES,
+    prs,
+    prs.filter((pr) => pr.repo === repo)
+  )
+  return { repo, repos, shown, setRepo: setChosen }
+}
+
+type RepoFilterState = ReturnType<typeof useRepoFilter>
+
 function useDashboard() {
   const dash = useDashboardData()
+  const filter = useRepoFilter(dash.data.prs)
   const settings = useReviewSettings(dash.load)
   const { cloneStatus, handleClone } = useClone(settings.cloneFolder)
   const [pickerOpen, setPickerOpen] = useState(false)
   const { dashboardSort } = useReviewUiStore()
-  const groups = groupSections(dash.data, dashboardSort)
+  const groups = groupSections({ ...dash.data, prs: filter.shown }, dashboardSort)
   const ctx: RowContext = {
-    showRepo: new Set(dash.data.prs.map((p) => p.repo)).size > 1,
+    showRepo: new Set(filter.shown.map((p) => p.repo)).size > 1,
     onOpen: (pr) => openReview(repoRootFor(pr), pr.number),
     cloneFolder: settings.cloneFolder,
     cloneStatus,
@@ -611,9 +643,10 @@ function useDashboard() {
     settings.refreshRepos()
     void dash.load()
   }
-  return { dash, settings, groups, ctx, pickerOpen, setPickerOpen, handleSaved }
+  return { dash, settings, filter, groups, ctx, pickerOpen, setPickerOpen, handleSaved }
 }
 
+/** The review page, over every repository the operator chose. */
 export function ReviewDashboard(): React.JSX.Element {
   const d = useDashboard()
   const [activeTab, setActiveTab] = useState<Tab>('needs')
@@ -622,7 +655,8 @@ export function ReviewDashboard(): React.JSX.Element {
   return (
     <TabsRoot selectedId={activeTab} onSelect={setActiveTab}>
       <div className="rd-app">
-        <DashboardBar dash={dash} settings={d.settings} groups={d.groups} openPicker={openPicker} />
+        <DashboardBar dash={dash} settings={d.settings} filter={d.filter} openPicker={openPicker} />
+        <DashboardHead dash={dash} groups={d.groups} />
         {d.pickerOpen && (
           <RepoPicker
             initial={d.settings.selectedRepos}

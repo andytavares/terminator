@@ -5,7 +5,7 @@ interface Props {
   onClose: () => void
 }
 
-const ROWS: Array<{ key: string; label: string }> = [
+const REVIEW_KEYS: Array<{ key: string; label: string }> = [
   { key: 'k', label: 'Next hunk' },
   { key: 'j', label: 'Previous hunk' },
   { key: 'Space', label: 'Mark hunk read, next hunk' },
@@ -20,7 +20,7 @@ export function KeyboardHelp({ onClose }: Props) {
     <Dialog title="Keyboard" size="wide" onDismiss={onClose} actions={[]}>
       <div className="rc-keys-overlay">
         <ul className="rc-keys">
-          {ROWS.map((row) => (
+          {REVIEW_KEYS.map((row) => (
             <li key={row.label}>
               <span className="rc-kbd">{row.key}</span>
               {row.label}
@@ -29,5 +29,19 @@ export function KeyboardHelp({ onClose }: Props) {
         </ul>
       </div>
     </Dialog>
+  )
+}
+
+/** The review keys, always on show under the chapter rail. */
+export function ReviewKeys() {
+  return (
+    <ul className="review-keys" aria-label="Keys">
+      {REVIEW_KEYS.map((row) => (
+        <li key={row.label}>
+          <span className="rc-kbd">{row.key}</span>
+          {row.label}
+        </li>
+      ))}
+    </ul>
   )
 }

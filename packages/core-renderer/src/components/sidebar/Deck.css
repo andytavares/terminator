@@ -1,0 +1,136 @@
+/* The deck: one column of places, then work, then the footer (ADR 175). */
+.deck-head {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  height: 40px;
+  padding: 0 var(--tm-space-2);
+}
+
+.deck-places {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0 var(--tm-space-2);
+}
+
+.deck-place {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 30px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: var(--tm-radius-sm);
+  background: transparent;
+  color: var(--tm-text-secondary);
+  font-size: var(--tm-font-size-md);
+  font-weight: 500;
+  text-align: left;
+}
+
+.deck-place:hover {
+  background: var(--tm-bg-card-hover);
+  color: var(--tm-text-primary);
+}
+
+.deck-place--current {
+  background: var(--tm-bg-elevated);
+  color: var(--tm-text-primary);
+}
+
+.deck-place__icon {
+  display: grid;
+  place-items: center;
+  color: var(--tm-text-muted);
+}
+
+.deck-place--current .deck-place__icon {
+  color: var(--tm-text-primary);
+}
+
+.deck-place__icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.deck-place__label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.deck-place__count {
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-muted);
+}
+
+/* Amber marks an ask: Home's count is the work waiting on the operator. */
+.deck-place__count--ask {
+  padding: 2px 5px;
+  border-radius: var(--tm-radius-xs);
+  background: var(--tm-ask);
+  color: var(--tm-on-ask);
+  font-weight: 700;
+}
+
+.deck-work-heading {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tm-space-2);
+  margin-top: var(--tm-space-3);
+  padding: 0 var(--tm-space-2) 0 17px;
+}
+
+.deck-work-heading h2 {
+  font-size: var(--tm-font-size-xs);
+  font-weight: 600;
+  color: var(--tm-text-muted);
+}
+
+.deck-footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: var(--tm-space-1) var(--tm-space-2) var(--tm-space-2);
+  border-top: 1px solid var(--tm-border);
+}
+
+.deck-footer__bell {
+  position: relative;
+  display: inline-flex;
+}
+
+.deck-footer__dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tm-warning);
+  pointer-events: none;
+}
+
+.deck-meter {
+  margin-left: auto;
+  padding-right: var(--tm-space-1);
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-faint);
+  white-space: nowrap;
+}
+
+/* Only a click in the work dismisses the shown place, since the places and the footer open
+   things themselves. A click target only: the rows lay out in the deck's own column. */
+.deck-work {
+  display: contents;
+}

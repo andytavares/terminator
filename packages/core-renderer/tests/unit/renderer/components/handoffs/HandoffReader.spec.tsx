@@ -156,6 +156,31 @@ describe('HandoffReader, steps', () => {
   })
 })
 
+describe('HandoffReader, step by step', () => {
+  const threeSteps = () => {
+    const handoff = installProxy()
+    const [step] = handoff.steps
+    return { ...handoff, steps: [step, step, step], ticked: [0] }
+  }
+
+  it('numbers each step against the whole', () => {
+    render(reader(threeSteps()))
+    const counters = screen.getAllByRole('listitem').map((step) => within(step).getByText(/of 3$/))
+    expect(counters.map((counter) => counter.textContent)).toEqual(['1 of 3', '2 of 3', '3 of 3'])
+  })
+
+  it('marks the first step not yet ticked done from the footer', async () => {
+    render(reader(threeSteps()))
+    await userEvent.click(screen.getByRole('button', { name: 'Mark step 2 done' }))
+    expect(tick).toHaveBeenCalledWith({ id: 'ho-1', step: 1, ticked: true })
+  })
+
+  it('offers no step button once every step is ticked', () => {
+    render(reader({ ...threeSteps(), ticked: [0, 1, 2] }))
+    expect(screen.queryByRole('button', { name: /^Mark step/ })).toBeNull()
+  })
+})
+
 describe('HandoffReader, step places', () => {
   it('opens a browser step at its address', async () => {
     const browserStep = {

@@ -27,20 +27,27 @@ export async function todayLogPath(vault: ExtensionView): Promise<string> {
   return result.filePath
 }
 
-/** Opens Task Vault from the app band and waits for its navigation. */
+/** Opens Vault from the app band and waits for its navigation. */
 export async function openVault(handle: AppHandle): Promise<ExtensionView> {
-  const vault = await openFromAppBand(handle, 'Task Vault', VAULT_URL)
-  await expect(vault.locator('.vault-sidebar')).toBeVisible()
-  await expect(handle.page.locator('.unified-sidebar')).toHaveClass(/unified-sidebar--hidden/)
+  const vault = await openFromAppBand(handle, 'Vault', VAULT_URL)
+  await expect(vault.locator('.vault-nav')).toBeVisible()
+  await expect(handle.page.locator('.unified-sidebar')).not.toHaveClass(/unified-sidebar--hidden/)
   return vault
 }
 
-/** Clicks a section in the vault's own sidebar: Today, Inbox, Projects, Areas or History. */
+/** A section's tab in the app's top bar; its name ends in the section's count when it has one. */
+function sectionTab(vault: ExtensionView, section: string): Locator {
+  return vault.page
+    .getByRole('radiogroup', { name: 'Vault sections' })
+    .getByRole('radio', { name: new RegExp(`^${section}( \\d+)?$`) })
+}
+
+/** Clicks a section in the app's top bar: Today, Inbox, Projects, Areas or Archive. */
 export async function goToSection(vault: ExtensionView, section: string): Promise<void> {
-  const item = vault.locator('.vault-sidebar').getByRole('button', { name: section, exact: true })
+  const item = sectionTab(vault, section)
   await item.click()
-  // The section shows in the same render that marks its item, so a caller reads the new section.
-  await expect(item).toHaveClass(/vault-sidebar__item--active/)
+  // The frame shows the section, then tells the top bar, so a checked tab means it is on screen.
+  await expect(item).toHaveAttribute('aria-checked', 'true')
 }
 
 /** Every task the vault holds, whatever its status. */

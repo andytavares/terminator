@@ -17,7 +17,27 @@ type Story = StoryObj<typeof meta>
 
 const VARIANTS: ButtonVariant[] = ['primary', 'secondary', 'ghost', 'danger']
 
-export const Primary: Story = { args: { variant: 'primary' } }
+/** Paints `var(name)` on a probe and reads the colour back, as the browser resolves it. */
+function resolvedColour(canvasElement: HTMLElement, name: string): string {
+  const probe = document.createElement('div')
+  probe.style.color = `var(${name})`
+  canvasElement.append(probe)
+  const colour = getComputedStyle(probe).color
+  probe.remove()
+  return colour
+}
+
+// Ink, the text colour, fills the primary button, and its label is the page colour.
+export const Primary: Story = {
+  args: { variant: 'primary' },
+  play: async ({ canvasElement }) => {
+    const style = getComputedStyle(
+      within(canvasElement).getByRole('button', { name: 'Save brief' })
+    )
+    await expect(style.backgroundColor).toBe(resolvedColour(canvasElement, '--tm-ink'))
+    await expect(style.color).toBe(resolvedColour(canvasElement, '--tm-on-ink'))
+  },
+}
 export const Secondary: Story = { args: { variant: 'secondary' } }
 export const Ghost: Story = { args: { variant: 'ghost' } }
 export const Danger: Story = { args: { variant: 'danger', children: 'Delete note' } }
@@ -102,7 +122,8 @@ export const EveryVariantAndSize: Story = {
   ),
 }
 
-export const PrimaryLight = inLight(Primary)
+// Keeps its play: ink is dark in the light theme, so the light run checks a different fill.
+export const PrimaryLight: Story = { ...Primary, globals: { theme: 'light' } }
 export const SecondaryLight = inLight(Secondary)
 export const GhostLight = inLight(Ghost)
 export const DangerLight = inLight(Danger)

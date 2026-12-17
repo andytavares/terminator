@@ -1,3 +1,5 @@
+import type { ProjectSnapshot, SessionInfo } from '@terminator/extension-sdk'
+
 /**
  * Who is connected right now.
  *
@@ -12,9 +14,26 @@ export interface ConnectedDevice {
   id: string
   /** What the person recognises, never the raw user agent. */
   label: string
-  /** Which terminal it is watching. */
+  /** The session id of the terminal it is watching, or what it uses instead. */
   viewing: string
+  /** The watched terminal as a person names it; null when it watches no terminal. */
+  watching: WatchedTerminal | null
   connectedAt: number
+}
+
+export interface WatchedTerminal {
+  title: string
+  branch: string | null
+}
+
+/** Names a terminal by its tab title and project, never by its folder. */
+export function watchedTerminal(
+  session: SessionInfo,
+  projects: readonly ProjectSnapshot[]
+): WatchedTerminal {
+  const project = projects.find((candidate) => candidate.id === session.projectId)
+  const branch = project?.name ?? null
+  return { title: session.tabTitle ?? branch ?? 'Untitled terminal', branch }
 }
 
 /**
@@ -55,6 +74,7 @@ export interface DeviceConnection {
   id: string
   userAgent: string | undefined
   viewing: string
+  watching?: WatchedTerminal | null
   close?: () => void
 }
 
@@ -79,11 +99,12 @@ export class ConnectedDeviceRegistry {
    * beside the device rather than in the published shape, so the list crossing
    * the bridge stays plain data.
    */
-  add({ id, userAgent, viewing, close }: DeviceConnection): ConnectedDevice {
+  add({ id, userAgent, viewing, watching = null, close }: DeviceConnection): ConnectedDevice {
     const device: ConnectedDevice = {
       id,
       label: deviceLabel(userAgent),
       viewing,
+      watching,
       connectedAt: this.now(),
     }
     this.devices.set(id, device)

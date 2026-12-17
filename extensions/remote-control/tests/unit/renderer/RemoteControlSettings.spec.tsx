@@ -2,9 +2,9 @@ import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { RemoteControlSettings } from '../../../src/components/RemoteControlSettings'
+import { RemoteControlView } from '../../../src/components/RemoteControlView'
 
-// The password is stored only as a hash, so this form can no longer show the
+// The password is stored only as a hash, so the page can no longer show the
 // current one. It sets a new one, or generates one and shows it once.
 
 const invoke = vi.fn()
@@ -31,7 +31,7 @@ beforeEach(() => {
   })
 })
 
-describe('RemoteControlSettings password', settingsPasswordTests)
+describe('Remote Control password', settingsPasswordTests)
 
 function settingsPasswordTests() {
   describe('saying whether one is set', settingsPasswordStateTests)
@@ -43,13 +43,13 @@ function settingsPasswordTests() {
 function settingsPasswordStateTests() {
   it('says whether a password is set without showing it', async () => {
     answerInvokes(true)
-    render(<RemoteControlSettings onViewersSaved={vi.fn()} />)
+    render(<RemoteControlView />)
     await screen.findByText(/A password is set/)
   })
 
   it('says none is set, so Remote Control cannot start yet', async () => {
     answerInvokes(false)
-    render(<RemoteControlSettings onViewersSaved={vi.fn()} />)
+    render(<RemoteControlView />)
     await screen.findByText(/No password is set/)
   })
 }
@@ -58,7 +58,7 @@ function settingsPasswordSetTests() {
   it('sets the typed password on request and clears the field', async () => {
     const user = userEvent.setup()
     answerInvokes(false)
-    render(<RemoteControlSettings onViewersSaved={vi.fn()} />)
+    render(<RemoteControlView />)
     const field = await screen.findByPlaceholderText('New password')
     await user.type(field, ' chosen-secret ')
     await user.click(screen.getByRole('button', { name: 'Set password' }))
@@ -75,7 +75,7 @@ function settingsPasswordWithholdTests() {
   it('does not send a password merely because the field lost focus', async () => {
     const user = userEvent.setup()
     answerInvokes(true)
-    render(<RemoteControlSettings onViewersSaved={vi.fn()} />)
+    render(<RemoteControlView />)
     const field = await screen.findByPlaceholderText('New password')
     await user.click(field)
     expect(field.matches(':focus')).toBe(true)
@@ -86,7 +86,7 @@ function settingsPasswordWithholdTests() {
 
   it('does not set an empty password', async () => {
     answerInvokes(true)
-    render(<RemoteControlSettings onViewersSaved={vi.fn()} />)
+    render(<RemoteControlView />)
     await screen.findByPlaceholderText('New password')
     const button = screen.getByRole('button', { name: 'Set password' }) as HTMLButtonElement
     expect(button.disabled).toBe(true)
@@ -97,7 +97,7 @@ function settingsPasswordGenerateTests() {
   it('shows a generated password once, with a warning that it cannot be shown again', async () => {
     const user = userEvent.setup()
     answerInvokes(true, { password: 'generated-abc123' })
-    render(<RemoteControlSettings onViewersSaved={vi.fn()} />)
+    render(<RemoteControlView />)
     await screen.findByPlaceholderText('New password')
     await user.click(await screen.findByRole('button', { name: 'Generate new' }))
     expect((await screen.findByText('generated-abc123')).textContent).toBe('generated-abc123')

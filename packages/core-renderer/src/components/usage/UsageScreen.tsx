@@ -4,6 +4,7 @@ import {
   DataTable,
   EmptyState,
   SegmentedControl,
+  ShareBar,
   type DataTableGroup,
 } from '@terminator/extension-ui'
 import type { UsageState } from '../../../../core-shared/src/usage/usage-state'
@@ -19,6 +20,7 @@ import {
   VIA,
   formatDay,
   groupBySource,
+  isCurrent,
   periodStart,
   stateLabel,
   statedRows,
@@ -166,12 +168,29 @@ function FeatureTable({ rows, shown, extensions, period }: FeatureTableProps): R
   )
 }
 
-/** The cards, state chips and the table, for the rows of one part. */
+/** One bar across the page: the used features against every feature in the period. */
+function UsedShare({ rows }: { rows: readonly StatedRow[] }): React.JSX.Element {
+  const { used, current } = usedOfCurrent(rows)
+  return (
+    <div className="usage__progress">
+      <ShareBar
+        label="Features used"
+        shares={[
+          { label: 'Used', value: used, tone: 'accent' },
+          { label: 'Not used', value: current - used, tone: 'neutral' },
+        ]}
+      />
+    </div>
+  )
+}
+
+/** The bar, cards, state chips and the table, for the rows of one part. */
 function UsageBody({ rows, extensions, period, start }: UsageBodyProps): React.JSX.Element {
   const [state, setState] = useState<UsageState | null>(null)
   const shown = rows.filter((entry) => state === null || entry.state === state)
   return (
     <>
+      <UsedShare rows={rows} />
       <UsageCards rows={rows} period={period} start={start} />
       <StateChips
         rows={rows}
@@ -222,25 +241,35 @@ function PartMenu({ rows, extensions, part, onPick }: PartMenuProps): React.JSX.
   )
 }
 
+/** The features used in the period, of those that exist in it. */
+function usedOfCurrent(rows: readonly StatedRow[]): { used: number; current: number } {
+  const used = rows.filter((entry) => entry.state === 'used').length
+  return { used, current: rows.filter(isCurrent).length }
+}
+
+/** "You use 4 of 6 features." */
+function headlineWords(rows: readonly StatedRow[]): string {
+  const { used, current } = usedOfCurrent(rows)
+  return `You use ${used} of ${current} features.`
+}
+
 interface UsageHeaderProps {
-  countingSince: string | null | undefined
+  report: UsageReport | null
+  rows: readonly StatedRow[]
   period: Period
   onPeriod: (period: Period) => void
   menu: React.ReactNode
 }
 
-function UsageHeader({
-  countingSince,
-  period,
-  onPeriod,
-  menu,
-}: UsageHeaderProps): React.JSX.Element {
+function UsageHeader({ report, rows, period, onPeriod, menu }: UsageHeaderProps) {
   return (
-    <div className="wall__bar">
-      <h2 className="wall__title">Usage</h2>
-      {countingSince && (
-        <span className="wall__meta">Counted on this Mac since {formatDay(countingSince)}</span>
-      )}
+    <header className="wall__head">
+      <div className="wall__head-text">
+        {report?.countingSince && (
+          <p className="wall__meta">Counted on this Mac since {formatDay(report.countingSince)}</p>
+        )}
+        <h1 className="wall__headline">{report ? headlineWords(rows) : 'Usage'}</h1>
+      </div>
       <SegmentedControl
         label="Period"
         size="sm"
@@ -249,23 +278,37 @@ function UsageHeader({
         onChange={onPeriod}
       />
       {menu}
+    </header>
+  )
+}
+
+/** A greyed feature row that shows what gets counted. */
+function ExampleFeature(): React.JSX.Element {
+  return (
+    <div className="wall__example wall__example-row usage__example" aria-hidden="true">
+      <span className="usage__name">Home</span>
+      <span className="usage__state">Used</span>
+      <span className="usage__example-uses">42</span>
     </div>
   )
 }
 
 function NothingCounted(): React.JSX.Element {
   return (
-    <EmptyState
-      icon={ChartLine}
-      heading="Nothing counted yet"
-      description="Uses are counted from today. Open a screen or run an action, then come back."
-      actions={[
-        {
-          label: 'Go to Home',
-          onSelect: () => useExtensionRegistry.getState().setActiveGlobalTab('core.home'),
-        },
-      ]}
-    />
+    <div className="usage__empty">
+      <ExampleFeature />
+      <EmptyState
+        icon={ChartLine}
+        heading="Nothing counted yet"
+        description="Uses are counted from today. Open a screen or run an action, then come back."
+        actions={[
+          {
+            label: 'Go to Home',
+            onSelect: () => useExtensionRegistry.getState().setActiveGlobalTab('core.home'),
+          },
+        ]}
+      />
+    </div>
   )
 }
 
@@ -285,7 +328,8 @@ export function UsageScreen(): React.JSX.Element {
   return (
     <div className="wall usage">
       <UsageHeader
-        countingSince={report?.countingSince}
+        report={report}
+        rows={inPart}
         period={period}
         onPeriod={setPeriod}
         menu={<PartMenu rows={rows} extensions={extensions} part={part} onPick={setPart} />}

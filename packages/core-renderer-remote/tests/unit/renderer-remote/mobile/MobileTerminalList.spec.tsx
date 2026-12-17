@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, act } from '@testing-library/react'
+import { render, screen, fireEvent, act, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import React from 'react'
 import type { Workspace } from '../../../../src/api/remote-client'
@@ -8,6 +8,7 @@ import type { TerminalSession } from '../../../../src/api/remote-client'
 const mockOnSelectTerminal = vi.fn()
 const mockOnCreateTerminal = vi.fn()
 const mockOnAssignWorkspace = vi.fn()
+const mockOnAnswer = vi.fn()
 
 const workspace: Workspace = {
   id: 'w1',
@@ -37,6 +38,7 @@ async function renderList(workspaces: Workspace[], terminals: TerminalSession[])
       onCreateTerminal={mockOnCreateTerminal}
       onAssignWorkspace={mockOnAssignWorkspace}
       onReportBug={mockOnReportBug}
+      onAnswer={mockOnAnswer}
     />
   )
 }
@@ -52,7 +54,7 @@ describe('MobileTerminalList — calls onCreateTerminal with workspaceId and fol
   it('calls onCreateTerminal with workspaceId and folderPath when "New Terminal" is clicked', async () => {
     const user = userEvent.setup()
     await renderList([workspace], [])
-    await user.click(screen.getByRole('button', { name: /new terminal/i }))
+    await user.click(screen.getByRole('button', { name: 'New Terminal' }))
     expect(mockOnCreateTerminal).toHaveBeenCalledWith('w1', '/Users/me/projects')
   })
 
@@ -367,6 +369,24 @@ describe('MobileTerminalList — backdrop touchStart does not close context menu
   })
 })
 
+describe('MobileTerminalList, the bottom bar', () => {
+  it('starts a terminal in the workspace picked from its plus', async () => {
+    const user = userEvent.setup()
+    const other = { ...workspace, id: 'w2', name: 'api-gateway', folderPath: '/code/api' }
+    await renderList([workspace, other], [])
+    const bar = screen.getByRole('navigation', { name: 'Phone' })
+    await user.click(within(bar).getByRole('button', { name: 'New terminal in…' }))
+    await user.click(screen.getByRole('button', { name: 'api-gateway' }))
+    expect(mockOnCreateTerminal).toHaveBeenCalledWith('w2', '/code/api')
+  })
+
+  it('holds the bug report', async () => {
+    await renderList([], [])
+    const bar = screen.getByRole('navigation', { name: 'Phone' })
+    expect(within(bar).getByRole('button', { name: 'Report a bug' })).toBeTruthy()
+  })
+})
+
 describe('MobileTerminalList, report a bug', () => {
   it('offers a bug report below the terminals', async () => {
     const user = userEvent.setup()
@@ -375,5 +395,85 @@ describe('MobileTerminalList, report a bug', () => {
     await user.click(screen.getByRole('button', { name: 'Report a bug' }))
 
     expect(mockOnReportBug).toHaveBeenCalled()
+  })
+})
+
+const askingTerminal: TerminalSession = {
+  sessionId: 's-ask',
+  cwd: '/Users/me/projects/api-gateway',
+  createdAt: '2026-12-16T09:00:00.000Z',
+  tabTitle: 'Rate limits',
+  branch: 'rate-limits',
+  choicePrompt: {
+    question: 'Do you want to create BoardScreen.tsx?',
+    options: [
+      { number: 1, label: 'Yes' },
+      { number: 2, label: 'Yes, and allow edits this session' },
+      { number: 3, label: 'No' },
+    ],
+  },
+}
+
+describe('MobileTerminalList, an open ask', () => {
+  it('shows the ask above the terminals, and answers it with the tapped number', async () => {
+    const user = userEvent.setup()
+    await renderList([workspace], [askingTerminal])
+
+    const sheet = screen.getByRole('region', { name: 'Do you want to create BoardScreen.tsx?' })
+    const row = screen.getByRole('button', { name: /^Rate limits/ })
+    expect(sheet.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await user.click(within(sheet).getByRole('button', { name: '1 Yes' }))
+
+    expect(mockOnAnswer).toHaveBeenCalledWith('s-ask', 1)
+  })
+
+  it('shows no ask when no terminal is asking', async () => {
+    await renderList([workspace], [{ ...askingTerminal, choicePrompt: null }])
+    expect(screen.queryByRole('region')).toBeNull()
+  })
+})
+
+describe('MobileTerminalList, a row', () => {
+  it('names its task and branch, and never its folder path', async () => {
+    await renderList(
+      [workspace],
+      [
+        {
+          sessionId: 's-task',
+          cwd: '/Users/me/projects/web-console',
+          createdAt: '2026-12-16T09:00:00.000Z',
+          tabTitle: 'Fix flaky login test',
+          branch: 'fix/login-flake',
+        },
+      ]
+    )
+    const row = screen.getByRole('button', { name: /^Fix flaky login test/ })
+    expect(within(row).getByText('fix/login-flake').textContent).toBe('fix/login-flake')
+    expect(row.textContent).not.toContain('/Users/me')
+  })
+})
+
+describe('MobileTerminalList, the search field', () => {
+  it('keeps only the rows whose task, branch or workspace match what is typed', async () => {
+    const user = userEvent.setup()
+    const terminal = (sessionId: string, tabTitle: string, branch: string): TerminalSession => ({
+      sessionId,
+      cwd: `/Users/me/projects/${sessionId}`,
+      createdAt: '2026-12-16T09:00:00.000Z',
+      tabTitle,
+      branch,
+    })
+    await renderList(
+      [workspace],
+      [
+        terminal('s-login', 'Fix flaky login test', 'fix/login-flake'),
+        terminal('s-node', 'Upgrade to Node 24', 'node-24'),
+      ]
+    )
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search terminals' }), 'LOGIN')
+
+    expect(screen.getByRole('button', { name: /^Fix flaky login test/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Upgrade to Node 24/ })).toBeNull()
   })
 })

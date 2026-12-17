@@ -674,3 +674,42 @@ function aHallBandWithoutAGateTests() {
     expect(screen.getByRole('tab', { name: 'Forge' }).getAttribute('aria-selected')).toBe('true')
   })
 }
+
+function fromApp(source: unknown, data: unknown): void {
+  act(() => {
+    const event = new MessageEvent('message', { data })
+    Object.defineProperty(event, 'source', { value: source })
+    window.dispatchEvent(event)
+  })
+}
+
+describe('the surfaces in the app frame', () => {
+  const app = { postMessage: vi.fn() }
+  beforeEach(() => {
+    app.postMessage.mockReset()
+    vi.stubGlobal('parent', app)
+    return () => vi.unstubAllGlobals()
+  })
+
+  it('hands Forge and Ledger to the top bar and drops its own tab row', async () => {
+    render(<App />)
+    expect(app.postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'terminator:frame-tabs',
+        label: 'Foundry surfaces',
+        current: 'forge',
+      }),
+      '*'
+    )
+    fromApp(app, { type: 'terminator:tabs-shown' })
+    expect(screen.queryByRole('tablist', { name: 'Foundry surfaces' })).toBeNull()
+    expect(screen.queryByText('Foundry')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy()
+  })
+
+  it('shows the surface picked in the top bar', async () => {
+    render(<App />)
+    fromApp(app, { type: 'terminator:select-tab', tab: 'ledger' })
+    await screen.findByRole('heading', { name: 'Nothing recorded yet' })
+  })
+})

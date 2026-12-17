@@ -6,10 +6,9 @@ import type { Task } from '../vault/types'
 import { localDate, monthNameOf, weekdayName } from '../utils/local-date'
 import { IconButton } from '@terminator/extension-ui'
 import { formatDayHeading } from './daily-log-format'
+import { fetchMonth, statusDotClass, type DayData, type DayMap } from './calendar-data'
 
-type DayData = { date: string; status: string; count: number }
-
-type DayMap = Map<string, DayData[]>
+export { statusDotClass }
 
 type SelectedDay = ReturnType<typeof useSelectedDay>
 
@@ -29,22 +28,8 @@ interface GridProps {
   day: SelectedDay
 }
 
-const STATUS_DOT_CLASS: Record<string, string> = {
-  open: 'cal-dot--open',
-  'in-progress': 'cal-dot--progress',
-  'in-review': 'cal-dot--review',
-  blocked: 'cal-dot--blocked',
-  done: 'cal-dot--done',
-  migrated: 'cal-dot--migrated',
-  cancelled: 'cal-dot--cancelled',
-}
-
 const DOT_ORDER = ['open', 'in-progress', 'in-review', 'blocked', 'done', 'migrated', 'cancelled']
 
-/** @internal */
-export function statusDotClass(status: string): string {
-  return `cal-dot ${STATUS_DOT_CLASS[status] ?? 'cal-dot--open'}`
-}
 const WEEKDAY_LABELS = [0, 1, 2, 3, 4, 5, 6].map((day) => weekdayName(day, 'short').slice(0, 2))
 
 /** A daily log's tasks, or null when the channel answered without any. */
@@ -60,24 +45,6 @@ async function fetchDayTasks(date: string): Promise<Task[] | null> {
     // non-critical
   }
   return null
-}
-
-/** The month's day rows, grouped by date; null when the month could not be read. */
-async function fetchMonth(year: number, month: number): Promise<DayMap | null> {
-  try {
-    const result = await window.electronAPI.extensionBridge.invoke(
-      'task-vault:vault:get-calendar-month',
-      { year, month }
-    )
-    if (!result || typeof result !== 'object' || !('days' in result)) return null
-    const map: DayMap = new Map()
-    for (const row of (result as { days: DayData[] }).days) {
-      map.set(row.date, [...(map.get(row.date) ?? []), row])
-    }
-    return map
-  } catch {
-    return null
-  }
 }
 
 function openTaskVaultAtDate(date: string, taskId?: string): void {
@@ -295,7 +262,7 @@ function DayPanel(props: { day: SelectedDay; dayMap: DayMap; todayStr: string })
         <span className="cal-drawer__day-title">{formatDayHeading(day.selectedDate)}</span>
         <IconButton
           icon={ExternalLink}
-          label="Open in Task Vault"
+          label="Open in Vault"
           size="sm"
           onClick={() => openTaskVaultAtDate(day.selectedDate)}
         />

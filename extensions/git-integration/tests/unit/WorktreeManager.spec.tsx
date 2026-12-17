@@ -274,3 +274,24 @@ describe('WorktreeManager — confirming twice', () => {
     expect(mockInvoke.mock.calls.filter(([c]) => c === 'git:remove-local')).toHaveLength(1)
   })
 })
+
+describe('WorktreeManager — the verdict on each row', () => {
+  it.each([
+    ['feature-merged', 'Safe to remove'],
+    ['feature-locked', 'In use'],
+    ['feature-open', 'In use'],
+  ])('says %s is %s', async (branch, verdict) => {
+    await renderAllWorkspaces()
+    const row = screen.getByRole('row', { name: new RegExp(branch) })
+    expect(within(row).getByText(verdict)).toBeDefined()
+  })
+})
+
+describe('WorktreeManager — the headline', () => {
+  it('states how many worktrees are safe to remove out of all of them', async () => {
+    await renderAllWorkspaces()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+      '2 of 7 worktrees are safe to remove.'
+    )
+  })
+})

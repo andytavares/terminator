@@ -40,3 +40,24 @@ const STATUS_ORDER: Array<[(row: ViewRow) => boolean, WorktreeStatus]> = [
 export function worktreeStatus(row: ViewRow): WorktreeStatus | null {
   return STATUS_ORDER.find(([matches]) => matches(row))?.[1] ?? null
 }
+
+/** Each verdict and the rows it names, in order: in use beats changes, changes beat safe. */
+const VERDICT_ORDER: Array<[(row: ViewRow) => boolean, WorktreeStatus]> = [
+  [
+    (row) => row.isMain || row.isCurrent || row.session !== null || row.locked,
+    { text: 'In use', tone: 'neutral' },
+  ],
+  [
+    (row) => changeCount(row) > 0 || (!row.merged && row.ahead > 0),
+    { text: 'Has changes', tone: 'waiting' },
+  ],
+  [
+    (row) => row.merged || row.upstreamGone || row.prunable,
+    { text: 'Safe to remove', tone: 'good' },
+  ],
+]
+
+/** What removing the row would cost, or null for an idle branch with nothing to say. */
+export function worktreeVerdict(row: ViewRow): WorktreeStatus | null {
+  return VERDICT_ORDER.find(([matches]) => matches(row))?.[1] ?? null
+}

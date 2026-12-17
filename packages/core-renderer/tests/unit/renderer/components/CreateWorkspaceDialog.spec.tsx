@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, act } from '@testing-library/react'
+import { render, screen, act, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useWorkspaceStore } from '../../../../src/stores/workspace.store'
 import { CreateWorkspaceDialog } from '../../../../src/components/sidebar/CreateWorkspaceDialog'
@@ -57,6 +57,12 @@ const recordUse = vi.hoisted(() => vi.fn())
 vi.mock('../../../../src/usage/record', () => ({ recordUse }))
 
 describe('CreateWorkspaceDialog', () => {
+  it('is titled for the button that opens it, and adds the workspace from Add workspace', () => {
+    render(<CreateWorkspaceDialog onClose={vi.fn()} />)
+    const dialog = screen.getByRole('dialog', { name: 'Add a workspace' })
+    expect(within(dialog).getByRole('button', { name: /^Add workspace/ })).toBeTruthy()
+  })
+
   it('calls onClose when Cancel is clicked', async () => {
     const user = userEvent.setup()
     const onClose = vi.fn()
@@ -90,7 +96,7 @@ describe('CreateWorkspaceDialog — adds the workspace it creates to the list', 
     render(<CreateWorkspaceDialog onClose={vi.fn()} />)
     await user.type(screen.getByPlaceholderText('My Workspace'), 'My WS')
     await user.type(screen.getByPlaceholderText('/path/to/folder'), '/repos/my-ws')
-    await user.click(screen.getByText('Create'))
+    await user.click(screen.getByRole('button', { name: /^Add workspace/ }))
     await eventually(() => expect(storedWorkspaceNames()).toEqual(['My WS']))
   })
 
@@ -98,7 +104,7 @@ describe('CreateWorkspaceDialog — adds the workspace it creates to the list', 
     const user = userEvent.setup()
     render(<CreateWorkspaceDialog onClose={vi.fn()} />)
     // The name check returns before the handler's first await, so the click has decided by now.
-    await user.click(screen.getByText('Create'))
+    await user.click(screen.getByRole('button', { name: /^Add workspace/ }))
     expect(mockCreateWorkspace).not.toHaveBeenCalled()
   })
 
@@ -142,7 +148,7 @@ describe('CreateWorkspaceDialog — tags', () => {
     await user.type(screen.getByPlaceholderText('My Workspace'), 'Tagged')
     await user.type(screen.getByPlaceholderText('/path/to/folder'), '/repos/tagged')
     await user.type(screen.getByPlaceholderText('frontend, work, personal'), 'a, b')
-    await user.click(screen.getByText('Create'))
+    await user.click(screen.getByRole('button', { name: /^Add workspace/ }))
     await eventually(() =>
       expect(useWorkspaceStore.getState().workspaces.map((w) => w.tags)).toEqual([['a', 'b']])
     )
@@ -168,7 +174,7 @@ describe('CreateWorkspaceDialog — clears nameError when name input changes', (
     const onClose = vi.fn()
     render(<CreateWorkspaceDialog onClose={onClose} />)
     await user.type(screen.getByPlaceholderText('My Workspace'), 'WS A')
-    await user.click(screen.getByText('Create'))
+    await user.click(screen.getByRole('button', { name: /^Add workspace/ }))
     await screen.findByText('Choose a folder for the workspace')
     expect(mockCreateWorkspace).not.toHaveBeenCalled()
     expect(onClose).not.toHaveBeenCalled()
@@ -183,7 +189,7 @@ describe('CreateWorkspaceDialog — surfaces a name error when createWorkspace r
     render(<CreateWorkspaceDialog onClose={onClose} />)
     await user.type(screen.getByPlaceholderText('My Workspace'), 'Dupe')
     await user.type(screen.getByPlaceholderText('/path/to/folder'), '/repos/x')
-    await user.click(screen.getByText('Create'))
+    await user.click(screen.getByRole('button', { name: /^Add workspace/ }))
     await screen.findByText('A workspace with this name already exists')
     expect(onClose).not.toHaveBeenCalled()
   })
@@ -194,7 +200,7 @@ describe('CreateWorkspaceDialog — surfaces a name error when createWorkspace r
     render(<CreateWorkspaceDialog onClose={vi.fn()} />)
     await user.type(screen.getByPlaceholderText('My Workspace'), 'WS X')
     await user.type(screen.getByPlaceholderText('/path/to/folder'), '/repos/x')
-    await user.click(screen.getByText('Create'))
+    await user.click(screen.getByRole('button', { name: /^Add workspace/ }))
     await screen.findByText('Failed to create workspace')
   })
 })
@@ -211,7 +217,7 @@ describe('CreateWorkspaceDialog — auto-creates a branch project when the chose
     render(<CreateWorkspaceDialog onClose={onClose} />)
     await user.type(screen.getByPlaceholderText('My Workspace'), 'Repo WS')
     await user.type(screen.getByPlaceholderText('/path/to/folder'), '/repo/root')
-    await user.click(screen.getByText('Create'))
+    await user.click(screen.getByRole('button', { name: /^Add workspace/ }))
     await eventually(() => expect(onClose).toHaveBeenCalled())
     expect(recordUse).toHaveBeenCalledWith('core.sidebar.workspace-create')
     expect(useWorkspaceStore.getState().projectsByWorkspaceId.get(REPO_WORKSPACE)).toEqual([
@@ -229,7 +235,7 @@ async function submitRepoWorkspace(onClose: () => void, folder = '/picked'): Pro
   render(<CreateWorkspaceDialog onClose={onClose} />)
   await user.type(screen.getByPlaceholderText('My Workspace'), 'Repo WS')
   await user.type(screen.getByPlaceholderText('/path/to/folder'), folder)
-  await user.click(screen.getByText('Create'))
+  await user.click(screen.getByRole('button', { name: /^Add workspace/ }))
 }
 
 describe('CreateWorkspaceDialog — git could not say whether the folder is a repository', () => {
@@ -294,7 +300,7 @@ describe('CreateWorkspaceDialog — gives each new workspace the next preset col
     render(<CreateWorkspaceDialog onClose={vi.fn()} />)
     await user.type(screen.getByPlaceholderText('My Workspace'), 'New WS')
     await user.type(screen.getByPlaceholderText('/path/to/folder'), '/repos/new-ws')
-    await user.click(screen.getByText('Create'))
+    await user.click(screen.getByRole('button', { name: /^Add workspace/ }))
     await eventually(() =>
       expect(useWorkspaceStore.getState().workspaces.find((w) => w.name === 'New WS')?.color).toBe(
         colour

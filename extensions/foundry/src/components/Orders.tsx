@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { RecordShown } from '../renderer/RecordShown.js'
-import { ArrowLeft, Plus, CheckCircle2, AlertCircle, Loader, Hammer } from 'lucide-react'
-import { Button, ConfirmButton, EmptyState, SegmentedControl } from '@terminator/extension-ui'
+import { ArrowLeft, Plus, CheckCircle2, AlertCircle, Loader } from 'lucide-react'
+import { Button, ConfirmButton, SegmentedControl } from '@terminator/extension-ui'
 import { GateAnswers } from './GateCard.js'
+import { AskSheet } from './AskSheet.js'
 import { OrderLinks } from './OrderLinks.js'
 import { DocumentChip } from './DocumentChip.js'
 import { ciLabel } from '../line/ci-label.js'
@@ -104,6 +105,7 @@ function OrderIndex({ problem, list, ...form }: OrderIndexProps) {
   const { from, seeding, tickets, shared } = form
   return (
     <div className="fdry-shell">
+      <h1 className="fdry-page-h">What do you want built?</h1>
       <SeedForm {...form} />
       {seeding.offer !== null ? (
         <TicketOffer offer={seeding.offer} seeding={seeding} busy={shared.busy} />
@@ -728,37 +730,84 @@ interface OrderListProps {
   readonly onStartFromTicket: () => void
 }
 
+// An empty list shows what an order looks like, greyed, and the one way in
+// besides the idea box above it.
 function NoOrders({ onStartFromTicket }: Pick<OrderListProps, 'onStartFromTicket'>) {
   return (
-    <EmptyState
-      icon={Hammer}
-      heading="No orders yet"
-      description="Describe what you want built above, or start from a ticket. Foundry reads the repository before it asks you anything."
-      actions={[{ label: 'Start from a ticket', onSelect: onStartFromTicket }]}
-    />
+    <>
+      <h2 className="fdry-list-h">No orders yet</h2>
+      <figure className="fdry-example" aria-label="An example order">
+        <div className="fdry-orders">
+          <div className="fdry-order-open">
+            <span className="fdry-order-mark" aria-hidden="true">
+              <Loader />
+            </span>
+            <span className="fdry-order-main">
+              <b>Return 429 with a Retry-After header</b>
+              <small>WO-0000 · low risk</small>
+            </span>
+            <span className="fdry-order-state">Waiting for you to draft the plan</span>
+          </div>
+        </div>
+        <figcaption className="fdry-note">
+          This is what an order looks like. Describe what you want built above, and Foundry reads
+          the repository before it asks you anything.
+        </figcaption>
+      </figure>
+      <div>
+        <Button onClick={onStartFromTicket}>Start from a ticket</Button>
+      </div>
+    </>
   )
 }
 
 function OrderList({ rows, answering, onOpen, onAnswer, onStartFromTicket }: OrderListProps) {
   if (rows.length === 0) return <NoOrders onStartFromTicket={onStartFromTicket} />
+  const asking = rows.filter((row) => row.standing.turn === 'you')
+  const others = rows.filter((row) => row.standing.turn !== 'you')
+  const answers = { answering, onAnswer }
   return (
     <>
+      {asking.length === 0 ? null : (
+        <section className="fdry-ask-sheets" aria-label="Orders that need you">
+          {asking.map((row) => (
+            <WaitingOrder key={row.id} row={row} onOpen={onOpen} {...answers} />
+          ))}
+        </section>
+      )}
       <h2 className="fdry-list-h">
-        Orders<span className="fdry-cnt">{rows.length}</span>
+        Orders<span className="fdry-cnt">{others.length}</span>
       </h2>
       <ul className="fdry-orders">
-        {rows.map((row) => (
+        {others.map((row) => (
           <li key={row.id}>
-            <button type="button" className="fdry-order-open" onClick={() => onOpen(row.id)}>
-              <OrderMark standing={row.standing} />
-              <OrderMain row={row} />
-              <OrderState row={row} />
-            </button>
-            <OrderExtras row={row} answering={answering} onAnswer={onAnswer} />
+            <OrderOpen row={row} onOpen={onOpen} />
+            <OrderExtras row={row} {...answers} />
           </li>
         ))}
       </ul>
     </>
+  )
+}
+
+type RowMoves = Pick<OrderListProps, 'answering' | 'onAnswer' | 'onOpen'>
+
+function WaitingOrder({ row, onOpen, answering, onAnswer }: { readonly row: OrderRow } & RowMoves) {
+  return (
+    <AskSheet question={row.standing.headline}>
+      <OrderOpen row={row} onOpen={onOpen} />
+      <OrderExtras row={row} answering={answering} onAnswer={onAnswer} />
+    </AskSheet>
+  )
+}
+
+function OrderOpen({ row, onOpen }: { readonly row: OrderRow } & Pick<OrderListProps, 'onOpen'>) {
+  return (
+    <button type="button" className="fdry-order-open" onClick={() => onOpen(row.id)}>
+      <OrderMark standing={row.standing} />
+      <OrderMain row={row} />
+      <OrderState row={row} />
+    </button>
   )
 }
 

@@ -19,17 +19,17 @@
   gap: var(--tm-space-2);
 }
 
+/* Page grammar: a quiet line of counts over one headline that states the status. */
 .wt-heading {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--tm-space-2);
+  flex-direction: column;
+  gap: var(--tm-space-1);
   min-width: 0;
 }
 
 .wt-title {
   margin: 0;
-  font-size: var(--tm-font-size-lg);
+  font: 600 var(--tm-font-size-2xl) / 1.25 var(--tm-font-ui);
 }
 
 .wt-actions {

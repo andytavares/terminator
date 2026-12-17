@@ -29,12 +29,18 @@ const LAYOUT_OPTIONS = [
 const NOTHING_TO_DO =
   'When an agent needs you to do something outside its terminal, like merge a pull request, its steps land here.'
 
-/** "4 to do, 1 waits on another", or in Done "2 done in the last 30 days". */
+/** "2 handoffs wait on you.": the page's headline, from the open handoffs. */
+function headlineWords(open: number): string {
+  if (open === 0) return 'Nothing waits on you.'
+  return open === 1 ? '1 handoff waits on you.' : `${open} handoffs wait on you.`
+}
+
+/** "1 waits on another", or in Done "2 done in the last 30 days". */
 function metaWords(queue: HandoffQueue): string {
   if (queue.view === 'done')
     return `${doneInLastMonth(queue.done, Date.now())} done in the last 30 days`
   const waiting = queue.open.filter((h) => unfinishedAfter(h, queue.all).length > 0).length
-  return `${queue.open.length} to do${waiting > 0 ? `, ${waiting} waits on another` : ''}`
+  return waiting > 0 ? `${waiting} waits on another` : ''
 }
 
 /** "api-gateway · rate-limits": the session a group of handoffs came from. */
@@ -66,10 +72,13 @@ function HandoffsBar(props: { queue: HandoffQueue; inputRef: React.Ref<HTMLInput
     { value: 'open', label: `Open ${queue.open.length}` },
     { value: 'done', label: `Done ${queue.done.length}` },
   ] as const
+  const meta = metaWords(queue)
   return (
-    <div className="wall__bar">
-      <h2 className="wall__title">Handoffs</h2>
-      <span className="wall__meta">{metaWords(queue)}</span>
+    <header className="wall__head">
+      <div className="wall__head-text">
+        <h1 className="wall__headline">{headlineWords(queue.open.length)}</h1>
+        {meta !== '' && <p className="wall__meta">{meta}</p>}
+      </div>
       <FilterField queue={queue} inputRef={props.inputRef} />
       <SegmentedControl
         label="Show"
@@ -83,7 +92,7 @@ function HandoffsBar(props: { queue: HandoffQueue; inputRef: React.Ref<HTMLInput
         value={queue.layout}
         onChange={queue.setLayout}
       />
-    </div>
+    </header>
   )
 }
 
@@ -169,6 +178,20 @@ function NothingDone({ queue }: { queue: HandoffQueue }): React.JSX.Element {
   )
 }
 
+/** A greyed handoff row that shows what lands here. */
+function ExampleHandoff(): React.JSX.Element {
+  return (
+    <div className="wall__example handoff-row" aria-hidden="true">
+      <span className="handoff-row__number">1</span>
+      <span className="handoff-row__title">Merge pull request #3, then rotate the API key</span>
+      <span className="handoff-row__age">12 m</span>
+      <span className="handoff-row__sub">
+        <span className="handoff-row__place">api-gateway · docs/tidy · 3 steps</span>
+      </span>
+    </div>
+  )
+}
+
 function EmptyQueue({ queue }: { queue: HandoffQueue }): React.JSX.Element {
   if (queue.view === 'done') return <NothingDone queue={queue} />
   const showDone = {
@@ -180,13 +203,16 @@ function EmptyQueue({ queue }: { queue: HandoffQueue }): React.JSX.Element {
     onSelect: () => useExtensionRegistry.getState().setActiveGlobalTab('core.home'),
   }
   return (
-    <EmptyState
-      icon={ListChecks}
-      heading="No handoffs to do"
-      description={NOTHING_TO_DO}
-      actions={[queue.done.length > 0 ? showDone : goHome]}
-      hint="You'll get a notice when a new one arrives."
-    />
+    <div className="handoffs-screen__empty">
+      <ExampleHandoff />
+      <EmptyState
+        icon={ListChecks}
+        heading="No handoffs to do"
+        description={NOTHING_TO_DO}
+        actions={[queue.done.length > 0 ? showDone : goHome]}
+        hint="You'll get a notice when a new one arrives."
+      />
+    </div>
   )
 }
 

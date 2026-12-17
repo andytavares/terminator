@@ -5,6 +5,9 @@ import '@terminator/extension-ui/tokens.css'
 import '@terminator/extension-ui/controls.css'
 import '../../core-renderer/src/styles.css'
 import { App } from './App'
+import { followSystemTheme } from './system-theme'
+
+followSystemTheme()
 
 const root = document.getElementById('root')
 if (root) {

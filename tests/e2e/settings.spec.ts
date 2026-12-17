@@ -40,10 +40,11 @@ function themeAttr(page: Page): Promise<string | null> {
   return page.evaluate(() => document.documentElement.getAttribute('data-theme'))
 }
 
-async function settingsOpensCentredWithCategories(): Promise<void> {
+async function settingsOpensAsAPageWithCategories(): Promise<void> {
   const { page } = handle
   await page.keyboard.press('ControlOrMeta+,')
-  await expectCentredInWindow(page.getByRole('dialog', { name: 'Settings' }), 'Settings')
+  await expect(page.getByRole('region', { name: 'Settings' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Settings' })).toHaveCount(0)
   await expect(
     page.locator('.settings-panel__nav-item').filter({ hasText: 'Appearance' })
   ).toBeVisible()
@@ -219,7 +220,7 @@ async function nameFieldThemedAfterRestart(): Promise<void> {
 async function theLookChanges(): Promise<void> {
   await test.step(
     '⌘, opens Settings in the middle of the window, with its categories',
-    settingsOpensCentredWithCategories
+    settingsOpensAsAPageWithCategories
   )
   await test.step('the theme switches the UI at once', themeSwitchesAtOnce)
   await test.step(
@@ -281,9 +282,9 @@ test('the Settings fields and Integrations cards are drawn inside their padding'
 
 async function aDropdownIsTheThemedField(): Promise<void> {
   const { page } = handle
-  await openSettingsSection(page, 'Interface')
-  const select = content(page).locator('#sidebar-mode')
-  const label = content(page).locator('label[for="sidebar-mode"]')
+  await openSettingsSection(page, 'Terminal')
+  const select = content(page).locator('#agents-default')
+  const label = content(page).locator('label[for="agents-default"]')
   const drawn = await select.evaluate((el) => {
     const style = getComputedStyle(el)
     return {

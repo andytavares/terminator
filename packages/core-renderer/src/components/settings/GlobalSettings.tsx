@@ -1,4 +1,5 @@
 import React from 'react'
+import { SegmentedControl, type SegmentedOption } from '@terminator/extension-ui'
 import { useSettingsStore } from '../../stores/settings.store'
 import type {
   GlobalSettings as GlobalSettingsValue,
@@ -11,7 +12,7 @@ import { EnvironmentsSettings } from './EnvironmentsSettings'
 import { QuickActionsSettings } from './QuickActionsSettings'
 import '@terminator/extension-ui/settings-fields.css'
 import './SettingsPanel.css'
-import { ThemeChoices } from './ThemeChoices'
+import { ThemeCards } from './ThemeChoices'
 import { ScrollbackInput } from './ScrollbackInput'
 import { useSidebarMode } from '../sidebar/sidebar-mode'
 import { useFieldChangeCounter } from '../../usage/use-field-change-counter'
@@ -118,11 +119,9 @@ function GlobalThemeField({
 }): React.JSX.Element {
   const updateGlobalTheme = useSettingsStore((s) => s.updateGlobalTheme)
   return (
-    <div className="settings-section__field" role="group" aria-label="Theme">
-      <label className="settings-section__label">Theme</label>
-      <div className="settings-section__radio-group">
-        <ThemeChoices checked={theme} onChange={updateGlobalTheme} />
-      </div>
+    <div className="settings-section__field">
+      <span className="settings-section__label">Theme</span>
+      <ThemeCards checked={theme} onChange={updateGlobalTheme} />
     </div>
   )
 }
@@ -138,6 +137,7 @@ function TerminalFields({ settings }: { settings: Settings }): React.JSX.Element
         <span className="settings-section__hint">1,000 to 100,000 lines</span>
       </div>
       <GlobalDefaultShellField shell={settings.terminal.defaultShell} />
+      <TerminalFontField fontFamily={settings.terminal.fontFamily ?? ''} />
       <PromptForNameField checked={settings.terminal.promptForName ?? false} />
       <DeleteClosedSessionsField hours={settings.sessions.deleteClosedAfterHours} />
     </>
@@ -195,6 +195,32 @@ function GlobalDefaultShellField({ shell }: { shell: string }): React.JSX.Elemen
   )
 }
 
+/** The user's own terminal font. Empty uses the bundled mono face. */
+function TerminalFontField({ fontFamily }: { fontFamily: string }): React.JSX.Element {
+  const updateTerminalFont = useSettingsStore((s) => s.updateTerminalFont)
+  return (
+    <div className="settings-section__field">
+      <label className="settings-section__label" htmlFor="terminal-font">
+        Terminal font
+      </label>
+      <input
+        id="terminal-font"
+        type="text"
+        className="settings-section__input"
+        placeholder="Martian Mono"
+        defaultValue={fontFamily}
+        onBlur={(e) => {
+          const value = e.target.value.trim()
+          if (value !== fontFamily) void updateTerminalFont(value)
+        }}
+      />
+      <span className="settings-section__hint">
+        A font installed on this computer. Leave empty to use the bundled one.
+      </span>
+    </div>
+  )
+}
+
 function PromptForNameField({ checked }: { checked: boolean }): React.JSX.Element {
   const updatePromptForName = useSettingsStore((s) => s.updatePromptForName)
   return (
@@ -233,7 +259,6 @@ function InterfaceFields({ settings }: { settings: Settings }): React.JSX.Elemen
           Displays a system metrics bar at the bottom of every screen.
         </span>
       </div>
-      <HideSidebarOnHomeField hide={settings.ui?.hideSidebarOnHome ?? true} />
       <NameTabsField />
       <ShowUsageTabField show={settings.ui?.showUsageTab ?? true} />
       <SidebarModeField />
@@ -261,25 +286,6 @@ function ShowUsageTabField({ show }: { show: boolean }): React.JSX.Element {
   )
 }
 
-const HIDE_SIDEBAR_LABEL = 'Hide the branch tree on Home'
-
-function HideSidebarOnHomeField({ hide }: { hide: boolean }): React.JSX.Element {
-  const updateHideSidebarOnHome = useSettingsStore((s) => s.updateHideSidebarOnHome)
-  return (
-    <div className="settings-section__field">
-      <label className="settings-section__label settings-section__label--inline">
-        <input
-          type="checkbox"
-          checked={hide}
-          onChange={(e) => void updateHideSidebarOnHome(e.target.checked)}
-        />
-        {HIDE_SIDEBAR_LABEL}
-      </label>
-      <span className="settings-section__hint">Press ⌘B to show it</span>
-    </div>
-  )
-}
-
 function NameTabsField(): React.JSX.Element {
   const on = useSettingsStore((s) => s.globalSettings?.ui?.nameSessionsFromPrompt ?? true)
   const updateNameSessionsFromPrompt = useSettingsStore((s) => s.updateNameSessionsFromPrompt)
@@ -301,25 +307,26 @@ function NameTabsField(): React.JSX.Element {
   )
 }
 
+const GROUPINGS: Array<SegmentedOption<SidebarMode>> = [
+  { value: 'tree', label: 'Repo' },
+  { value: 'inbox', label: 'State' },
+]
+
 function SidebarModeField(): React.JSX.Element {
   const mode = useSidebarMode()
   const updateSidebarMode = useSettingsStore((s) => s.updateSidebarMode)
   return (
     <div className="settings-section__field">
-      <label className="settings-section__label" htmlFor="sidebar-mode">
-        Sidebar
-      </label>
-      <select
-        id="sidebar-mode"
-        className="settings-section__input"
+      <span className="settings-section__label">Group work by</span>
+      <SegmentedControl
+        label="Group work by"
+        options={GROUPINGS}
         value={mode}
-        onChange={(e) => void updateSidebarMode(e.target.value as SidebarMode)}
-      >
-        <option value="tree">Tree</option>
-        <option value="inbox">Inbox</option>
-      </select>
+        onChange={(next) => void updateSidebarMode(next)}
+        size="sm"
+      />
       <span className="settings-section__hint">
-        Inbox lists your work as cards, what needs you first. Tree lists workspaces and branches.
+        State puts what needs you first. Repo lists workspaces and branches.
       </span>
     </div>
   )

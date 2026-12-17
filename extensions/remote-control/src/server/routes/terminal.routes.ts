@@ -4,10 +4,10 @@ import { z } from 'zod'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type WebSocket from 'ws'
 import { MISSING_CWD_ERROR } from '../../types.js'
-import type { PtyManagerAPI } from '@terminator/extension-sdk'
+import type { ProjectSnapshot, PtyManagerAPI, SessionInfo } from '@terminator/extension-sdk'
 import type { WsTicketStore } from '../ws-ticket-store.js'
 import type { WsSubscriberManager } from '../ws-subscriber-manager.js'
-import type { ConnectedDeviceRegistry } from '../connected-devices'
+import { watchedTerminal, type ConnectedDeviceRegistry } from '../connected-devices'
 import { watchForBrokenConnection } from '../heartbeat.js'
 
 const CreateTerminalSchema = z.object({
@@ -16,6 +16,8 @@ const CreateTerminalSchema = z.object({
   tabTitle: z.string().min(1).max(100).optional(),
   scrollbackLimit: z.number().int().min(1000).max(100000).optional().default(10000),
 })
+
+const AnswerSchema = z.object({ number: z.number().int().min(1).max(9) })
 
 const ResizeSchema = z.object({
   cols: z.number().int().positive(),
@@ -35,6 +37,8 @@ interface TerminalRouteOptions {
    * are unaffected; without it the view simply shows nothing connected.
    */
   deviceRegistry?: ConnectedDeviceRegistry
+  /** Names the project a watched terminal belongs to; without it a device shows no branch. */
+  listProjects?: (workspaceId: string) => ProjectSnapshot[]
   getMaxSubscribers: () => number
 }
 
@@ -69,6 +73,7 @@ export async function registerTerminalRoutes(
   registerCollectionRoutes(app, context)
   registerSessionRoutes(app, context)
   registerSessionUpdateRoutes(app, context)
+  registerAnswerRoute(app, context.ptyManager)
   registerTerminalSocket(app, context)
   return { cleanup: () => streams.cleanup() }
 }
@@ -156,6 +161,9 @@ function registerCollectionRoutes(app: FastifyInstance, context: TerminalRouteCo
       cwd: s.cwd,
       createdAt: s.createdAt,
       workspaceId: s.workspaceId,
+      tabTitle: s.tabTitle,
+      branch: watchedTerminal(s, projectsOf(context, s)).branch ?? undefined,
+      choicePrompt: s.choicePrompt ?? undefined,
     }))
   })
 
@@ -250,6 +258,24 @@ function registerSessionUpdateRoutes(app: FastifyInstance, context: TerminalRout
   })
 }
 
+/** The phone answers an open numbered question here rather than over a viewer socket, so the
+ * answer is typed once, whether or not another viewer holds the terminal's keyboard. */
+function registerAnswerRoute(app: FastifyInstance, ptyManager: PtyManagerAPI): void {
+  app.post<SessionParams>('/api/terminals/:sessionId/answer', async (request, reply) => {
+    const { sessionId } = request.params
+    const session = await ptyManager.getSession(sessionId)
+    if (!session) return reply.status(404).send({ error: 'NOT_FOUND' })
+    const result = AnswerSchema.safeParse(request.body)
+    if (!result.success) {
+      return reply.status(400).send({ error: 'VALIDATION_ERROR', message: result.error.message })
+    }
+    const offered = session.choicePrompt?.options.some((o) => o.number === result.data.number)
+    if (!offered) return reply.status(409).send({ error: 'NOT_OFFERED' })
+    ptyManager.write(sessionId, String(result.data.number))
+    return { ok: true }
+  })
+}
+
 async function assignWorkspace(
   ptyManager: PtyManagerAPI,
   request: FastifyRequest<SessionParams>,
@@ -300,6 +326,11 @@ function acceptTerminalSocket(
   void ptyManager.getSession(sessionId).then((session) => admitSocket(context, socket, session))
 }
 
+function projectsOf(context: TerminalRouteContext, session: SessionInfo): ProjectSnapshot[] {
+  if (!session.workspaceId || !context.listProjects) return []
+  return context.listProjects(session.workspaceId)
+}
+
 function hasValidTicket(
   ticketStore: WsTicketStore,
   ws: WebSocket,
@@ -318,7 +349,11 @@ function hasValidTicket(
   return true
 }
 
-function admitSocket(context: TerminalRouteContext, socket: TerminalSocket, session: unknown) {
+function admitSocket(
+  context: TerminalRouteContext,
+  socket: TerminalSocket,
+  session: SessionInfo | undefined
+) {
   const { ws, sessionId } = socket
   if (ws.readyState !== ws.OPEN) return
   if (!session) {
@@ -334,6 +369,7 @@ function admitSocket(context: TerminalRouteContext, socket: TerminalSocket, sess
     id: socket.deviceId,
     userAgent: socket.userAgent,
     viewing: sessionId,
+    watching: watchedTerminal(session, projectsOf(context, session)),
     close: () => ws.close(4004, 'disconnected from the app'),
   })
 

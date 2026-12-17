@@ -1,7 +1,6 @@
 import React from 'react'
 import { StateGlyph } from './StateGlyph'
 import { TaskRow } from './TaskRow'
-import { OpenThreadDrawer } from './OpenThreadDrawer'
 import { DeskGroupMenu } from './DeskGroupMenu'
 import { useNow } from '../session/useNow'
 import { useDeskSelection, useShownRows } from './desk-selection'
@@ -80,7 +79,6 @@ export function TaskList(): React.JSX.Element {
           <GroupRows group={group} now={now} />
         </React.Fragment>
       ))}
-      <OpenThreadDrawer />
     </section>
   )
 }

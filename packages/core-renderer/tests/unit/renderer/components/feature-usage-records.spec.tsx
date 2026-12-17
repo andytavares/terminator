@@ -75,7 +75,7 @@ describe('feature usage: settings, snooze and run-as choices', () => {
   it('counts a theme change', async () => {
     const user = userEvent.setup()
     render(<ThemeChoices checked="dark" onChange={vi.fn()} />)
-    await user.click(screen.getByRole('radio', { name: 'Light' }))
+    await user.click(screen.getByRole('radio', { name: 'Day' }))
     expect(recordUse.mock.calls).toEqual([['core.settings.theme']])
   })
 })

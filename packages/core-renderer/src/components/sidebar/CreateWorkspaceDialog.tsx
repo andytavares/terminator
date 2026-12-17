@@ -19,8 +19,8 @@ export function CreateWorkspaceDialog({ onClose }: Props): JSX.Element {
   const { form, create } = useCreateWorkspace(onClose)
   return (
     <WorkspaceDialog
-      title="Create Workspace"
-      submitLabel="Create"
+      title="Add a workspace"
+      submitLabel="Add workspace"
       form={form}
       placeholders={PLACEHOLDERS}
       onSubmit={create}

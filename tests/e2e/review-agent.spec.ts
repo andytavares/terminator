@@ -73,7 +73,9 @@ test.afterAll(async () => {
 /** The Reviews dashboard tab. A click on the band re-opens the tab when the click before
  * left it open and did not touch the tabs: the band reads it as chrome and toggles it off. */
 async function openDashboard(): Promise<ExtensionView> {
-  const open = handle.page.locator('.app-band').getByRole('button', { name: 'Git', exact: true })
+  const open = handle.page
+    .getByRole('navigation', { name: 'Places' })
+    .getByRole('button', { name: 'Git', exact: true })
   await open.click()
   return gitView(handle, 'reviews').catch(async () => {
     await open.click()

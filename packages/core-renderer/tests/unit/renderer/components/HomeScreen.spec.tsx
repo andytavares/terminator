@@ -49,6 +49,7 @@ vi.mock('../../../../src/components/home/InsightsBar', () => ({
   InsightsBar: () => <div>Insights window</div>,
 }))
 
+import { renderUnderTopBar } from './home/top-bar-host'
 import { HomeScreen } from '../../../../src/components/home/HomeScreen'
 import { HomeBadge } from '../../../../src/components/AppShellParts'
 import { useHomeFeedStore } from '../../../../src/stores/home-feed.store'
@@ -134,7 +135,7 @@ vi.mock('../../../../src/usage/record', () => ({ recordUse }))
 describe('HomeScreen — New chat', () => {
   it('starts a new chat from the header button left of Start work', async () => {
     const user = userEvent.setup()
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     const newChat = screen.getByRole('button', { name: 'New chat ⌘⌥N' })
     const startWork = screen.getAllByRole('button', { name: /Start work/ })[0]
     expect(newChat.compareDocumentPosition(startWork)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
@@ -146,14 +147,14 @@ describe('HomeScreen — New chat', () => {
 describe('HomeScreen — keys — search', () => {
   it('moves focus to the search field on Command K', async () => {
     const user = userEvent.setup()
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     expect(home().matches(':focus-within')).toBe(true)
     await user.keyboard('{Meta>}k{/Meta}')
     expect(screen.getByRole('searchbox', { name: 'Search work' }).matches(':focus')).toBe(true)
   })
 
   it('invites a search or a prompt in words that fit the field', () => {
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     expect(screen.getByPlaceholderText('Search tasks, or type to start work')).toBeTruthy()
   })
 })
@@ -169,13 +170,12 @@ describe('HomeScreen — Desk and Insights', () => {
   it('shows Insights in place of the Desk, and G then D brings the Desk back', async () => {
     const user = userEvent.setup()
     useHomeFeedStore.setState({ asks: [homeFeedAsk({ id: 'r1' })] })
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     await user.click(screen.getByRole('radio', { name: 'Insights' }))
     expect(await screen.findByText('Insights view')).toBeTruthy()
     expect(screen.getByText('Insights window')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Start work/ })).toBeNull()
     expect(screen.queryByRole('region', { name: 'Needs you' })).toBeNull()
-    expect(home().matches(':focus-within')).toBe(true)
     await user.keyboard('g')
     await user.keyboard('d')
     expect(screen.queryByText('Insights view')).toBeNull()
@@ -186,11 +186,10 @@ describe('HomeScreen — Desk and Insights', () => {
 describe('HomeScreen — Scheduled', () => {
   it('shows the Scheduled view from its segment and from G then S', async () => {
     const user = userEvent.setup()
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     await user.click(screen.getByRole('radio', { name: 'Scheduled' }))
     expect(await screen.findByText('Scheduled view')).toBeTruthy()
     expect(screen.queryByRole('searchbox', { name: 'Search work' })).toBeNull()
-    expect(home().matches(':focus-within')).toBe(true)
     await user.keyboard('g')
     await user.keyboard('d')
     expect(screen.queryByText('Scheduled view')).toBeNull()
@@ -202,7 +201,7 @@ describe('HomeScreen — Scheduled', () => {
   it('opens Start work for a new scheduled run on a repeat from the header', async () => {
     const user = userEvent.setup()
     useHomeView.setState({ view: 'scheduled' })
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     await user.click(screen.getByRole('button', { name: 'New scheduled run' }))
     expect(useStartWorkStore.getState()).toMatchObject({ open: true, repeat: true, editing: null })
   })
@@ -240,7 +239,7 @@ describe('HomeScreen — search', () => {
         homeFeedAsk({ id: 'r2', detail: 'Fix the tests', title: 'Check failed' }),
       ],
     })
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     await searchFor(user, 'offline')
     expect(askRows()).toHaveLength(1)
     expect(screen.getByText('Add offline cache')).toBeTruthy()
@@ -270,7 +269,7 @@ describe('HomeScreen — search results', () => {
   it('opens a matching session in its terminal', async () => {
     const user = userEvent.setup()
     seedRateMatches()
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     await searchFor(user, 'rate')
     await pickResult(user, /rate shell/)
     expect(reveal).toHaveBeenCalledWith('s9')
@@ -279,7 +278,7 @@ describe('HomeScreen — search results', () => {
   it('opens a matching thread on the Desk', async () => {
     const user = userEvent.setup()
     seedRateMatches()
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     await searchFor(user, 'rate')
     await pickResult(user, /Rate limit/)
     expect(useDeskSelection.getState().openThreadKey).toBe('t1')
@@ -288,7 +287,7 @@ describe('HomeScreen — search results', () => {
   it('starts work on a matching ticket', async () => {
     const user = userEvent.setup()
     seedRateMatches()
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     await searchFor(user, 'rate')
     await pickResult(user, /Rate card/)
     expect(useStartWorkStore.getState().prefill).toBe('TAV-40')
@@ -300,14 +299,14 @@ describe('HomeScreen — search results, continued', () => {
     const user = userEvent.setup()
     state.threads = [{ ...bareThread, key: 't1', title: 'Rate limit', ticketKey: 'TAV-31' }]
     state.tickets = [{ key: 'TAV-31', title: 'Rate limit ticket', tracker: 'linear' }]
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     await searchFor(user, 'rate')
     expect(screen.queryByRole('button', { name: /Rate limit ticket/ })).toBeNull()
   })
 
   it('offers Start work on the text as the last row, and Enter takes it when nothing matches', async () => {
     const user = userEvent.setup()
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     await searchFor(user, 'zzz nothing')
     await user.type(screen.getByRole('searchbox', { name: 'Search work' }), '{Enter}')
     expect(useStartWorkStore.getState().open).toBe(true)
@@ -334,13 +333,13 @@ function focusedOutside(attributes: Record<string, string>): HTMLElement {
 describe('focus when Home mounts', () => {
   it('takes focus from a plain button, so its keys work at once', () => {
     focusedOutside({})
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     expect(home().matches(':focus')).toBe(true)
   })
 
   it('leaves focus on a menu button', () => {
     const trigger = focusedOutside({ 'aria-haspopup': 'menu' })
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     expect(trigger.matches(':focus')).toBe(true)
   })
 })
@@ -356,7 +355,7 @@ describe('focus when Home mounts inside a popover', () => {
     const item = document.createElement('button')
     surface.append(item)
     item.focus()
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     expect(item.matches(':focus')).toBe(true)
   })
 })
