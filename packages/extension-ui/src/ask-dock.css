@@ -1,0 +1,79 @@
+/* The ask dock is amber in both themes: amber marks an ask and nothing else. */
+.tmui-ask-dock {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-3);
+  min-width: 0;
+  padding: 6px var(--tm-space-2) 6px var(--tm-space-3);
+  border-radius: var(--tm-radius-md);
+  background: var(--tm-ask);
+  color: var(--tm-on-ask);
+  white-space: nowrap;
+  animation: tmui-ask-dock-arrive 180ms ease-out;
+}
+
+@keyframes tmui-ask-dock-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tmui-ask-dock {
+    animation: none;
+  }
+}
+
+.tmui-ask-dock:focus-visible {
+  outline: 2px solid var(--tm-on-ask);
+  outline-offset: -4px;
+}
+
+.tmui-ask-dock__glyph {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.tmui-ask-dock__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tmui-ask-dock__from,
+.tmui-ask-dock__question {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tmui-ask-dock__from {
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-font-size-xs);
+  opacity: 0.75;
+}
+
+.tmui-ask-dock__question {
+  font: 600 var(--tm-font-size-md) / 1.25 var(--tm-font-ui);
+}
+
+.tmui-ask-dock__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--tm-space-2);
+}
+
+.tmui-ask-dock .tmui-ask-sheet__key {
+  min-height: 28px;
+  font-size: var(--tm-font-size-sm);
+}
+
+.tmui-ask-dock__more {
+  flex: none;
+  padding: 0 var(--tm-space-1);
+  font: 600 var(--tm-font-size-xs) / 1 var(--tm-font-ui);
+  opacity: 0.75;
+}

@@ -1,0 +1,14 @@
+/* The dock takes its own room at the foot of the stage, so a terminal refits above it and its
+   last line stays in view. */
+.ask-dock-host {
+  position: relative;
+  flex: none;
+  padding: var(--tm-space-2);
+  border-top: 1px solid var(--tm-border);
+}
+
+.ask-dock-host .snooze-menu {
+  position: absolute;
+  right: var(--tm-space-2);
+  bottom: calc(100% - var(--tm-space-1));
+}

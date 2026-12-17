@@ -79,7 +79,7 @@
 }
 
 .inbox__heading--ask {
-  color: var(--tm-warning);
+  color: var(--tm-ask-text);
 }
 
 .inbox__scroll {
@@ -92,7 +92,7 @@
 .inbox__cards {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   margin: 0;
   padding: 0 8px;
   list-style: none;
@@ -105,12 +105,13 @@
   text-align: center;
 }
 
+/* A compact row: no box of its own until it is hovered, focused or on screen. */
 .inbox-card {
   display: flex;
   align-items: flex-start;
-  border: 1px solid var(--tm-border);
+  border: 1px solid transparent;
   border-radius: var(--tm-radius-sm);
-  background: var(--tm-bg-card);
+  background: transparent;
 }
 
 .inbox-card:hover,
@@ -162,6 +163,36 @@
   height: 14px;
 }
 
+/* Working spins in mint; quiet is a plain hollow ring. */
+.inbox-card .state-glyph--running {
+  color: var(--tm-success);
+  animation: inbox-glyph-spin 1.2s linear infinite;
+}
+
+.inbox-card .state-glyph--running path:last-child {
+  display: none;
+}
+
+.inbox-card .state-glyph--quiet {
+  color: var(--tm-text-muted);
+}
+
+.inbox-card .state-glyph--quiet circle {
+  stroke-dasharray: none;
+}
+
+@keyframes inbox-glyph-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inbox-card .state-glyph--running {
+    animation: none;
+  }
+}
+
 .inbox-card__title {
   overflow: hidden;
   font-size: var(--tm-font-size-sm);
@@ -186,16 +217,31 @@
   grid-column: 2;
   overflow: hidden;
   color: var(--tm-text-muted);
+  font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* An ask card: the open button holds the question and its one line; the choices wrap under it. */
+/* The repo's colour, at the head of the meta line. */
+.inbox-card__swatch {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
+/* An ask card: the open button holds the question and its one line; the choices wrap under it.
+   Amber marks the ask. */
 .inbox-ask {
   flex-wrap: wrap;
-  border-color: color-mix(in srgb, var(--tm-warning) 30%, transparent);
-  background: linear-gradient(var(--tm-warning-dim), var(--tm-warning-dim)), var(--tm-bg-card);
+  background: var(--tm-ask-dim);
+}
+
+.inbox-ask .state-glyph--needs-you {
+  color: var(--tm-ask-text);
 }
 
 .inbox-ask .inbox-card__open {

@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { render, screen, cleanup, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useNotificationStore } from '../../../../src/stores/notification.store'
 import type { Notification } from '../../../../src/stores/notification.store'
@@ -87,6 +87,62 @@ describe('NotificationPanel', () => {
     useNotificationStore.setState({ notifications: [n], panelOpen: true, unreadCount: 1 })
     render(<NotificationPanel />)
     expect(screen.getByText('Detailed message')).toBeTruthy()
+  })
+})
+
+describe('NotificationPanel — grouped', () => {
+  setUpNotificationPanel()
+
+  /** Each group's name and the titles under it, top to bottom. */
+  const groups = () =>
+    screen.getAllByRole('group').map((group) => [
+      group.getAttribute('aria-label'),
+      within(group)
+        .getAllByRole('listitem')
+        .map((row) => within(row).getByText(/./, { selector: '.notif-item__title' }).textContent),
+    ])
+
+  it('puts what asks you to act first under Needs you, then the rest by where it came from', () => {
+    const answer = [{ id: 'yes', label: 'Yes' }]
+    useNotificationStore.setState({
+      notifications: [
+        makeNotif({ title: 'CI failed', source: 'Git Integration' }),
+        makeNotif({ title: 'Approve the plan?', source: 'Foundry', actions: answer }),
+        makeNotif({ title: 'Terminal closed' }),
+        makeNotif({ title: 'PR merged', source: 'Git Integration' }),
+      ],
+      panelOpen: true,
+      unreadCount: 4,
+    })
+    render(<NotificationPanel />)
+    expect(groups()).toEqual([
+      ['Needs you', ['Approve the plan?']],
+      ['Git Integration', ['CI failed', 'PR merged']],
+      ['Terminator', ['Terminal closed']],
+    ])
+  })
+})
+
+describe('NotificationPanel — the ask glyph', () => {
+  setUpNotificationPanel()
+
+  it('marks only a row that needs you with the ask glyph', () => {
+    useNotificationStore.setState({
+      notifications: [
+        makeNotif({ title: 'Approve the plan?', actions: [{ id: 'yes', label: 'Yes' }] }),
+        makeNotif({ title: 'Saved' }),
+      ],
+      panelOpen: true,
+      unreadCount: 2,
+    })
+    render(<NotificationPanel />)
+    const asks = screen.getAllByRole('img', { name: 'Needs you' })
+    expect(asks).toHaveLength(1)
+    expect(
+      within(screen.getByRole('group', { name: 'Needs you' })).getByRole('img', {
+        name: 'Needs you',
+      })
+    ).toBe(asks[0])
   })
 })
 
