@@ -85,7 +85,7 @@ beforeEach(() => {
   localStorage.clear()
   screenRows = []
   installElectronApi({
-    terminal: { input },
+    terminal: { input, reportChoicePrompt: vi.fn() },
     attention: { measures: vi.fn().mockResolvedValue({ data: { waitedOnYouToday: 0 } }) } as never,
   })
   resetStore(useHomeFeedStore)

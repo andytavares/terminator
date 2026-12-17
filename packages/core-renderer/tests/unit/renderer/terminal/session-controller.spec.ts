@@ -524,6 +524,23 @@ describe('reading a choice prompt off the screen — a redraw while the prompt i
     capturedCtorArgs[0].hooks!.onBusy!()
     expect(sessionOf('session-123')!.choicePrompt).toEqual(PROMPT)
   })
+
+  it('does not raise the prompt again while the answer echoes, though it is still on screen', async () => {
+    await createTerminalSession(terminalRequest())
+    screenRows = PROMPT_ROWS
+    capturedCtorArgs[0].hooks!.onIdle!()
+    capturedCtorArgs[0].hooks!.onInput!('1')
+    vi.setSystemTime(1000)
+    capturedCtorArgs[0].hooks!.onBusy!()
+    expect(sessionOf('session-123')!.choicePrompt ?? null).toBeNull()
+  })
+
+  it('waits for the screen to settle before raising a prompt that output draws', async () => {
+    await createTerminalSession(terminalRequest())
+    screenRows = PROMPT_ROWS
+    capturedCtorArgs[0].hooks!.onBusy!()
+    expect(sessionOf('session-123')!.choicePrompt ?? null).toBeNull()
+  })
 })
 
 describe('reading a choice prompt off the screen (054) — refreshes the latest line of a session that never settles, once a second', () => {
@@ -679,6 +696,13 @@ describe('answerChoice (054)', () => {
   it('types the option number when the prompt is still on screen', () => {
     expect(answerChoice('s1', 2)).toBe(true)
     expect(terminalApi.input).toHaveBeenCalledWith('s1', '2')
+  })
+
+  it('takes the ask down once answered, though the question stays on screen while it echoes', () => {
+    answerChoice('s1', 2)
+    vi.setSystemTime(1000)
+    capturedCtorArgs[0].hooks!.onBusy!()
+    expect(sessionOf('s1')!.choicePrompt ?? null).toBeNull()
   })
 
   it('sends nothing and drops the buttons when the prompt has changed', () => {
