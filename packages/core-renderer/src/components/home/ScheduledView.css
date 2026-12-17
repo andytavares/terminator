@@ -17,7 +17,7 @@
 
 .scheduled__headline {
   margin: 0 0 var(--tm-space-3);
-  font-size: var(--tm-font-size-headline);
+  font-size: var(--tm-font-size-xl);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -32,12 +32,71 @@
   overflow-wrap: anywhere;
 }
 
+/* One bold line; the full prompt shows on hover and in the edit form. */
 .scheduled__prompt {
-  display: -webkit-box;
-  max-width: 48ch;
+  display: block;
+  max-width: 40ch;
   overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.scheduled__menu-note {
+  margin: 0;
+  padding: var(--tm-space-1) var(--tm-space-2);
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-text-secondary);
+}
+
+/* The next 24 hours: a bar from now (left) to a day on (right), a mark per run. */
+.scheduled__day {
+  display: grid;
+  gap: var(--tm-space-1);
+  margin-bottom: var(--tm-space-3);
+}
+
+.scheduled__day-title {
+  margin: 0;
+  font-size: var(--tm-font-size-sm);
+  font-weight: 600;
+  color: var(--tm-text-secondary);
+}
+
+.scheduled__day-bar {
+  position: relative;
+  height: var(--tm-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--tm-radius-xs);
+  background: var(--tm-bg-card);
+}
+
+/* The now marker, at the bar's left edge. */
+.scheduled__day-bar::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 2px;
+  background: var(--tm-text-primary);
+}
+
+.scheduled__day-mark {
+  position: absolute;
+  inset-block: 2px;
+  width: 3px;
+  border-radius: var(--tm-radius-xs);
+  background: var(--tm-accent);
+  transform: translateX(-50%);
+}
+
+.scheduled__day-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-secondary);
 }
 
 .scheduled__menu {

@@ -95,38 +95,67 @@ const menuItems = () =>
     .map((item) => item.textContent)
 
 describe('ScheduledView — the table', () => {
-  it('groups runs under Global and then the workspace name, with a summary line', async () => {
+  it('counts the runs in the summary line without quoting a prompt', async () => {
+    await shown()
+    const summary = screen.getByText(
+      (_, el) => el?.tagName === 'P' && (el.textContent ?? '').includes('scheduled runs')
+    )
+    expect(summary.textContent).toBe('2 scheduled runs · they run while Terminator is open')
+  })
+})
+
+describe('ScheduledView — the table columns', () => {
+  it('lists every run in one flat table with no workspace heading rows', async () => {
     await shown()
     const table = screen.getByRole('table', { name: 'Scheduled runs' })
-    const groups = within(table)
-      .getAllByRole('rowheader')
+    expect(within(table).queryAllByRole('rowheader')).toEqual([])
+    const headers = within(table)
+      .getAllByRole('columnheader')
       .map((h) => h.textContent)
-    expect(groups).toEqual([
-      'Global — no workspace · runs in your home folder, shows in Scratch',
-      'Payments · 1',
+    expect(headers).toEqual([
+      'Prompt',
+      'Workspace',
+      'Repeats',
+      'Next run',
+      'Last run',
+      'State',
+      '',
+      '',
     ])
-    const summary = /^2 scheduled runs · 1 paused · next: \w{3} \d+ \w{3} 09:00, Triage the inbox$/
-    expect(
-      screen.getByText((_, el) => el?.tagName === 'P' && summary.test(el.textContent ?? ''))
-    ).toBeTruthy()
   })
+})
 
-  it('shows when, last run and how each run starts', async () => {
+describe('ScheduledView — a row', () => {
+  it('shows the workspace, repeat, last run and state of each run', async () => {
     await shown()
     const row = rowOf('Triage the inbox')
+    expect(within(row).getByText('Payments')).toBeTruthy()
     expect(within(row).getByText('every day at 09:00')).toBeTruthy()
     expect(within(row).getByText('Never')).toBeTruthy()
-    expect(within(row).getByText('Terminal only')).toBeTruthy()
+    expect(within(row).getByText('On')).toBeTruthy()
     const global = rowOf('Summarise merged pull requests')
+    expect(within(global).getByText('No workspace')).toBeTruthy()
     expect(within(global).getByText('Thu 5 Nov 09:00')).toBeTruthy()
-    expect(within(global).getByText('Claude Code')).toBeTruthy()
+    expect(within(global).getByText('Paused')).toBeTruthy()
+  })
+})
+
+describe('ScheduledView — how a run starts', () => {
+  it.each([
+    ['Triage the inbox', 'Runs as Terminal only'],
+    ['Summarise merged pull requests', 'Runs as Claude Code'],
+  ])('says in the menu of "%s" how it starts: %s', async (prompt, runsAs) => {
+    const user = userEvent.setup()
+    await shown()
+    await openMenu(user, prompt)
+    expect(within(screen.getByRole('menu')).getByText(runsAs)).toBeTruthy()
   })
 })
 
 describe('ScheduledView — the table, paused runs and editing', () => {
   it.each([
-    ['Summarise merged pull requests', 1, ['Run now', 'Resume', 'Edit…', 'Remove…']],
-    ['Triage the inbox', 0, ['Run now', 'Pause', 'Edit…', 'Remove…']],
+    ['Summarise merged pull requests', 1, ['Resume', 'Edit…', 'Remove…']],
+    ['Triage the inbox', 0, ['Pause', 'Edit…', 'Remove…']],
   ])('marks "%s" Paused %i time(s), and its menu offers %j', async (prompt, badges, items) => {
     const user = userEvent.setup()
     await shown()
@@ -189,27 +218,26 @@ describe('ScheduledView — pausing and resuming from the row menu', () => {
   })
 })
 
-describe('ScheduledView — the row menu', () => {
-  it('runs a run now and shows its new last run', async () => {
+describe('ScheduledView — Run now', () => {
+  it('runs a run now from its row, shows its new last run and does not open edit', async () => {
     const user = userEvent.setup()
     await shown()
     schedules.list.mockResolvedValue({
       data: [{ ...triage, lastRunAt: '2026-11-06T10:15:00' }, summarise],
     })
-    await openMenu(user, 'Triage the inbox')
-    await user.click(screen.getByRole('menuitem', { name: 'Run now' }))
+    await user.click(within(rowOf('Triage the inbox')).getByRole('button', { name: 'Run now' }))
     expect(schedules.runNow).toHaveBeenCalledWith({ id: 's1' })
     expect(within(rowOf('Triage the inbox')).getByText('Fri 6 Nov 10:15')).toBeTruthy()
+    expect(useStartWorkStore.getState().open).toBe(false)
   })
 })
 
-describe('ScheduledView — the row menu, failures and runs that come due', () => {
+describe('ScheduledView — Run now failures and runs that come due', () => {
   it('says in plain words when a run could not start now', async () => {
     const user = userEvent.setup()
     schedules.runNow.mockResolvedValue({ error: 'failed', message: 'ZodError: id' })
     await shown()
-    await openMenu(user, 'Triage the inbox')
-    await user.click(screen.getByRole('menuitem', { name: 'Run now' }))
+    await user.click(within(rowOf('Triage the inbox')).getByRole('button', { name: 'Run now' }))
     expect(useToastStore.getState().toasts.map((t) => t.message)).toEqual([
       'Triage the inbox could not be started now.',
     ])
@@ -345,5 +373,32 @@ describe('ScheduledView — the headline', () => {
     schedules.list.mockResolvedValue({ data: [summarise] })
     await shown()
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('No run is due.')
+  })
+})
+
+describe('ScheduledView — the next 24 hours', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('marks each run due within 24 hours, and none that is paused or later', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-11-06T08:48:00'))
+    const once = { ...triage, kind: 'once' as const, repeat: null, date: '2026-11-06' }
+    schedules.list.mockResolvedValue({
+      data: [
+        triage,
+        summarise,
+        { ...once, id: 's3', prompt: 'Review the release', time: '20:00' },
+        { ...once, id: 's4', prompt: 'Tag the release', date: '2026-11-08' },
+      ],
+    })
+    await shown()
+    const strip = screen.getByRole('list', { name: 'The next 24 hours' })
+    const marks = within(strip)
+      .getAllByRole('listitem')
+      .map((mark) => mark.getAttribute('aria-label'))
+    expect(marks).toEqual([
+      'Fri 6 Nov 09:00, Triage the inbox',
+      'Fri 6 Nov 20:00, Review the release',
+    ])
   })
 })

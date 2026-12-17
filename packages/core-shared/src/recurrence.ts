@@ -117,7 +117,8 @@ const isWeekdays = (rule: RepeatRule): boolean =>
 export function describeRepeat(rule: RepeatRule, time: string): string {
   const base = rule.every === 1 ? `every ${rule.unit}` : `every ${rule.every} ${rule.unit}s`
   if (isWeekdays(rule)) return `every weekday at ${time}`
-  const on = rule.days.length === 0 ? '' : ` on ${rule.days.map((d) => DAY_NAMES[d]).join(', ')}`
+  const everyDay = rule.days.length === 0 || rule.days.length === DAY_NAMES.length
+  const on = everyDay ? '' : ` on ${rule.days.map((d) => DAY_NAMES[d]).join(', ')}`
   if (rule.unit === 'minute' || rule.unit === 'hour') {
     const until = rule.between === null ? '' : ` to ${rule.between.to}`
     return `${base}${on} from ${time}${until}`
