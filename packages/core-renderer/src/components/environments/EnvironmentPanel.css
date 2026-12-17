@@ -42,7 +42,7 @@
 .environment-panel__headline {
   margin: var(--tm-space-1) 0 0;
   font-size: var(--tm-font-size-xl);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   line-height: 1.3;
   color: var(--tm-text-primary);
 }
@@ -57,7 +57,7 @@
 .environment-panel__section {
   margin: var(--tm-space-2) 0 var(--tm-space-1);
   font-size: var(--tm-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-secondary);
 }
 
@@ -131,7 +131,7 @@
 .environment-panel__hosts th {
   padding: var(--tm-space-1) 0;
   text-align: left;
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-muted);
 }
 

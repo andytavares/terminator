@@ -19,10 +19,9 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  text-transform: none;
   letter-spacing: 0;
   font-size: var(--tm-font-size-md);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
   padding: 4px 6px 2px;
 }

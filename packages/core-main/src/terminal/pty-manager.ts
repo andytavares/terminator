@@ -96,7 +96,12 @@ function spawnPtySession(opts: SpawnSessionOptions): ActiveSession {
     cols: 80,
     rows: 24,
     cwd: opts.cwd,
-    env: { ...(process.env as { [key: string]: string }), ...(opts.env ?? {}) },
+    // xterm.js draws 24-bit colour. Without COLORTERM, programs snap theirs to 256 colours.
+    env: {
+      ...(process.env as { [key: string]: string }),
+      COLORTERM: 'truecolor',
+      ...(opts.env ?? {}),
+    },
   })
   return {
     pty: ptyProcess,

@@ -46,7 +46,7 @@
 }
 
 .rs-label {
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   white-space: nowrap;
 }
 
@@ -88,11 +88,11 @@
 /* A settled cell stays muted; a cell that needs the reviewer is amber and semibold. */
 .rs-cell[data-attention='true'] {
   color: var(--tm-state-attention);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .rs-cell[data-attention='true'] .rs-label {
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .rs-cell--blocking[data-attention='true'] {

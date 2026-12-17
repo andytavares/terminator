@@ -185,10 +185,4 @@ describe('TabBar — header in a task branch', () => {
     renderTabBar()
     expect(screen.queryByTitle('Backend · login')).toBeNull()
   })
-
-  it('keeps the repo · branch label for a branch in no task', () => {
-    useTaskStore.setState({ tasks: [] })
-    renderTabBar()
-    expect(screen.getByTitle('Backend · login')).toBeTruthy()
-  })
 })

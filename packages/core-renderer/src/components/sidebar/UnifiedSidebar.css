@@ -125,10 +125,9 @@
   gap: 7px;
   padding: 0 10px 0 8px;
   font-family: var(--tm-font-ui);
-  text-transform: none;
   letter-spacing: 0;
   font-size: var(--tm-font-size-md);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
   user-select: none;
 }
@@ -138,7 +137,6 @@
    rather than sitting against the label. */
 .unified-sidebar__scratch-count {
   /* The heading beside it is in the UI face; counts keep the one type every sidebar count uses. */
-  font-family: var(--tm-font-mono);
   flex: 0 0 var(--sidebar-count-w, 20px);
   width: var(--sidebar-count-w, 20px);
   text-align: right;
@@ -149,9 +147,8 @@
 
 .unified-sidebar__subheading {
   padding: 10px 10px 2px;
-  text-transform: none;
   letter-spacing: 0;
   font-size: var(--tm-font-size-md);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
 }

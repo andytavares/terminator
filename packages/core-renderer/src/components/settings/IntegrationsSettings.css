@@ -50,7 +50,7 @@
 
 .integrations__name {
   font-size: var(--tm-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
 }
 

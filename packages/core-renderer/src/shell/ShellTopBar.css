@@ -3,9 +3,21 @@
   display: contents;
 }
 
+/* A branch's title reads "repo / branch": the repo quiet, the branch in the title's own ink. */
+.shell-top-bar__repo {
+  color: var(--tm-text-muted);
+  font-weight: var(--tm-font-weight-regular);
+}
+
+.shell-top-bar__separator {
+  padding: 0 var(--tm-space-1);
+  color: var(--tm-text-faint);
+  font-weight: var(--tm-font-weight-regular);
+}
+
 /* The count after a frame tab's label (frame-top-bar-tabs.tsx): the inbox's items. */
 .frame-tab__count {
   color: var(--tm-text-muted);
   font-family: var(--tm-font-mono);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
 }

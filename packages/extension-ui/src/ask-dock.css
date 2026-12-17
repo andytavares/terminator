@@ -1,13 +1,14 @@
-/* The ask dock is amber in both themes: amber marks an ask and nothing else. */
+/* Amber marks an ask and nothing else: here as the glyph and a thin frame. */
 .tmui-ask-dock {
   display: flex;
   align-items: center;
   gap: var(--tm-space-3);
   min-width: 0;
   padding: 6px var(--tm-space-2) 6px var(--tm-space-3);
+  border: 1px solid color-mix(in srgb, var(--tm-ask) 55%, transparent);
   border-radius: var(--tm-radius-md);
-  background: var(--tm-ask);
-  color: var(--tm-on-ask);
+  background: var(--tm-bg-elevated);
+  color: var(--tm-text-primary);
   white-space: nowrap;
   animation: tmui-ask-dock-arrive 180ms ease-out;
 }
@@ -26,7 +27,7 @@
 }
 
 .tmui-ask-dock:focus-visible {
-  outline: 2px solid var(--tm-on-ask);
+  outline: 2px solid var(--tm-accent);
   outline-offset: -4px;
 }
 
@@ -34,6 +35,7 @@
   flex: none;
   width: 16px;
   height: 16px;
+  color: var(--tm-ask-text);
 }
 
 .tmui-ask-dock__text {
@@ -51,12 +53,12 @@
 
 .tmui-ask-dock__from {
   font-family: var(--tm-font-mono);
+  color: var(--tm-text-muted);
   font-size: var(--tm-font-size-xs);
-  opacity: 0.75;
 }
 
 .tmui-ask-dock__question {
-  font: 600 var(--tm-font-size-md) / 1.25 var(--tm-font-ui);
+  font: var(--tm-font-weight-medium) var(--tm-font-size-md) / 1.25 var(--tm-font-ui);
 }
 
 .tmui-ask-dock__actions {
@@ -74,6 +76,6 @@
 .tmui-ask-dock__more {
   flex: none;
   padding: 0 var(--tm-space-1);
-  font: 600 var(--tm-font-size-xs) / 1 var(--tm-font-ui);
-  opacity: 0.75;
+  color: var(--tm-text-muted);
+  font: var(--tm-font-weight-medium) var(--tm-font-size-xs) / 1 var(--tm-font-ui);
 }

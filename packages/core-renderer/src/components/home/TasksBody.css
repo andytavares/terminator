@@ -21,7 +21,7 @@
 }
 .pulse__count b {
   color: var(--tm-text-primary);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 .pulse__count:hover {
   background: var(--tm-overlay-subtle);
@@ -83,7 +83,7 @@
 .today-head__title {
   margin: var(--tm-space-1) 0 0;
   font-size: var(--tm-font-size-xl);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   line-height: 1.25;
 }
 .today-head__title b {
@@ -101,7 +101,7 @@
 .today-sect h2 {
   margin: 0;
   font-size: var(--tm-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 .today-sect__count {
   color: var(--tm-text-muted);
@@ -154,7 +154,7 @@
 }
 .live-now__cap b {
   overflow: hidden;
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

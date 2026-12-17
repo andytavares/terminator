@@ -18,7 +18,7 @@
 
 .about-dialog__name {
   font-size: var(--tm-font-size-lg);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
   letter-spacing: -0.02em;
 }
@@ -43,10 +43,9 @@
 }
 
 .about-dialog__row dt {
-  text-transform: none;
   letter-spacing: 0;
   font-size: var(--tm-font-size-sm);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-secondary);
 }
 
@@ -60,7 +59,7 @@
 .about-dialog__section {
   margin: 16px 0 8px;
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-muted);
   text-align: left;
 }

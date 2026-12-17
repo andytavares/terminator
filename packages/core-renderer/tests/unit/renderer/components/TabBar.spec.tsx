@@ -198,23 +198,19 @@ describe('TabBar', () => {
       projectTabs: [{ id: 'git', label: 'Git', component: () => null }],
     })
     const topBarTabs = screen.getByRole('group', { name: 'Top bar tabs' })
-    expect(within(topBarTabs).getByText('Terminal')).toBeTruthy()
-    expect(within(topBarTabs).getByText('Git')).toBeTruthy()
+    const views = within(topBarTabs).getByRole('radiogroup', { name: 'Branch view' })
+    const terminal = within(views).getByRole('radio', { name: 'Terminal' })
+    expect(terminal.getAttribute('aria-checked')).toBe('true')
+    expect(within(views).getByRole('radio', { name: 'Git' }).getAttribute('aria-checked')).toBe(
+      'false'
+    )
     expect(screen.getAllByText('Terminal')).toHaveLength(1)
     expect(screen.getByRole('tablist')).toBeTruthy()
     expect(within(topBarTabs).queryByRole('tablist')).toBeNull()
   })
 
   it('renders extension-contributed tabs', () => {
-    renderTabBar({
-      projectTabs: [
-        {
-          id: 'git',
-          label: 'Git',
-          component: () => null,
-        },
-      ],
-    })
+    renderTabBar({ projectTabs: [{ id: 'git', label: 'Git', component: () => null }] })
     expect(screen.getByText('Git')).toBeTruthy()
   })
 
@@ -261,10 +257,10 @@ describe('TabBar — the close button', () => {
     await eventually(() => expect(screen.queryByText('bash')).toBeNull())
   })
 
-  it('calls onNewTab when + button is clicked', async () => {
+  it('calls onNewTab when the New tab button is clicked', async () => {
     const user = userEvent.setup()
     renderTabBar()
-    await user.click(screen.getByTitle('New tab (⌘T)'))
+    await user.click(screen.getByRole('button', { name: 'New tab' }))
     expect(mockOnNewTab).toHaveBeenCalled()
   })
 
@@ -308,7 +304,7 @@ describe('TabBar — calls onSelectProjectTab(null) when Terminal tab is clicked
       ],
       onSelectProjectTab,
     })
-    await user.click(screen.getByText('Terminal'))
+    await user.click(screen.getByRole('radio', { name: 'Terminal' }))
     expect(onSelectProjectTab).toHaveBeenCalledWith(null)
   })
 })
@@ -327,7 +323,7 @@ describe('TabBar — calls onSelectProjectTab with tab id when extension tab is 
       ],
       onSelectProjectTab,
     })
-    await user.click(screen.getByText('Git'))
+    await user.click(screen.getByRole('radio', { name: 'Git' }))
     expect(onSelectProjectTab).toHaveBeenCalledWith('git')
   })
 
@@ -605,9 +601,11 @@ function setUpTabBarTheSessionBar(): void {
 describe('TabBar — the session bar states whose terminals it shows (US3, FR-013)', () => {
   setUpTabBarTheSessionBar()
 
-  it('names the branch that owns the tabs', () => {
+  it('leaves the repo and branch to the top bar title, so the tab row holds only terminals', () => {
     renderTabBar()
-    expect(screen.getByText(/main/).textContent).toContain('main')
+    const row = screen.getByRole('tablist')
+    expect(within(row).queryByText(/Terminator|main/)).toBeNull()
+    expect(within(row).getByRole('tab', { name: 'tests' })).toBeTruthy()
   })
 })
 

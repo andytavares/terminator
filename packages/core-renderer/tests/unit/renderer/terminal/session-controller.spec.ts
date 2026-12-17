@@ -516,6 +516,33 @@ describe('reading a choice prompt off the screen (054) — forgets the prompt as
   })
 })
 
+describe('reading a choice prompt off the screen — a redraw while the prompt is still up', () => {
+  it('keeps the prompt when the choice is still on screen after output moves', async () => {
+    await createTerminalSession(terminalRequest())
+    screenRows = PROMPT_ROWS
+    capturedCtorArgs[0].hooks!.onIdle!()
+    capturedCtorArgs[0].hooks!.onBusy!()
+    expect(sessionOf('session-123')!.choicePrompt).toEqual(PROMPT)
+  })
+
+  it('does not raise the prompt again while the answer echoes, though it is still on screen', async () => {
+    await createTerminalSession(terminalRequest())
+    screenRows = PROMPT_ROWS
+    capturedCtorArgs[0].hooks!.onIdle!()
+    capturedCtorArgs[0].hooks!.onInput!('1')
+    vi.setSystemTime(1000)
+    capturedCtorArgs[0].hooks!.onBusy!()
+    expect(sessionOf('session-123')!.choicePrompt ?? null).toBeNull()
+  })
+
+  it('waits for the screen to settle before raising a prompt that output draws', async () => {
+    await createTerminalSession(terminalRequest())
+    screenRows = PROMPT_ROWS
+    capturedCtorArgs[0].hooks!.onBusy!()
+    expect(sessionOf('session-123')!.choicePrompt ?? null).toBeNull()
+  })
+})
+
 describe('reading a choice prompt off the screen (054) — refreshes the latest line of a session that never settles, once a second', () => {
   it('refreshes the latest line of a session that never settles, once a second', async () => {
     await createTerminalSession(terminalRequest())
@@ -544,11 +571,20 @@ describe('reading a choice prompt off the screen — tells main, so the phone ca
     await createTerminalSession(terminalRequest())
     screenRows = PROMPT_ROWS
     capturedCtorArgs[0].hooks!.onIdle!()
+    screenRows = ['⏺ Wrote 1 line to a.txt', '']
     capturedCtorArgs[0].hooks!.onBusy!()
     expect(terminalApi.reportChoicePrompt.mock.calls).toEqual([
       ['session-123', PROMPT],
       ['session-123', null],
     ])
+  })
+
+  it('reports nothing when output redraws the same prompt', async () => {
+    await createTerminalSession(terminalRequest())
+    screenRows = PROMPT_ROWS
+    capturedCtorArgs[0].hooks!.onIdle!()
+    capturedCtorArgs[0].hooks!.onBusy!()
+    expect(terminalApi.reportChoicePrompt).toHaveBeenCalledTimes(1)
   })
 
   it('reports nothing when the screen settles again on the same prompt', async () => {
@@ -660,6 +696,13 @@ describe('answerChoice (054)', () => {
   it('types the option number when the prompt is still on screen', () => {
     expect(answerChoice('s1', 2)).toBe(true)
     expect(terminalApi.input).toHaveBeenCalledWith('s1', '2')
+  })
+
+  it('takes the ask down once answered, though the question stays on screen while it echoes', () => {
+    answerChoice('s1', 2)
+    vi.setSystemTime(1000)
+    capturedCtorArgs[0].hooks!.onBusy!()
+    expect(sessionOf('s1')!.choicePrompt ?? null).toBeNull()
   })
 
   it('sends nothing and drops the buttons when the prompt has changed', () => {

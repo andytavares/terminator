@@ -7,7 +7,7 @@
  * the core's stylesheets. The first block is the dark default; the second, chosen
  * by the data-theme attribute, replaces what differs. The light values are WCAG
  * AA verified against their surfaces (TAV-8), including once composited under
- * the diff tints. The values are ADR 174's Night (dark) and Day (light).
+ * the diff tints. The values are ADR 179's Night (dark) and ADR 174's Day (light).
  */
 :root {
   /* Every control of a size is one height: fields, selects, buttons and icon buttons. */
@@ -27,9 +27,9 @@
   --tm-bg-card-hover: #202537;
   /* A field: one step lighter than the canvas, so it reads as a place to type. */
   --tm-bg-input: #181c28;
-  --tm-text-primary: #e9ecf6;
-  --tm-text-secondary: #a8afc6;
-  --tm-text-muted: #848ca6;
+  --tm-text-primary: #cdd1d9;
+  --tm-text-secondary: #acb3c0;
+  --tm-text-muted: #8991a1;
   /* Disabled text only: it is below AA, which WCAG allows for an inactive control. */
   --tm-text-faint: #5b627a;
   /* Hairlines: region edges and cards (1.18:1 on the canvas), and what you can click (1.36:1).
@@ -38,65 +38,65 @@
   --tm-border-strong: rgba(170, 185, 235, 0.16);
   --tm-border-control: rgba(170, 185, 235, 0.5);
   /* Twilight: selection, focus and links. It is light here, so the text on it is dark. */
-  --tm-accent: #93a4ff;
+  --tm-accent: #90a3d4;
   --tm-on-accent: #0c1020;
   /* The accent as text or an icon. Here one value does both jobs. */
-  --tm-accent-text: #93a4ff;
+  --tm-accent-text: #90a3d4;
   /* Hover for a filled accent control. It lightens here, so the dark text keeps AA. */
-  --tm-accent-hover: #a9b6ff;
-  --tm-accent-dim: rgba(147, 164, 255, 0.14);
-  --tm-accent-glow: rgba(147, 164, 255, 0.32);
+  --tm-accent-hover: #a1b3e2;
+  --tm-accent-dim: rgba(144, 163, 212, 0.14);
+  --tm-accent-glow: rgba(144, 163, 212, 0.28);
   /* Coral and mint. */
-  --tm-danger: #ff7062;
-  --tm-success: #3fe0a5;
-  --tm-warning: #ff8a4c;
-  --tm-warning-dim: rgba(255, 138, 76, 0.1);
-  --tm-danger-dim: rgba(255, 112, 98, 0.13);
-  /* Amber marks an Ask or a Handoff and nothing else (ADR 174). One fill in both themes. */
-  --tm-ask: #ffbf2f;
+  --tm-danger: #d6867f;
+  --tm-success: #7dbb9a;
+  --tm-warning: #dd9878;
+  --tm-warning-dim: rgba(221, 152, 120, 0.1);
+  --tm-danger-dim: rgba(214, 134, 127, 0.13);
+  /* Amber marks an Ask or a Handoff and nothing else (ADR 174). Day keeps ADR 174's fill (ADR 179). */
+  --tm-ask: #e1b66c;
   --tm-on-ask: #1b1400;
   /* Amber as text or an icon. */
-  --tm-ask-text: #ffbf2f;
-  --tm-ask-dim: rgba(255, 191, 47, 0.12);
+  --tm-ask-text: #e1b66c;
+  --tm-ask-dim: rgba(225, 182, 108, 0.12);
   /* The primary button's fill is ink, the text colour. Its label is the page colour. */
   --tm-ink: var(--tm-text-primary);
   --tm-on-ink: var(--tm-bg-base);
   /* Progress tracks: the unfilled bar, the part already done, and a dot for something idle. */
   --tm-track: #1f2433;
-  --tm-track-done: #4a5699;
+  --tm-track-done: #4d5791;
   --tm-idle: #444b62;
   /* Work an agent produced for the reader alone: private notes, findings. Violet. */
-  --tm-agent: #c3a6ff;
-  --tm-agent-dim: rgba(195, 166, 255, 0.1);
+  --tm-agent: #b8a8d8;
+  --tm-agent-dim: rgba(184, 168, 216, 0.1);
   /* Who wrote it: you, an agent, or a teammate. A lane is a left edge, never a state. */
-  --tm-lane-you: #93a4ff;
-  --tm-lane-you-bg: rgba(147, 164, 255, 0.14);
+  --tm-lane-you: #90a3d4;
+  --tm-lane-you-bg: rgba(144, 163, 212, 0.14);
   --tm-lane-agent: var(--tm-agent);
   --tm-lane-agent-bg: var(--tm-agent-dim);
-  --tm-lane-people: #5fc4d4;
-  --tm-lane-people-bg: rgba(95, 196, 212, 0.1);
+  --tm-lane-people: #7db6bd;
+  --tm-lane-people-bg: rgba(125, 182, 189, 0.1);
   /* Whether it blocks the merge: a dot plus a word, never a row wash. */
   --tm-state-blocking: var(--tm-danger);
   --tm-state-attention: var(--tm-warning);
   --tm-state-ready: var(--tm-success);
-  --tm-diff-added-bg: rgba(63, 224, 165, 0.1);
-  --tm-diff-removed-bg: rgba(255, 112, 98, 0.1);
-  --tm-diff-added-word-bg: rgba(63, 224, 165, 0.2);
-  --tm-diff-removed-word-bg: rgba(255, 112, 98, 0.2);
+  --tm-diff-added-bg: rgba(125, 187, 154, 0.1);
+  --tm-diff-removed-bg: rgba(214, 134, 127, 0.1);
+  --tm-diff-added-word-bg: rgba(125, 187, 154, 0.2);
+  --tm-diff-removed-word-bg: rgba(214, 134, 127, 0.2);
   /* The contribution heatmap's levels: 0 is a day with nothing, 4 is the busiest. */
   --tm-heat-0: #1f2433;
-  --tm-heat-1: #14532d;
-  --tm-heat-2: #16a34a;
-  --tm-heat-3: #22c55e;
-  --tm-heat-4: #4ade80;
-  --tm-syntax-comment: #9a9ac0;
-  --tm-syntax-keyword: #cf9ee8;
-  --tm-syntax-string: #4ade80;
-  --tm-syntax-tag: #e47171;
-  --tm-syntax-literal: #6cc9d9;
-  --tm-syntax-number: #e0a361;
-  --tm-syntax-title: #7fb8f0;
-  --tm-syntax-attribute: #e2c07e;
+  --tm-heat-1: #2c4a37;
+  --tm-heat-2: #467557;
+  --tm-heat-3: #639b77;
+  --tm-heat-4: #82be96;
+  --tm-syntax-comment: #8e91a5;
+  --tm-syntax-keyword: #be9cce;
+  --tm-syntax-string: #8fbf98;
+  --tm-syntax-tag: #d18885;
+  --tm-syntax-literal: #84bcc6;
+  --tm-syntax-number: #d5a77b;
+  --tm-syntax-title: #8cb2d9;
+  --tm-syntax-attribute: #d3bb8a;
   /* Translucent layers over whatever surface is beneath.
      Extension stylesheets reached for rgba(255,255,255,alpha) ~350 times for
      these — a hairline border, a faint hover fill, a raised strip. Every one
@@ -138,44 +138,52 @@
   --tm-layer-modal: 300;
   --tm-layer-toast: 400;
   /* Martian Mono has no box-drawing (U+2500-257F) or prompt arrow (U+276F, U+279C) glyphs.
-     The system faces after it draw those, glyph by glyph. */
-  --tm-font-mono: 'Martian Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+     The system faces after it draw those, glyph by glyph.
+     The narrow face is Martian Mono at its narrowest width, for code and terminals (ADR 179). */
+  --tm-font-mono:
+    'Martian Mono Narrow', 'Martian Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas,
+    monospace;
   /* The type scale: every font-size is one of these. */
   --tm-font-size-xs: 11px;
   --tm-font-size-sm: 12px;
   --tm-font-size-md: 13px;
   --tm-font-size-lg: 15px;
-  --tm-font-size-xl: 18px;
-  --tm-font-size-2xl: 22px;
-  /* A page headline, and the largest any text gets (ADR 174). */
-  --tm-font-size-headline: 24px;
+  --tm-font-size-xl: 15px;
+  --tm-font-size-2xl: 16px;
+  /* A page headline, and the largest any text gets (ADR 179). */
+  --tm-font-size-headline: 18px;
   /* A field on a phone: iOS Safari zooms into a focused field under 16px. */
   --tm-font-size-touch: 16px;
-  --tm-font-size-display: 24px;
+  --tm-font-size-display: 18px;
+  /* Every font-weight is one of these (ADR 179). */
+  --tm-font-weight-regular: 400;
+  --tm-font-weight-medium: 500;
+  --tm-font-weight-strong: 600;
   --tm-font-ui:
     'Instrument Sans Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   /* The terminal's 16 colours. Terminals stay dark in the light theme (ADR 174).
-     So only this block defines them. */
+     So only this block defines them. Programs colour their output with them, so the
+     hues stay clear of grey (ADR 180). */
   --tm-term-bg: #0b0d14;
-  --tm-term-fg: #e9ecf6;
-  --tm-term-cursor: #d5dbee;
-  --tm-term-selection: rgba(147, 164, 255, 0.3);
+  --tm-term-fg: #cdd1d9;
+  --tm-term-cursor: #c7cbd3;
+  --tm-term-selection: rgba(149, 171, 216, 0.3);
   --tm-term-black: #1f2433;
-  --tm-term-red: #ff7062;
-  --tm-term-green: #3fe0a5;
-  --tm-term-yellow: #ffbf2f;
-  --tm-term-blue: #93a4ff;
-  --tm-term-magenta: #c3a6ff;
-  --tm-term-cyan: #70d6ee;
-  --tm-term-white: #c9cfe0;
-  --tm-term-bright-black: #6c748e;
-  --tm-term-bright-red: #ff958a;
-  --tm-term-bright-green: #7aeec2;
-  --tm-term-bright-yellow: #ffd36e;
-  --tm-term-bright-blue: #b8c3ff;
-  --tm-term-bright-magenta: #dac8ff;
-  --tm-term-bright-cyan: #9fe5f5;
-  --tm-term-bright-white: #ffffff;
+  --tm-term-red: #ee857e;
+  --tm-term-green: #4fc08b;
+  --tm-term-yellow: #e1b34d;
+  --tm-term-blue: #7ea6f9;
+  --tm-term-magenta: #c190e4;
+  --tm-term-cyan: #03bcd8;
+  --tm-term-white: #b9bec8;
+  --tm-term-bright-black: #767c88;
+  --tm-term-bright-red: #fea69e;
+  --tm-term-bright-green: #7dd7a8;
+  --tm-term-bright-yellow: #f5cf7d;
+  --tm-term-bright-blue: #a3c0fe;
+  --tm-term-bright-magenta: #d7adf6;
+  --tm-term-bright-cyan: #60d3ee;
+  --tm-term-bright-white: #dbdee5;
 }
 
 [data-theme='light'] {
@@ -203,6 +211,7 @@
   --tm-warning: #b0430a;
   --tm-warning-dim: rgba(176, 67, 10, 0.1);
   --tm-danger-dim: rgba(199, 48, 34, 0.09);
+  --tm-ask: #ffbf2f;
   /* Amber is too light to read on a light page, so its text deepens. */
   --tm-ask-text: #855600;
   --tm-ask-dim: rgba(242, 169, 0, 0.16);

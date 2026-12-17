@@ -703,3 +703,21 @@ describe('pty-manager — no linked issue', () => {
     manager.kill('env-2')
   })
 })
+
+describe('pty-manager — colour depth', () => {
+  it('tells programs the terminal draws 24-bit colour, though the app was started without it', async () => {
+    vi.stubEnv('COLORTERM', undefined)
+    const manager = await makeManager()
+    manager.spawnSession({
+      sessionId: 'env-3',
+      cwd: '/tmp',
+      shell: '/bin/sh',
+      type: 'human',
+      origin: 'app',
+    })
+
+    expect((await lastSpawnEnv()).COLORTERM).toBe('truecolor')
+    manager.kill('env-3')
+    vi.unstubAllEnvs()
+  })
+})

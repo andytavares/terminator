@@ -20,7 +20,7 @@
 
 .deck-work-heading h2 {
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-muted);
 }
 
@@ -30,7 +30,6 @@
   display: block;
   padding: var(--tm-space-2) var(--tm-space-3);
   border-top: 1px solid var(--tm-border);
-  font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
   color: var(--tm-text-faint);
   white-space: nowrap;

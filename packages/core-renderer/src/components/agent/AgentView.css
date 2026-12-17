@@ -175,7 +175,7 @@
   align-items: center;
   gap: var(--tm-space-2);
   font-size: var(--tm-font-size-xl);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .agent-ask__title svg {
@@ -334,7 +334,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--tm-space-2);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--agent-rail, var(--tm-text-primary));
 }
 
@@ -797,7 +797,7 @@
 }
 
 .agent-changes__count {
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .agent-changes__added,
@@ -1180,7 +1180,7 @@
   display: flex;
   align-items: center;
   gap: var(--tm-space-2);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .agent-offer__title svg {

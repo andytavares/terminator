@@ -29,12 +29,6 @@
 
 .login__title {
   margin: 0;
-  font-family: var(--tm-font-ui);
-  font-size: var(--tm-font-size-headline);
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: -0.012em;
-  color: var(--tm-text-primary);
 }
 
 .login__lede {
@@ -87,7 +81,7 @@
   color: var(--tm-bg-base);
   font-family: var(--tm-font-ui);
   font-size: var(--tm-font-size-touch);
-  font-weight: 550;
+  font-weight: var(--tm-font-weight-medium);
   cursor: pointer;
   transition: opacity 0.15s;
 }

@@ -6,10 +6,9 @@
 
 .dialog__label {
   display: block;
-  text-transform: none;
   letter-spacing: 0;
   font-size: var(--tm-font-size-sm);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-secondary);
   margin-bottom: 5px;
 }
@@ -90,7 +89,6 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  text-transform: none;
   letter-spacing: normal;
   font-size: var(--tm-font-size-sm);
   color: var(--tm-text-secondary);

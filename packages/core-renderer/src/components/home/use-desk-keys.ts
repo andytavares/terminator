@@ -7,7 +7,7 @@ import type { HomeViewName } from './home-view'
 
 export type DeskKeyCommand =
   | { kind: 'move'; step: 1 | -1 }
-  | { kind: 'open' | 'reply' | 'done' | 'snooze' | 'terminal' | 'escape' | 'go-to' }
+  | { kind: 'open' | 'reply' | 'settle' | 'snooze' | 'terminal' | 'escape' | 'go-to' }
   | { kind: 'choose'; number: number }
   | { kind: 'view'; view: HomeViewName }
 
@@ -17,7 +17,7 @@ const LETTER_COMMANDS: Record<string, DeskKeyCommand> = {
   j: { kind: 'move', step: 1 },
   k: { kind: 'move', step: -1 },
   r: { kind: 'reply' },
-  e: { kind: 'done' },
+  e: { kind: 'settle' },
   h: { kind: 'snooze' },
   t: { kind: 'terminal' },
   g: { kind: 'go-to' },

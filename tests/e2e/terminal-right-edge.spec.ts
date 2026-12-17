@@ -186,7 +186,24 @@ async function paddingIsTheTerminalsColour(): Promise<void> {
 /** A flow's steps in order, each titled for the behaviour it checks. */
 type Steps = Array<[title: string, body: () => Promise<void>]>
 
+// The terminal draws in the narrow mono face (ADR 179): a cell is 0.60 of the 13px font size.
+// The wide face's default width would make it 0.70, so this fails if the narrow face is lost.
+const TERMINAL_FONT_PX = 13
+const NARROW_ADVANCE_EM = 0.6
+
+/** One cell's width, from the full-width ruler: the screen's width over its columns. */
+async function cellIsNarrow(page: Page): Promise<void> {
+  await page.locator(PANE_SCREEN).click()
+  await page.keyboard.type(RULER_COMMAND)
+  await expect.poll(rulerRowIndex).toBeGreaterThanOrEqual(0)
+  const rows = await readTerminalRowsIn(page.locator(PANE_SCREEN))
+  const cols = rows[await rulerRowIndex()].length
+  const screenWidth = await page.locator(PANE_SCREEN).evaluate((el) => el.clientWidth)
+  expect(screenWidth / cols / TERMINAL_FONT_PX).toBeCloseTo(NARROW_ADVANCE_EM, 1)
+}
+
 const RIGHT_EDGE_STEPS: Steps = [
+  ['single pane: a cell is the narrow mono width', () => cellIsNarrow(handle.page)],
   [
     'single pane: the scrollbar has its real width and no text runs under it',
     () => expectTextClearOfScrollbar('.terminal-pane__container'),

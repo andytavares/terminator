@@ -78,7 +78,6 @@
 
 .terminal-row__bell {
   flex: 0 0 auto;
-  font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
   color: var(--tm-text-primary);
   font-variant-numeric: tabular-nums;

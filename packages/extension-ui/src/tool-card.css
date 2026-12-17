@@ -36,7 +36,7 @@
 }
 
 .tmui-tool-card__title {
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   flex: none;
 }
 
@@ -89,7 +89,7 @@
   font-size: var(--tm-font-size-sm);
 }
 .tmui-tool-card--row .tmui-tool-card__title {
-  font-weight: 400;
+  font-weight: var(--tm-font-weight-regular);
   color: var(--tm-text-secondary);
 }
 .tmui-tool-card--row .tmui-tool-card__detail {

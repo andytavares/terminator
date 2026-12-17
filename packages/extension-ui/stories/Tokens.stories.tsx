@@ -1,6 +1,6 @@
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect } from 'storybook/test'
+import { expect, within } from 'storybook/test'
 
 const GROUPS: Record<string, string[]> = {
   Surfaces: ['bg-base', 'bg-surface', 'bg-elevated', 'bg-card', 'bg-card-hover', 'bg-input'],
@@ -84,5 +84,39 @@ export const Light: Story = {
   play: async () => {
     await expect(document.documentElement.getAttribute('data-theme')).toBe('light')
     await expectDistinctHeatLevels()
+  },
+}
+
+const MONO_SAMPLE = 'MMMMMMMMMM'
+// Latin-ext and Cyrillic letters alone, in the narrow face with a proportional fallback: a letter the face
+// lacks falls to serif and comes out wider, which in a terminal overflows its cell.
+const EXTENDED_SAMPLE = 'ĀāŌōŠšЖжҚқ'
+
+/** Martian Mono at width 75 advances 0.60em a character; at its default width it is 0.70em. */
+export const MonoWidth: Story = {
+  render: () => (
+    <>
+      <span style={{ fontFamily: 'var(--tm-font-mono)', fontSize: 100, whiteSpace: 'pre' }}>
+        {MONO_SAMPLE}
+      </span>
+      <br />
+      <span
+        style={{ fontFamily: "'Martian Mono Narrow', serif", fontSize: 100, whiteSpace: 'pre' }}
+      >
+        {EXTENDED_SAMPLE}
+      </span>
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    await document.fonts.load(`100px ${tokenValue('--tm-font-mono')}`, MONO_SAMPLE)
+    const sample = within(canvasElement).getByText(MONO_SAMPLE)
+    const advance = sample.getBoundingClientRect().width / MONO_SAMPLE.length
+    await expect(advance).toBeGreaterThanOrEqual(59)
+    await expect(advance).toBeLessThanOrEqual(61)
+    await document.fonts.load("100px 'Martian Mono Narrow'", EXTENDED_SAMPLE)
+    const extended = within(canvasElement).getByText(EXTENDED_SAMPLE)
+    const extendedAdvance = extended.getBoundingClientRect().width / EXTENDED_SAMPLE.length
+    await expect(extendedAdvance).toBeGreaterThanOrEqual(59)
+    await expect(extendedAdvance).toBeLessThanOrEqual(61)
   },
 }

@@ -16,7 +16,7 @@
 .ap-panel h5,
 .ap-ask h5 {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   font-size: var(--tm-font-size-sm);
   line-height: 1.2;
   display: flex;

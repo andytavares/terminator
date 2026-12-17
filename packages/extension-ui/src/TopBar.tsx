@@ -23,8 +23,8 @@ export interface TopBarProps {
   actions?: React.ReactNode
 }
 
-/** The bar over a page: back and forward, the place's title and tabs, the command field in the
- * centre, and the page's actions on the right. */
+/** The bar over a page: back and forward, the place's title and tabs, then at the right end the
+ * command field and the page's actions. */
 export function TopBar({ actions, ...props }: TopBarProps): React.JSX.Element {
   return (
     <header className="tmui-top-bar">

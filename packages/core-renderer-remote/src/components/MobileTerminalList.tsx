@@ -3,6 +3,7 @@ import { ArrowUp, Bug, Plus, Search } from 'lucide-react'
 import type { Workspace, TerminalSession } from '../api/remote-client'
 import { basename, terminalTitle } from '../terminal-title'
 import { MobileAskSheet } from './MobileAskSheet'
+import '../headline.css'
 
 interface ContextMenuState {
   sessionId: string
@@ -296,7 +297,7 @@ function ListHeadline({ terminals }: { terminals: TerminalSession[] }) {
   return (
     <header className="mobile-list__header">
       <p className="mobile-list__date">{today}</p>
-      <h1 className="mobile-list__headline">{headline(terminals)}</h1>
+      <h1 className="mobile-list__headline remote-headline">{headline(terminals)}</h1>
     </header>
   )
 }

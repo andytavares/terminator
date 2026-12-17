@@ -69,7 +69,7 @@
 .wall-tile__task {
   flex: none;
   max-width: 45%;
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-term-fg);
   white-space: nowrap;
   overflow: hidden;
@@ -79,7 +79,6 @@
 .wall-tile__where {
   flex: 1;
   min-width: 0;
-  font-family: var(--tm-font-mono);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -87,7 +86,6 @@
 
 .wall-tile__age {
   flex: none;
-  font-family: var(--tm-font-mono);
   color: var(--tm-term-bright-black);
   font-variant-numeric: tabular-nums;
 }
@@ -120,7 +118,6 @@
 
 .wall-tile__metrics {
   flex: none;
-  font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
   color: var(--tm-text-muted);
   font-variant-numeric: tabular-nums;
