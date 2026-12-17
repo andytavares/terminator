@@ -1,8 +1,8 @@
 import { type JSX, useCallback, useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { UnifiedSidebar } from './components/sidebar/UnifiedSidebar'
-import { DeckPlaces } from './components/sidebar/DeckPlaces'
-import { DeckFooter, DeckHead } from './components/sidebar/DeckChrome'
+import { AppBand } from './components/sidebar/AppBand'
+import { DeckHead } from './components/sidebar/DeckChrome'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { GlobalMetricsBar } from './components/AppShellParts'
 import type { ShellCommands } from './quick-actions/use-core-quick-actions'
@@ -49,7 +49,10 @@ export function App(): JSX.Element {
       <TopBarSlotsProvider>
         <div className="app-layout">
           <div className="app-body">
-            <ShellDeck windows={windows} palette={palette} onNewScratch={launch.newScratch} />
+            {/* The places own the window's left edge, full height, so they stay put whether or
+                not the deck is showing (ADR 178). */}
+            <AppBand onOpenQuickActions={palette.open} onOpenSettings={windows.openSettings} />
+            <ShellDeck windows={windows} onNewScratch={launch.newScratch} />
             <MainArea
               onNewTab={launch.newTab}
               onOpenQuickActions={palette.open}
@@ -246,12 +249,11 @@ function useShellCommands({ windows, launch, note }: CommandsInput): ShellComman
 
 interface ShellDeckProps {
   windows: ShellWindows
-  palette: QuickActionsPanel
   onNewScratch: () => void
 }
 
-/** The deck: its places over the work, wired to the registry's tabs and the scratch view. */
-function ShellDeck({ windows, palette, onNewScratch }: ShellDeckProps): JSX.Element {
+/** The deck: the work, wired to the registry's tabs and the scratch view. */
+function ShellDeck({ windows, onNewScratch }: ShellDeckProps): JSX.Element {
   const activeWorkspaceTabId = useExtensionRegistry((s) => s.activeWorkspaceTabId)
   // No `sessions` here: they change every second while a terminal prints.
   const shown = useShownInMain()
@@ -266,17 +268,8 @@ function ShellDeck({ windows, palette, onNewScratch }: ShellDeckProps): JSX.Elem
       activeScratchSessionId={activeScratchSessionId}
       onSelectScratchSession={(sessionId) => revealSession(sessionId)}
       visible={windows.sidebarVisible}
-      top={
-        <>
-          <DeckHead onHide={windows.toggleSidebar} />
-          <DeckPlaces />
-        </>
-      }
-      bottom={
-        <DeckFooter onOpenQuickActions={palette.open} onOpenSettings={windows.openSettings}>
-          {showMetrics && <GlobalMetricsBar />}
-        </DeckFooter>
-      }
+      top={<DeckHead onHide={windows.toggleSidebar} />}
+      bottom={showMetrics && <GlobalMetricsBar />}
     />
   )
 }

@@ -1,0 +1,138 @@
+/*
+ * The places: one narrow rail down the window's left edge (ADR 178).
+ *
+ * A rail rather than a list in the deck, because these are the app's
+ * destinations and not part of the work: they keep their place when ⌘B hides
+ * the deck, and the deck opens on the work.
+ *
+ * Each icon has its caption written under it (ADR 161, 169). A caption wraps at
+ * spaces to two lines, then ends in an ellipsis. The accessible name and
+ * tooltip still carry the full name.
+ */
+.app-band {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: var(--band-w);
+  box-sizing: border-box;
+  padding: var(--tm-space-2) 2px;
+  background: var(--tm-bg-surface);
+  border-right: 1px solid var(--tm-border);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.app-band::-webkit-scrollbar {
+  display: none;
+}
+
+.app-band__places,
+.app-band__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Quick actions, the notifications and Settings sit at the far end: they open things, they
+   are not places. */
+.app-band__foot {
+  margin-top: auto;
+  padding-top: var(--tm-space-2);
+}
+
+.app-band__entry {
+  flex: 0 0 auto;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  position: relative;
+  min-width: 0;
+  padding: 6px 4px 5px;
+  border: 0;
+  border-radius: var(--tm-radius-sm);
+  background: transparent;
+  color: var(--tm-text-secondary);
+  cursor: pointer;
+}
+
+.app-band__entry:hover {
+  color: var(--tm-text-primary);
+  background: var(--tm-bg-card-hover);
+}
+
+.app-band__entry:focus-visible {
+  outline: 2px solid var(--tm-text-primary);
+  outline-offset: -2px;
+}
+
+.app-band__entry--current {
+  background: var(--tm-bg-elevated);
+  color: var(--tm-text-primary);
+}
+
+/* The current entry's marker: a bar on the left edge rather than an accent fill. */
+.app-band__entry--current::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--tm-accent-text);
+}
+
+.app-band__icon {
+  display: grid;
+  place-items: center;
+}
+
+.app-band__icon svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.app-band__label {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: center;
+  font-size: var(--tm-font-size-xs);
+  line-height: 1.2;
+}
+
+.app-band__count {
+  position: absolute;
+  top: 1px;
+  right: 4px;
+  padding: 0 4px;
+  border-radius: var(--tm-radius-xs);
+  background: var(--tm-bg-elevated);
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-font-size-xs);
+  line-height: 1.4;
+  color: var(--tm-text-muted);
+}
+
+/* Amber marks an ask: Home's count is the work waiting on the operator. */
+.app-band__count--ask {
+  background: var(--tm-ask);
+  color: var(--tm-on-ask);
+  font-weight: 700;
+}
+
+.app-band__dot {
+  position: absolute;
+  top: 5px;
+  right: 14px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tm-warning);
+  pointer-events: none;
+}

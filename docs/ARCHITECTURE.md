@@ -379,13 +379,8 @@ The primary navigation is a single resizable sidebar (`UnifiedSidebar`) that lis
 ```
 UnifiedSidebar (packages/core-renderer/src/components/sidebar/UnifiedSidebar.tsx)
 ├── SidebarHeader                     — two bands, and no more (FR-033)
-│   ├── AppBand — every app-level surface as one compact row of icons: core's
-│   │     Home and Overview, the `contributes.globalTab` entries, and the
-│   │     notification bell pushed to the
-│   │     far edge. Each entry writes its caption under its icon, wrapping to
-│   │     two lines in the 64px band; a tab's optional `caption` (else its
-│   │     `label`) is the text, and `label` stays the accessible name and
-│   │     tooltip (ADR 033, ADR 161, ADR 169).
+│   ├── (AppBand sits outside the deck now, at the window's left edge, so ⌘B
+│   │     leaves it. Each place has its caption under its icon. ADR 161, 169, 178.)
 │   └── search row — search, FilterMenu, DisplayMenu, "+ repo". These act on
 │         the list below, which is why they sit here and not in the band.
 ├── [list] RepoList (SidebarList.tsx) — the repos in drawn order, repo drag
@@ -489,7 +484,7 @@ Two core global tabs draw every session from one view model. `useSessionFacts` b
 - **Work threads.** `home/work-threads.ts` is pure. It joins session facts, extension `facets` and tickets on one string key per piece of work: a stored task's lane, else the ticket, else `repoRoot#branch`, else the session. It derives the state ([ADR 127](adr/127-a-task-is-the-unit-of-work.md)), the now line and the pull request chip. There is no stage. `useWorkThreads` supplies the inputs. `TaskList` groups them by state (Quiet and Done fold), by repo, or not at all. Archived tasks are left out and listed in the footer. `ThreadDrawer` is the shared `Drawer` (a modal shell, so Escape and focus return are the shell's).
 - **Transcripts.** `agents/transcript-usage.ts` reads a Claude Code transcript once per `message.id` for tokens by model. `shared/agents/model-prices.ts` turns them into an estimated cost. `agents:usage` serves the drawer's per-session figures and Insights' tokens and cost. `home:thread-summary` (`home/thread-summary.ts`) runs Claude Code headless with no tools over the agents' latest messages and the pull request. It writes the drawer's summary, with a two-minute cooldown.
 - **Insights** (`components/home/Insights*.tsx`, `home/insights.ts`) is the second `useHomeView` view. Each card is titled by the question it answers, and states why when it has no honest number. An extension adds a section with `contributes.insightsSection` (the old `homeSection`, ADR 116), drawn as a frame. Core reads published measures only by the ids in `HOME_MEASURES` and the ask action `SEND_TO_AGENT_ACTION` (both exported from the SDK). It takes the wording of a measure from the measure's own `question` and `detail`. An extension adds a way to run work in Start work with `contributes.startWorkOptions`.
-- **The deck on Home.** No place hides the deck, Home included, because it holds the way to every other place (ADR 175). `toggleSidebar` (⌘B) hides and shows it everywhere.
+- **The band and the deck.** `AppBand` (`components/sidebar/AppBand.tsx`) is a 60px band at the window's left edge (ADR 178). It lists the places, each an icon with its caption. Quick actions, notifications and Settings sit at its foot. The deck beside it holds only work: the Work heading, the grouping switch, search and the workspaces. The system meter closes the deck. No place hides the deck. ⌘B (`toggleSidebar`) hides and shows the deck, and the band stays.
 - **Start work** (`StartWork.tsx`, `start-work.ts`) is a modal opened by ⌘N, Quick Actions or the header button. It offers tickets from `integrations`, a prompt, and a branch or a scratch terminal, run as a Claude agent, a terminal or a Foundry order.
 - **New chat** (`terminal/chat.ts`, `stores/chat-context.store.ts`, `components/agent/ChatContext.tsx`) opens an agent tab with no prompt, opened by ⌘⌥N, Quick Actions, Home's header or the Scratch row. `startChat` starts it under Scratch in a folder that `agents:chat-folder` makes. The chat context store holds the workspaces and folders attached before the first message. `sendFirstMessage` places them (a worktree per repo, or the repo's own checkout) and starts the session over there. It sends the first folder as `cwd` and the rest as ACP `additionalDirectories` (ADR 164).
 

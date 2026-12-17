@@ -21,7 +21,7 @@ const ASK_PARTS = [
   'packages/core-renderer/src/components/overview/WallTile.css',
   'packages/core-renderer/src/components/handoffs/**',
   'packages/core-renderer/src/components/NotificationPanel.css',
-  'packages/core-renderer/src/components/sidebar/{Deck,InboxSidebar}.css',
+  'packages/core-renderer/src/components/sidebar/{AppBand,InboxSidebar}.css',
   'packages/core-renderer-remote/src/mobile.css',
   'packages/core-renderer-remote/src/components/MobileAskSheet.tsx',
   'extensions/foundry/src/components/foundry.css',

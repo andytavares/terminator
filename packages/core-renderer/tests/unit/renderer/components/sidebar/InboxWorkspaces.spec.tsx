@@ -169,6 +169,12 @@ describe('InboxWorkspaces — a row', () => {
     expect(rowOf('web').textContent).toBe('webrunning1')
   })
 
+  it('shows neither a state nor a count on a workspace with no work', async () => {
+    renderSection([threadIn('a1', '/repos/api')])
+    await showSection(userEvent.setup())
+    expect(rowOf('web').textContent).toBe('web')
+  })
+
   it('marks only the workspace that has work needing you', async () => {
     renderSection([threadIn('a1', '/repos/api', 'needs-you'), threadIn('w1', '/repos/web')])
     await showSection(userEvent.setup())
@@ -204,7 +210,7 @@ describe('InboxWorkspaces — the needs-you marker in a task across workspaces',
 })
 
 describe('InboxWorkspaces — a task where two workspaces ask', () => {
-  it('marks every workspace with a lane that asks, and says running or idle on the rest', async () => {
+  it('marks every workspace with a lane that asks, and says running on the rest', async () => {
     const docs = { id: 'ws-docs', root: '/repos/docs', name: 'docs', color: '#333333' }
     const task = {
       ...threadIn('t1', '/repos/api', 'needs-you'),

@@ -24,7 +24,7 @@ export function HomeBadge(): null {
   return null
 }
 
-/** CPU and memory in a line short enough for the deck's footer. */
+/** CPU and memory in a line short enough for the foot of the deck. */
 export function GlobalMetricsBar(): JSX.Element {
   const { system } = useMetricsStore(useShallow((s) => ({ system: s.system })))
   const memory = system ? (system.memUsedBytes / 1024 ** 3).toFixed(1) : null

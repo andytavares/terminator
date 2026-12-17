@@ -24,6 +24,7 @@
   --state-working-fill: color-mix(in srgb, var(--tm-success) 14%, transparent);
 
   /* core layout measures — not design tokens */
+  --band-w: 60px;
   --sidebar-w: 252px;
   --sidebar-min-w: 220px;
   --sidebar-max-w: 480px;

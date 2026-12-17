@@ -17,7 +17,9 @@ let handle: AppHandle
 test.beforeAll(async () => {
   handle = await launchApp()
   await createWorkspace(handle.page, 'terminator', process.cwd())
-  await expect(handle.page.locator('.deck-place').first()).toBeVisible()
+  await expect(
+    handle.page.getByRole('navigation', { name: 'Places' }).getByRole('button').first()
+  ).toBeVisible()
 })
 
 test.afterAll(async () => {

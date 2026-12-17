@@ -955,6 +955,19 @@ describe('App — toggles sidebar when onMenuToggleSidebar event fires', () => {
   })
 })
 
+describe('App — the band', () => {
+  it('keeps the places in the band, outside the deck, while the deck is hidden', async () => {
+    setupApp({ activeWorkspaceId: 'ws-1' })
+    render(<App />)
+    act(() => main.events.toggleSidebar.deliver())
+    await waitFor(() =>
+      expect(screen.getByTestId('unified-sidebar').className).toContain('unified-sidebar--hidden')
+    )
+    const places = screen.getByRole('navigation', { name: 'Places' })
+    expect(screen.getByTestId('unified-sidebar').contains(places)).toBe(false)
+  })
+})
+
 describe('App — onSelectProject clears active global, workspace, and project tabs', () => {
   it('onSelectProject clears active global, workspace, and project tabs', () => {
     render(<App />)
