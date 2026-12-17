@@ -1,0 +1,19 @@
+packages/core-main/src/terminal/pty-manager.ts
+  s_abf12cd742979e::t_e87b51d3727211 99-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "439a7a3124524688c48be6f94b8c8f924a23d022",
+  "prompts": {},
+  "sessions": {
+    "s_abf12cd742979e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "817b7e63-872a-4c6a-93ec-fbf478b55ac0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
