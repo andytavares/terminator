@@ -233,7 +233,7 @@ async function captureForgeWithAnIdea(): Promise<void> {
 async function captureFloor(): Promise<void> {
   await openSurface('Ledger')
   await openSurface('Forge')
-  await runInFoundry(`document.querySelector('.fdry-orders button')?.click()`)
+  await runInFoundry(`document.querySelector('.fdry-order-open')?.click()`)
   await expect.poll(() => stationCount(handle)).toBeGreaterThan(0)
   write(join(SHOTS, '08e-foundry-floor.png'), await captureWindow())
 }

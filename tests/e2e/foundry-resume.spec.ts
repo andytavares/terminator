@@ -363,7 +363,7 @@ async function inboxRendersTheMove(): Promise<void> {
 /** Waits for the order's row in the Forge list, then opens it. */
 async function openOrderRowInView(id: string, missing: string): Promise<void> {
   const view = await extensionPage(handle, 'foundry')
-  const row = view.locator('.fdry-orders button', { hasText: id })
+  const row = view.locator('.fdry-order-open', { hasText: id })
   await expect(row, missing).toBeEnabled()
   await row.click()
 }

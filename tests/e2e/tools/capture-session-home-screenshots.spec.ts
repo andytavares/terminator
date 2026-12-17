@@ -94,7 +94,7 @@ async function settleOnHome(page: Page): Promise<void> {
 }
 
 test('capture Home and Insights', async () => {
-  handle = await launchApp(undefined, {}, { hideSidebarOnHome: true })
+  handle = await launchApp()
   const { page } = handle
   await page.setViewportSize({ width: 1440, height: 900 })
   await runQuickActionFromPanel(page, 'Toggle sidebar')
@@ -108,9 +108,10 @@ test('capture Home and Insights', async () => {
     .getByRole('region', { name: 'Tasks' })
     .getByRole('button', { name: TITLE, exact: true })
     .click()
-  await expect(page.getByRole('dialog', { name: TITLE })).toBeVisible()
+  const taskPage = page.getByRole('region', { name: TITLE })
+  await expect(taskPage).toBeVisible()
   await page.screenshot({ path: join(DOCS, '11c-home-task-drawer.png') })
-  await page.keyboard.press('Escape')
+  await taskPage.getByRole('button', { name: 'Home', exact: true }).click()
 
   await page.getByRole('radio', { name: 'Insights' }).click()
   await expect(page.getByText('How long do agents wait on me?')).toBeVisible()

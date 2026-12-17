@@ -274,13 +274,6 @@ async function pointerReachesFrame(locator: Locator, hover: Locator['hover']): P
     .toBe(true)
 }
 
-/** Home hides the branch tree by default (`ui.hideSidebarOnHome`); a spec that clicks the
- * sidebar from Home would find nothing there. A new profile is seeded with the tree shown,
- * unless the spec is about the default and asks for it. */
-export interface LaunchOptions {
-  hideSidebarOnHome?: boolean
-}
-
 const STUB_AGENT_SCRIPT = join(
   dirname(fileURLToPath(import.meta.url)),
   'fixtures',
@@ -299,20 +292,18 @@ function stubAgent(userDataDir: string) {
 }
 
 /** electron-store's file for the settings store (`name: 'settings'`); `global` is merged over the defaults. */
-function seedSettings(userDataDir: string, options: LaunchOptions): void {
+function seedSettings(userDataDir: string): void {
   const file = join(userDataDir, 'settings.json')
   if (existsSync(file)) return
   const agents = { default: 'claude', custom: [stubAgent(userDataDir)] }
-  const ui = options.hideSidebarOnHome === true ? {} : { ui: { hideSidebarOnHome: false } }
-  writeFileSync(file, JSON.stringify({ global: { ...ui, agents } }))
+  writeFileSync(file, JSON.stringify({ global: { agents } }))
 }
 
 export async function launchApp(
   userDataDir: string = e2eProfileDir(),
-  env: Record<string, string> = {},
-  options: LaunchOptions = {}
+  env: Record<string, string> = {}
 ): Promise<AppHandle> {
-  seedSettings(userDataDir, options)
+  seedSettings(userDataDir)
   const marker = launchMarker()
   const app = await startElectron(userDataDir, { ...env, ...marker.env })
   const output = keepOutput(app)
@@ -574,10 +565,10 @@ const exactly = (text: string): RegExp =>
   new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`)
 
 /** Runs a Quick Action the way an operator finds one they have no key for: the
- * band's Quick actions button, `/`, its name, then its row. The panel records
+ * deck's Quick actions button, `/`, its name, then its row. The panel records
  * the run in `quickActions.usage`, which is how the coverage map counts it. */
 export async function runQuickActionFromPanel(page: Page, label: string): Promise<void> {
-  await page.locator('.app-band__entry[aria-label="Quick actions (⌘P)"]').click()
+  await page.getByRole('button', { name: 'Quick actions (⌘P)' }).click()
   const panel = quickActionsPanel(page)
   await expect(panel.locator(':focus')).toHaveCount(1)
   await page.keyboard.press('/')

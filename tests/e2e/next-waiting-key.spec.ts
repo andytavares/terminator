@@ -54,7 +54,7 @@ test.describe('⌘⇧A jumps to the session that needs you', () => {
       await ringWhileAway(page, 0, 1)
       await openHome(page)
       await page.keyboard.press('Meta+Shift+A')
-      await expect(page.getByRole('heading', { name: 'Home' })).toBeHidden()
+      await expect(page.getByRole('region', { name: 'Home', exact: true })).toBeHidden()
       await expect(sessionTabs(page).nth(0)).toHaveClass(/tab-bar__tab--active/)
     })
   })

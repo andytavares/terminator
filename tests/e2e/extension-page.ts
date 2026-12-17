@@ -140,7 +140,9 @@ export async function openFromAppBand(
   bandLabel: string,
   urlPart: string
 ): Promise<ExtensionView> {
-  const entry = handle.page.locator(`.app-band__entry[aria-label="${bandLabel}"]`)
+  const entry = handle.page
+    .getByRole('navigation', { name: 'Places' })
+    .getByRole('button', { name: bandLabel, exact: true })
   await expect(entry).toBeVisible()
   await treeSettled(handle.page)
   if ((await entry.getAttribute('aria-current')) !== 'page') await entry.click()

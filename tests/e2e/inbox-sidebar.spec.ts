@@ -50,7 +50,11 @@ const terminalTabs = (page: Page) => page.locator('.tab-bar__tab--session')
 
 async function showInbox(page: Page): Promise<void> {
   await openSettingsSection(page, 'Interface')
-  await page.locator('#sidebar-mode').selectOption('inbox')
+  await page
+    .getByRole('region', { name: 'Settings' })
+    .getByRole('radiogroup', { name: 'Group work by' })
+    .getByRole('radio', { name: 'State' })
+    .click()
   await closeSettingsPanel(page)
 }
 
@@ -271,7 +275,7 @@ test('the Inbox adds, renames and removes a workspace', async () => {
   await expect(workspaces.getByRole('listitem', { name: 'quicknote' })).toBeVisible()
   await page.getByRole('button', { name: 'Actions for quicknote' }).click()
   await page.getByRole('menuitem', { name: 'Edit workspace' }).click()
-  await page.getByRole('dialog').getByRole('textbox').first().fill('notes')
+  await page.getByRole('dialog').getByRole('textbox', { name: 'Name' }).fill('notes')
   await page.click('.tmui-dialog__actions .tmui-button--primary')
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(workspaces.getByRole('listitem', { name: 'notes' })).toBeVisible()

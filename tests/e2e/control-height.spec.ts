@@ -28,9 +28,14 @@ test.afterAll(async () => {
   await closeApp(handle)
 })
 
+/** "Group work by": State stores 'inbox', Repo stores 'tree'. */
 async function showSidebarAs(page: Page, mode: 'inbox' | 'tree'): Promise<void> {
   await openSettingsSection(page, 'Interface')
-  await page.locator('#sidebar-mode').selectOption(mode)
+  await page
+    .getByRole('region', { name: 'Settings' })
+    .getByRole('radiogroup', { name: 'Group work by' })
+    .getByRole('radio', { name: mode === 'inbox' ? 'State' : 'Repo' })
+    .click()
   await closeSettingsPanel(page)
   // The Inbox loads lazily and the tree is hidden while it shows: wait for the one asked for.
   const inboxControls = page.locator('.inbox__controls')
@@ -109,13 +114,13 @@ test('every field and select on the core screens is one height', async () => {
   expect(found).toEqual([])
 })
 
-// The search box shares a 192px sidebar with the nav: a fixed-width field rule loaded later once
-// pushed it past the sidebar's edge.
-test('the settings search box fits inside the settings sidebar', async () => {
+// The search box sits in the page's header: a fixed-width field rule loaded later once pushed a
+// search box past the edge of the box that held it.
+test('the settings search box fits inside the settings header', async () => {
   const { page } = handle
   await openSettingsSection(page, 'Appearance')
   const search = await page.getByRole('searchbox', { name: 'Search settings' }).boundingBox()
-  const sidebar = await page.locator('.settings-panel__sidebar').boundingBox()
+  const header = await page.locator('.settings-panel__header').boundingBox()
   await closeSettingsPanel(page)
-  expect(search!.x + search!.width).toBeLessThanOrEqual(sidebar!.x + sidebar!.width)
+  expect(search!.x + search!.width).toBeLessThanOrEqual(header!.x + header!.width)
 })

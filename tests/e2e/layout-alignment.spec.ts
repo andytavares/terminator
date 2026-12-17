@@ -169,10 +169,9 @@ async function serveSampleData(app: ElectronApplication): Promise<void> {
 /** A profile whose settings turn environments on; launchApp keeps a settings file it finds. */
 function profileWithEnvironmentsOn(): string {
   const profile = e2eTempDir('profile-')
-  const ui = { hideSidebarOnHome: false }
   writeFileSync(
     join(profile, 'settings.json'),
-    JSON.stringify({ global: { ui, environments: { enabled: true } } })
+    JSON.stringify({ global: { environments: { enabled: true } } })
   )
   return profile
 }
@@ -197,12 +196,14 @@ async function resizeWindow(size: { width: number; height: number }): Promise<vo
   await expect.poll(() => handle.page.evaluate(() => window.innerWidth)).toBe(size.width)
 }
 
-/** Presses the app band's entry for `screen` unless it shows, and waits for its heading. */
+const SCREEN_ROOTS = { Handoffs: '.handoffs-screen', Environments: '.environments-screen' }
+
+/** Presses the app band's entry for `screen` unless it shows, and waits for its headline. */
 async function openScreen(page: Page, screen: 'Handoffs' | 'Environments'): Promise<void> {
   const entry = page.getByRole('button', { name: new RegExp(`^${screen}`) })
   await treeSettled(page)
   if ((await entry.getAttribute('aria-current')) !== 'page') await entry.click()
-  await expect(page.getByRole('heading', { name: screen, level: 2 })).toBeVisible()
+  await expect(page.locator(SCREEN_ROOTS[screen]).getByRole('heading', { level: 1 })).toBeVisible()
 }
 
 async function showSegment(page: Page, group: string, option: RegExp): Promise<void> {

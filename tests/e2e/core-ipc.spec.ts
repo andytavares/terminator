@@ -92,9 +92,12 @@ async function openNotesView(): Promise<void> {
     .toBe(true)
 }
 
-/** Leaves Notes for Overview, where the branch tree shows again. */
+/** Leaves Notes for the Wall. */
 async function leaveNotes(): Promise<void> {
-  await handle.page.locator('button[aria-label="Overview"]').click()
+  await handle.page
+    .getByRole('navigation', { name: 'Places' })
+    .getByRole('button', { name: 'Wall' })
+    .click()
 }
 
 /** Runs `call` in Notes' view, with the view's window.electronAPI and `arg`. */

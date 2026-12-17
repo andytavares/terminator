@@ -89,10 +89,6 @@ async function openPhone(): Promise<Page> {
   return page
 }
 
-function heading(name: string) {
-  return view.getByRole('heading', { name, exact: true })
-}
-
 async function turnedOnWithAPassword(): Promise<void> {
   await openRemoteSettings()
   await view.getByPlaceholder('New password').fill(PASSWORD)
@@ -100,7 +96,7 @@ async function turnedOnWithAPassword(): Promise<void> {
   await expect(view.getByText('A password is set.')).toBeVisible()
   await saveRemoteField('Port', String(PORT), 'port')
   await view.getByRole('button', { name: 'Turn on' }).click()
-  await expect(heading(LOCAL_HEADING)).toBeVisible()
+  await expect(view.getByText(LOCAL_HEADING, { exact: true })).toBeVisible()
 }
 
 async function phoneSignsInAndWatches(): Promise<void> {
@@ -123,7 +119,7 @@ async function disconnectEndsThatPhone(): Promise<void> {
   await expect(view.locator('.rc-device__label')).toHaveText(/Chrome on/)
   await view.locator('.rc-device').getByRole('button', { name: 'Disconnect' }).click()
   await expect(phone.getByRole('alert')).toContainText('The desktop app disconnected this device.')
-  await expect(view.locator('.rc-device')).toHaveCount(0)
+  await expect(view.locator('li.rc-device')).toHaveCount(0)
   await expect(view.getByText(/Nothing connected/)).toBeVisible()
 }
 
@@ -166,7 +162,7 @@ async function remoteRendererCannotDriveRemoteControl(): Promise<void> {
     REMOTE_CONTROL_CHANNELS.map(() => 'channel not remote-accessible')
   )
   // Nothing it asked for happened: the server is still on.
-  await expect(heading(LOCAL_HEADING)).toBeVisible()
+  await expect(view.getByText(LOCAL_HEADING, { exact: true })).toBeVisible()
   await desk.close()
 }
 

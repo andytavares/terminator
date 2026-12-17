@@ -43,7 +43,11 @@ function projectWithDevcontainer(): string {
 
 async function showInbox(page: Page): Promise<void> {
   await openSettingsSection(page, 'Interface')
-  await page.locator('#sidebar-mode').selectOption('inbox')
+  await page
+    .getByRole('region', { name: 'Settings' })
+    .getByRole('radiogroup', { name: 'Group work by' })
+    .getByRole('radio', { name: 'State' })
+    .click()
   await closeSettingsPanel(page)
 }
 

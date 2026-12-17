@@ -71,10 +71,7 @@ async function linkProjectToTerminal(): Promise<void> {
   // The jump test left the terminal on screen; the vault's frame unmounted
   // with its global tab, so this is a new frame at the same URL.
   vault = await openVault(handle)
-  await vault
-    .locator('.vault-sidebar')
-    .getByRole('button', { name: 'Projects', exact: true })
-    .click()
+  await vault.locator('.vault-nav').getByRole('button', { name: 'Projects', exact: true }).click()
   const card = vault.locator('.projects-browser__card', { hasText: 'Release' })
   await card.getByRole('button', { name: 'More actions' }).click()
   await vault.getByRole('menuitem', { name: 'Link to terminal…' }).click()

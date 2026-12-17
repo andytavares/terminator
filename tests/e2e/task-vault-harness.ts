@@ -27,20 +27,20 @@ export async function todayLogPath(vault: ExtensionView): Promise<string> {
   return result.filePath
 }
 
-/** Opens Task Vault from the app band and waits for its navigation. */
+/** Opens Vault from the app band and waits for its navigation. */
 export async function openVault(handle: AppHandle): Promise<ExtensionView> {
-  const vault = await openFromAppBand(handle, 'Task Vault', VAULT_URL)
-  await expect(vault.locator('.vault-sidebar')).toBeVisible()
-  await expect(handle.page.locator('.unified-sidebar')).toHaveClass(/unified-sidebar--hidden/)
+  const vault = await openFromAppBand(handle, 'Vault', VAULT_URL)
+  await expect(vault.locator('.vault-nav')).toBeVisible()
+  await expect(handle.page.locator('.unified-sidebar')).not.toHaveClass(/unified-sidebar--hidden/)
   return vault
 }
 
-/** Clicks a section in the vault's own sidebar: Today, Inbox, Projects, Areas or History. */
+/** Clicks a section in the vault's own navigation row: Today, Inbox, Projects, Areas or History. */
 export async function goToSection(vault: ExtensionView, section: string): Promise<void> {
-  const item = vault.locator('.vault-sidebar').getByRole('button', { name: section, exact: true })
+  const item = vault.locator('.vault-nav').getByRole('button', { name: section, exact: true })
   await item.click()
   // The section shows in the same render that marks its item, so a caller reads the new section.
-  await expect(item).toHaveClass(/vault-sidebar__item--active/)
+  await expect(item).toHaveClass(/vault-nav__item--active/)
 }
 
 /** Every task the vault holds, whatever its status. */

@@ -333,8 +333,8 @@ const ROW_HEIGHTS = `(function () {
     return out
   })()`
 
-/** Run in Foundry's view: every element whose own text renders at 16px or more,
- *  the untouched browser default. A container is not blamed for a child's text. */
+/** Run in Foundry's view: every element whose own text renders at 16px, the untouched browser
+ *  default; the 24px page headline is set on purpose. A container is not blamed for a child's text. */
 const OVERSIZED_TEXT = `(function () {
     var out = []
     var all = document.querySelectorAll('body *')
@@ -345,7 +345,7 @@ const OVERSIZED_TEXT = `(function () {
       }
       if (own.trim() === '') continue
       var size = parseFloat(getComputedStyle(all[i]).fontSize)
-      if (size >= 16) out.push(all[i].tagName.toLowerCase() + '.' + String(all[i].className || '') + ' "' + own.trim().slice(0, 40) + '" ' + size)
+      if (size === 16) out.push(all[i].tagName.toLowerCase() + '.' + String(all[i].className || '') + ' "' + own.trim().slice(0, 40) + '" ' + size)
     }
     return out
   })()`

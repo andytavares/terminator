@@ -62,7 +62,7 @@ const SURFACES: Surface[] = [
     themed: true,
   },
   { id: 'terminator.notepad', label: 'Notes', part: 'notepad', themed: true },
-  { id: 'terminator.task-vault', label: 'Task Vault', part: 'task-vault', themed: true },
+  { id: 'terminator.task-vault', label: 'Vault', part: 'task-vault', themed: true },
   { id: 'terminator.foundry', label: 'Foundry', part: 'foundry', themed: true },
   // Its other views (the Git project tab, the review window) share the URL, so
   // the view parameter is what tells this one apart.
@@ -332,7 +332,7 @@ async function projectCardWithATask(vault: ExtensionView): Promise<string[]> {
   await vault.getByRole('button', { name: 'New project' }).click()
   const form = vault.locator('.create-project-form')
   await expect(form).toBeVisible()
-  const found = await misalignedOn(vault, 'Task Vault: new project form')
+  const found = await misalignedOn(vault, 'Vault: new project form')
   await form.getByPlaceholder('Project name').fill('Launch the website')
   await form.getByRole('button', { name: 'Create project' }).click()
   const card = vault.locator('.projects-browser__card').first()
@@ -340,7 +340,7 @@ async function projectCardWithATask(vault: ExtensionView): Promise<string[]> {
   await card.getByPlaceholder(/Add task to/).fill('Write the landing copy')
   await card.getByRole('button', { name: 'Add', exact: true }).click()
   await expect(card.locator('.projects-browser__task-text')).toHaveCount(1)
-  return [...found, ...(await misalignedOn(vault, 'Task Vault: project card'))]
+  return [...found, ...(await misalignedOn(vault, 'Vault: project card'))]
 }
 
 /** Today with a task, its add row open, then the task in edit. */
@@ -351,10 +351,10 @@ async function todayWithATask(vault: ExtensionView): Promise<string[]> {
   await input.fill('Call the printer')
   await input.press('Enter')
   await expect(vault.locator('.daily-log__task-text')).toHaveCount(1)
-  const found = await misalignedOn(vault, 'Task Vault: today')
+  const found = await misalignedOn(vault, 'Vault: today')
   await vault.locator('.daily-log__task-text').dblclick({ position: { x: 4, y: 4 } })
   await expect(vault.locator('.daily-log__task-edit').getByRole('textbox')).toBeFocused()
-  found.push(...(await misalignedOn(vault, 'Task Vault: editing a task')))
+  found.push(...(await misalignedOn(vault, 'Vault: editing a task')))
   await vault.keyboard.press('Escape')
   return found
 }
@@ -364,7 +364,7 @@ async function taskVaultLinesUpWithContent(): Promise<void> {
   const found = [...(await projectCardWithATask(vault)), ...(await todayWithATask(vault))]
   for (const section of ['Inbox', 'Areas', 'Archive']) {
     await goToSection(vault, section)
-    found.push(...(await misalignedOn(vault, `Task Vault: ${section}`)))
+    found.push(...(await misalignedOn(vault, `Vault: ${section}`)))
   }
   expect(found).toEqual([])
 }
@@ -494,7 +494,7 @@ for (const surface of SURFACES) {
     surfaceReadsWell(surface))
 }
 
-test('every Task Vault section lines up, with content in it', taskVaultLinesUpWithContent)
+test('every Vault section lines up, with content in it', taskVaultLinesUpWithContent)
 
 test("Notepad's new item dialog lines up", notepadNewItemLinesUp)
 

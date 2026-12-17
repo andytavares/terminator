@@ -30,7 +30,10 @@ test.afterEach(async () => {
 })
 
 test('the Worktrees section fits a small window and removes a worktree with untracked files', async () => {
-  await handle.page.locator('.app-band').getByRole('button', { name: 'Git', exact: true }).click()
+  await handle.page
+    .getByRole('navigation', { name: 'Places' })
+    .getByRole('button', { name: 'Git', exact: true })
+    .click()
   const view = await gitView(handle, 'reviews')
   await view.getByRole('tab', { name: 'Worktrees' }).click()
   const group = view.getByRole('group', { name: 'widgets' })
