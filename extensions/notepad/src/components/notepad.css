@@ -565,6 +565,7 @@
 
 /* ── Empty state ────────────────────────────────────────────────── */
 .notepad-view--empty-screen {
+  flex-direction: column;
   align-items: center;
   justify-content: center;
 }
@@ -2116,4 +2117,16 @@ input[type='checkbox'].notepad-task-checkbox {
 
 .diagram-comment-popover__send {
   align-self: flex-end;
+}
+
+.notepad-example {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tm-space-4);
+  width: min(560px, 100%);
+  margin: 0 auto;
+  padding: var(--tm-space-3) 0;
+  border-bottom: 1px solid var(--tm-border);
+  color: var(--tm-text-secondary);
+  opacity: 0.5;
 }
