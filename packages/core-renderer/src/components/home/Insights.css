@@ -33,6 +33,21 @@
 
 .ins__row--four {
   grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+}
+
+/* The key figures line up as columns, split by a hairline, not as four boxes. */
+.ins__row--four > .tmui-metric-card {
+  padding: 2px var(--tm-space-4);
+  border: 0;
+  border-left: 1px solid var(--tm-border);
+  border-radius: 0;
+  background: none;
+}
+
+.ins__row--four > .tmui-metric-card:first-child {
+  padding-left: 0;
+  border-left: 0;
 }
 
 .ins__row--two {
