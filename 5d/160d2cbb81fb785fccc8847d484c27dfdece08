@@ -1,0 +1,61 @@
+packages/core-renderer/src/components/agent/AgentView.tsx
+  s_7700bf67abda57::t_fa5ea58ed31af1 30,79,140-141,143,145-147,199,203,207,220-221,228,238-242,1402-1405,1407-1413
+  s_7700bf67abda57::t_491bbef6daf9f9 40,385-397,409-421,1378,1384-1385
+  s_7700bf67abda57::t_55b313e0b22801 1406
+  s_7700bf67abda57::t_21b1d395a933a1 1376-1377,1379-1383,1386,1393,1423,1444
+packages/core-renderer/tests/unit/renderer/agent/QuestionsBand.spec.tsx
+  s_7700bf67abda57::t_d981bb71af4f94 107-125
+packages/core-renderer/tests/unit/renderer/agent/ChatContext.spec.tsx
+  s_7700bf67abda57::t_491bbef6daf9f9 2
+  s_7700bf67abda57::t_55b313e0b22801 11,43,71
+  s_7700bf67abda57::t_5920945c0b570b 138-141
+  s_7700bf67abda57::t_ad39ee34638183 81-83,103,115,120-137,142-144
+packages/core-renderer/src/components/agent/ChatContext.tsx
+  s_7700bf67abda57::t_55b313e0b22801 3,24,114-132,136,142,144-145,147,149-151,153,158-192,194,209
+packages/core-renderer/src/components/agent/QuestionsBand.tsx
+  s_7700bf67abda57::t_d310c23440b762 87-98,102-115,185-186,191,193
+packages/core-renderer/src/components/agent/Composer.tsx
+  s_7700bf67abda57::t_fa5ea58ed31af1 19,859
+  s_7700bf67abda57::t_9379a27f7eefa2 856
+packages/core-renderer/src/components/agent/fold-updates.ts
+  s_7700bf67abda57::t_e953863c09c0b4 308-309
+packages/core-renderer/tests/unit/renderer/agent/AgentView.spec.tsx
+  s_7700bf67abda57::t_396e91a8e431bb 916
+  s_7700bf67abda57::t_d981bb71af4f94 305-328,2302,2304,2310
+  s_7700bf67abda57::t_5559e053ea3e61 688,702-704,919,934,936-976,1958,1962,2305,2309
+  s_7700bf67abda57::t_a6aeca3a935a22 917-918,1954-1957,1959-1961,2001,2289-2301,2303,2306-2308,2311
+packages/core-renderer/src/components/agent/ContextRail.tsx
+  s_7700bf67abda57::t_e953863c09c0b4 1-151
+  s_7700bf67abda57::t_09aee8553daf89 152-153
+packages/core-renderer/src/components/agent/AgentView.css
+  s_7700bf67abda57::t_5a1f87dcf99b80 406-429,759,763,843-846,851-852
+  s_7700bf67abda57::t_6b433078e366fc 13-29,44,162-164,169,177-178,182-183,186,191,205,210-226,287,312,316,320,430,509,513-514,518-520,853,1038,1042-1055
+  s_7700bf67abda57::t_c55a3203656d27 41-43
+  s_7700bf67abda57::t_e18e85c583a630 45,431,521,854
+packages/core-renderer/src/components/agent/QuestionsBand.css
+  s_7700bf67abda57::t_5a1f87dcf99b80 9-10,13,15-16,21,32,37,51-52,56,58-60,73,77-104,111-120
+  s_7700bf67abda57::t_233f1edacf5830 121
+packages/core-renderer/src/components/agent/ChatContext.css
+  s_7700bf67abda57::t_5a1f87dcf99b80 7,14,26-27,31-50,52-110
+  s_7700bf67abda57::t_6b433078e366fc 15
+packages/core-renderer/tests/unit/renderer/agent/Composer.spec.tsx
+  s_7700bf67abda57::t_5559e053ea3e61 743
+packages/core-renderer/src/components/agent/ContextRail.css
+  s_7700bf67abda57::t_ebfe4400ef5777 1-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5d160d2cbb81fb785fccc8847d484c27dfdece08",
+  "prompts": {},
+  "sessions": {
+    "s_7700bf67abda57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "384aff1e-98ad-420d-9070-8da3515d5b3f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
