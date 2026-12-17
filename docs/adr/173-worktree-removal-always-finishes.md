@@ -14,7 +14,7 @@ Remove selected on the Worktrees tab often left the worktree in place. `removeLo
 - **Removal forces.** A locked worktree is unlocked, then `git worktree remove --force` runs. When git still refuses, the folder is deleted and `git worktree prune` drops its record. The branch goes with `git branch -D`.
 - **The confirm dialog names what is lost.** It lists the forced commands it will run and marks each branch that isn't merged.
 - **The refusals stay.** The main worktree, the current branch and a worktree an open terminal runs in are never removed.
-- **Rule cleanup still keeps protected work.** `planCleanup` keeps every row the keep setting protects, so a forced removal only reaches a row no rule protects.
+- **Rule cleanup still keeps protected work.** `planCleanup` keeps every row the keep setting protects, and every locked worktree, since a running Foundry lane holds its lock. A rule removes a branch only when the default branch holds its commits. Otherwise it removes the folder and keeps the branch.
 
 ## Alternatives
 

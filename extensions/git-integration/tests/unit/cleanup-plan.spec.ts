@@ -87,7 +87,9 @@ describe('planCleanup — more rules', () => {
     const idle = row({ lastCommitAt: NOW - 21 * DAY_MS, modifiedAt: NOW - 21 * DAY_MS })
     const fresh = row({ branch: 'feat/y', lastCommitAt: NOW - 3 * DAY_MS, modifiedAt: NOW })
     const result = plan([idle, fresh], { idleDays: 14 })
-    expect(result.remove.map((r) => [r.branch, r.reason])).toEqual([['feat/x', 'Idle for 21 days']])
+    expect(result.remove.map((r) => [r.worktreePath, r.reason])).toEqual([
+      ['/repo/.worktrees/x', 'Idle for 21 days'],
+    ])
   })
 
   it('removes a branch with no commits beyond the default branch when removeUnchanged is on', () => {
@@ -136,6 +138,32 @@ describe('planCleanup — keep', () => {
     expect(plan([ahead], { removeUnchanged: true }).remove).toHaveLength(1)
     const kept = plan([ahead], { removeUnchanged: true, keep: 'any-local' }).keep
     expect(kept.map((k) => k.reason)).toEqual(['2 unpushed commits'])
+  })
+})
+
+describe('planCleanup — what a rule may lose', () => {
+  it('removes the folder of an unmerged idle branch but keeps the branch, so no commit is lost', () => {
+    const idle = row({ lastCommitAt: NOW - 21 * DAY_MS, modifiedAt: NOW - 21 * DAY_MS })
+    const result = plan([idle, row({ ...idle, branch: 'feat/done', merged: true })], {
+      idleDays: 14,
+    })
+    expect(result.remove.map((r) => [r.worktreePath, r.branch])).toEqual([
+      ['/repo/.worktrees/x', null],
+      ['/repo/.worktrees/x', 'feat/done'],
+    ])
+  })
+
+  it('keeps an unmerged idle branch that has no worktree, since removing it would lose commits', () => {
+    const idle = row({ worktreePath: null, lastCommitAt: NOW - 21 * DAY_MS, modifiedAt: null })
+    const result = plan([idle], { idleDays: 14 })
+    expect(result.remove).toEqual([])
+    expect(result.keep.map((k) => k.reason)).toEqual(['Not merged'])
+  })
+
+  it('keeps a locked worktree, which a running Foundry lane may hold', () => {
+    const result = plan([row({ merged: true, locked: true })], { removeUnchanged: true })
+    expect(result.remove).toEqual([])
+    expect(result.keep.map((k) => k.reason)).toEqual(['Locked'])
   })
 })
 

@@ -75,12 +75,21 @@ function idleReason(row: LocalInventoryRow, limitDays: number, now: number): str
 
 /** Why the row holds work the keep setting protects; null when removing it loses none. */
 function keepReason(row: LocalInventoryRow, keep: KeepMode): string | null {
+  if (row.locked) return 'Locked'
   const { tracked = 0, untracked = 0 } = row.changes ?? {}
   if (keep === 'edited-tracked')
     return tracked > 0 ? `${plural(tracked, 'edited tracked file')}` : null
   if (tracked + untracked > 0) return `${plural(tracked + untracked, 'uncommitted change')}`
   if (keep === 'any-local' && row.ahead > 0) return `${plural(row.ahead, 'unpushed commit')}`
   return null
+}
+
+/** What a rule removes of the row: its branch only when the default branch holds its commits,
+ *  because removal force-deletes it and no rule asked to lose them. Null when nothing can go. */
+function plannedRemoval(row: LocalInventoryRow, input: PlanInput, reason: string) {
+  const branch = row.merged || mergedOnGitHub(row, input.mergedHeads) ? row.branch : null
+  if (branch === null && row.worktreePath === null) return null
+  return { branch, worktreePath: row.worktreePath, reason }
 }
 
 /** The rows the rules remove and the rows they keep, each with its reason. Never plans the main
@@ -92,13 +101,9 @@ export function planCleanup(input: PlanInput): CleanupPlan {
     const reason = removalReason(row, input)
     if (reason === null) continue
     const kept = keepReason(row, input.settings.keep)
-    if (kept !== null) plan.keep.push({ row, reason: kept })
-    else
-      plan.remove.push({
-        branch: row.branch,
-        worktreePath: row.worktreePath,
-        reason,
-      })
+    const removal = kept === null ? plannedRemoval(row, input, reason) : null
+    if (removal !== null) plan.remove.push(removal)
+    else plan.keep.push({ row, reason: kept ?? 'Not merged' })
   }
   return plan
 }
