@@ -47,11 +47,10 @@
 
 .sidebar-menu__heading {
   padding: 5px 8px 3px;
-  font-family: var(--tm-font-mono);
-  letter-spacing: 0;
-  font-size: var(--tm-font-size-md);
+  font-family: var(--tm-font-ui);
+  font-size: var(--tm-font-size-xs);
   font-weight: var(--tm-font-weight-medium);
-  color: var(--tm-text-primary);
+  color: var(--tm-text-muted);
 }
 
 .sidebar-menu__item {
@@ -85,6 +84,23 @@
 .sidebar-menu__item--note {
   color: var(--tm-accent);
   font-size: var(--tm-font-size-xs);
+}
+
+.sidebar-menu__repo {
+  flex: none;
+  font-weight: var(--tm-font-weight-regular);
+  color: var(--tm-text-primary);
+}
+
+.sidebar-menu__branch {
+  min-width: 0;
+  margin-left: auto;
+  color: var(--tm-text-muted);
+}
+
+/* The New terminal menu stops growing, so a long branch name ends in an ellipsis. */
+.home-menu__panel {
+  max-width: 320px;
 }
 
 .sidebar-menu__count,
