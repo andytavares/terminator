@@ -1,0 +1,19 @@
+packages/extension-ui/stories/AskDock.stories.tsx
+  s_8a9a621cf03f04::t_06310a36ef31d1 9-11,48,52,57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7fdd9bf50094acea87c773b14eb77be4bee9f0de",
+  "prompts": {},
+  "sessions": {
+    "s_8a9a621cf03f04": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "766b92fc-6229-41a1-b3d7-8f9e71564078",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
