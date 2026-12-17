@@ -6,6 +6,8 @@
 
 **Amends**: [ADR 174](174-night-and-day-colours-and-type.md)
 
+**Amended by**: [ADR 180](180-an-ask-is-marked-not-filled.md) (an ask is marked with amber, not filled)
+
 ## Context
 
 Operators keep the app open for eight hours and more. They said the text looked giant and the colours glared. Two causes stood out. First, ADR 174's Martian Mono rendered at width 100, because no rule set its width axis. Each letter came out 17% wider than a typical code face. Second, Night's hued colours sat at OKLCH chroma 0.10 to 0.18, and primary text was near-white at 15.6:1 on the canvas. The research artifact "Quiet UI" proposed calmer values. The maintainer approved it on 2026-12-17.
