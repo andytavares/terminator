@@ -1,0 +1,20 @@
+tests/e2e/terminal-right-edge.spec.ts
+  s_8a9a621cf03f04::t_be3de504680be0 189-204
+  s_8a9a621cf03f04::t_54190ecf17e639 206
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5be7b459dda63f79561d734eecb1a865175ff5cb",
+  "prompts": {},
+  "sessions": {
+    "s_8a9a621cf03f04": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "766b92fc-6229-41a1-b3d7-8f9e71564078",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
