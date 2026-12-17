@@ -171,6 +171,37 @@ describe('EnvironmentPanel — network times', () => {
   })
 })
 
+describe('EnvironmentPanel — network answers', () => {
+  const allowedEvent = (host: string) => ({ ...blockedEvent(host), action: 'allow' as const })
+
+  beforeEach(() => {
+    egress.mockImplementation(async ({ blockedOnly }: { blockedOnly: boolean }) => ({
+      data: blockedOnly
+        ? [blockedEvent('api.stripe.com')]
+        : [
+            allowedEvent('registry.npmjs.org'),
+            allowedEvent('registry.npmjs.org'),
+            allowedEvent('github.com'),
+            blockedEvent('api.stripe.com'),
+          ],
+    }))
+  })
+
+  it('lists the allowed hosts with how often each was used, most used first', async () => {
+    renderOnTab('network')
+    const table = await screen.findByRole('table', { name: 'Allowed hosts' })
+    const rows = within(table).getAllByRole('row').slice(1)
+    expect(rows.map((row) => row.textContent)).toEqual(['registry.npmjs.org2', 'github.com1'])
+  })
+
+  it('keeps a host blocked: its row goes and nothing is allowed', async () => {
+    renderOnTab('network')
+    await userEvent.click(await screen.findByRole('button', { name: 'Keep blocked' }))
+    expect(screen.queryByRole('row', { name: /api\.stripe\.com/ })).toBeNull()
+    expect(allowHost).not.toHaveBeenCalled()
+  })
+})
+
 describe('EnvironmentPanel — ports', () => {
   it('opens each port on localhost outside the app', async () => {
     renderOnTab('ports')

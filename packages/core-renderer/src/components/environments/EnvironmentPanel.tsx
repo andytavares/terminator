@@ -85,22 +85,50 @@ function refusalsByHost(events: EgressEvent[]): BlockedHost[] {
   return [...byHost.values()].sort((a, b) => b.last.localeCompare(a.last))
 }
 
-/** The hosts the gateway refused; read again when the count of refusals changes. */
-function useBlockedHosts(worktree: string, blocked: number): BlockedHost[] {
-  const [hosts, setHosts] = useState<BlockedHost[]>([])
+interface AllowedHost {
+  host: string
+  uses: number
+}
+
+/** One entry per host the gateway let through, with how often, most used first. */
+function usesByHost(events: EgressEvent[]): AllowedHost[] {
+  const uses = new Map<string, number>()
+  for (const { host, action } of events)
+    if (action === 'allow') uses.set(host, (uses.get(host) ?? 0) + 1)
+  return [...uses].map(([host, count]) => ({ host, uses: count })).sort((a, b) => b.uses - a.uses)
+}
+
+interface Egress {
+  blocked: BlockedHost[]
+  allowed: AllowedHost[]
+}
+
+async function readEgress(worktree: string): Promise<Egress | null> {
+  const { egress } = window.electronAPI.environments
+  const [refused, all] = await Promise.all([
+    egress({ worktree, blockedOnly: true }),
+    egress({ worktree, blockedOnly: false }),
+  ])
+  if (!('data' in refused) || !('data' in all)) return null
+  return { blocked: refusalsByHost(refused.data), allowed: usesByHost(all.data) }
+}
+
+/** The hosts the gateway refused and let through; read again when the count of refusals changes.
+ *  Refusals are read on their own, so allowed traffic never crowds them out of the event limit. */
+function useEgress(worktree: string, blocked: number): Egress {
+  const [egress, setEgress] = useState<Egress>({ blocked: [], allowed: [] })
   useEffect(() => {
     let cancelled = false
-    void window.electronAPI.environments
-      .egress({ worktree, blockedOnly: true })
-      .then((result) => {
-        if (!cancelled && 'data' in result) setHosts(refusalsByHost(result.data))
+    void readEgress(worktree)
+      .then((read) => {
+        if (!cancelled && read !== null) setEgress(read)
       })
       .catch(() => {})
     return () => {
       cancelled = true
     }
   }, [worktree, blocked])
-  return hosts
+  return egress
 }
 
 export function EnvironmentPanel({
@@ -108,12 +136,12 @@ export function EnvironmentPanel({
   onClose,
 }: EnvironmentPanelProps): React.JSX.Element | null {
   const env = useEnvironmentsStore((s) => environmentForWorktree(s.environments, worktree))
-  const hosts = useBlockedHosts(worktree, env?.blocked ?? 0)
+  const egress = useEgress(worktree, env?.blocked ?? 0)
   if (env === null) return null
   return (
     <aside className="issue-drawer environment-panel" aria-label="Environment">
       <PanelHeader env={env} onClose={onClose} />
-      <PanelTabs env={env} hosts={hosts} />
+      <PanelTabs env={env} egress={egress} />
     </aside>
   )
 }
@@ -223,7 +251,8 @@ function PanelActions({ env }: { env: Environment }): React.JSX.Element {
   )
 }
 
-function PanelTabs({ env, hosts }: { env: Environment; hosts: BlockedHost[] }) {
+function PanelTabs({ env, egress }: { env: Environment; egress: Egress }) {
+  const hosts = egress.blocked
   const tab = useEnvironmentsStore((s) => s.panelTab)
   const select = (next: EnvironmentPanelTab) =>
     useEnvironmentsStore.getState().openPanel(env.worktree, next)
@@ -239,7 +268,7 @@ function PanelTabs({ env, hosts }: { env: Environment; hosts: BlockedHost[] }) {
         </Tab>
       </TabList>
       <TabPanel id="network" className="environment-panel__body">
-        <NetworkTab worktree={env.worktree} hosts={hosts} />
+        <NetworkTab worktree={env.worktree} egress={egress} />
       </TabPanel>
       <TabPanel id="log" className="environment-panel__body">
         <LogTab worktree={env.worktree} />
@@ -251,31 +280,90 @@ function PanelTabs({ env, hosts }: { env: Environment; hosts: BlockedHost[] }) {
   )
 }
 
-function NetworkTab({ worktree, hosts }: { worktree: string; hosts: BlockedHost[] }) {
+function NetworkTab({ worktree, egress }: { worktree: string; egress: Egress }) {
+  const [kept, setKept] = useState<ReadonlySet<string>>(new Set())
+  const hosts = egress.blocked.filter(({ host }) => !kept.has(host))
+  return (
+    <>
+      {hosts.length === 0 ? (
+        <p className="environment-panel__empty">Nothing was blocked.</p>
+      ) : (
+        <BlockedHosts
+          worktree={worktree}
+          hosts={hosts}
+          onKeep={(host) => setKept((now) => new Set(now).add(host))}
+        />
+      )}
+      {egress.allowed.length > 0 && <AllowedHostsTable hosts={egress.allowed} />}
+    </>
+  )
+}
+
+interface BlockedHostsProps {
+  worktree: string
+  hosts: BlockedHost[]
+  onKeep: (host: string) => void
+}
+
+function BlockedHosts({ worktree, hosts, onKeep }: BlockedHostsProps): React.JSX.Element {
   const workspace = useWorktreeWorkspace(worktree)
   const [error, setError] = useState<string | null>(null)
   const allow = async (host: string): Promise<void> => {
     const result = await window.electronAPI.environments.allowHost({ worktree, host })
     setError('error' in result ? result.message : null)
   }
-  if (hosts.length === 0) return <p className="environment-panel__empty">Nothing was blocked.</p>
   return (
     <>
       <p className="environment-panel__lead">
         {`The gateway refused these hosts. Allow adds a host to ${workspace?.name ?? 'the workspace'}'s allowed hosts.`}
       </p>
-      <BlockedHostsTable hosts={hosts} onAllow={(host) => void allow(host)} />
+      <BlockedHostsTable hosts={hosts} onAllow={(host) => void allow(host)} onKeep={onKeep} />
       {error && <p className="environment-panel__error">{error}</p>}
     </>
+  )
+}
+
+function AllowedHostsTable({ hosts }: { hosts: AllowedHost[] }): React.JSX.Element {
+  return (
+    <table className="environment-panel__hosts" aria-label="Allowed hosts">
+      <thead>
+        <tr>
+          <th scope="col">Allowed host</th>
+          <th scope="col">Uses</th>
+        </tr>
+      </thead>
+      <tbody>
+        {hosts.map(({ host, uses }) => (
+          <tr key={host}>
+            <td className="environment-panel__host">{host}</td>
+            <td className="environment-panel__num">{uses}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }
 
 interface BlockedHostsTableProps {
   hosts: BlockedHost[]
   onAllow: (host: string) => void
+  onKeep: (host: string) => void
 }
 
-function BlockedHostsTable({ hosts, onAllow }: BlockedHostsTableProps): React.JSX.Element {
+function HostAnswers(props: Omit<BlockedHostsTableProps, 'hosts'> & { host: string }) {
+  return (
+    <td className="environment-panel__allow">
+      <Button size="sm" onClick={() => props.onAllow(props.host)}>
+        Allow
+      </Button>
+      <Button size="sm" variant="ghost" onClick={() => props.onKeep(props.host)}>
+        Keep blocked
+      </Button>
+    </td>
+  )
+}
+
+function BlockedHostsTable({ hosts, onAllow, onKeep }: BlockedHostsTableProps): React.JSX.Element {
   return (
     <table className="environment-panel__hosts">
       <thead>
@@ -283,7 +371,7 @@ function BlockedHostsTable({ hosts, onAllow }: BlockedHostsTableProps): React.JS
           <th scope="col">Host</th>
           <th scope="col">Tries</th>
           <th scope="col">Last</th>
-          <th scope="col" aria-label="Allow" />
+          <th scope="col" aria-label="Answer" />
         </tr>
       </thead>
       <tbody>
@@ -294,11 +382,7 @@ function BlockedHostsTable({ hosts, onAllow }: BlockedHostsTableProps): React.JS
             <td className="environment-panel__num">
               <RelativeTime value={last} />
             </td>
-            <td className="environment-panel__allow">
-              <Button size="sm" onClick={() => onAllow(host)}>
-                Allow
-              </Button>
-            </td>
+            <HostAnswers host={host} onAllow={onAllow} onKeep={onKeep} />
           </tr>
         ))}
       </tbody>

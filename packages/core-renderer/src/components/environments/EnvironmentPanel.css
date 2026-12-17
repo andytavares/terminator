@@ -165,6 +165,15 @@
 
 .environment-panel__allow {
   text-align: right;
+  white-space: nowrap;
+}
+
+.environment-panel__allow .tmui-button + .tmui-button {
+  margin-left: 6px;
+}
+
+.environment-panel__hosts + .environment-panel__hosts {
+  margin-top: 20px;
 }
 
 .environment-panel__logbar {
