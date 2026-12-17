@@ -20,6 +20,7 @@ import {
   openListedOrder,
   restartFoundry,
   createTypedOrder,
+  showSurface,
 } from './foundry-harness'
 
 // The Forge as one journey: an order opens as a frame, its budgets are set on the Plan
@@ -383,7 +384,7 @@ async function forgeListDrawnToScale(id: string): Promise<void> {
 async function surfacesDrawnToScale(id: string): Promise<void> {
   await forgeListDrawnToScale(id)
   // The shared stylesheet sets no body size, so a rule that forgets one lands on 16px.
-  await clickByName(handle, 'tab', 'Ledger')
+  await showSurface(handle, 'Ledger')
   await expect.poll(() => bodyText(handle)).toContain('What do I keep rejecting?')
   await expect
     .poll(oversizedTextOn('Ledger'), { message: 'these render at the untouched 16px default' })

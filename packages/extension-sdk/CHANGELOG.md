@@ -6,6 +6,7 @@ Minor: additive.
 
 ### Added
 
+- `useTopBarTabs({ label, tabs, current, onSelect })`: a view in the app puts its sections in the app's top bar. It returns true once the app shows them, so the view can drop its own row. A tab can carry a `count` and an `accessibleName`.
 - `SessionInfo.choicePrompt`: the numbered choice a terminal's screen shows (`SessionChoicePrompt`, a question and its numbered options), or null once it is gone. The remote-control phone client opens on it.
 - `AgentConfigOption.options[].description`: the agent's own line about a choice, such as "Standard Claude Code agent", when it gives one.
 - `REVEAL_SESSION_COMMAND`: an ask whose `open` is `{ command: REVEAL_SESSION_COMMAND, args: { sessionId } }` brings that session forward, so Open on an ask can go to the agent working on it.

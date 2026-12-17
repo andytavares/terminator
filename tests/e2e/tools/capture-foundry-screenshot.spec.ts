@@ -3,7 +3,7 @@ import { writeFileSync, mkdirSync, readdirSync, readFileSync, existsSync } from 
 import { join } from 'node:path'
 import { writeFileSync as write } from 'node:fs'
 import { launchApp, closeApp, createWorkspace, type AppHandle, e2eTempDir } from '../helpers'
-import { git, openFoundry, stationCount } from '../foundry-harness'
+import { git, openFoundry, showSurface, stationCount } from '../foundry-harness'
 import { extensionPage, inExtensionView } from '../extension-page'
 
 // Retakes the user-guide screenshots of the Foundry surfaces.
@@ -72,16 +72,6 @@ async function runInFoundry(script: string): Promise<void> {
 async function captureWindow(): Promise<Buffer> {
   const view = await extensionPage(handle, 'foundry')
   return view.screenshot()
-}
-
-/** Clicks land inside the extension's frame by the accessible name the tab renders. */
-async function openSurface(label: string): Promise<void> {
-  const view = await extensionPage(handle, 'foundry')
-  const tab = view
-    .getByRole('tablist', { name: 'Foundry surfaces' })
-    .getByRole('tab', { name: label })
-  await tab.click()
-  await expect(tab).toHaveAttribute('aria-selected', 'true')
 }
 
 /** Run in the Foundry view: types an idea into the Forge, and makes it an order. */
@@ -220,7 +210,7 @@ async function openFoundryOnRepo(): Promise<void> {
  * the picture shows what the surface is actually for: the criteria, the
  * assumptions and the shape of work with the reason it was proposed. */
 async function captureForgeWithAnIdea(): Promise<void> {
-  await openSurface('Forge')
+  await showSurface(handle, 'Forge')
   await runInFoundry(NEW_ORDER_FROM_IDEA)
   const ordersDir = join(repo, '.foundry', 'orders')
   await expect
@@ -231,8 +221,8 @@ async function captureForgeWithAnIdea(): Promise<void> {
 
 /** Back out to the list and in again, so the surface re-reads the order, on its Floor. */
 async function captureFloor(): Promise<void> {
-  await openSurface('Ledger')
-  await openSurface('Forge')
+  await showSurface(handle, 'Ledger')
+  await showSurface(handle, 'Forge')
   await runInFoundry(`document.querySelector('.fdry-order-open')?.click()`)
   await expect.poll(() => stationCount(handle)).toBeGreaterThan(0)
   write(join(SHOTS, '08e-foundry-floor.png'), await captureWindow())
@@ -259,7 +249,7 @@ test('capture the Foundry surfaces', async () => {
   markOrderRunning()
   await captureFloor()
 
-  await openSurface('Ledger')
+  await showSurface(handle, 'Ledger')
   write(join(SHOTS, '08c-foundry-ledger.png'), await captureWindow())
   await captureSettings()
 

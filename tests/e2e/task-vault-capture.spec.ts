@@ -51,7 +51,7 @@ async function captureIntoInbox(): Promise<void> {
   await captureFromInbox('Call the plumber')
 
   await expect(vault.locator('.inbox-view__count')).toHaveText('1 item')
-  await expect(vault.locator('[data-view="inbox"] .vault-nav__badge')).toHaveText('1')
+  await expect(vault.page.getByRole('radio', { name: 'Inbox 1' })).toBeVisible()
   await expect.poll(() => inboxTexts()).toEqual(['Call the plumber'])
 }
 
@@ -163,7 +163,7 @@ async function captureFromQuickActions(): Promise<void> {
 
   await expect(dialog).toHaveCount(0)
   await expect.poll(() => inboxTexts()).toEqual(['Buy stamps'])
-  await expect(vault.locator('[data-view="inbox"] .vault-nav__badge')).toHaveText('1')
+  await expect(vault.page.getByRole('radio', { name: 'Inbox 1' })).toBeVisible()
 }
 
 const THE_INBOX_LOOP: [string, (step: TestStepInfo) => Promise<void>][] = [

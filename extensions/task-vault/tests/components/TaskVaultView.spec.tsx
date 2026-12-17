@@ -98,6 +98,43 @@ describe('CaptureModal', captureTests)
 describe('TaskVaultView sidebar', sidebarTests)
 describe('TaskVaultView sidebar actions', sidebarActionTests)
 describe('TaskVaultView this week rail', weekRailTests)
+describe('TaskVaultView in the app frame', topBarTabTests)
+
+function fromApp(source: unknown, data: unknown): void {
+  act(() => {
+    const event = new MessageEvent('message', { data })
+    Object.defineProperty(event, 'source', { value: source })
+    window.dispatchEvent(event)
+  })
+}
+
+function topBarTabTests() {
+  const app = { postMessage: vi.fn() }
+  beforeEach(() => vi.stubGlobal('parent', app))
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('hands its sections to the top bar and keeps only its tools', async () => {
+    await renderVaultView()
+    expect(app.postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'terminator:frame-tabs',
+        label: 'Vault sections',
+        current: 'daily',
+      }),
+      '*'
+    )
+    fromApp(app, { type: 'terminator:tabs-shown' })
+    const nav = within(screen.getByRole('navigation', { name: 'Vault' }))
+    expect(nav.queryByRole('button', { name: /^Inbox/ })).toBeNull()
+    expect(nav.getByRole('button', { name: 'Data tools' })).toBeTruthy()
+  })
+
+  it('opens the section picked in the top bar', async () => {
+    await renderVaultView()
+    fromApp(app, { type: 'terminator:select-tab', tab: 'projects' })
+    expect(useVaultNavStore.getState().activeView).toBe('projects')
+  })
+}
 
 function weekRailTests() {
   it('puts the week and the inbox in a rail beside the day', async () => {

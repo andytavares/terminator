@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { Settings, ArrowLeft, List, Factory } from 'lucide-react'
 import { Button, IconButton, Tab, TabList, TabsRoot } from '@terminator/extension-ui'
+import { useTopBarTabs } from '@terminator/extension-sdk/renderer'
 import { Inbox } from '../components/Inbox.js'
 import { useFoundryQuery, ANY_RECORD } from './foundry-query.js'
 import { foundryInvoke } from './foundry-invoke.js'
@@ -305,18 +306,34 @@ interface SurfaceTabsProps {
   readonly onShow: (surface: Surface) => void
 }
 
-function SurfaceTabs({ showing, waiting, onShow }: SurfaceTabsProps): React.JSX.Element {
+/** The count of what needs the operator on a surface: the queue above the Forge and the Forge's
+ * own questions are one screen, so one count. */
+function waitingOn(surface: Surface, waiting: Attention): number {
+  return surface === 'forge' ? waiting.inbox + waiting.forge : 0
+}
+
+function needsYou(label: string, count: number): string | undefined {
+  return count > 0 ? `${label}, ${count} ${count === 1 ? 'needs' : 'need'} you` : undefined
+}
+
+/** The surfaces in the app's top bar when it shows them, else as Foundry's own tab row. */
+function SurfaceTabs({ showing, waiting, onShow }: SurfaceTabsProps): React.JSX.Element | null {
+  const inTopBar = useTopBarTabs({
+    label: 'Foundry surfaces',
+    tabs: SURFACES.map(({ id, label }) => {
+      const count = waitingOn(id, waiting)
+      return { id, label, count: count || undefined, accessibleName: needsYou(label, count) }
+    }),
+    current: showing ?? '',
+    onSelect: (id) => onShow(id as Surface),
+  })
+  if (inTopBar) return null
   // Settings covers the surfaces, so while it is open none of them is selected.
   return (
     <TabsRoot selectedId={showing ?? ''} onSelect={(id) => onShow(id as Surface)}>
       <TabList label="Foundry surfaces" className="fdry-surface-tabs">
         {SURFACES.map((tab) => (
-          // The queue above the Forge and the Forge's own questions are one screen, so one count.
-          <SurfaceTab
-            key={tab.id}
-            tab={tab}
-            count={tab.id === 'forge' ? waiting.inbox + waiting.forge : 0}
-          />
+          <SurfaceTab key={tab.id} tab={tab} count={waitingOn(tab.id, waiting)} />
         ))}
       </TabList>
     </TabsRoot>
@@ -332,12 +349,7 @@ function SurfaceTab({ tab, count }: SurfaceTabProps): React.JSX.Element {
   // The count is in the accessible name, not only in a badge: "Forge 2" tells a
   // screen reader nothing about what the two are.
   return (
-    <Tab
-      id={tab.id}
-      accessibleName={
-        count > 0 ? `${tab.label}, ${count} ${count === 1 ? 'needs' : 'need'} you` : undefined
-      }
-    >
+    <Tab id={tab.id} accessibleName={needsYou(tab.label, count)}>
       {tab.label}
       {count > 0 ? (
         <span className="fdry-tab-count" aria-hidden="true">

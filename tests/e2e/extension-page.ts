@@ -27,6 +27,8 @@ export interface ExtensionView {
   waitForSelector: Frame['waitForSelector']
   frameLocator: Frame['frameLocator']
   url(): string
+  /** The app's own page, whose top bar holds the tabs a view hands it. */
+  readonly page: Page
   /** The host page's input, which lands in the frame once it holds focus. */
   readonly keyboard: Keyboard
   readonly mouse: Mouse
@@ -100,6 +102,7 @@ function extensionView(handle: AppHandle, urlPart: string, frame: Frame): Extens
   return {
     ...forwarded,
     url: () => frameNow().url(),
+    page,
     keyboard: page.keyboard,
     mouse: page.mouse,
     screenshot: (options) => iframe().screenshot(options),

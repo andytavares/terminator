@@ -185,16 +185,26 @@ export async function openFoundry(handle: AppHandle): Promise<void> {
     .toBeGreaterThan(0)
 }
 
+/** Shows Forge or Ledger from the app's top bar, where Foundry puts its surfaces. A count after
+ *  the name ("Forge, 2 need you") still matches. */
+export async function showSurface(handle: AppHandle, name: 'Forge' | 'Ledger'): Promise<void> {
+  const tab = handle.page
+    .getByRole('radiogroup', { name: 'Foundry surfaces' })
+    .getByRole('radio', { name: new RegExp(`^${name}(, |$)`) })
+  await tab.click()
+  await expect(tab).toHaveAttribute('aria-checked', 'true')
+}
+
 /** Opens the Forge tab and waits for its own content to have rendered. */
 export async function openForge(handle: AppHandle): Promise<void> {
-  await clickByName(handle, 'tab', 'Forge')
+  await showSurface(handle, 'Forge')
   await expect.poll(() => bodyText(handle)).toMatch(/New order|Steps|All orders|Status wall/)
 }
 
 /** Shows the Forge's list of orders, with no order open in it, and waits until the row for `id`
  *  is among them. Coming from another surface counts: the Forge opens on its list. */
 export async function listOrdersInForge(handle: AppHandle, id: string): Promise<void> {
-  await clickByName(handle, 'tab', 'Forge')
+  await showSurface(handle, 'Forge')
   const view = await extensionPage(handle, 'foundry')
   await expect(view.locator('button', { hasText: id })).toBeVisible()
 }

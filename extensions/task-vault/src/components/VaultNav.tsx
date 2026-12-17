@@ -1,6 +1,7 @@
 import React from 'react'
 import { CalendarDays, Inbox, FolderOpen, Layers, Archive, Plus, Settings } from 'lucide-react'
 import { Button, IconButton, Kbd } from '@terminator/extension-ui'
+import { useTopBarTabs } from '@terminator/extension-sdk/renderer'
 import { useVaultStore, type VaultView } from '../stores/vault.store'
 import { localDate } from '../utils/local-date'
 
@@ -23,12 +24,34 @@ function useCounts(): Partial<Record<VaultView, number>> {
   return { daily: showingToday ? openToday : 0, inbox: inboxCount }
 }
 
-/** The vault's sections as one row above the page, so the app keeps a single sidebar. */
+/** The vault's sections, in the app's top bar when it shows them, else as one row above the page. */
 export function VaultNav({ onDataTools }: { onDataTools: () => void }): React.JSX.Element {
   const { activeView, setView } = useVaultStore()
   const counts = useCounts()
+  const inTopBar = useTopBarTabs({
+    label: 'Vault sections',
+    tabs: NAV_ITEMS.map(({ view, label }) => ({
+      id: view,
+      label,
+      count: counts[view] || undefined,
+    })),
+    current: activeView,
+    onSelect: (view) => setView(view as VaultView),
+  })
   return (
     <nav className="vault-nav" aria-label="Vault">
+      {!inTopBar && <SectionButtons counts={counts} />}
+      <span className="vault-nav__spacer" />
+      <IconButton icon={Settings} label="Data tools" onClick={onDataTools} />
+      <CaptureButton primary={activeView === 'daily'} />
+    </nav>
+  )
+}
+
+function SectionButtons({ counts }: { counts: Partial<Record<VaultView, number>> }) {
+  const { activeView, setView } = useVaultStore()
+  return (
+    <>
       <div className="vault-nav__heading">Vault</div>
       {NAV_ITEMS.map(({ view, label, icon }) => (
         <button
@@ -42,10 +65,7 @@ export function VaultNav({ onDataTools }: { onDataTools: () => void }): React.JS
           {(counts[view] ?? 0) > 0 && <span className="vault-nav__badge">{counts[view]}</span>}
         </button>
       ))}
-      <span className="vault-nav__spacer" />
-      <IconButton icon={Settings} label="Data tools" onClick={onDataTools} />
-      <CaptureButton primary={activeView === 'daily'} />
-    </nav>
+    </>
   )
 }
 
