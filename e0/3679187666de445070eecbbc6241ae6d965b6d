@@ -1,0 +1,44 @@
+tests/e2e/git-commit-flow.spec.ts
+  s_8a9a621cf03f04::t_cae2409c7d6caf 287,290
+packages/core-renderer/src/shell/ShellTopBar.tsx
+  s_8a9a621cf03f04::t_d3396d5d900fdd 6,46,54,57-77
+  s_8a9a621cf03f04::t_ef62eac2c6b031 78
+packages/extension-ui/src/top-bar.css
+  s_8a9a621cf03f04::t_830a1a34d875b4 1-2,12,39,45,49,51,59
+packages/core-renderer/tests/unit/renderer/components/TabBar.spec.tsx
+  s_8a9a621cf03f04::t_f47f19b51aecd0 213
+  s_8a9a621cf03f04::t_555cbb34548cb8 201,260,263,307,326,604,606-608
+  s_8a9a621cf03f04::t_1ac6c9f0c4cf1c 202-206
+packages/extension-ui/src/TopBar.tsx
+  s_8a9a621cf03f04::t_d3396d5d900fdd 26-27
+tests/e2e/sidebar-marks-the-shown-session.spec.ts
+  s_8a9a621cf03f04::t_cae2409c7d6caf 35
+packages/core-renderer/src/shell/ShellTopBar.css
+  s_8a9a621cf03f04::t_d3396d5d900fdd 6-17
+packages/core-renderer/tests/unit/renderer/shell/ShellTopBar.spec.tsx
+  s_8a9a621cf03f04::t_7cea30964dc06d 54
+  s_8a9a621cf03f04::t_555cbb34548cb8 8-13,53,55-72
+  s_8a9a621cf03f04::t_f44be11a47b916 73-74
+packages/core-renderer/src/components/terminal/TabBar.css
+  s_8a9a621cf03f04::t_830a1a34d875b4 8,32,35-37,63,65-66,68-70,83-85
+packages/core-renderer/src/components/terminal/TabBar.tsx
+  s_8a9a621cf03f04::t_1cb3867c2439d9 14,18,219-221,228-231,233-239,311-315,318
+tests/e2e/git-harness.ts
+  s_8a9a621cf03f04::t_cae2409c7d6caf 75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e03679187666de445070eecbbc6241ae6d965b6d",
+  "prompts": {},
+  "sessions": {
+    "s_8a9a621cf03f04": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "766b92fc-6229-41a1-b3d7-8f9e71564078",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
