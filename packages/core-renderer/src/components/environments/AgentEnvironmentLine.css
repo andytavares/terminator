@@ -44,7 +44,7 @@
 .agent-env-line__title {
   flex: none;
   color: var(--tm-text-primary);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .agent-env-line__url {

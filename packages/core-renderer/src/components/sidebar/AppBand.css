@@ -113,7 +113,6 @@
   padding: 0 4px;
   border-radius: var(--tm-radius-xs);
   background: var(--tm-bg-elevated);
-  font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
   line-height: 1.4;
   color: var(--tm-text-muted);
@@ -123,7 +122,7 @@
 .app-band__count--ask {
   background: var(--tm-ask);
   color: var(--tm-on-ask);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .app-band__dot {

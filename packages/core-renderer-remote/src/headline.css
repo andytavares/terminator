@@ -1,0 +1,9 @@
+/* The one headline a remote page has: the sign-in page's and the terminal list's. */
+.remote-headline {
+  font-family: var(--tm-font-ui);
+  font-size: var(--tm-font-size-headline);
+  font-weight: var(--tm-font-weight-strong);
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+  color: var(--tm-text-primary);
+}

@@ -18,7 +18,7 @@
 }
 
 .rc-band b {
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .rc-band .rc-sp {
@@ -123,7 +123,7 @@
 /* ── chapter rail: progress and the keys ───────────────────────────────── */
 
 .pr-review-rail-count {
-  font-weight: 400;
+  font-weight: var(--tm-font-weight-regular);
 }
 
 .pr-review-rail-progress {

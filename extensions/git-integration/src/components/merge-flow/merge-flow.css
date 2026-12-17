@@ -66,7 +66,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   font-size: var(--tm-font-size-lg);
 }
 
@@ -118,7 +118,7 @@
 
 .conflict-hub__stat-value {
   font-size: var(--tm-font-size-md);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
 }
 
@@ -146,13 +146,13 @@
 .conflict-hub__list-head {
   padding: 10px 16px 6px;
   font-size: var(--tm-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-secondary);
 }
 
 .conflict-hub__list-order {
   margin-left: 6px;
-  font-weight: 400;
+  font-weight: var(--tm-font-weight-regular);
   color: var(--tm-text-muted);
 }
 
@@ -186,7 +186,7 @@
 }
 
 .conflict-hub__file-name {
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .conflict-hub__file-sides {
@@ -249,7 +249,7 @@
 }
 
 .conflict-header__file-name {
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
 }
 
@@ -358,7 +358,7 @@
 }
 
 .conflict-panel__lane {
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--side-lane);
 }
 
@@ -515,12 +515,12 @@
   align-items: center;
   justify-content: center;
   font-size: var(--tm-font-size-xs);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   flex-shrink: 0;
 }
 
 .keep-both-modal__block-title {
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   flex: 1;
 }
 
@@ -637,7 +637,7 @@
   font-size: var(--tm-font-size-xs);
   letter-spacing: 0.1em;
   color: var(--tm-text-muted);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 /* Preview section */
@@ -694,7 +694,7 @@
 
 .manual-editor__title {
   font-size: var(--tm-font-size-lg);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   flex: 1;
 }
 
@@ -772,7 +772,7 @@
 
 .completion-screen__brand-name {
   font-size: var(--tm-font-size-lg);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
 }
 
@@ -813,7 +813,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 /* Principle XII: these were text glyphs sized with font-size, which does
@@ -826,7 +826,7 @@
 .completion-screen__title {
   margin: 0 0 8px;
   font-size: var(--tm-font-size-2xl);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
 }
 
@@ -879,7 +879,7 @@
 
 .completion-screen__summary-num {
   font-size: var(--tm-font-size-display);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   line-height: 1;
 }
 
@@ -926,7 +926,7 @@
 
 .completion-screen__file-badge {
   font-size: var(--tm-font-size-xs);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   border-radius: 4px;
   padding: 2px 5px;
   color: var(--tm-on-accent);
@@ -949,7 +949,7 @@
 }
 
 .completion-screen__file-name {
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
 }
 
@@ -967,7 +967,7 @@
   padding: 2px 7px;
   border-radius: 10px;
   white-space: nowrap;
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .strategy-tag--mine {

@@ -26,7 +26,7 @@ export function DecisionBar(props: DecisionBarProps): React.JSX.Element {
       {props.onBack && (
         <IconButton icon={ArrowLeft} label={props.backLabel ?? 'Back'} onClick={props.onBack} />
       )}
-      <h1 className="rh-title">
+      <h1 className="rh-title tmui-truncate">
         {props.title}
         {props.prNumber !== undefined && <span className="rh-num"> #{props.prNumber}</span>}
       </h1>

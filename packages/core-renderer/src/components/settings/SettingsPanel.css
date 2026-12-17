@@ -35,10 +35,9 @@
 
 .settings-panel__title {
   margin: 0;
-  text-transform: none;
   letter-spacing: 0;
   font-size: var(--tm-font-size-md);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
 }
 
@@ -101,7 +100,7 @@
 .settings-panel__nav-item--active {
   background: var(--tm-bg-elevated);
   color: var(--tm-text-primary);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 /* The content is a reading column: it scrolls, and its lines stay short on a wide window. */
@@ -296,11 +295,8 @@
 
 .extension-item__name {
   font-size: var(--tm-font-size-md);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .extension-item__version {
@@ -450,7 +446,7 @@
 .notification-settings-table th {
   text-align: left;
   color: var(--tm-text-muted);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   padding: 4px 8px;
   border-bottom: 1px solid var(--tm-border);
 }
@@ -605,7 +601,7 @@
 
 .settings-search__page {
   font-size: var(--tm-font-size-md);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
   margin: 20px 0 8px;
 }

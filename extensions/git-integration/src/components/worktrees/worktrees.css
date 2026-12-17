@@ -29,7 +29,7 @@
 
 .wt-title {
   margin: 0;
-  font: 600 var(--tm-font-size-2xl) / 1.25 var(--tm-font-ui);
+  font: var(--tm-font-weight-medium) var(--tm-font-size-2xl) / 1.25 var(--tm-font-ui);
 }
 
 .wt-actions {
@@ -67,7 +67,7 @@
 }
 
 .wt-group-name {
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
 }
 

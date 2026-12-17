@@ -15,6 +15,13 @@ const repo = (id: string, name: string): Workspace => workspaceFixture({ id, nam
 const branch = (id: string, workspaceId: string, name: string): Project =>
   projectFixture({ id, workspaceId, name })
 
+/** Each branch row's repo, then its branch, in menu order. */
+const BRANCH_ROWS = [
+  ['terminator', 'main'],
+  ['terminator', 'session-home'],
+  ['northwind', 'rate-limits'],
+]
+
 let onBranch: Mock<(projectId: string) => void>
 let onScratch: Mock<() => void>
 
@@ -42,7 +49,36 @@ describe('NewSessionMenu', () => {
     expect(screen.queryByRole('menu', { name: 'Start a terminal' })).toBeNull()
   })
 
-  it('lists every branch under its repo, and a scratch terminal', async () => {
+  it('starts a terminal in the branch chosen, and closes', async () => {
+    const user = userEvent.setup()
+    await open(user)
+    await user.click(
+      screen.getByRole('menuitem', { name: 'New terminal in terminator / session-home' })
+    )
+    expect(onBranch).toHaveBeenCalledWith('p2')
+    expect(screen.queryByRole('menu')).toBeNull()
+  })
+
+  it('closes on a click elsewhere', async () => {
+    const user = userEvent.setup()
+    await open(user)
+    await user.click(document.body)
+    expect(screen.queryByRole('menu')).toBeNull()
+  })
+})
+
+describe('NewSessionMenu rows', () => {
+  it('names the repo and the branch in each row, with no repo heading above them', async () => {
+    const user = userEvent.setup()
+    await open(user)
+    const menu = screen.getByRole('menu', { name: 'Start a terminal' })
+    const rows = within(menu).getAllByRole('menuitem').slice(0, 3)
+    rows.forEach((row, at) => BRANCH_ROWS[at].forEach((text) => within(row).getByText(text)))
+    expect(within(menu).getAllByText('terminator')).toHaveLength(2)
+    expect(within(menu).getAllByText('northwind')).toHaveLength(1)
+  })
+
+  it('lists one row per branch, then a scratch terminal', async () => {
     const user = userEvent.setup()
     await open(user)
     const menu = screen.getByRole('menu', { name: 'Start a terminal' })
@@ -56,16 +92,6 @@ describe('NewSessionMenu', () => {
       'New terminal in northwind / rate-limits',
       'New scratch terminal',
     ])
-  })
-
-  it('starts a terminal in the branch chosen, and closes', async () => {
-    const user = userEvent.setup()
-    await open(user)
-    await user.click(
-      screen.getByRole('menuitem', { name: 'New terminal in terminator / session-home' })
-    )
-    expect(onBranch).toHaveBeenCalledWith('p2')
-    expect(screen.queryByRole('menu')).toBeNull()
   })
 })
 
@@ -84,12 +110,5 @@ describe('NewSessionMenu — starts a scratch terminal', () => {
     const menu = screen.getByRole('menu', { name: 'Start a terminal' })
     expect(within(menu).getAllByRole('menuitem')).toHaveLength(1)
     expect(within(menu).getByText('No branches yet')).toBeTruthy()
-  })
-
-  it('closes on a click elsewhere', async () => {
-    const user = userEvent.setup()
-    await open(user)
-    await user.click(document.body)
-    expect(screen.queryByRole('menu')).toBeNull()
   })
 })

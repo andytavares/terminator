@@ -171,7 +171,7 @@
   padding: 5px 10px;
   background: transparent;
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-secondary);
 }
 
@@ -210,7 +210,7 @@
    list starts at the same place. */
 .staging-area__badge {
   font-size: var(--tm-font-size-xs);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   flex: 0 0 64px;
   text-align: left;
   overflow: hidden;
@@ -235,7 +235,7 @@
 }
 .staging-area__badge--conflicted {
   color: var(--tm-danger);
-  font-weight: 900;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .staging-area__file-path {
@@ -384,7 +384,7 @@
 .pr-dialog__label {
   font-size: var(--tm-font-size-sm);
   color: var(--tm-text-secondary);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .pr-dialog__input,
@@ -582,7 +582,7 @@
 .git-full-view__conflict-banner-text {
   font-size: var(--tm-font-size-sm);
   color: var(--tm-danger);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .git-full-view__conflict-banner-btn {
@@ -615,7 +615,7 @@
   padding: 1px 6px;
   border-radius: var(--tm-radius-xs);
   font-size: var(--tm-font-size-xs);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   letter-spacing: 0.01em;
   white-space: nowrap;
 }
@@ -635,7 +635,7 @@
 .git-recent__title {
   margin: 0 0 6px;
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-secondary);
 }
 

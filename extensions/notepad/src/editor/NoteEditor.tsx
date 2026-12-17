@@ -40,7 +40,7 @@ export const noteHighlightStyle = HighlightStyle.define([
   { tag: [tags.atom, tags.literal], color: 'var(--tm-syntax-literal)' },
   { tag: [tags.link, tags.url], color: 'var(--tm-accent-text)' },
   { tag: [tags.processingInstruction, tags.contentSeparator], color: 'var(--tm-text-faint)' },
-  { tag: tags.strong, fontWeight: '600' },
+  { tag: tags.strong, fontWeight: 'var(--tm-font-weight-strong)' },
   { tag: tags.emphasis, fontStyle: 'italic' },
   { tag: tags.strikethrough, textDecoration: 'line-through' },
 ])
@@ -77,11 +77,18 @@ const EDITOR_THEME = EditorView.theme({
     borderLeftColor: 'var(--tm-accent-text)',
     marginLeft: '-1px',
   },
-  '.notepad-heading': { fontWeight: '600', color: 'var(--tm-text-primary)' },
-  '.notepad-h1': { fontSize: '32px', lineHeight: '1.15', letterSpacing: '-0.015em' },
-  '.notepad-h2': { fontSize: '20px', lineHeight: '1.3' },
-  '.notepad-h3': { fontSize: '17px' },
-  '.notepad-bold': { fontWeight: '600' },
+  '.notepad-heading': {
+    fontWeight: 'var(--tm-font-weight-medium)',
+    color: 'var(--tm-text-primary)',
+  },
+  '.notepad-h1': {
+    fontSize: 'var(--tm-font-size-headline)',
+    lineHeight: '1.15',
+    letterSpacing: '-0.015em',
+  },
+  '.notepad-h2': { fontSize: 'var(--tm-font-size-xl)', lineHeight: '1.3' },
+  '.notepad-h3': { fontSize: 'var(--tm-font-size-lg)' },
+  '.notepad-bold': { fontWeight: 'var(--tm-font-weight-strong)' },
   '.notepad-italic': { fontStyle: 'italic' },
   '.notepad-code': {
     fontFamily: 'var(--tm-font-mono)',

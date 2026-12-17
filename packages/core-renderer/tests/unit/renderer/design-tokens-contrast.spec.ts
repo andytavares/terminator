@@ -123,3 +123,49 @@ describe('dark text tiers', () => {
     expect(contrast(secondary, token(rootBlock, '--tm-text-muted'))).toBeGreaterThanOrEqual(1.5)
   })
 })
+
+/** A hex colour in OKLCH (Björn Ottosson's OKLab): lightness and chroma. */
+function oklch(hex: string): { lightness: number; chroma: number } {
+  const c = hex.replace('#', '')
+  const linear = [0, 2, 4].map((i) => {
+    const v = parseInt(c.slice(i, i + 2), 16) / 255
+    return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+  })
+  const [r, g, b] = linear
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+  const okA = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s
+  const okB = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
+  return {
+    lightness: 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    chroma: Math.hypot(okA, okB),
+  }
+}
+
+// Night is read for eight hours and more, so no colour in it may glare (ADR 179).
+// Amber marks an Ask, and it alone may sit a little above the cap.
+const nightHexTokens = [...rootBlock.matchAll(/(--tm-[a-z0-9-]+):\s*(#[0-9a-fA-F]{6});/g)].map(
+  (match) => ({ name: match[1], chroma: oklch(match[2]).chroma })
+)
+const ASK_TOKENS = ['--tm-ask', '--tm-ask-text']
+
+describe('Night saturation (ADR 179)', () => {
+  it('holds every colour token but the Ask amber to OKLCH chroma 0.10 or less', () => {
+    const tooSaturated = nightHexTokens
+      .filter(({ name, chroma }) => !ASK_TOKENS.includes(name) && chroma > 0.1)
+      .map(({ name, chroma }) => `${name} ${chroma.toFixed(3)}`)
+    expect(tooSaturated).toEqual([])
+  })
+
+  it('holds the Ask amber to OKLCH chroma 0.11 or less', () => {
+    const tooSaturated = nightHexTokens
+      .filter(({ name, chroma }) => ASK_TOKENS.includes(name) && chroma > 0.11)
+      .map(({ name, chroma }) => `${name} ${chroma.toFixed(3)}`)
+    expect(tooSaturated).toEqual([])
+  })
+
+  it('keeps primary text a soft grey, at OKLCH lightness 0.87 or less', () => {
+    expect(oklch(token(rootBlock, '--tm-text-primary')).lightness).toBeLessThanOrEqual(0.87)
+  })
+})

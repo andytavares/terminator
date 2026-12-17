@@ -32,7 +32,7 @@ const marked = (page: Page) => page.locator('.unified-sidebar [aria-current="tru
 /** Opens the newest repo's main branch: the last "main" row, as each repo adds one. */
 async function openNewestMain(page: Page, repo: string): Promise<void> {
   await projectGroup(page, 'main').click()
-  await expect(page.locator('.tab-bar__scope')).toContainText(repo)
+  await expect(page.getByRole('banner')).toContainText(repo)
 }
 
 let handle: AppHandle

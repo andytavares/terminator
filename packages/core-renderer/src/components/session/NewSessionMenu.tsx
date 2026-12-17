@@ -57,7 +57,7 @@ function NewSessionItems({
   )
 }
 
-/** Every repo that has branches, as a heading over one item per branch. */
+/** One item per branch of every repo, each naming its repo then its branch. */
 function BranchItems({ onPick }: { onPick: (projectId: string) => void }): React.JSX.Element {
   const workspaces = useWorkspaceStore((s) => s.workspaces)
   const projectsByWorkspaceId = useWorkspaceStore((s) => s.projectsByWorkspaceId)
@@ -70,7 +70,6 @@ function BranchItems({ onPick }: { onPick: (projectId: string) => void }): React
     <>
       {repos.map(({ repo, branches }) => (
         <React.Fragment key={repo.id}>
-          <div className="sidebar-menu__heading">{repo.name}</div>
           {branches.map((b) => (
             <button
               key={b.id}
@@ -80,7 +79,8 @@ function BranchItems({ onPick }: { onPick: (projectId: string) => void }): React
               className="sidebar-menu__item"
               onClick={() => onPick(b.id)}
             >
-              {b.name}
+              <span className="sidebar-menu__repo">{repo.name}</span>
+              <span className="sidebar-menu__branch tmui-truncate">{b.name}</span>
             </button>
           ))}
         </React.Fragment>

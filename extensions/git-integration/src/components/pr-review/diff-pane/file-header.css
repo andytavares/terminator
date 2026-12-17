@@ -40,7 +40,7 @@
 
 .fh-name {
   flex-shrink: 0;
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .fh-row > * {
@@ -85,7 +85,7 @@
 
 .fh-why-label {
   color: var(--tm-text-primary);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .fh-sep {

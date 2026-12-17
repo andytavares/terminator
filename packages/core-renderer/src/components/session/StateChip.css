@@ -60,7 +60,7 @@
 
 .state-chip__label {
   font-size: var(--tm-font-size-xs);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 /* Glyph only, for the sidebar tree and Logbook rows: a small round disc

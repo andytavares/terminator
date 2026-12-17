@@ -21,7 +21,7 @@
 .handoff-reader__title {
   margin: 0;
   font-size: var(--tm-font-size-xl);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   line-height: 1.35;
 }
 
@@ -163,7 +163,7 @@
   border-radius: 50%;
   background: var(--tm-bg-base);
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
@@ -211,7 +211,7 @@
 
 .handoff-step__action {
   padding-top: 3px;
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .handoff-step--ticked .handoff-step__body {
@@ -284,7 +284,7 @@
   align-items: center;
   gap: 5px;
   font-size: var(--tm-font-size-xs);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .handoff-step__check svg {

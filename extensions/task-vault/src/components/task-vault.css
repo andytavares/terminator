@@ -69,7 +69,7 @@
   align-items: center;
   gap: 4px;
   font-size: var(--tm-font-size-xs);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   padding: 1px 6px;
   border-radius: var(--tm-radius-xs);
   background: color-mix(in srgb, var(--tm-warning) 15%, transparent);
@@ -156,7 +156,7 @@
 
 .projects-browser h2 {
   font-size: var(--tm-font-size-xl);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   margin: 0 0 20px;
 }
 
@@ -239,7 +239,7 @@
 .inbox-processor__empty {
   color: var(--tm-success);
   font-size: var(--tm-font-size-lg);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   padding: 40px 0;
   text-align: center;
 }
@@ -345,7 +345,7 @@
 
 .inbox-view__header h2 {
   font-size: var(--tm-font-size-xl);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   margin: 0;
 }
 
@@ -411,7 +411,7 @@
 
 .projects-browser__header h2 {
   font-size: var(--tm-font-size-xl);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   margin: 0;
 }
 
@@ -531,7 +531,7 @@
 
 .create-project-form h3 {
   font-size: var(--tm-font-size-lg);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   margin: 0 0 16px;
 }
 
@@ -558,7 +558,7 @@
 
 .create-project-form__field label {
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-muted);
 }
 
@@ -646,7 +646,7 @@
 
 .areas-view__header h2 {
   font-size: var(--tm-font-size-xl);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   margin: 0;
   flex: 1;
 }
@@ -674,7 +674,7 @@
 
 .area-detail__header h2 {
   font-size: var(--tm-font-size-xl);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   margin: 0;
 }
 
@@ -720,7 +720,7 @@
 
 .archive-view__header h2 {
   font-size: var(--tm-font-size-xl);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   margin: 0;
 }
 
@@ -864,7 +864,7 @@
 
 .file-to-picker__kind {
   font-size: var(--tm-font-size-xs);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   width: 16px;
   text-align: center;
   flex-shrink: 0;
@@ -923,7 +923,7 @@
 .smart-input__dropdown-label {
   padding: 6px 12px;
   font-size: var(--tm-font-size-xs);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-muted);
   border-bottom: 1px solid var(--tm-border);
 }
@@ -962,7 +962,7 @@
 
 .smart-input__option-trigger {
   font-size: var(--tm-font-size-xs);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-accent-text);
   width: 14px;
   flex-shrink: 0;
@@ -1014,7 +1014,7 @@
 
 .area-detail__projects h4 {
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-muted);
   margin: 0 0 8px;
 }
@@ -1037,7 +1037,7 @@
 
 .area-detail__project-name {
   font-size: var(--tm-font-size-md);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-accent);
 }
 
@@ -1083,7 +1083,7 @@
 .vault-nav__item--active {
   color: var(--tm-text-primary);
   background: var(--tm-bg-elevated);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .vault-nav__spacer {
@@ -1092,7 +1092,7 @@
 
 .daily-log__tasks h3:not(.tmui-empty__heading) {
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-muted);
   margin: 0 0 8px;
   padding-bottom: 6px;
@@ -1149,7 +1149,7 @@
 .archive-view__header h2,
 .area-detail__header h2 {
   font-size: var(--tm-font-size-xl);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   letter-spacing: -0.02em;
   line-height: 1.2;
   color: var(--tm-text-primary);
@@ -1178,7 +1178,7 @@
 
 .daily-log__tag {
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   border-radius: 4px;
   padding: 2px 7px;
   flex-shrink: 0;
@@ -1309,7 +1309,7 @@
 
 h2.daily-log__date {
   font-size: var(--tm-font-size-2xl);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   letter-spacing: -0.02em;
   margin-bottom: 24px;
 }
@@ -1320,14 +1320,14 @@ h2.daily-log__date {
 .archive-view__header h2,
 .area-detail__header h2 {
   font-size: var(--tm-font-size-xl);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   letter-spacing: -0.025em;
   line-height: 1;
 }
 
 .archive-view__section-title {
   font-size: var(--tm-font-size-xs);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-muted);
   margin: 20px 0 6px;
   padding-bottom: 6px;
@@ -1341,7 +1341,7 @@ h2.daily-log__date {
   border: 1px solid color-mix(in srgb, var(--tm-accent) 25%, transparent);
   border-radius: 20px;
   padding: 2px 9px;
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   letter-spacing: 0.04em;
 }
 
@@ -1411,7 +1411,7 @@ h2.daily-log__date {
 .inbox-view__empty p {
   margin: 0;
   font-size: var(--tm-font-size-lg);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
   letter-spacing: -0.01em;
 }
@@ -1419,7 +1419,7 @@ h2.daily-log__date {
 .inbox-view__empty-hint {
   font-size: var(--tm-font-size-sm) !important;
   color: var(--tm-text-muted) !important;
-  font-weight: 400 !important;
+  font-weight: var(--tm-font-weight-regular) !important;
 }
 
 .projects-browser__card {
@@ -1438,7 +1438,7 @@ h2.daily-log__date {
 }
 
 .projects-browser__name {
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
   font-size: var(--tm-font-size-lg);
   letter-spacing: -0.015em;
@@ -1460,7 +1460,7 @@ h2.daily-log__date {
   font-size: var(--tm-font-size-xs);
   color: var(--tm-text-muted);
   border-bottom: 1px solid var(--tm-border);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .projects-browser__task-row {
@@ -1519,7 +1519,7 @@ h2.daily-log__date {
 
 .areas-view__card-name {
   font-size: var(--tm-font-size-lg);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   margin-bottom: 0;
   color: var(--tm-text-primary);
   letter-spacing: -0.015em;
@@ -1679,7 +1679,7 @@ h2.daily-log__date {
 }
 
 .archive-view__project-name {
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
   font-size: var(--tm-font-size-lg);
   letter-spacing: -0.015em;
@@ -1695,7 +1695,7 @@ h2.daily-log__date {
 
 .areas-view__open-count {
   color: var(--tm-accent-text);
-  font-weight: 800;
+  font-weight: var(--tm-font-weight-medium);
   font-size: var(--tm-font-size-xl);
   letter-spacing: -0.03em;
   line-height: 1;
@@ -1781,7 +1781,7 @@ h2.daily-log__date {
 
 .daily-log__rollover-header-label {
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   flex: 1;
   text-align: left;
 }
@@ -1794,7 +1794,7 @@ h2.daily-log__date {
 
 .daily-log__today-label {
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-muted);
   padding: 2px 0 4px;
 }
@@ -1826,7 +1826,7 @@ h2.daily-log__date {
 
 .tv-context-filter__heading {
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-muted);
 }
 
@@ -1903,7 +1903,7 @@ h2.daily-log__date {
 .tv-detail-panel__title {
   flex: 1;
   font-size: var(--tm-font-size-lg);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
   line-height: 1.4;
   word-break: break-word;
@@ -1947,7 +1947,7 @@ h2.daily-log__date {
 
 .tv-detail__section-label {
   font-size: var(--tm-font-size-xs);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-muted);
 }
 
@@ -2024,7 +2024,7 @@ h2.daily-log__date {
 .tv-detail__markdown h2,
 .tv-detail__markdown h3 {
   margin: 6px 0 3px;
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
 }
 
@@ -2076,7 +2076,7 @@ h2.daily-log__date {
 }
 
 .tv-detail__markdown strong {
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-strong);
 }
 
 .tv-detail__markdown em {
@@ -2142,7 +2142,7 @@ h2.daily-log__date {
 
 .db-admin__section-title {
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-muted);
 }
 
@@ -2193,7 +2193,7 @@ h2.daily-log__date {
 
 .db-admin__stat-count {
   color: var(--tm-accent-text);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
 }
@@ -2340,7 +2340,7 @@ h2.daily-log__date {
 
 .db-admin__confirm-title {
   font-size: var(--tm-font-size-md);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-danger);
   margin: 0;
 }
@@ -2415,7 +2415,7 @@ h2.daily-log__date {
   padding: 2px 0 6px;
   color: var(--tm-text-muted);
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   width: 100%;
   text-align: left;
 }
@@ -2501,7 +2501,7 @@ h2.daily-log__date {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   font-size: var(--tm-font-size-lg);
 }
 
@@ -2725,7 +2725,7 @@ h2.daily-log__date {
   flex: 1;
   text-align: center;
   font-size: var(--tm-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
 }
 
@@ -2738,7 +2738,7 @@ h2.daily-log__date {
 .cal-drawer__weekday {
   text-align: center;
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-muted);
   padding: 3px 0 6px;
 }
@@ -2786,14 +2786,14 @@ h2.daily-log__date {
 
 .cal-drawer__day-num {
   font-size: var(--tm-font-size-xs);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-secondary);
   line-height: 1;
 }
 
 .cal-drawer__cell--today .cal-drawer__day-num {
   color: var(--tm-accent-text);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .cal-drawer__cell--selected .cal-drawer__day-num {
@@ -2826,7 +2826,7 @@ h2.daily-log__date {
 
 .cal-drawer__day-title {
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
   flex: 1;
   min-width: 0;
@@ -3054,7 +3054,7 @@ h2.daily-log__date {
 
 .dtp__cal-month-label {
   font-size: var(--tm-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
   letter-spacing: 0.01em;
 }
@@ -3067,7 +3067,7 @@ h2.daily-log__date {
 
 .dtp__cal-dow {
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-muted, color-mix(in srgb, var(--tm-accent) 70%, transparent));
   text-align: center;
   padding: 2px 0 4px;
@@ -3106,13 +3106,13 @@ h2.daily-log__date {
   outline: 1.5px solid var(--tm-accent);
   outline-offset: -1px;
   color: var(--tm-accent-text);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .dtp__cal-day--selected {
   background: linear-gradient(135deg, var(--tm-accent), var(--tm-accent));
   color: var(--tm-on-accent) !important;
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   box-shadow: 0 2px 8px color-mix(in srgb, var(--tm-accent) 45%, transparent);
 }
 
@@ -3143,7 +3143,7 @@ h2.daily-log__date {
   border: none;
   color: var(--tm-text-muted, color-mix(in srgb, var(--tm-accent) 60%, transparent));
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   font-family: inherit;
   letter-spacing: 0.06em;
   padding: 7px 0;
@@ -3215,7 +3215,7 @@ h2.daily-log__date {
 .dtp__time-slot--selected {
   background: linear-gradient(135deg, var(--tm-accent), var(--tm-accent));
   color: var(--tm-on-accent);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   box-shadow: 0 2px 6px color-mix(in srgb, var(--tm-accent) 35%, transparent);
 }
 
@@ -3257,7 +3257,7 @@ h2.daily-log__date {
 
 .area-detail__rename-input {
   font-size: var(--tm-font-size-lg);
-  font-weight: 700;
+  font-weight: var(--tm-font-weight-medium);
   padding: 3px 8px;
   outline: none;
   font-family: inherit;
@@ -3325,7 +3325,7 @@ h2.daily-log__date {
   margin-bottom: 6px;
   color: var(--tm-text-primary);
   font-size: var(--tm-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .cal-drawer__week-list {
@@ -3371,7 +3371,7 @@ h2.daily-log__date {
   margin: 0;
   font-family: var(--tm-font-ui);
   font-size: var(--tm-font-size-xl);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
 }
 
@@ -3561,7 +3561,7 @@ h2.daily-log__date {
   color: var(--tm-text-muted);
   font: inherit;
   font-size: var(--tm-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   cursor: pointer;
 }
 
@@ -3591,7 +3591,7 @@ h2.daily-log__date {
 .vault-nav__heading {
   padding: 0 12px 0 0;
   font-size: var(--tm-font-size-lg);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
 }
 
@@ -3599,7 +3599,7 @@ h2.daily-log__date {
   color: var(--tm-text-muted);
   font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-sm);
-  font-weight: 500;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .vault-nav__capture {
@@ -3707,7 +3707,7 @@ h2.daily-log__date {
 
 .inbox-processor__text {
   font-size: var(--tm-font-size-2xl);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   margin: 20px 0 6px;
   color: var(--tm-text-primary);
 }
@@ -3965,7 +3965,7 @@ h2.daily-log__date {
 .vault-rail__title {
   margin: 0 0 8px;
   font-size: var(--tm-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-secondary);
 }
 

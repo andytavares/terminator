@@ -23,7 +23,7 @@
   padding: 10px 14px 4px;
   color: var(--tm-text-secondary);
   font-size: var(--tm-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .add-to-task__choice {

@@ -18,7 +18,7 @@
   padding: 2px 14px;
   background: var(--tm-overlay-soft);
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-muted);
 }
 .inline-comment {
@@ -46,7 +46,7 @@
 }
 .inline-comment-resolved-label {
   font-size: var(--tm-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
   color: var(--tm-success);
 }
 .inline-comment-body {

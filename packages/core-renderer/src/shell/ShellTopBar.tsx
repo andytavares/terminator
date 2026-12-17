@@ -3,6 +3,7 @@ import { PanelLeft } from 'lucide-react'
 import { IconButton, TopBar } from '@terminator/extension-ui'
 import { useExtensionRegistry } from '../extensions/registry'
 import { useWorkspaceStore } from '../stores/workspace.store'
+import { branchLabel } from '../sidebar/branch-display'
 import { useNavigationStore } from '../stores/navigation.store'
 import { goBack, goForward } from '../stores/navigation-sync'
 import { useTopBarSlotRefs } from './top-bar-slots'
@@ -42,7 +43,7 @@ export function ShellTopBar({
 }
 
 /** The app-level place, else the repo tab, else the branch whose terminal is showing. */
-function usePlaceTitle(): string {
+function usePlaceTitle(): React.ReactNode {
   const placeTitle = useExtensionRegistry((s) => {
     const globalTab = s.activeGlobalTabId ? s.globalTabs.get(s.activeGlobalTabId) : undefined
     const workspaceTab = s.activeWorkspaceTabId
@@ -50,13 +51,28 @@ function usePlaceTitle(): string {
       : undefined
     return (globalTab ?? workspaceTab)?.label ?? null
   })
-  const branchTitle = useWorkspaceStore((s) => {
-    if (s.scratchActive) return 'Scratch'
-    for (const projects of s.projectsByWorkspaceId.values()) {
-      const project = projects.find((p) => p.id === s.activeProjectId)
-      if (project) return project.gitBranch ?? project.name
-    }
-    return ''
-  })
+  const branchTitle = useBranchTitle()
   return placeTitle ?? branchTitle
+}
+
+/** "repo / branch" for the branch whose terminal is showing; the tab row under it no longer
+ * names the branch, so this is the one place that does. */
+function useBranchTitle(): React.ReactNode {
+  const scratchActive = useWorkspaceStore((s) => s.scratchActive)
+  const branch = useWorkspaceStore((s) =>
+    [...s.projectsByWorkspaceId.values()].flat().find((p) => p.id === s.activeProjectId)
+  )
+  const repoName = useWorkspaceStore(
+    (s) => s.workspaces.find((w) => w.id === branch?.workspaceId)?.name
+  )
+  if (scratchActive) return 'Scratch'
+  if (!branch) return ''
+  if (!repoName) return branchLabel(branch)
+  return (
+    <>
+      <span className="shell-top-bar__repo">{repoName}</span>
+      <span className="shell-top-bar__separator">/</span>
+      {branchLabel(branch)}
+    </>
+  )
 }

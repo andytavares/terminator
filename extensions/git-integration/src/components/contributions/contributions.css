@@ -22,7 +22,7 @@
 
 .ct-bar .ct-title {
   font-size: var(--tm-font-size-lg);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .ct-sp {
@@ -158,7 +158,7 @@
 .ct-map-head h2 {
   margin: 0;
   font-size: var(--tm-font-size-lg);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 
 .ct-legend {

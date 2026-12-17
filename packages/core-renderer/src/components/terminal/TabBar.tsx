@@ -11,9 +11,11 @@ import {
   Link2,
   NotebookPen,
   Pencil,
+  Plus,
   Unlink,
   X,
 } from 'lucide-react'
+import { IconButton, SegmentedControl } from '@terminator/extension-ui'
 import { useSessionStore } from '../../stores/session.store'
 import { useBreakoutStore } from '../../stores/breakout.store'
 import { breakOut } from '../../terminal/breakout'
@@ -28,7 +30,6 @@ import { AlertBadge } from '../AlertBadge'
 import { ContextMenu, type ContextMenuItem } from '../ContextMenu'
 import { MoveSessionDialog } from '../sidebar/MoveSessionDialog'
 import type { ProjectTabRegistration } from '../../extensions/registry'
-import { qualifiedBranchLabel } from '../../sidebar/branch-display'
 import { statusPresentationForState, type StatusIcon } from '../../sidebar/session-status'
 import { agentStateOf } from '../../sidebar/agent-state'
 import './TabBar.css'
@@ -101,20 +102,6 @@ function useBranchTabs(projectId: string) {
     // A split pane shows inside its root's tab, so the root is the one marked active.
     activeId: activeSession?.parentSessionId ?? activeSessionId,
   }
-}
-
-/** "repo / branch" for the branch the tabs belong to. */
-function useScopeLabel(projectId: string): string | null {
-  const { workspaces, projectsByWorkspaceId } = useWorkspaceStore(
-    useShallow((s) => ({
-      workspaces: s.workspaces,
-      projectsByWorkspaceId: s.projectsByWorkspaceId,
-    }))
-  )
-  const branch = [...projectsByWorkspaceId.values()].flat().find((p) => p.id === projectId)
-  return branch
-    ? qualifiedBranchLabel(branch, workspaces.find((w) => w.id === branch.workspaceId)?.name)
-    : null
 }
 
 /** The active repo's colour, which tints the tab row. */
@@ -200,7 +187,6 @@ export function TabBar(props: Props): React.JSX.Element {
       {props.activeProjectTabId === null && (
         <SessionTabs
           {...{ projectId, tabs, factsById, editing, onNewTab }}
-          showScope={laneSwitch === null}
           onContextMenu={menus.openCtxMenu}
         />
       )}
@@ -230,31 +216,27 @@ function BranchHeader(props: Props & { laneSwitch: LaneSwitch | null }): React.J
   )
 }
 
+/** The Terminal choice's value; an extension's tab is chosen by its own id. */
+const TERMINAL_VIEW = 'core.terminal'
+
 /** Terminal, then the tabs extensions contribute to a branch. */
 function PrimaryTabs({
   activeProjectTabId,
   projectTabs,
   onSelectProjectTab,
 }: Props): React.JSX.Element {
+  const options = [
+    { value: TERMINAL_VIEW, label: 'Terminal' },
+    ...projectTabs.map((tab) => ({ value: tab.id, label: tab.label })),
+  ]
   return (
-    <div className="tab-bar tab-bar--primary">
-      <div
-        className={`tab-bar__tab${activeProjectTabId === null ? ' tab-bar__tab--active' : ''}`}
-        onClick={() => onSelectProjectTab(null)}
-      >
-        <span className="tab-bar__title">Terminal</span>
-      </div>
-
-      {projectTabs.map((tab) => (
-        <div
-          key={tab.id}
-          className={`tab-bar__tab${tab.id === activeProjectTabId ? ' tab-bar__tab--active' : ''}`}
-          onClick={() => onSelectProjectTab(tab.id)}
-        >
-          <span className="tab-bar__title">{tab.label}</span>
-        </div>
-      ))}
-    </div>
+    <SegmentedControl
+      label="Branch view"
+      options={options}
+      value={activeProjectTabId ?? TERMINAL_VIEW}
+      onChange={(view) => onSelectProjectTab(view === TERMINAL_VIEW ? null : view)}
+      size="sm"
+    />
   )
 }
 
@@ -265,8 +247,6 @@ interface SessionTabsProps {
   editing: TabEditing
   onContextMenu: (e: React.MouseEvent, sessionId: string) => void
   onNewTab: () => void
-  /** False when the lane header above already names the repo and branch. */
-  showScope: boolean
 }
 
 /** The saved order after the drawn tabs were rearranged: every tab that is not drawn keeps the
@@ -318,7 +298,6 @@ function SessionTabs(props: SessionTabsProps): React.JSX.Element {
       role="tablist"
       className={`tab-bar tab-bar--sessions${sessions.length > SCROLL_AFTER ? ' tab-bar--scrollable' : ''}`}
     >
-      {props.showScope && <ScopeLabel projectId={props.projectId} />}
       {sessions.map((session) => (
         <SessionTab key={session.id} {...props} session={session} onDrop={dropOf(session.id)} />
       ))}
@@ -329,26 +308,14 @@ function SessionTabs(props: SessionTabsProps): React.JSX.Element {
 
 function NewTabButton({ onClick }: { onClick: () => void }): React.JSX.Element {
   return (
-    <button
+    <IconButton
+      size="sm"
+      icon={Plus}
+      label="New tab"
+      description="New tab (⌘T)"
       className="tab-bar__new-tab"
       onClick={onClick}
-      title="New tab (⌘T)"
-      aria-label="New tab"
-    >
-      +
-    </button>
-  )
-}
-
-/** Tabs are scoped to one branch, and switching branches silently swapped the whole row. Say
- * whose terminals these are. */
-function ScopeLabel({ projectId }: { projectId: string }): React.JSX.Element | null {
-  const scopeLabel = useScopeLabel(projectId)
-  if (!scopeLabel) return null
-  return (
-    <span className="tab-bar__scope" title={scopeLabel}>
-      {scopeLabel}
-    </span>
+    />
   )
 }
 

@@ -7,7 +7,7 @@
 .review-plan__heading h2 {
   margin: 0;
   font-size: var(--tm-font-size-lg);
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 .review-plan__heading > span {
   font-size: var(--tm-font-size-sm);
@@ -90,12 +90,12 @@
   text-overflow: ellipsis;
 }
 .review-plan__title {
-  font-weight: 600;
+  font-weight: var(--tm-font-weight-medium);
 }
 .review-plan__title small {
   margin-left: var(--tm-space-2);
   font-size: var(--tm-font-size-sm);
-  font-weight: 400;
+  font-weight: var(--tm-font-weight-regular);
   color: var(--tm-text-faint);
 }
 .review-plan__summary {

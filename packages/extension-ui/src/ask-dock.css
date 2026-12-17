@@ -56,7 +56,7 @@
 }
 
 .tmui-ask-dock__question {
-  font: 600 var(--tm-font-size-md) / 1.25 var(--tm-font-ui);
+  font: var(--tm-font-weight-medium) var(--tm-font-size-md) / 1.25 var(--tm-font-ui);
 }
 
 .tmui-ask-dock__actions {
@@ -74,6 +74,6 @@
 .tmui-ask-dock__more {
   flex: none;
   padding: 0 var(--tm-space-1);
-  font: 600 var(--tm-font-size-xs) / 1 var(--tm-font-ui);
+  font: var(--tm-font-weight-medium) var(--tm-font-size-xs) / 1 var(--tm-font-ui);
   opacity: 0.75;
 }

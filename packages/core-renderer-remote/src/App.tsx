@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Lock } from 'lucide-react'
 import './Login.css'
+import './headline.css'
 import { forgetLegacyToken } from './api/remote-client'
 
 export function App(): React.JSX.Element {
@@ -23,7 +24,7 @@ export function App(): React.JSX.Element {
   return (
     <div className="login">
       <form className="login__card" onSubmit={(e) => void handleLogin(e)}>
-        <h1 className="login__title">
+        <h1 className="login__title remote-headline">
           Your terminals,
           <br />
           from here.

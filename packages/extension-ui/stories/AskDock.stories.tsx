@@ -6,8 +6,9 @@ import { expectInside } from './geometry'
 import { inLight } from './in-light'
 
 const QUESTION = 'Create BoardScreen.tsx?'
-// The amber of an ask, as the browser paints it; the same in both themes.
-const AMBER = 'rgb(255, 191, 47)'
+// The amber of an ask, as the browser paints it. Night's is calmer; Day keeps ADR 174's (ADR 179).
+const NIGHT_AMBER = 'rgb(225, 182, 108)'
+const DAY_AMBER = 'rgb(255, 191, 47)'
 
 const meta = {
   title: 'Components/AskDock',
@@ -44,16 +45,16 @@ export const Default: Story = {
     await expect(dock).toHaveFocus()
     await userEvent.keyboard('2')
     await expect(args.onAnswer).toHaveBeenCalledWith(2)
-    await expect(getComputedStyle(dock).backgroundColor).toBe(AMBER)
+    await expect(getComputedStyle(dock).backgroundColor).toBe(NIGHT_AMBER)
   },
 }
 
-// The Day theme keeps the same amber bar.
+// The Day theme keeps its own amber bar.
 export const DefaultLight: Story = {
   ...inLight(Default),
   play: async ({ canvasElement }) => {
     const dock = within(canvasElement).getByRole('region', { name: QUESTION })
-    await expect(getComputedStyle(dock).backgroundColor).toBe(AMBER)
+    await expect(getComputedStyle(dock).backgroundColor).toBe(DAY_AMBER)
   },
 }
 
