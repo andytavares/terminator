@@ -11,11 +11,9 @@ import '@fontsource-variable/martian-mono/wdth.css'
 import martianMonoLatin from '@fontsource-variable/martian-mono/files/martian-mono-latin-wdth-normal.woff2?url'
 import martianMonoLatinExt from '@fontsource-variable/martian-mono/files/martian-mono-latin-ext-wdth-normal.woff2?url'
 
-// A face fixed at width 75, because xterm's WebGL renderer draws with a canvas font string
-// built from the family alone, so a CSS font-stretch rule never reaches the terminal.
-// Declared here, not in tokens.css: that file is injected as text, where a package URL means nothing.
-// Latin-ext too: a letter such as ā from the wide face would overflow its terminal cell. The
-// browser takes each glyph from whichever file has it.
+// Fixed at width 75 because xterm's WebGL canvas font names only the family, so CSS font-stretch
+// never reaches the terminal. Not in tokens.css, which is injected as text without package URLs.
+// Latin-ext too: a wide ā would overflow its terminal cell.
 for (const file of [martianMonoLatin, martianMonoLatinExt]) {
   document.fonts.add(
     new FontFace('Martian Mono Narrow', `url(${file}) format('woff2')`, {
