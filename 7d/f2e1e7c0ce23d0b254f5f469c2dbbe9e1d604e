@@ -1,0 +1,25 @@
+extensions/git-integration/tests/unit/cleanup-plan.spec.ts
+  s_9804c1d44c609f::t_10db9dfce07b16 90-92,144
+  s_9804c1d44c609f::t_00bf8aaa529615 145-169
+extensions/git-integration/src/git/cleanup-plan.ts
+  s_9804c1d44c609f::t_874bc5f611dd86 87-94,104-106
+  s_9804c1d44c609f::t_cf01195b2f3b33 78
+docs/adr/173-worktree-removal-always-finishes.md
+  s_9804c1d44c609f::t_310985bd7a548c 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7df2e1e7c0ce23d0b254f5f469c2dbbe9e1d604e",
+  "prompts": {},
+  "sessions": {
+    "s_9804c1d44c609f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fce3fe87-d3ff-480d-b952-41f63830137c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
