@@ -1,0 +1,26 @@
+extensions/task-vault/tests/components/TaskVaultView.spec.tsx
+  s_7700bf67abda57::t_b25e9dc67f1f6f 107,113
+  s_7700bf67abda57::t_4ea7780ce3d905 100-106,108-112,114-116,123,320,324
+extensions/task-vault/src/components/task-vault.css
+  s_7700bf67abda57::t_74c224ff320808 4028
+  s_7700bf67abda57::t_b25e9dc67f1f6f 3975-4027,4029-4032
+extensions/task-vault/src/components/TaskVaultView.tsx
+  s_7700bf67abda57::t_b25e9dc67f1f6f 724
+  s_7700bf67abda57::t_2309c7ce92918f 710-713,716-723,725-729,776,785
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7d6bbcae6f47790cf506b17a5e89daf374f10b2a",
+  "prompts": {},
+  "sessions": {
+    "s_7700bf67abda57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "384aff1e-98ad-420d-9070-8da3515d5b3f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
