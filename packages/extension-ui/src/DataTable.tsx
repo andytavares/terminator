@@ -153,21 +153,16 @@ function GroupRows<Row>({
 function GroupHeading<Row>(props: { group: DataTableGroup<Row>; span: number }): React.JSX.Element {
   const { group } = props
   const summaryId = useId()
-  const Chevron = group.collapsed ? ChevronRight : ChevronDown
   return (
     <tr className="tmui-data-table__group">
       <th scope="rowgroup" colSpan={props.span}>
         <div className="tmui-data-table__group-heading">
           {group.onToggle && (
-            <button
-              type="button"
-              className="tmui-data-table__fold"
-              aria-expanded={!group.collapsed}
-              aria-labelledby={summaryId}
-              onClick={group.onToggle}
-            >
-              <Chevron aria-hidden="true" />
-            </button>
+            <FoldButton
+              collapsed={group.collapsed === true}
+              summaryId={summaryId}
+              onToggle={group.onToggle}
+            />
           )}
           <span id={summaryId} className="tmui-data-table__summary">
             {group.summary}
@@ -175,6 +170,28 @@ function GroupHeading<Row>(props: { group: DataTableGroup<Row>; span: number }):
         </div>
       </th>
     </tr>
+  )
+}
+
+interface FoldButtonProps {
+  collapsed: boolean
+  /** The group summary's id: the button takes its name from it. */
+  summaryId: string
+  onToggle: () => void
+}
+
+function FoldButton({ collapsed, summaryId, onToggle }: FoldButtonProps): React.JSX.Element {
+  const Chevron = collapsed ? ChevronRight : ChevronDown
+  return (
+    <button
+      type="button"
+      className="tmui-data-table__fold"
+      aria-expanded={!collapsed}
+      aria-labelledby={summaryId}
+      onClick={onToggle}
+    >
+      <Chevron aria-hidden="true" />
+    </button>
   )
 }
 

@@ -55,7 +55,9 @@ export const WithTabsAndActions: Story = {
     await expect(bar.getByRole('tab', { name: 'Insights' })).toBeVisible()
     await expect(bar.getByRole('button', { name: /Start work/ })).toBeVisible()
     await expect(bar.getByRole('button', { name: 'Forward' })).toBeDisabled()
-    await userEvent.click(bar.getByRole('button', { name: /Search, start work, or ask an agent/ }))
+    await userEvent.click(
+      bar.getByRole('button', { name: /Search tasks, start work, or ask an agent/ })
+    )
     await expect(args.onOpenCommand).toHaveBeenCalledOnce()
   },
 }

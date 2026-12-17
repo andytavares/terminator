@@ -24,7 +24,9 @@ describe('ShellTopBar', () => {
         <ShellTopBar onOpenQuickActions={onOpenQuickActions} />
       </TopBarSlotsProvider>
     )
-    await user.click(screen.getByRole('button', { name: /Search, start work, or ask an agent/ }))
+    await user.click(
+      screen.getByRole('button', { name: /Search tasks, start work, or ask an agent/ })
+    )
     expect(onOpenQuickActions).toHaveBeenCalledOnce()
   })
 

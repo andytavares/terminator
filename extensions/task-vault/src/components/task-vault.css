@@ -114,6 +114,11 @@
   gap: 3px;
 }
 
+/* The view fills the stage; a long task still wraps at a readable measure. */
+.daily-log__task-text {
+  max-width: 72ch;
+}
+
 .daily-log__task-text--strikethrough {
   text-decoration: line-through;
   color: var(--tm-text-muted);

@@ -58,7 +58,6 @@ interface RemovalNote {
 interface Selection {
   selected: ReadonlySet<string>
   toggle: (key: string, checked: boolean) => void
-  add: (keys: string[]) => void
   clear: () => void
 }
 
@@ -597,13 +596,31 @@ function ToolbarActions(props: ToolbarProps): React.JSX.Element {
       <Button variant="ghost" size="sm" onClick={props.onToggleAll}>
         {props.allFolded ? 'Expand all' : 'Collapse all'}
       </Button>
-      <IconButton icon={RefreshCw} label="Refresh" size="sm" onClick={props.onRefresh} />
+      <IconButton
+        icon={RefreshCw}
+        label="Refresh"
+        size="sm"
+        disabled={props.progress !== null}
+        onClick={props.onRefresh}
+      />
     </div>
   )
 }
 
+const FOLDED_KEY = 'worktrees.folded'
+
+function loadFolded(): ReadonlySet<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(FOLDED_KEY) ?? '[]') as string[])
+  } catch {
+    return new Set()
+  }
+}
+
+/** Which workspaces are folded, kept in localStorage so a fold outlives the view. */
 function useFolding(): Folding {
-  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set())
+  const [folded, setFolded] = useState<ReadonlySet<string>>(loadFolded)
+  useEffect(() => localStorage.setItem(FOLDED_KEY, JSON.stringify([...folded])), [folded])
   const toggle = (repoRoot: string): void =>
     setFolded((current) => {
       const next = new Set(current)
@@ -622,9 +639,8 @@ function useSelection(): Selection {
       else next.delete(key)
       return next
     })
-  const add = (keys: string[]): void => setSelected((current) => new Set([...current, ...keys]))
   const clear = (): void => setSelected(new Set())
-  return { selected, toggle, add, clear }
+  return { selected, toggle, clear }
 }
 
 function useRemoval(clear: () => void, reload: GroupsState['reload']): RemovalState {
@@ -740,10 +756,7 @@ function toolbarProps(props: ManagerViewProps, folding: Folding): ToolbarProps {
     progress: props.cleanup.progress,
     onCleanup: () => props.cleanup.run(repoRoots),
     onRemove: () => removal.open(selectedRows),
-    onRemoveSafe: () => {
-      selection.add(safeRows.map(rowKey))
-      removal.open(safeRows)
-    },
+    onRemoveSafe: () => removal.open(safeRows),
     onToggleAll: () => folding.setAll(allFolded ? [] : repoRoots),
     onRefresh: props.onRefresh,
   }

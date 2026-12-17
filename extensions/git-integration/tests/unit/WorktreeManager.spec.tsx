@@ -84,6 +84,7 @@ const TWO_REPOS = {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  localStorage.clear()
   mockListSessions.mockResolvedValue([OPEN_SESSION])
   mockListWorkspaces.mockResolvedValue({ workspaces: WORKSPACES })
   vi.stubGlobal('electronAPI', {
@@ -96,9 +97,10 @@ beforeEach(() => {
 
 async function renderAllWorkspaces(stub: Stub = { rows: TWO_REPOS }) {
   stubChannels(stub)
-  render(<WorktreeManager allWorkspaces />)
+  const view = render(<WorktreeManager allWorkspaces />)
   await screen.findByRole('group', { name: 'fluent' })
   await screen.findByRole('group', { name: 'terminator' })
+  return view
 }
 
 const checkbox = (name: string) => screen.queryByRole('checkbox', { name: `Select ${name}` })
@@ -116,7 +118,7 @@ describe('WorktreeManager — every workspace', () => {
     expect(screen.getByText('7 worktrees in 2 workspaces.')).toBeDefined()
   })
 
-  it('"Remove N safe" selects every safe row and asks about exactly those', async () => {
+  it('"Remove N safe" asks about exactly the safe rows', async () => {
     const user = userEvent.setup()
     await renderAllWorkspaces()
     await user.click(screen.getByRole('button', { name: 'Remove 2 safe' }))
@@ -126,6 +128,19 @@ describe('WorktreeManager — every workspace', () => {
     expect(within(dialog).getByText('feature-gone')).toBeDefined()
     expect(checkbox('feature-locked')!.getAttribute('aria-checked')).toBe('false')
     expect(checkbox('feature-idle')!.getAttribute('aria-checked')).toBe('false')
+  })
+})
+
+describe('WorktreeManager — cancelling "Remove N safe"', () => {
+  it('leaves no row checked and no remove button behind', async () => {
+    const user = userEvent.setup()
+    await renderAllWorkspaces()
+    await user.click(screen.getByRole('button', { name: 'Remove 2 safe' }))
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' })
+    )
+    expect(checkbox('feature-merged')!.getAttribute('aria-checked')).toBe('false')
+    expect(screen.queryByRole('button', { name: /^Remove \d+$/ })).toBeNull()
   })
 })
 
@@ -147,6 +162,15 @@ describe('WorktreeManager — folding a workspace', () => {
     await user.click(screen.getByRole('button', { name: 'Expand all' }))
     expect(screen.getByRole('row', { name: /feature-merged/ })).toBeDefined()
     expect(screen.getByRole('row', { name: /feature-gone/ })).toBeDefined()
+  })
+
+  it('keeps a folded workspace folded when the view opens again', async () => {
+    const user = userEvent.setup()
+    const view = await renderAllWorkspaces()
+    await user.click(screen.getByRole('button', { name: 'terminator', expanded: true }))
+    view.unmount()
+    await renderAllWorkspaces()
+    expect(screen.getByRole('button', { name: 'terminator', expanded: false })).toBeDefined()
   })
 })
 
@@ -300,6 +324,9 @@ describe('WorktreeManager — Clean up now while it runs', () => {
     await user.click(screen.getByRole('button', { name: 'Clean up now' }))
     const busy = screen.getByRole('button', { name: 'Cleaning up, 0 of 2 workspaces' })
     expect((busy as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: 'Refresh' }) as HTMLButtonElement).disabled).toBe(
+      true
+    )
     expect(
       within(screen.getByRole('group', { name: 'fluent' })).getByText('Checking')
     ).toBeDefined()

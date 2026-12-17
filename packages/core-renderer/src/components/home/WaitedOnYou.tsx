@@ -16,7 +16,7 @@ function useWaitedOnYouToday(now: number): number | null {
 }
 
 /** Today's wait, set against this week's median once the week has waits. */
-function waitSentence(todayMinutes: number, week: WeekMeasures | null): string {
+function todayWaitSentence(todayMinutes: number, week: WeekMeasures | null): string {
   const today = `Agents waited on you ${todayMinutes} ${plural(todayMinutes, 'minute')} today`
   if (!week || week.waits === 0) return `${today}.`
   return `${today}, against a ${Math.round(week.waitMedianMinutes)} minute median this week.`
@@ -27,5 +27,5 @@ export function WaitedOnYou({ now }: { now: number }): React.JSX.Element | null 
   const minutes = useWaitedOnYouToday(now)
   const week = useWeekMeasures()
   if (minutes === null || Math.round(minutes) === 0) return null
-  return <p className="today-wait">{waitSentence(Math.round(minutes), week)}</p>
+  return <p className="today-wait">{todayWaitSentence(Math.round(minutes), week)}</p>
 }
