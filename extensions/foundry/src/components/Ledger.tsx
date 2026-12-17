@@ -23,6 +23,7 @@ import type { Rung } from '../verify/ladder.js'
 import { rungInWords } from '../recipe/rung.js'
 import type { Rung as ResolveRung } from '../recipe/rung.js'
 import { foundryInvoke } from '../renderer/foundry-invoke.js'
+import { plural } from '@terminator/extension-sdk/plain'
 import type { FoundryApi } from '../ipc/foundry-api.js'
 
 // The record: every decision, by whom or by what rule, and why.
@@ -101,6 +102,7 @@ export function Ledger({ onOpenForge }: LedgerProps): React.JSX.Element {
   return (
     <div className="fdry-shell">
       <RecordShown feature="ledger" />
+      <LedgerHeadline view={entries.view} />
       <TabsRoot selectedId={tab} onSelect={setTab}>
         <TabList label="Record or Factory" className="fdry-ledger-tabs">
           <Tab id="record">Record</Tab>
@@ -123,6 +125,35 @@ export function Ledger({ onOpenForge }: LedgerProps): React.JSX.Element {
 }
 
 const NO_RULES: RulesView = { rules: [], declined: [], skills: [] }
+
+const WEEK_MS = 7 * 24 * 60 * 60_000
+
+interface WeekDecisions {
+  readonly all: number
+  readonly yours: number
+}
+
+/** The last seven days' decisions, and how many of them the operator made; read again with the record. */
+function useWeekDecisions(view: LedgerView): WeekDecisions | null {
+  const [week, setWeek] = useState<WeekDecisions | null>(null)
+  useEffect(() => {
+    const since = new Date(Date.now() - WEEK_MS).toISOString()
+    const count = (actor?: string) =>
+      foundryInvoke('foundry:ledger.query', { since, actor, limit: 1 }).then((a) => a.total)
+    void Promise.all([count(), count('operator')]).then(([all, yours]) => setWeek({ all, yours }))
+  }, [view])
+  return week
+}
+
+function LedgerHeadline({ view }: { readonly view: LedgerView }) {
+  const week = useWeekDecisions(view)
+  if (week === null) return null
+  const text =
+    week.all === 0
+      ? 'No decisions this week.'
+      : `${week.all} ${plural(week.all, 'decision')} this week. You made ${week.yours} of them.`
+  return <h1 className="fdry-page-h">{text}</h1>
+}
 
 interface RecordTabProps {
   readonly entries: ReturnType<typeof useLedgerEntries>
