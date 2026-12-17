@@ -151,8 +151,8 @@ async function browserRendererShowsTheDesktopWorkspace(): Promise<void> {
   expect((await desk.request.post('/api/app-ticket')).status()).toBe(201)
   await expect(desk.locator('.repo-header__name', { hasText: 'Remote-WS' })).toBeVisible()
   await desk.click('.sidebar-header__add')
-  const dialog = desk.getByRole('dialog', { name: 'Create Workspace' })
-  await expectCentredInWindow(dialog, 'Remote client: Create Workspace')
+  const dialog = desk.getByRole('dialog', { name: 'Add a workspace' })
+  await expectCentredInWindow(dialog, 'Remote client: Add a workspace')
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toHaveCount(0)
 }

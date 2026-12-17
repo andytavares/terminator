@@ -461,7 +461,7 @@ export async function createWorkspace(page: Page, name: string, folderPath: stri
  * stays open with a message and takes the workspace back: fail here, saying so, and not later as
  * a click the open dialog blocks. Git's own words are in the app's log (git.ipc.ts). */
 async function expectDialogClosed(page: Page, folderPath: string): Promise<void> {
-  const dialog = page.getByRole('dialog', { name: 'Create Workspace' })
+  const dialog = page.getByRole('dialog', { name: 'Add a workspace' })
   try {
     await expect(dialog).toBeHidden()
   } catch (error) {
