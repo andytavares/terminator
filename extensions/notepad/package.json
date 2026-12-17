@@ -1,6 +1,6 @@
 {
   "name": "@terminator/extension-notepad",
-  "version": "0.1.20",
+  "version": "0.1.21",
   "private": true,
   "description": "Markdown Notepad extension for Terminator",
   "scripts": {
@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@codemirror/commands": "6.11.2",
-    "@codemirror/lang-markdown": "6.5.2",
+    "@codemirror/lang-markdown": "6.5.3",
     "@codemirror/language": "6.13.1",
     "@codemirror/language-data": "6.5.2",
     "@codemirror/search": "6.7.3",
@@ -20,8 +20,8 @@
     "@codemirror/view": "6.44.2",
     "@excalidraw/excalidraw": "0.18.1",
     "@lezer/common": "1.5.7",
-    "@lezer/highlight": "1.2.3",
-    "@lezer/markdown": "1.8.2",
+    "@lezer/highlight": "1.2.5",
+    "@lezer/markdown": "1.8.3",
     "@terminator/extension-sdk": "6.3.0",
     "@terminator/extension-ui": "1.0.0",
     "js-yaml": "5.5.0",

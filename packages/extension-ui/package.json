@@ -49,12 +49,12 @@
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
-    "@storybook/addon-vitest": "10.6.9",
-    "@storybook/react-vite": "10.6.9",
+    "@storybook/addon-vitest": "11.0.1",
+    "@storybook/react-vite": "11.0.1",
     "@terminator/test-support": "1.0.0",
     "@vitest/browser-playwright": "5.1.2",
     "playwright": "1.65.1",
-    "storybook": "10.6.9"
+    "storybook": "11.0.1"
   },
   "license": "MIT"
 }
