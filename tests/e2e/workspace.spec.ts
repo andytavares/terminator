@@ -78,8 +78,8 @@ async function extensionClosesOnSidebarClick(): Promise<void> {
 async function createDialogAsksNameFolderColour(): Promise<void> {
   const { page } = handle
   await page.click('.sidebar-header__add')
-  const dialog = page.getByRole('dialog', { name: 'Create Workspace' })
-  await expectCentredInWindow(dialog, 'Create Workspace')
+  const dialog = page.getByRole('dialog', { name: 'Add a workspace' })
+  await expectCentredInWindow(dialog, 'Add a workspace')
   await expect(page.getByPlaceholder('My Workspace')).toBeVisible()
   await expect(page.getByPlaceholder('/path/to/folder')).toBeVisible()
   await expect(page.locator('.dialog__colors')).toBeVisible()
