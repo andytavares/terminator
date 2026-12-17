@@ -17,7 +17,7 @@
       "view": "code-reviews"
     },
     "globalTab": {
-      "label": "Reviews",
+      "label": "Git",
       "icon": "git-pull-request",
       "view": "reviews"
     },

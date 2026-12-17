@@ -262,6 +262,7 @@ export async function listWorktrees(dirPath: string): Promise<WorktreeInfo[]> {
         head: headLine ? headLine.slice('HEAD '.length) : '',
         detached: lines.includes('detached'),
         prunable: lines.some((l) => l.startsWith('prunable ')),
+        locked: lines.some((l) => l === 'locked' || l.startsWith('locked ')),
       })
     }
   }

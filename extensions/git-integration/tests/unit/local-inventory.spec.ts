@@ -11,15 +11,28 @@ import {
 
 /** What the core's worktree list answers for the fixture checkout. */
 const WORKTREES: WorktreeEntry[] = [
-  { path: '/repo', branch: 'main', detached: false, prunable: false },
+  { path: '/repo', branch: 'main', detached: false, prunable: false, locked: false },
   {
     path: '/repo/.claude/worktrees/agent-x',
     branch: 'worktree-agent-x',
     detached: false,
     prunable: false,
+    locked: true,
   },
-  { path: '/repo/.worktrees/detached', branch: null, detached: true, prunable: false },
-  { path: '/gone/old-worktree', branch: 'feature-old', detached: false, prunable: true },
+  {
+    path: '/repo/.worktrees/detached',
+    branch: null,
+    detached: true,
+    prunable: false,
+    locked: true,
+  },
+  {
+    path: '/gone/old-worktree',
+    branch: 'feature-old',
+    detached: false,
+    prunable: true,
+    locked: false,
+  },
 ]
 
 // Six NUL-separated fields per branch, records newline-separated, as
@@ -159,6 +172,20 @@ describe('inventoryRows — the flags', () => {
       isAgent: false,
     })
     expect(rows.find((r) => r.branch === 'worktree-agent-x')!.isAgent).toBe(true)
+  })
+})
+
+describe('inventoryRows — locked worktrees', () => {
+  it('marks the rows of locked worktrees, by branch and detached, and no others', () => {
+    const rows = inventoryRows(ROW_INPUT)
+    expect(rows.map((r) => [r.branch, r.locked])).toEqual([
+      ['main', false],
+      ['feature-merged', false],
+      ['feature-gone', false],
+      ['worktree-agent-x', true],
+      ['feature-old', false],
+      [null, true],
+    ])
   })
 })
 

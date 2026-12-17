@@ -323,6 +323,7 @@ describe('sendFirstMessage — a branch that is taken', () => {
                 head: 'abc',
                 detached: false,
                 prunable: false,
+                locked: false,
               },
             ]
           : [],

@@ -120,7 +120,7 @@ const startButton = (name: RegExp) => screen.getByRole('button', { name })
 const repoRow = (name: string) => screen.getByRole('listitem', { name })
 
 /** A worktree git still has a checkout for. */
-const NOT_DETACHED = { detached: false, prunable: false }
+const NOT_DETACHED = { detached: false, prunable: false, locked: false }
 const ELSEWHERE_WORKTREE = {
   path: '/elsewhere',
   branch: 'rate-limits',

@@ -66,7 +66,7 @@ const SURFACES: Surface[] = [
   { id: 'terminator.foundry', label: 'Foundry', part: 'foundry', themed: true },
   // Its other views (the Git project tab, the review window) share the URL, so
   // the view parameter is what tells this one apart.
-  { id: 'terminator.git-integration', label: 'Reviews', part: 'view=reviews', themed: false },
+  { id: 'terminator.git-integration', label: 'Git', part: 'view=reviews', themed: false },
 ]
 
 /** The surface's frame, once loaded; runs `script` in it. */

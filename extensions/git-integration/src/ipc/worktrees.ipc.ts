@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { stat, readFile } from 'node:fs/promises'
+import { stat, readFile, rm } from 'node:fs/promises'
 import { defineChannel, type ChannelSpec, type ExtensionAPI } from '@terminator/extension-sdk'
 import {
   loadLocalInventory,
@@ -28,7 +28,6 @@ const RemoveLocalPayload = z.object({
       z.object({
         branch: z.string().min(1).nullable(),
         worktreePath: z.string().min(1).nullable(),
-        forceBranch: z.boolean(),
       })
     )
     .min(1),
@@ -78,6 +77,7 @@ function worktreesOf(api: Pick<ExtensionAPI, 'ipc'>) {
             branch?: string
             detached?: boolean
             prunable?: boolean
+            locked?: boolean
           }>
         }
       | undefined
@@ -86,6 +86,7 @@ function worktreesOf(api: Pick<ExtensionAPI, 'ipc'>) {
       branch: worktree.detached ? null : (worktree.branch ?? null),
       detached: worktree.detached === true,
       prunable: worktree.prunable === true,
+      locked: worktree.locked === true,
     }))
   }
 }
@@ -113,6 +114,7 @@ function removeShell(api: Pick<ExtensionAPI, 'workspace' | 'pty' | 'ipc'>): Remo
     listSessions: async () =>
       (await pty.listSessions()).map((s) => ({ cwd: s.cwd, projectId: s.projectId })),
     deleteProject: (id) => workspace.deleteProject(id),
+    removeFolder: (path) => rm(path, { recursive: true, force: true }),
   }
 }
 

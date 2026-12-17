@@ -1,0 +1,1103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Worktree manager</title>
+    <meta
+      name="claude:search"
+      content="A design document for a worktree manager screen in a desktop terminal app. It shows every workspace's git worktrees on one screen, with before and after mockups, and explains why removing a worktree failed and how removal is made to always finish. Also called a worktree cleanup redesign."
+    />
+    <meta name="claude:viewport-fit-sides" content="cover" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
+    />
+    <style>
+      :root {
+        --bg: #f7f8fa;
+        --surface: #ffffff;
+        --fg: #1c2230;
+        --muted: #5a6476;
+        --rule: #dde1e8;
+        --accent: #2f5d8a;
+        --accent-soft: #e6eef6;
+        --code-bg: #eef1f5;
+        --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          --bg: #12161d;
+          --surface: #1a1f28;
+          --fg: #e3e7ee;
+          --muted: #9aa4b4;
+          --rule: #2c3442;
+          --accent: #8fb6dd;
+          --accent-soft: #1f2d3d;
+          --code-bg: #222935;
+          color-scheme: dark;
+        }
+      }
+      :root[data-theme='dark'] {
+        --bg: #12161d;
+        --surface: #1a1f28;
+        --fg: #e3e7ee;
+        --muted: #9aa4b4;
+        --rule: #2c3442;
+        --accent: #8fb6dd;
+        --accent-soft: #1f2d3d;
+        --code-bg: #222935;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font: 15px/1.6 var(--font-body);
+        overflow-x: clip;
+        padding-left: max(16px, env(safe-area-inset-left, 0px));
+        padding-right: max(16px, env(safe-area-inset-right, 0px));
+        padding-block: 40px 80px;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        display: grid;
+        gap: 8px;
+      }
+      header {
+        display: grid;
+        gap: 6px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--rule);
+        margin-bottom: 12px;
+      }
+      .eyebrow {
+        font: 500 12px/1 var(--font-mono);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      h1 {
+        font-size: 30px;
+        line-height: 1.2;
+        margin: 0;
+        font-weight: 600;
+        text-wrap: balance;
+      }
+      h2 {
+        font-size: 20px;
+        margin: 32px 0 4px;
+        font-weight: 600;
+        text-wrap: balance;
+      }
+      h3 {
+        font-size: 16px;
+        margin: 20px 0 2px;
+        font-weight: 600;
+      }
+      p,
+      li {
+        max-width: 68ch;
+      }
+      p {
+        margin: 6px 0;
+      }
+      ul,
+      ol {
+        margin: 6px 0;
+        padding-left: 22px;
+        display: grid;
+        gap: 4px;
+      }
+      .meta {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      code {
+        font: 13px/1.4 var(--font-mono);
+        background: var(--code-bg);
+        padding: 1px 5px;
+        border-radius: 4px;
+        overflow-wrap: anywhere;
+      }
+      pre {
+        font: 12.5px/1.5 var(--font-mono);
+        background: var(--code-bg);
+        padding: 12px 14px;
+        border-radius: 6px;
+        margin: 0;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+      }
+      a {
+        color: var(--accent);
+      }
+      a:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .scroll {
+        overflow-x: auto;
+        margin: 10px 0;
+        border: 1px solid var(--rule);
+        border-radius: 6px;
+        background: var(--surface);
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 13.5px;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--rule);
+      }
+      th {
+        font: 500 11.5px/1.3 var(--font-mono);
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--muted);
+        background: var(--bg);
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      td code {
+        font-size: 12px;
+      }
+      .shot .label {
+        font: 500 11.5px/1 var(--font-mono);
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .decision {
+        border-left: 3px solid var(--accent);
+        background: var(--accent-soft);
+        padding: 10px 14px;
+        border-radius: 0 6px 6px 0;
+      }
+      .decision p {
+        margin: 4px 0;
+      }
+
+      /* Renderings: wider than the reading column, so before and after show at one size. */
+      .shot {
+        display: grid;
+        gap: 6px;
+        margin: 12px 0;
+        width: min(1134px, calc(100vw - 32px));
+        justify-self: center;
+      }
+      .shot img {
+        width: 100%;
+        height: auto;
+        border-radius: 8px;
+        border: 1px solid var(--rule);
+        display: block;
+      }
+
+      /* The mockup uses the app's own tokens (packages/extension-ui/src/tokens.css), dark theme. */
+      .app {
+        --s: #0b0b0e;
+        --b: #19191d;
+        --c: #222229;
+        --e: #26262d;
+        --hov: #2c2c34;
+        --in: #27272b;
+        --t1: #ededf3;
+        --t2: #babad0;
+        --t3: #9494a5;
+        --t4: #64646f;
+        --bd: rgba(255, 255, 255, 0.15);
+        --ac: #5c6bc0;
+        --act: #8b98e8;
+        --acd: rgba(92, 107, 192, 0.18);
+        --ok: #4ade80;
+        --warn: #f5b83d;
+        --wd: rgba(245, 184, 61, 0.09);
+        --ag: #b39cf5;
+        --agd: rgba(179, 156, 245, 0.1);
+        background: var(--b);
+        color: var(--t1);
+        font:
+          13px/1.45 'IBM Plex Sans',
+          sans-serif;
+        border: 1px solid var(--rule);
+        border-radius: 8px;
+        overflow: hidden;
+        display: grid;
+        aspect-ratio: 2268 / 1476;
+        grid-template-rows: auto auto 1fr;
+      }
+      .app.narrow {
+        aspect-ratio: auto;
+        width: min(420px, 100%);
+        justify-self: start;
+      }
+      .app svg {
+        width: 14px;
+        height: 14px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex: none;
+      }
+      .app .tabs {
+        display: flex;
+        gap: 20px;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--bd);
+      }
+      .app .tabs span {
+        padding: 10px 0;
+        color: var(--t3);
+      }
+      .app .tabs .on {
+        color: var(--t1);
+        box-shadow: inset 0 -2px var(--ac);
+      }
+      .app .top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+        padding: 14px 16px 10px;
+      }
+      .app .top h4 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .app .sum {
+        color: var(--t3);
+        flex: 1 1 200px;
+      }
+      .app .sum b {
+        color: var(--t1);
+        font-weight: 500;
+      }
+      .app .search {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--in);
+        border: 1px solid var(--bd);
+        border-radius: 6px;
+        height: 28px;
+        padding: 0 8px;
+        color: var(--t4);
+        flex: 0 1 200px;
+      }
+      .app .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 28px;
+        padding: 0 10px;
+        border-radius: 6px;
+        border: 1px solid var(--bd);
+        background: transparent;
+        color: var(--t2);
+        font: inherit;
+        white-space: nowrap;
+      }
+      .app .btn.pri {
+        background: var(--ac);
+        border-color: var(--ac);
+        color: #fff;
+      }
+      .app .btn.icon {
+        padding: 0 7px;
+      }
+      .app .list {
+        overflow: hidden;
+        padding: 0 16px 16px;
+        display: grid;
+        align-content: start;
+        gap: 12px;
+      }
+      .app .grp {
+        border: 1px solid var(--bd);
+        border-radius: 10px;
+        background: var(--s);
+        overflow: hidden;
+      }
+      .app .gh {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 10px;
+        padding: 8px 12px;
+        background: var(--c);
+      }
+      .app .gh .n {
+        font-weight: 600;
+      }
+      .app .gh .p {
+        color: var(--t4);
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 12px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        flex: 1 1 120px;
+      }
+      .app .gh .cnt {
+        color: var(--t3);
+      }
+      .app .gh .go {
+        color: var(--ok);
+      }
+      .app .row {
+        display: grid;
+        grid-template-columns: 18px minmax(0, 1fr) auto;
+        gap: 2px 10px;
+        align-items: center;
+        padding: 8px 12px;
+        border-top: 1px solid var(--bd);
+      }
+      .app .row.sel {
+        background: var(--acd);
+      }
+      .app .box {
+        width: 14px;
+        height: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.34);
+        border-radius: 3px;
+        display: grid;
+        place-items: center;
+      }
+      .app .row.sel .box {
+        background: var(--ac);
+        border-color: var(--ac);
+        color: #fff;
+      }
+      .app .box svg {
+        width: 10px;
+        height: 10px;
+        stroke-width: 3;
+      }
+      .app .lockc {
+        color: var(--t4);
+        display: grid;
+        place-items: center;
+      }
+      .app .l1 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+      .app .br {
+        font-family: 'IBM Plex Mono', monospace;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .app .l2 {
+        grid-column: 2;
+        color: var(--t4);
+        font-size: 12px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .app .l2 .w {
+        color: var(--warn);
+      }
+      .app .pill {
+        font-size: 11px;
+        padding: 1px 7px;
+        border-radius: 999px;
+        white-space: nowrap;
+        flex: none;
+      }
+      .app .pill.merged {
+        color: var(--ok);
+        background: rgba(74, 222, 128, 0.1);
+      }
+      .app .pill.work {
+        color: var(--warn);
+        background: var(--wd);
+      }
+      .app .pill.use {
+        color: var(--ag);
+        background: var(--agd);
+      }
+      .app .pill.idle {
+        color: var(--t3);
+        background: rgba(255, 255, 255, 0.06);
+      }
+      .app .acts {
+        display: flex;
+        gap: 4px;
+        color: var(--t3);
+        grid-row: 1 / span 2;
+        grid-column: 3;
+      }
+      .app .acts .btn {
+        height: 24px;
+      }
+      .app .more {
+        color: var(--t4);
+        padding: 8px 12px;
+        border-top: 1px solid var(--bd);
+      }
+      .app .toast {
+        margin: 0 16px 10px;
+        padding: 8px 12px;
+        border-radius: 6px;
+        background: rgba(74, 222, 128, 0.1);
+        color: var(--ok);
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .app .toast span {
+        color: var(--t2);
+      }
+      .app.narrow .search {
+        flex-basis: 100%;
+      }
+
+      .dlgwrap {
+        background: rgba(0, 0, 0, 0.62);
+        border-radius: 8px;
+        padding: 28px 16px;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--rule);
+      }
+      .dlg {
+        background: #26262d;
+        color: #ededf3;
+        border-radius: 10px;
+        width: min(460px, 100%);
+        padding: 18px;
+        display: grid;
+        gap: 12px;
+        font:
+          13px/1.5 'IBM Plex Sans',
+          sans-serif;
+        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);
+      }
+      .dlg h4 {
+        margin: 0;
+        font-size: 15px;
+      }
+      .dlg ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 8px;
+      }
+      .dlg li {
+        display: grid;
+        gap: 1px;
+      }
+      .dlg .br {
+        font-family: 'IBM Plex Mono', monospace;
+      }
+      .dlg .w {
+        color: #f5b83d;
+        font-size: 12px;
+      }
+      .dlg .m {
+        color: #9494a5;
+        font-size: 12px;
+      }
+      .dlg .bar {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+      .dlg button {
+        height: 28px;
+        padding: 0 12px;
+        border-radius: 6px;
+        font: inherit;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: transparent;
+        color: #babad0;
+      }
+      .dlg button.d {
+        background: #ec7676;
+        border-color: #ec7676;
+        color: #2a0b0b;
+        font-weight: 500;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <span class="eyebrow">Design document · git-integration</span>
+        <h1>Worktree manager</h1>
+        <p class="meta">
+          From <code>andytavares/terminator</code> at <code>eaf5cfdc1</code>, branch
+          <code>fix/worktree-cleanup-redesign</code>. 16 December 2026.
+        </p>
+      </header>
+
+      <h2>Summary</h2>
+      <p>
+        Removing a worktree fails today, and the errors land as raw git text in the table. There's
+        one Worktrees tab per workspace, so finding old worktrees means opening every workspace. Its
+        seven-column table also scrolls sideways. That makes cleanup slow, and it makes people lose
+        trust in it.
+      </p>
+      <p>
+        This design does two things. First, every removal ends with the worktree gone, unless the
+        screen said beforehand why it can't go. Second, one screen in the app band lists the
+        worktrees of every workspace, as two-line rows that never scroll sideways.
+      </p>
+
+      <h2>Why removal fails</h2>
+      <p>
+        I reproduced each error from the screenshot in a scratch repo with git 2.55.0. There are
+        three causes, and none of them is flaky: each fails every time its condition holds.
+      </p>
+      <ul>
+        <li>
+          <code>extensions/git-integration/src/git/remove-local.ts:75</code> runs
+          <code>git worktree remove</code> without <code>--force</code>. Git refuses any folder with
+          untracked or edited files. In the real <code>fluent</code> repo,
+          <code>feat/devcontainer</code> holds an untracked <code>.devcontainer/</code> folder, so
+          it fails every time. It even fails during cleanup when the keep setting is "edited tracked
+          files", which says untracked files may go.
+        </li>
+        <li>
+          <code>extensions/git-integration/src/git/remove-local.ts:79</code> runs
+          <code>git branch -d</code> for a branch the row calls merged, from
+          <code>extensions/git-integration/src/components/worktrees/WorktreesView.tsx:178</code>. It
+          fails with "branch not found" when the branch is already gone. Each load of the tab runs
+          the cleanup rules first, from
+          <code>extensions/git-integration/src/components/worktrees/WorktreesView.tsx:209</code>, so
+          rows go stale fast. A failed removal also skips the reload, at
+          <code>extensions/git-integration/src/components/worktrees/WorktreesView.tsx:468</code>.
+          The same <code>-d</code> fails with "not fully merged" when the branch's upstream lacks a
+          commit the default branch has.
+        </li>
+        <li>
+          A worktree that Foundry locked can't be removed, even with <code>--force</code>. The
+          core's worktree list doesn't read the lock, at
+          <code>packages/core-main/src/git/git-service.ts:264</code>, so the tab offers the row as
+          removable.
+        </li>
+      </ul>
+      <pre><code>$ git worktree remove .claude/worktrees/devcontainer
+fatal: '.claude/worktrees/devcontainer' contains modified or untracked files, use --force to delete it
+$ git branch -d nope
+error: branch 'nope' not found
+$ git branch -d track-descriptions      # merged into main, upstream behind
+error: the branch 'track-descriptions' is not fully merged
+$ git worktree remove --force ../locked
+fatal: cannot remove a locked working tree;
+use 'remove -f -f' to override or unlock first</code></pre>
+      <p class="meta">
+        The track-descriptions branch from the screenshot is gone from <code>fluent</code> now, so
+        its full error text can't be read again. Its prefix "error: branch '" matches the "not
+        found" message, not "the branch … is not fully merged".
+      </p>
+
+      <h2>Goals and non-goals</h2>
+      <ul>
+        <li>
+          Removal of a selected worktree always ends with it gone. A row that must stay says why
+          before it can be picked, and can't be picked.
+        </li>
+        <li>One screen lists every workspace's worktrees, grouped by workspace.</li>
+        <li>No screen in this feature scrolls sideways, down to a 420px pane.</li>
+        <li>The screen tells you what a removal deletes, before you confirm it.</li>
+      </ul>
+      <p>
+        Not in scope: new cleanup rules, remote branch deletion, and changes to the Reviews section.
+      </p>
+
+      <h2>Current state</h2>
+      <ul>
+        <li>
+          The tab lives in the workspace's Git tab, beside Reviews:
+          <code>extensions/git-integration/src/components/worktrees/WorkspaceGitView.tsx:9</code>.
+          The manifest maps that tab to the <code>code-reviews</code> view.
+        </li>
+        <li>
+          The view is one 590-line file:
+          <code>extensions/git-integration/src/components/worktrees/WorktreesView.tsx:574</code>. It
+          draws seven columns, set at
+          <code>extensions/git-integration/src/components/worktrees/WorktreesView.tsx:389</code>,
+          inside a box that scrolls both ways
+          (<code>extensions/git-integration/src/components/worktrees/worktrees.css:8</code>). Git's
+          error text goes into the State cell at
+          <code>extensions/git-integration/src/components/worktrees/WorktreesView.tsx:315</code>.
+        </li>
+        <li>
+          The channels <code>git:local-inventory</code>, <code>git:remove-local</code> and
+          <code>git:cleanup-run</code> take one <code>repoRoot</code> each:
+          <code>extensions/git-integration/src/ipc/worktrees.ipc.ts:156</code>.
+        </li>
+        <li>
+          The renderer can list every workspace with its folder:
+          <code>packages/extension-sdk/types/renderer.d.ts:35</code>.
+        </li>
+        <li>
+          An extension gets one app-band tab, keyed by its id:
+          <code>packages/core-renderer/src/extensions/loader.ts:38</code>. Git Integration spends it
+          on Reviews (<code>extensions/git-integration/manifest.json:19</code>).
+        </li>
+      </ul>
+
+      <h2>Options</h2>
+      <h3>Where the all-workspaces screen goes</h3>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Option</th>
+              <th>Gain</th>
+              <th>Cost</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                Rename the app-band tab from Reviews to Git, with Reviews and Worktrees sections
+              </td>
+              <td>No core or SDK change. One click from anywhere.</td>
+              <td>The band label changes. Reviews moves one click deeper.</td>
+            </tr>
+            <tr>
+              <td>Let an extension register several app-band tabs</td>
+              <td>Worktrees gets its own band icon.</td>
+              <td>
+                A new SDK contract, core loader changes and a major SDK bump, all for one screen.
+              </td>
+            </tr>
+            <tr>
+              <td>Keep the per-workspace tab and add a workspace picker</td>
+              <td>Smallest change.</td>
+              <td>Still one workspace at a time, which is the complaint.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>How removal always finishes</h3>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Option</th>
+              <th>Gain</th>
+              <th>Cost</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Show what goes, then remove with force and fall back to deleting the folder</td>
+              <td>Never fails on a dirty, locked, missing or half-removed folder.</td>
+              <td>Deletes uncommitted files. The confirm dialog has to name them.</td>
+            </tr>
+            <tr>
+              <td>Keep refusing dirty folders, but word the error better</td>
+              <td>Never deletes local files.</td>
+              <td>Removal still fails, which the brief rules out.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="decision">
+        <p>
+          Rename the band tab to Git and add Worktrees there. Removal re-reads git state, then
+          forces each step and falls back. Only three things block a row: it's the main checkout,
+          it's the checked-out branch, or a terminal runs in it. The screen shows that block on the
+          row, before any click.
+        </p>
+        <p>
+          Cleanup by rules doesn't change its safety: rows that hold work the keep setting protects
+          stay. They show in the report as kept, never as errors.
+        </p>
+      </div>
+
+      <h2>The screen</h2>
+      <h3>Before</h3>
+      <div class="shot">
+        <span class="label"
+          >Before · workspace Git tab, Worktrees (user's capture of the current build)</span
+        >
+        <img
+          src="before.png"
+          alt="Current Worktrees tab: a seven-column table that scrolls sideways, with red git errors in the State column."
+        />
+      </div>
+
+      <h3>After, in the Git band tab</h3>
+      <div class="shot">
+        <span class="label">After · Git › Worktrees, all workspaces</span>
+        <div class="app" id="wide"></div>
+      </div>
+      <p class="meta">
+        Rows come from the real <code>fluent</code> and <code>terminator</code> worktree lists;
+        times are examples.
+      </p>
+
+      <h3>After, in a 420px pane</h3>
+      <div class="shot">
+        <span class="label">After · same screen, narrow</span>
+        <div class="app narrow" id="narrow"></div>
+      </div>
+
+      <p>What changes, and why:</p>
+      <ul>
+        <li>
+          Seven columns become a two-line row. Line one has the branch and one status; line two has
+          the folder and the last change. So nothing scrolls sideways, and long names truncate with
+          the full name on hover.
+        </li>
+        <li>
+          The State chips become one status per row, picked in order: in use, uncommitted work,
+          merged, idle. You read one word instead of four chips.
+        </li>
+        <li>
+          Rows group by workspace. Each group header says how many worktrees it has and how many can
+          go.
+        </li>
+        <li>
+          Rows that can't go show a lock in place of the checkbox, with the reason as the status,
+          like "Terminal open" or "Locked by Foundry".
+        </li>
+        <li>
+          Uncommitted work shows on line two in the warning color, so you see the loss before you
+          select the row.
+        </li>
+        <li>
+          "Select stale" and "Remove selected · 0" merge into one primary button, "Clean up 6",
+          which runs the rules and names its count. "Remove 2" shows only while rows are selected.
+        </li>
+        <li>
+          Git's error text never shows. A removal ends with a short note, like "Removed 2
+          worktrees".
+        </li>
+      </ul>
+
+      <h3>After, removing a dirty worktree</h3>
+      <div class="shot">
+        <span class="label">After · confirm dialog</span>
+        <div class="dlgwrap">
+          <div class="dlg" role="dialog" aria-label="Remove 2 worktrees?">
+            <h4>Remove 2 worktrees?</h4>
+            <ul>
+              <li>
+                <span class="br">feat/devcontainer</span
+                ><span class="w">Deletes 1 untracked change in .claude/worktrees/devcontainer</span>
+              </li>
+              <li>
+                <span class="br">track-descriptions-writing-guide</span
+                ><span class="m">Branch only. Merged into main.</span>
+              </li>
+            </ul>
+            <span class="m">Remote branches stay.</span>
+            <div class="bar">
+              <button type="button">Cancel</button><button type="button" class="d">Remove 2</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p>
+        The dialog drops the list of git commands. It says, per row, what you lose, from the counts
+        the inventory already reads (<code>row.changes</code>).
+      </p>
+
+      <h3>The workspace Git tab</h3>
+      <p>
+        The workspace's own Worktrees section stays, because it's where people look today. It
+        renders the same screen with one group. So there's one component, and both places show the
+        same thing.
+      </p>
+
+      <h2>Design</h2>
+      <h3>Removal</h3>
+      <pre><code>removeOne(item)
+  │ blocked? main checkout / current branch / open terminal ──► kept, with reason (shown on the row already)
+  ▼
+  re-read: git worktree list --porcelain, git rev-parse --verify refs/heads/&lt;branch&gt;
+  │
+  ├─ worktree registered?
+  │    locked ──► git worktree unlock &lt;path&gt;
+  │    git worktree remove --force &lt;path&gt;
+  │      fails ──► fs.rm(&lt;path&gt;, recursive) ──► git worktree prune
+  │
+  ├─ branch exists?   no ──► already gone, counts as removed
+  │    git branch -D &lt;branch&gt;
+  ▼
+  removed</code></pre>
+      <p>
+        Using <code>-D</code> for every branch is safe here, because a row reaches removal by one of
+        two paths. Either the user confirmed a dialog that names the unmerged commits, or a rule
+        picked it and the keep setting found nothing to protect. Foundry's teardown already unlocks,
+        then forces, at <code>extensions/foundry/src/line/teardown.ts:97</code>, so this copies a
+        pattern the repo trusts.
+      </p>
+      <p>
+        The unlock step does need care. A Foundry lane locks its checkout while it runs. So a locked
+        worktree shows as "Locked by Foundry" and is blocked like an open terminal. Unlock only runs
+        on a lock with no running lane behind it. That's an open question below.
+      </p>
+
+      <h3>Components and data</h3>
+      <ul>
+        <li>
+          <code>remove-local.ts</code>: <code>runRemoval</code> gets the re-read, force, fallback
+          and missing-is-done steps. <code>RemoveItem.forceBranch</code> goes away. The
+          <code>RemoveShell</code> gains <code>removeFolder(path)</code>, which the IPC side
+          implements with <code>node:fs/promises</code>, as <code>worktrees.ipc.ts</code> already
+          does for <code>stat</code>.
+        </li>
+        <li>
+          <code>packages/core-main/src/git/git-service.ts</code>: the worktree parser adds
+          <code>locked</code>, read from git's <code>locked</code> line. It's an added field on
+          <code>git:list-worktrees</code>, so callers keep working.
+        </li>
+        <li>
+          <code>local-inventory.ts</code>: <code>WorktreeEntry</code> and
+          <code>LocalInventoryRow</code> gain <code>locked</code>.
+        </li>
+        <li>
+          No new channel. The renderer already lists every workspace with its
+          <code>folderPath</code> (<code>packages/extension-sdk/types/renderer.d.ts:35</code>), and
+          workspace folders are roots <code>RepoRoot</code> accepts. So the screen calls
+          <code>git:local-inventory</code>, <code>git:remove-local</code> and
+          <code>git:cleanup-run</code> once per workspace. A workspace whose folder isn't a git repo
+          is left out.
+        </li>
+        <li>
+          <code>WorktreesView.tsx</code> becomes <code>WorktreeManager</code>: the toolbar, the
+          dialog and the design system's
+          <code>DataTable</code> (<code>packages/extension-ui/src/DataTable.tsx:13</code>). Each
+          workspace is a <code>DataTableGroup</code> whose <code>summary</code> is the group header.
+          Three columns: select, the two-line worktree cell, and actions. The raw
+          <code>&lt;table&gt;</code> and <code>StateCell</code> go, as Principle XIII asks. The
+          status order becomes one pure function with its own tests.
+        </li>
+        <li>
+          If <code>DataTable</code> can't draw a two-line cell or a lock in place of the checkbox,
+          that change goes into <code>packages/extension-ui</code> first, with stories in both
+          themes.
+        </li>
+        <li>
+          <code>extensions/git-integration/CLAUDE.md:66</code> says the removal "never forces a
+          worktree removal". That contract changes with the code, and an ADR records the decision,
+          as Principle IX asks.
+        </li>
+        <li>
+          Two core toasts point at "Git → Worktrees":
+          <code>packages/core-renderer/src/stores/workspace.store.ts:193</code>. Their path stays
+          right, because the screen lives in the Git band tab.
+        </li>
+        <li>
+          <code>manifest.json</code>: the band tab's label becomes "Git".
+          <code>App.tsx</code> renders Reviews and Worktrees sections for the
+          <code>reviews</code> view.
+        </li>
+      </ul>
+
+      <h3>Order of changes</h3>
+      <ol>
+        <li>
+          Removal fix in <code>remove-local.ts</code> and the <code>locked</code> field, with
+          failing tests first. This ships the "always succeeds" half alone.
+        </li>
+        <li>
+          The new row and manager components, stories and screenshot tests at the supported window
+          sizes.
+        </li>
+        <li>The band tab rename and the Worktrees section. README and user guide updates.</li>
+      </ol>
+
+      <h2>Testing</h2>
+      <ul>
+        <li>
+          Unit tests in <code>extensions/git-integration/tests/unit/remove-local.spec.ts</code> for
+          each case: dirty folder, locked folder, missing folder, failed force remove, missing
+          branch, and a branch whose upstream is behind. Each asserts the item ends removed.
+        </li>
+        <li>
+          A test that runs real git in a temp repo for the same four failures from the scratch
+          reproduction. That proves the commands, not a mock.
+        </li>
+        <li>
+          Tests for the status order and the per-workspace loading, and screenshot tests that assert
+          no horizontal overflow at the narrowest supported width.
+        </li>
+      </ul>
+      <pre><code>npm test -w extensions/git-integration
+npm run typecheck -w extensions/git-integration
+npm run test:visual
+npm run check</code></pre>
+
+      <h2>Risks</h2>
+      <ul>
+        <li>
+          Force removal deletes uncommitted files. The dialog names the count per row, and rule
+          cleanup still keeps what the keep setting protects.
+        </li>
+        <li>
+          The fallback <code>fs.rm</code> deletes a folder outside git's checks. It only runs on a
+          path git listed as a worktree of that repo, never on the main checkout.
+        </li>
+        <li>Renaming the band tab moves Reviews one click deeper for people who use it daily.</li>
+        <li>
+          The overview runs one inventory per workspace. With many workspaces the first load could
+          be slow, so groups load on their own and show as they arrive.
+        </li>
+      </ul>
+
+      <h2>Open questions</h2>
+      <ul>
+        <li>
+          How does the screen tell a running Foundry lane's lock from a stale one? Git's lock reason
+          text is one signal; Foundry may need to export its running lanes.
+        </li>
+        <li>Should "Locked by Foundry" rows be removable at all from this screen?</li>
+        <li>
+          The before rendering is the user's own capture, not a fresh run: the app's MCP server
+          failed to connect this session, so I couldn't start and capture it.
+        </li>
+        <li>
+          What's the narrowest window the screenshot tests cover? I designed down to 420px, but
+          didn't find the main window's minimum.
+        </li>
+      </ul>
+
+      <h2>Alternatives rejected</h2>
+      <ul>
+        <li>Several app-band tabs per extension: a new SDK contract for one screen.</li>
+        <li>Better error text with no force: removal would still fail.</li>
+        <li>
+          Keeping the table and hiding columns: the State column alone outgrows a narrow pane.
+        </li>
+      </ul>
+    </main>
+
+    <script>
+      {
+        const I = {
+          trash:
+            '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+          lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+          search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+          chev: '<path d="m6 9 6 6 6-6"/>',
+          term: '<path d="m7 11 2-2-2-2"/><path d="M11 13h4"/><rect width="18" height="18" x="3" y="3" rx="2"/>',
+          check: '<path d="M20 6 9 17l-5-5"/>',
+          sliders:
+            '<path d="M21 4h-7"/><path d="M10 4H3"/><path d="M21 12h-9"/><path d="M8 12H3"/><path d="M21 20h-5"/><path d="M12 20H3"/><path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/>',
+        }
+        const ic = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`
+        const groups = [
+          {
+            name: 'fluent',
+            path: '~/repos/fluent',
+            total: 3,
+            go: 2,
+            rows: [
+              {
+                br: 'feat/devcontainer',
+                st: 'work',
+                stt: 'Uncommitted work',
+                l2: '.claude/worktrees/devcontainer · edited 4 days ago',
+                w: '1 untracked change',
+                sel: 1,
+              },
+              {
+                br: 'track-descriptions-writing-guide',
+                st: 'merged',
+                stt: 'Merged',
+                l2: 'Branch only · last commit last month',
+                sel: 1,
+              },
+              {
+                br: 'main',
+                st: 'use',
+                stt: 'Main checkout',
+                l2: '~/repos/fluent · last commit last month',
+                lock: 1,
+              },
+            ],
+          },
+          {
+            name: 'terminator',
+            path: '~/repos/terminator',
+            total: 29,
+            go: 4,
+            rows: [
+              {
+                br: 'andrewtavares87/tav-20-the-pr-review-overview-screen-is-very',
+                st: 'use',
+                stt: 'Locked by Foundry',
+                l2: 'orders/WO-1109-f4d/worktrees/terminator · edited today',
+                lock: 1,
+              },
+              {
+                br: 'fix/agent-copy',
+                st: 'merged',
+                stt: 'Merged',
+                l2: '.claude/worktrees/agent-copy · edited 3 days ago',
+              },
+              {
+                br: 'feat/inbox-drag-to-agent',
+                st: 'use',
+                stt: 'Terminal open',
+                l2: '.claude/worktrees/inbox-drag · edited 1 hour ago',
+                lock: 1,
+              },
+              {
+                br: 'test/review-large',
+                st: 'idle',
+                stt: 'Idle 21 days',
+                l2: '.claude/worktrees/review-large · edited 21 days ago',
+              },
+            ],
+            more: 25,
+          },
+        ]
+        const row = (r) => `<div class="row${r.sel ? ' sel' : ''}">
+    ${r.lock ? `<span class="lockc" title="${r.stt}">${ic('lock')}</span>` : `<span class="box">${r.sel ? ic('check') : ''}</span>`}
+    <div class="l1"><span class="br" title="${r.br}">${r.br}</span><span class="pill ${r.st}">${r.stt}</span></div>
+    <div class="acts"><span class="btn icon" title="Open terminal">${ic('term')}</span>${r.lock ? '' : `<span class="btn icon" title="Remove">${ic('trash')}</span>`}</div>
+    <div class="l2">${r.w ? `<span class="w">${r.w}</span> · ` : ''}${r.l2}</div></div>`
+        const grp = (
+          g
+        ) => `<section class="grp"><div class="gh">${ic('chev')}<span class="n">${g.name}</span><span class="p">${g.path}</span>
+    <span class="cnt">${g.total} worktrees</span><span class="go">${g.go} can go</span></div>
+    ${g.rows.map(row).join('')}${g.more ? `<div class="more">Show ${g.more} more</div>` : ''}</section>`
+        const screen = `<div class="tabs"><span>Reviews</span><span class="on">Worktrees</span></div>
+    <div><div class="top"><h4>Worktrees</h4><span class="sum"><b>32 worktrees</b> in 2 workspaces. 6 can go.</span>
+      <span class="search">${ic('search')}Filter branches</span>
+      <span class="btn">Remove 2</span>
+      <span class="btn pri">${ic('trash')}Clean up 6</span>
+      <span class="btn icon" title="Cleanup rules">${ic('sliders')}</span></div>
+      <div class="toast">${ic('check')}Removed 3 worktrees. <span>Kept 1: it has uncommitted work.</span></div></div>
+    <div class="list">${groups.map(grp).join('')}</div>`
+        for (const id of ['wide', 'narrow']) document.getElementById(id).innerHTML = screen
+      }
+    </script>
+  </body>
+</html>
