@@ -108,7 +108,7 @@ async function treeShown(): Promise<void> {
 async function openSurface({ id, label, part }: Surface): Promise<void> {
   const panel = handle.page.locator(`[data-extension-panel="${id}"]`)
   // The band, or the repo header's action where the surface lives there; any repo will do.
-  const button = handle.page.locator(`.app-band button[aria-label="${label}"]`)
+  const button = handle.page.locator(`button[aria-label="${label}"]`).first()
   await treeShown()
   // The band draws its buttons before any panel it restores; wait for it before reading its state.
   await expect(button).toBeVisible()
