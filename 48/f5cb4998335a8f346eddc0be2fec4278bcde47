@@ -1,0 +1,124 @@
+packages/core-renderer/tests/unit/renderer/components/handoffs/HandoffsScreen.spec.tsx
+  s_7700bf67abda57::t_ccad8302793ba1 98-99,275
+  s_7700bf67abda57::t_24718c05a341b2 72-84
+packages/core-renderer/src/components/terminal/TabBar.tsx
+  s_7700bf67abda57::t_8496a1f81a5106 203-204
+  s_7700bf67abda57::t_7e5a04a97e1e92 33,207-216
+packages/core-renderer/tests/unit/renderer/components/TabBar.spec.tsx
+  s_7700bf67abda57::t_69eefaf12883e8 11,153-154,196,198-202
+  s_7700bf67abda57::t_7e5a04a97e1e92 197,203-205
+packages/core-renderer/src/components/environments/EnvironmentsScreen.css
+  s_7700bf67abda57::t_0a7b824b17bac1 59,265,275-288
+packages/core-renderer/src/sidebar/wall-order.ts
+  s_7700bf67abda57::t_be42d2b8fde4e4 177
+  s_7700bf67abda57::t_037b77de792d1c 36,38,59-77,79-80,83-85,89-95,150-153,155,158,165,176,178-191
+packages/core-renderer/src/components/overview/WallTile.css
+  s_7700bf67abda57::t_f6e915d97628ad 1-3,10,16,39,44,47-51,57,59-62,65-73,79-82,90-91,97-98,111-113
+  s_7700bf67abda57::t_923a489386480d 12
+packages/core-renderer/src/components/environments/EnvironmentPanel.tsx
+  s_7700bf67abda57::t_46080871a57e2f 24,147-152,156,160,164-168,170,175-176,178-181,184-197
+  s_7700bf67abda57::t_50b18b42ffc800 136-137
+packages/core-renderer/tests/unit/renderer/components/environments/uptime.spec.ts
+  s_7700bf67abda57::t_468fc9be69fa64 2,27-48
+  s_7700bf67abda57::t_ff8efcc0f0c979 1,3-26,49-50
+packages/core-renderer/tests/unit/renderer/components/handoffs/HandoffReader.spec.tsx
+  s_7700bf67abda57::t_7fe9fff9b3a746 159-183
+packages/core-renderer/src/components/environments/uptime.ts
+  s_7700bf67abda57::t_50b18b42ffc800 1-2,9-11,13-16
+  s_7700bf67abda57::t_e7326afd3559eb 3-8,12,17-27
+packages/core-renderer/src/components/terminal/SplitContainer.css
+  s_7700bf67abda57::t_b0948f1c54b00a 25-26,29
+packages/core-renderer/src/components/environments/EnvironmentPanel.css
+  s_7700bf67abda57::t_46080871a57e2f 25-26,42-70,73-80,84,90-91
+packages/core-renderer/tests/unit/renderer/sidebar/wall-prefs.spec.ts
+  s_7700bf67abda57::t_24110641b51832 24-25,43
+packages/core-renderer/tests/unit/renderer/components/WallTile.spec.tsx
+  s_7700bf67abda57::t_12ab0026393144 59-60,63-64
+packages/core-renderer/src/components/environments/EnvironmentsScreen.tsx
+  s_7700bf67abda57::t_028eb5ddaa1f1e 102-108,113-117,129
+  s_7700bf67abda57::t_2229dc71dbcd5b 192-195
+  s_7700bf67abda57::t_1e73bb448dfb32 189-191,196-202,211-220
+packages/core-renderer/tests/unit/renderer/components/environments/EnvironmentPanel.spec.tsx
+  s_7700bf67abda57::t_35a6be634d0064 88-99
+  s_7700bf67abda57::t_7fe9fff9b3a746 101,103-107,116
+packages/core-renderer/src/components/handoffs/HandoffReader.css
+  s_7700bf67abda57::t_6f2583e1e2023b 13-15,17-18,23,25,59,117
+  s_7700bf67abda57::t_057c7d33af0e21 133,137-144
+packages/core-renderer/src/components/usage/UsageScreen.css
+  s_7700bf67abda57::t_6bbcadf205ad61 10-11,17,19-29,56-58,61-62,66-69,116-131
+  s_7700bf67abda57::t_290af79922b042 13-16
+  s_7700bf67abda57::t_6dfa2aa650f9bc 59
+  s_7700bf67abda57::t_4564d16416770e 12,18,132
+packages/core-renderer/src/components/overview/OverviewScreen.tsx
+  s_7700bf67abda57::t_be42d2b8fde4e4 17-22,32,51,53,63,68,78,170,177-178,181-188,281,312,330
+  s_7700bf67abda57::t_1500e66bb92fee 66,81
+  s_7700bf67abda57::t_750f5396e92a21 16
+packages/core-renderer/tests/unit/renderer/components/TabBarTasks.spec.tsx
+  s_7700bf67abda57::t_69eefaf12883e8 6,87-88
+packages/core-renderer/src/components/handoffs/HandoffsScreen.css
+  s_7700bf67abda57::t_ffffb2eeca57cf 42,84-91
+  s_7700bf67abda57::t_4dd0fc44ab587a 92
+packages/core-renderer/src/components/overview/OverviewScreen.css
+  s_7700bf67abda57::t_923a489386480d 1-7,102,105
+  s_7700bf67abda57::t_66ed385f4749a1 47,49,66-86
+  s_7700bf67abda57::t_967cedac9ce30b 87
+packages/core-renderer/src/components/usage/UsageScreen.tsx
+  s_7700bf67abda57::t_1e73bb448dfb32 288
+  s_7700bf67abda57::t_6bbcadf205ad61 7,23,171-187,193,244-255,257-258,264,266-272,281-287,289-291,298-311
+  s_7700bf67abda57::t_5656020352b9ef 331-332
+packages/core-renderer/src/components/terminal/TabBar.css
+  s_7700bf67abda57::t_b0948f1c54b00a 50,55,71,82,87,89,92,100,102,110-111,113-114,279
+  s_7700bf67abda57::t_a298dd0aa9f789 24-28,31,36,39-40,45,49,105
+packages/core-renderer/src/components/handoffs/HandoffRow.css
+  s_7700bf67abda57::t_e434abcd2995b1 8,10,39,41-43,45,56-57,66,70-73,107,117
+packages/core-renderer/src/components/handoffs/HandoffsScreen.tsx
+  s_7700bf67abda57::t_0fdf7db001bfe0 32-38,43,75,77-81,95
+  s_7700bf67abda57::t_ffffb2eeca57cf 181-194,206-215
+packages/core-renderer/src/components/terminal/LaneSwitcher.css
+  s_7700bf67abda57::t_b0948f1c54b00a 10,36,41-42
+packages/core-renderer/tests/unit/renderer/components/environments/EnvironmentsScreen.spec.tsx
+  s_7700bf67abda57::t_ff8efcc0f0c979 192,200
+  s_7700bf67abda57::t_8e9ee8ceb4dbff 155-160,187
+  s_7700bf67abda57::t_24718c05a341b2 181-186
+  s_7700bf67abda57::t_fc8a0e82fe3195 188-189
+packages/core-renderer/tests/unit/renderer/components/OverviewScreen.spec.tsx
+  s_7700bf67abda57::t_4a29579642c3ce 115-120,130,138,154,166,181,195,204,212,222,231,243,255,265,276,288,300,308,327,354,361,370,374-379,402
+  s_7700bf67abda57::t_61915334f5ee04 54,98-99,107,380-401,403-412
+packages/core-renderer/src/components/handoffs/HandoffReader.tsx
+  s_7700bf67abda57::t_6f2583e1e2023b 140
+  s_7700bf67abda57::t_199253b00e508e 96,102-127
+packages/core-renderer/tests/unit/renderer/components/UsageScreen.spec.tsx
+  s_7700bf67abda57::t_35a6be634d0064 191-192,195,197,200,203,205
+  s_7700bf67abda57::t_7fe9fff9b3a746 201-202,204
+  s_7700bf67abda57::t_e45e0fa191425d 193-194,196,198
+packages/core-renderer/src/components/terminal/TerminalPane.css
+  s_7700bf67abda57::t_b0948f1c54b00a 1,5,15,31
+packages/core-renderer/tests/unit/renderer/sidebar/wall-order.spec.ts
+  s_7700bf67abda57::t_4a29579642c3ce 2,7-8,34,45,49,60,74,81,90,95,110,115,120,124,131,145,193,218-262
+packages/core-renderer/src/components/overview/WallTile.tsx
+  s_7700bf67abda57::t_ef2e7f912a22de 120
+  s_7700bf67abda57::t_3c174d7830f27f 81
+  s_7700bf67abda57::t_630ffca4d82367 26-27,114-119,123-125
+packages/core-renderer/src/components/handoffs/HandoffStep.tsx
+  s_7700bf67abda57::t_b2c3500a6b1608 149
+packages/core-renderer/src/sidebar/wall-prefs.ts
+  s_7700bf67abda57::t_798c6a11cae274 19
+packages/core-renderer/tests/unit/renderer/components/feature-usage-records.spec.tsx
+  s_7700bf67abda57::t_349bfdca42c1eb 78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "48f5cb4998335a8f346eddc0be2fec4278bcde47",
+  "prompts": {},
+  "sessions": {
+    "s_7700bf67abda57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "384aff1e-98ad-420d-9070-8da3515d5b3f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
