@@ -1,0 +1,27 @@
+extensions/remote-control/src/components/RemoteControlView.tsx
+  s_7700bf67abda57::t_83fb6ff4057747 16,44,48,66,95-102,107
+  s_7700bf67abda57::t_f12bf3f85bdab2 26
+extensions/remote-control/src/components/RemoteControlSettings.tsx
+  s_7700bf67abda57::t_f12bf3f85bdab2 62
+extensions/remote-control/tests/unit/renderer/RemoteControlView.spec.tsx
+  s_7700bf67abda57::t_221af3d32a24a0 230-231,233-237,239
+  s_7700bf67abda57::t_297021cd241d31 71,229,232,238
+extensions/remote-control/tests/unit/renderer/RemoteControlSettings.spec.tsx
+  s_7700bf67abda57::t_83fb6ff4057747 5,7,34,46,52,61,78,89,100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f9c62cf8f048733b4f5c329071ccc1432dcb3416",
+  "prompts": {},
+  "sessions": {
+    "s_7700bf67abda57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "384aff1e-98ad-420d-9070-8da3515d5b3f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
