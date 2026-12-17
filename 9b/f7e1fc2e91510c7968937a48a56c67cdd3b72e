@@ -1,0 +1,19 @@
+docs/adr/176-an-extension-view-puts-its-tabs-in-the-top-bar.md
+  s_7700bf67abda57::t_8371eaeac966e8 1-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9bf7e1fc2e91510c7968937a48a56c67cdd3b72e",
+  "prompts": {},
+  "sessions": {
+    "s_7700bf67abda57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "384aff1e-98ad-420d-9070-8da3515d5b3f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
