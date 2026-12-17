@@ -1,12 +1,10 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef } from 'react'
 import { DeskHeader } from './DeskHeader'
-import { DeskSearch } from './DeskSearch'
 import { OpenThreadDrawer } from './OpenThreadDrawer'
 import { useShowsFirstRun } from './FirstRun'
 import { askMatches, useDeskFilter } from './desk-filter'
 import { useHomeView } from './home-view'
 import { TasksBody, type TasksBodyProps } from './TasksBody'
-import { usePlanSheet } from './plan-sheet'
 import { useDeskModel, type DeskState } from './useDeskModel'
 import { useDeskController, type DeskController } from './use-desk-controller'
 import { useDeskKeys } from './use-desk-keys'
@@ -41,9 +39,8 @@ export function HomeScreen(_props: HomeScreenProps = {}): React.JSX.Element {
   const desk = useShownAsks(useDeskModel())
   const firstRun = useShowsFirstRun(desk)
   const rootRef = useRef<HTMLElement>(null)
-  const searchRef = useRef<HTMLInputElement>(null)
   const controller = useDeskController(desk)
-  const onKeyDown = useRootKeys(controller, searchRef)
+  const onKeyDown = useRootKeys(controller)
   useOpenRequestedResume()
 
   useEffect(() => takeFocusUnlessInAMenu(rootRef.current), [])
@@ -52,7 +49,7 @@ export function HomeScreen(_props: HomeScreenProps = {}): React.JSX.Element {
     <section className="desk" aria-label="Home" tabIndex={-1} ref={rootRef} onKeyDown={onKeyDown}>
       <DeskHeader firstRun={firstRun} />
       <Suspense fallback={null}>
-        <HomeView desk={desk} controller={controller} search={<DeskSearch ref={searchRef} />} />
+        <HomeView desk={desk} controller={controller} />
       </Suspense>
     </section>
   )
@@ -68,23 +65,12 @@ function HomeView(props: TasksBodyProps): React.JSX.Element {
   return <TasksBody {...props} />
 }
 
-/** ⌘K goes to the search field; the Desk's own keys are read after it. */
-function useRootKeys(
-  controller: DeskController,
-  searchRef: React.RefObject<HTMLInputElement | null>
-) {
+/** The Desk's own keys, unless a task page is open over Today. */
+function useRootKeys(controller: DeskController) {
   const onDeskKey = useDeskKeys(controller.onCommand)
   return (event: React.KeyboardEvent): void => {
-    // The Plan sheet is modal: its keys are its own, and the Desk behind it must not re-render mid-press.
-    if (usePlanSheet.getState().open) return
     // A task page is open over Today: its keys are its own, and 1 must not answer a hidden ask.
     if (useDeskSelection.getState().openThreadKey !== null && event.key !== 'Escape') return
-    if (event.metaKey && event.key === 'k') {
-      event.preventDefault()
-      event.stopPropagation()
-      searchRef.current?.focus()
-      return
-    }
     onDeskKey(event)
   }
 }

@@ -25,6 +25,7 @@ export interface DeskState {
   allThreads: WorkThread[]
   counts: DeskCounts
   snoozed: { count: number; until: number | null }
+  /** Tasks marked done since local midnight. */
   doneToday: number
   now: number
 }
@@ -46,6 +47,11 @@ function snoozedSummary(hidden: readonly DeskAsk[], entries: Dismissals): DeskSt
     return entry?.kind === 'snoozed' ? [entry.until] : []
   })
   return { count: untils.length, until: untils.length > 0 ? Math.min(...untils) : null }
+}
+
+function tasksDoneToday(threads: readonly WorkThread[], now: number): number {
+  const today = new Date(now).toDateString()
+  return threads.filter((t) => t.doneAt && new Date(t.doneAt).toDateString() === today).length
 }
 
 /** How many asks wait on the operator, without building the work threads the Desk draws. */
@@ -89,7 +95,7 @@ export function useDeskModel(): DeskState {
       allThreads,
       counts: deskCounts(asks, threads),
       snoozed: snoozedSummary(hidden, entries),
-      doneToday: useDismissalsStore.getState().doneToday(now),
+      doneToday: tasksDoneToday(allThreads, now),
       now,
     }
   }, [facts, coreAsks, feedAsks, entries, changeStats, threads, allThreads, now])

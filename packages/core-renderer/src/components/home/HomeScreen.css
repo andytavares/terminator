@@ -28,9 +28,6 @@
 .hd__start {
   white-space: nowrap;
 }
-.hd__search {
-  width: 100%;
-}
 .hd__start .tmui-kbd {
   background: transparent;
   border-color: color-mix(in srgb, var(--tm-on-ink) 25%, transparent);

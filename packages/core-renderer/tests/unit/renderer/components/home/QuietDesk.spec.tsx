@@ -31,7 +31,7 @@ const handoff = (id: string, status: Handoff['status'] = 'open'): Handoff => ({
   ticked: [],
 })
 
-const renderQuietHeadline = () => render(<TodayHeadline now={Date.now()} asks={0} working={0} />)
+const renderQuietHeadline = () => render(<TodayHeadline now={Date.now()} asks={0} doneToday={0} />)
 
 beforeEach(() => {
   resetStore(useHandoffsStore)

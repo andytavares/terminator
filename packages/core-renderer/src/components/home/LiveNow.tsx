@@ -1,5 +1,5 @@
 import React from 'react'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, SquareTerminal } from 'lucide-react'
 import { plural } from '@terminator/extension-sdk/plain'
 import { LivePreview } from '../session/LivePreview'
 import { StateGlyph } from './StateGlyph'
@@ -30,19 +30,14 @@ function LiveTerminal({ facts }: { facts: SessionFacts }): React.JSX.Element {
   )
 }
 
-/** A greyed example terminal. Start work in the top bar is the page's one action. */
+/** The empty panel. Start work in the top bar is the page's one action. */
 function NothingLive(): React.JSX.Element {
   return (
-    <>
-      <div className="live-now__tile live-now__tile--example" aria-hidden="true">
-        <span className="live-now__cap">
-          <b>Your task</b>
-          <span>your-repo</span>
-        </span>
-        <pre className="live-now__example-lines">{'❯ npm test\n14 passed'}</pre>
-      </div>
-      <p className="live-now__empty">No terminal is working now. Start work sets one going.</p>
-    </>
+    <div className="live-now__empty">
+      <SquareTerminal aria-hidden="true" />
+      <p>No terminal is running.</p>
+      <p className="live-now__empty-hint">Live output shows here when an agent starts.</p>
+    </div>
   )
 }
 

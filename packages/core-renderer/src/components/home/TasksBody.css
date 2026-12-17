@@ -1,4 +1,4 @@
-/* Home's Tasks layout: the status line, footer, and the plan sheet's body. */
+/* Home's Tasks layout: the status line and the footer. */
 
 .pulse {
   display: flex;
@@ -36,20 +36,9 @@
   height: 14px;
 }
 
-.pulse__fact {
-  margin-left: 6px;
-  color: var(--tm-text-secondary);
-  font-size: var(--tm-font-size-sm);
-}
-.plan-strip__actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-}
-.plan-strip__hint {
-  margin-right: 6px;
-  color: var(--tm-text-secondary);
+.today-wait {
+  margin: 0;
+  color: var(--tm-text-muted);
   font-size: var(--tm-font-size-sm);
 }
 
@@ -62,90 +51,6 @@
 }
 .home-foot__spacer {
   flex: 1;
-}
-
-.plan-sheet__line {
-  margin: 0 0 12px;
-  color: var(--tm-text-secondary);
-}
-.plan-sheet__line--faint {
-  margin: 12px 0 0;
-  color: var(--tm-text-faint);
-}
-.plan-sheet__body {
-  grid-template-columns: none;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-}
-/* The outer columns line up with the dialog's own edges. */
-.plan-sheet__body > .plan__column:first-child {
-  padding-left: 0;
-}
-.plan-sheet__body > .plan__column:last-child {
-  padding-right: 0;
-}
-/* A column's sticky title is painted the dialog's colour, not the Desk band's. */
-.plan-sheet__body .plan__title {
-  background: var(--tm-bg-elevated);
-}
-
-.plan__list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.plan__pick {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 6px 8px;
-  border: 1px solid var(--tm-border);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--tm-text-primary);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.plan__pick:hover {
-  background: var(--tm-overlay-subtle);
-}
-.plan__pick svg {
-  flex: none;
-  width: 13px;
-  height: 13px;
-  color: var(--tm-text-faint);
-}
-.plan__pick[aria-pressed='true'] svg {
-  color: var(--tm-warning);
-  fill: currentColor;
-}
-
-.plan__list li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.plan__offer {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  color: var(--tm-text-faint);
-  font-size: var(--tm-font-size-sm);
-}
-.plan__archive {
-  padding: 2px 6px;
-  border: 1px solid var(--tm-border);
-  border-radius: 5px;
-  background: transparent;
-  color: var(--tm-text-secondary);
-  font: inherit;
-  cursor: pointer;
 }
 
 /* Today (home.png): the work on the left, live terminals and today's numbers on the right. */
@@ -175,22 +80,11 @@
   gap: var(--tm-space-2) var(--tm-space-4);
   color: var(--tm-text-secondary);
 }
-.today-head__date > span {
-  white-space: nowrap;
-}
-.today-head__date .hd__search {
-  flex: 0 1 280px;
-  width: auto;
-  margin-left: auto;
-}
 .today-head__title {
   margin: var(--tm-space-1) 0 0;
-  font-size: var(--tm-font-size-headline);
+  font-size: var(--tm-font-size-xl);
   font-weight: 600;
   line-height: 1.25;
-}
-.today-head__title > span {
-  display: block;
 }
 .today-head__title b {
   font-weight: inherit;
@@ -273,46 +167,27 @@
   min-height: 0;
 }
 
-.today-card {
-  padding: var(--tm-space-3) var(--tm-space-4);
-  border-radius: var(--tm-radius-md);
-  background: var(--tm-bg-elevated);
-}
-.today-card__head {
-  margin: 0;
-  font-size: var(--tm-font-size-md);
-  font-weight: 600;
-}
-.today-card__metrics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 18px;
-  margin-top: 10px;
-}
-.today-card__metric {
+.live-now__empty {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  gap: var(--tm-space-1);
+  padding: var(--tm-space-6) var(--tm-space-4);
+  border: 1px dashed var(--tm-border);
+  border-radius: var(--tm-radius-md);
+  text-align: center;
+}
+.live-now__empty svg {
+  width: 20px;
+  height: 20px;
   color: var(--tm-text-muted);
 }
-.today-card__metric b {
-  color: var(--tm-text-primary);
-  font-family: var(--tm-font-mono);
-  font-size: var(--tm-font-size-xl);
-  font-weight: 500;
-}
-.live-now__tile--example {
-  height: auto;
-  opacity: 0.5;
-}
-.live-now__example-lines {
+.live-now__empty p {
   margin: 0;
-  padding: 0 var(--tm-space-3) var(--tm-space-3);
-  font-family: var(--tm-font-mono);
-  font-size: var(--tm-font-size-xs);
 }
-.live-now__empty {
-  margin: 0;
+.live-now__empty-hint {
   color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-sm);
 }
 .live-now > .tmui-button {
   align-self: flex-start;

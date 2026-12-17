@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { act, screen, within, waitFor } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fact } from '../../sidebar/fixtures/facts'
 import { installElectronApi } from '../../../../../../test-support/src/electron-api'
@@ -20,9 +20,6 @@ vi.mock('../../../../../src/components/home/useWorkThreads', () => ({
     settledThreads: [],
   }),
 }))
-vi.mock('../../../../../src/components/home/TicketsColumn', () => ({
-  TicketsColumn: () => <div>Tickets column</div>,
-}))
 vi.mock('../../../../../src/components/home/Insights', () => ({
   Insights: () => <div>Insights view</div>,
 }))
@@ -40,14 +37,11 @@ vi.mock('../../../../../src/components/home/StateGlyph', () => ({
 
 import { renderUnderTopBar } from './top-bar-host'
 import { HomeScreen } from '../../../../../src/components/home/HomeScreen'
-import { HOME_MEASURES } from '@terminator/extension-sdk/plain'
 import { useHomeFeedStore } from '../../../../../src/stores/home-feed.store'
 import { useHomeView } from '../../../../../src/components/home/home-view'
 import { useDeskFilter } from '../../../../../src/components/home/desk-filter'
 import { useDismissalsStore } from '../../../../../src/home/dismissals'
-import { useFocusStore } from '../../../../../src/home/focus-store'
 import { useSettingsStore } from '../../../../../src/stores/settings.store'
-import { useIntegrationsStore } from '../../../../../src/stores/integrations.store'
 import { defaultGlobalSettings } from '../../../../../../core-shared/src/settings-defaults'
 import type { Handoff } from '../../../../../../core-shared/src/schemas/handoff.schema'
 import { useHandoffsStore } from '../../../../../src/stores/handoffs.store'
@@ -98,8 +92,6 @@ beforeEach(() => {
   useHomeFeedStore.setState({ asks: [], facets: [], measures: [], focus: [] })
   useHomeView.setState({ view: 'desk' })
   useDismissalsStore.setState({ entries: {} })
-  useFocusStore.setState({ days: {}, planDismissedOn: null })
-  useIntegrationsStore.setState({ connections: [] })
   resetStore(useHandoffsStore)
   resetStore(useExtensionRegistry)
   useSettingsStore.setState({ globalSettings: defaultGlobalSettings('/bin/zsh') })
@@ -169,7 +161,7 @@ describe('Home — the pulse line', () => {
   })
 })
 
-describe('Home — the headline leads with the date and the status line offers the plan', () => {
+describe('Home — the headline leads with the date', () => {
   it('shows the date once, above the headline', () => {
     renderUnderTopBar(<HomeScreen />)
     const day = new Date(NOW)
@@ -181,18 +173,6 @@ describe('Home — the headline leads with the date and the status line offers t
     expect(
       dateLine.compareDocumentPosition(headline) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy()
-  })
-
-  it('says what Plan today is for, up to the focus limit', () => {
-    state.threads = [thread('a', 'running', 'working')]
-    renderUnderTopBar(<HomeScreen />)
-    expect(screen.getByText('Pick up to 3 tasks to focus on today.')).toBeTruthy()
-  })
-
-  it('leaves the plan offer out when there are no tasks to pick from', () => {
-    renderUnderTopBar(<HomeScreen />)
-    expect(screen.queryByRole('button', { name: /^Plan today/ })).toBeNull()
-    expect(screen.queryByText(/Pick up to 3 tasks/)).toBeNull()
   })
 })
 
@@ -369,153 +349,12 @@ describe('Home — the calm line', () => {
   })
 })
 
-describe('Home — the plan', () => {
-  it('shows Plan today in the tooltip of its button, and Skip today takes it away', async () => {
-    const user = userEvent.setup()
+describe('Home — no plan on Home', () => {
+  it('offers neither Plan today nor Skip today, even with tasks to pick from', () => {
     state.threads = [thread('a', 'running', 'working')]
     renderUnderTopBar(<HomeScreen />)
-    expect(screen.getByRole('button', { name: /^Plan today/ }).title).toMatch(
-      /pick up to 3 to focus on/
-    )
-    expect(screen.queryByText(/0 tasks carried over/)).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Skip today' }))
-    expect(screen.queryByRole('button', { name: /^Plan today/ })).toBeNull()
-  })
-})
-
-describe('Home — Plan today names its key without a key cap', () => {
-  it('labels the button Plan today and keeps P in its shortcut and tooltip', () => {
-    state.threads = [thread('a', 'running', 'working')]
-    renderUnderTopBar(<HomeScreen />)
-    const plan = screen.getByRole('button', { name: 'Plan today' })
-    expect(plan.getAttribute('aria-keyshortcuts')).toBe('P')
-    expect(plan.title).toMatch(/press P$/)
-  })
-})
-
-describe('Home — one status line', () => {
-  it('puts the counts, the wait of the day and the plan buttons in one row', async () => {
-    installElectronApi({
-      attention: {
-        measures: vi.fn().mockResolvedValue({ data: { waitedOnYouToday: 7 } }),
-      } as never,
-    })
-    state.threads = [thread('a', 'running', 'working')]
-    renderUnderTopBar(<HomeScreen />)
-    const row = screen.getByRole('group', { name: 'Task states' })
-    expect(await within(row).findByText('7 min')).toBeTruthy()
-    expect(within(row).getByRole('button', { name: '1 running' })).toBeTruthy()
-    expect(within(row).getByRole('button', { name: /^Plan today/ })).toBeTruthy()
-    expect(within(row).getByRole('button', { name: 'Skip today' })).toBeTruthy()
-  })
-
-  it('leaves the wait of the day out when nothing waited', () => {
-    renderUnderTopBar(<HomeScreen />)
-    expect(screen.queryByText(/Agents waited on you/)).toBeNull()
-  })
-})
-
-describe('Home — the plan sheet', () => {
-  it('opens the plan sheet with P and closes it with Escape', async () => {
-    const user = userEvent.setup()
-    renderUnderTopBar(<HomeScreen />)
-    expect(screen.queryByRole('dialog', { name: 'Plan today' })).toBeNull()
-    await pressOnHome(user, 'p')
-    const sheet = await screen.findByRole('dialog', { name: 'Plan today' })
-    expect(within(sheet).getByText(/Today's focus/i)).toBeTruthy()
-    within(sheet).getAllByRole('button')[0].focus()
-    expect(sheet.matches(':focus-within')).toBe(true)
-    await user.keyboard('{Escape}')
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Plan today' })).toBeNull())
-  })
-
-  it('opens the plan sheet from the Plan button', async () => {
-    const user = userEvent.setup()
-    state.threads = [thread('a', 'running', 'working')]
-    renderUnderTopBar(<HomeScreen />)
-    await user.click(screen.getByRole('button', { name: /^Plan today/ }))
-    expect(await screen.findByRole('dialog', { name: 'Plan today' })).toBeTruthy()
-  })
-})
-
-describe('Home — the plan sheet picks tasks', () => {
-  it("lists open tasks to star and shows the starred ones as today's focus", async () => {
-    state.threads = [
-      { ...thread('Rate limits across services', 'running', 'working'), focus: true },
-      thread('Billing page copy', 'quiet'),
-      thread('Shipped already', 'done'),
-    ]
-    const user = userEvent.setup()
-    renderUnderTopBar(<HomeScreen />)
-    await pressOnHome(user, 'p')
-    const sheet = await screen.findByRole('dialog', { name: 'Plan today' })
-    const open = within(sheet).getByRole('list', { name: 'Open tasks' })
-    expect(
-      within(open)
-        .getAllByRole('button')
-        .map((b) => b.getAttribute('aria-pressed'))
-    ).toEqual(['true', 'false'])
-    const focus = within(sheet).getByRole('list', { name: "Today's focus" })
-    expect(
-      within(focus)
-        .getAllByRole('listitem')
-        .map((li) => li.textContent)
-    ).toEqual([
-      '1Rate limits across services',
-      '2pick one more, or leave it empty',
-      '3pick one more, or leave it empty',
-    ])
-    expect(within(sheet).queryByText('Press Add on any item')).toBeNull()
-  })
-})
-
-describe('Home — the plan sheet offers to archive', () => {
-  it('offers to archive a task quiet for three days or more, and only that one', async () => {
-    const DAY = 24 * 60 * 60_000
-    state.threads = [
-      { ...thread('Rate-limit docs', 'quiet'), lastActivity: NOW - 3 * DAY - 1 },
-      { ...thread('Billing page copy', 'quiet'), lastActivity: NOW - DAY },
-    ]
-    const user = userEvent.setup()
-    renderUnderTopBar(<HomeScreen />)
-    await pressOnHome(user, 'p')
-    const sheet = await screen.findByRole('dialog', { name: 'Plan today' })
-    expect(within(sheet).getByText('quiet 3 days')).toBeTruthy()
-    expect(within(sheet).getAllByRole('button', { name: /^Archive/ })).toHaveLength(1)
-    expect(within(sheet).getByRole('button', { name: 'Archive Rate-limit docs' })).toBeTruthy()
-  })
-})
-
-describe('Home — the plan sheet and trackers', () => {
-  it('leaves out the tickets column when no tracker is connected', async () => {
-    const user = userEvent.setup()
-    renderUnderTopBar(<HomeScreen />)
-    await pressOnHome(user, 'p')
-    const sheet = await screen.findByRole('dialog', { name: 'Plan today' })
-    expect(within(sheet).queryByText('Tickets column')).toBeNull()
-    expect(within(sheet).getByText(/Connect Linear/)).toBeTruthy()
-  })
-
-  it('draws the tickets column once a tracker is connected', async () => {
-    useIntegrationsStore.setState({
-      connections: [{ tracker: 'linear', connected: true } as never],
-    })
-    const user = userEvent.setup()
-    renderUnderTopBar(<HomeScreen />)
-    await pressOnHome(user, 'p')
-    const sheet = await screen.findByRole('dialog', { name: 'Plan today' })
-    expect(within(sheet).getByText('Tickets column')).toBeTruthy()
-    expect(within(sheet).queryByText(/Connect Linear/)).toBeNull()
-  })
-})
-
-describe('Home — the plan sheet, continued', () => {
-  it('says how many agents already run across how many tasks', async () => {
-    state.threads = [thread('a', 'running', 'working'), thread('b', 'running', 'working')]
-    const user = userEvent.setup()
-    renderUnderTopBar(<HomeScreen />)
-    await pressOnHome(user, 'p')
-    expect(await screen.findByText('Already running: 2 agents across 2 tasks.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Plan today/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Skip today' })).toBeNull()
   })
 })
 
@@ -524,12 +363,6 @@ describe('Home — the footer', () => {
     renderUnderTopBar(<HomeScreen />)
     expect(screen.queryByRole('button', { name: /^Settled/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Archived tasks/ })).toBeNull()
-  })
-
-  it('is drawn once the week has a sentence to say', () => {
-    useHomeFeedStore.setState({ measures: [{ id: HOME_MEASURES.shipped, value: 4 }] } as never)
-    renderUnderTopBar(<HomeScreen />)
-    expect(within(screen.getByRole('contentinfo')).getByText('This week: 4 shipped')).toBeTruthy()
   })
 
   it('is not drawn while it holds nothing, and never links to Insights', () => {
