@@ -81,6 +81,15 @@ function mount(over: Record<string, unknown> = {}) {
 
 beforeEach(() => vi.clearAllMocks())
 
+describe('the settings page', () => {
+  it('names the page in one headline, with a titled section per setting', async () => {
+    mount()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Foundry settings' })).toBeTruthy()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 2, name: 'Model for every agent' })).toBeTruthy()
+  })
+})
+
 describe('the sensors panel', () => {
   describe('enabling', settingsViewEnablingTests)
   describe('enabling with a repository', enablingWithARepositoryTests)

@@ -90,10 +90,8 @@ export function RepositoryChecks(): React.JSX.Element {
   const { profiles, loaded, forget } = useProfiles()
   return (
     <>
-      <h2 className="fdry-panel-h" style={{ marginTop: 20 }}>
-        Repository checks
-      </h2>
-      <p className="fdry-note">
+      <h2 className="settings-section__title">Repository checks</h2>
+      <p className="settings-section__hint">
         The commands Foundry runs in each repository. They are kept in Foundry’s records, never in
         the repository. Change them from an order’s Checks step.
       </p>

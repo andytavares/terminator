@@ -65,6 +65,8 @@ afterEach(() => vi.useRealTimers())
 describe('the orders list', () => {
   describe('standings', standingsTests)
   describe('refetching', refetchingTests)
+  describe('the question as the page', theQuestionAsThePageTests)
+  describe('an empty list', anEmptyListTests)
 })
 
 function standingsTests() {
@@ -86,6 +88,43 @@ function standingsTests() {
     ])
     expect((await screen.findByText('halted')).className).toContain('is-waiting')
     expect(screen.getByText('being shaped').className).not.toContain('is-waiting')
+  })
+}
+
+function theQuestionAsThePageTests() {
+  it('puts the question of an order that waits on you on the sheet, and leaves the rest as rows', async () => {
+    mount([
+      row({
+        id: 'WO-1',
+        standing: standing({
+          turn: 'you',
+          label: '2 to answer',
+          headline: 'Answer 2 questions before Foundry plans',
+        }),
+      }),
+      row({ id: 'WO-2', title: 'Log the limit a request hit' }),
+    ])
+    const sheet = await screen.findByRole('region', { name: 'Orders that need you' })
+    const question = within(sheet).getByRole('heading', { level: 2 })
+    expect(question.textContent).toBe('Answer 2 questions before Foundry plans')
+    expect(within(sheet).getByText('Refuse an expired refresh token')).toBeTruthy()
+    expect(within(sheet).queryByText('Log the limit a request hit')).toBeNull()
+  })
+
+  it('shows no sheet when nothing waits on you', async () => {
+    mount([row()])
+    await screen.findByText('Refuse an expired refresh token')
+    expect(screen.queryByRole('region', { name: 'Orders that need you' })).toBeNull()
+  })
+}
+
+function anEmptyListTests() {
+  it('shows a greyed example order and one way to start', async () => {
+    mount([])
+    const example = await screen.findByRole('figure', { name: 'An example order' })
+    expect(within(example).getByText('Return 429 with a Retry-After header')).toBeTruthy()
+    expect(within(example).queryByRole('button')).toBeNull()
+    expect(screen.getAllByRole('button', { name: 'Start from a ticket' })).toHaveLength(1)
   })
 }
 

@@ -74,3 +74,14 @@
   margin-bottom: 4px;
   opacity: 0.8;
 }
+
+/* The pixel face is the factory floor's alone: the station monitors print in it. */
+@font-face {
+  font-family: 'VT323';
+  src: url('../../../assets/VT323-Regular.woff2') format('woff2');
+  font-display: swap;
+}
+
+.fdry-crt {
+  --fdry-crt-font: 'VT323', var(--tm-font-mono);
+}

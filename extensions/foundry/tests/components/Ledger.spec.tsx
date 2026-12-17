@@ -157,12 +157,13 @@ function whoDecidedTests() {
     expect(recordUsage).toHaveBeenCalledExactlyOnceWith('ledger')
   })
 
-  it('shows who decided, what, about what and why', async () => {
+  it('shows who decided, what in plain words, about what and why', async () => {
     mount()
     await screen.findByText('G-1')
     const [first] = rowText()
     expect(first).toContain('operator')
-    expect(first).toContain('gate.decided')
+    expect(first).toContain('Gate decided')
+    expect(first).not.toContain('gate.decided')
     expect(first).toContain('G-1')
     expect(first).toContain('not constant time')
   })

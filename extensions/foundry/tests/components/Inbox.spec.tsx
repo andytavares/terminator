@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import React from 'react'
 import { Inbox } from '../../src/components/Inbox.js'
@@ -152,6 +152,24 @@ describe('an order waiting on you with no gate', () => {
 beforeEach(() => {
   vi.clearAllMocks()
   window.localStorage.clear()
+})
+
+describe('the question as the page', () => {
+  it('puts why an order waits on its sheet as the question, with the order under it', async () => {
+    mount({
+      waiting: [
+        {
+          orderId: 'WO-1008-287',
+          title: 'render html in comments',
+          headline: 'Ready to hand off',
+          detail: 'Every check passes.',
+        },
+      ],
+    })
+    const sheet = await screen.findByRole('article')
+    expect(within(sheet).getByRole('heading', { name: 'Ready to hand off' })).toBeTruthy()
+    expect(within(sheet).getByText('render html in comments')).toBeTruthy()
+  })
 })
 
 describe('a row the operator can act on', () => {

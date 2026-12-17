@@ -1,3 +1,4 @@
+import { capitalise } from '../forge/readiness.js'
 import React, { useCallback, useEffect, useState } from 'react'
 import { RecordShown } from '../renderer/RecordShown.js'
 import { ScrollText, Sparkles, Check, X, Trash2, FilterX } from 'lucide-react'
@@ -74,6 +75,11 @@ function actorKind(actor: string): string {
   if (actor.startsWith('rule:')) return 'rule'
   if (actor.startsWith('role:')) return 'role'
   return 'operator'
+}
+
+/** `gate.decided` reads as "Gate decided", `refinery.checkout-behind` as "Refinery checkout behind". */
+function actionInWords(action: string): string {
+  return capitalise(action.replace(/[.-]/g, ' '))
 }
 
 type LedgerTab = 'record' | 'factory'
@@ -516,9 +522,7 @@ function EntryRow({ entry }: { readonly entry: LedgerEntry }) {
       <td>
         <span className={`fdry-actor is-${actorKind(entry.actor)}`}>{entry.actor}</span>
       </td>
-      <td>
-        <code>{entry.action}</code>
-      </td>
+      <td className="fdry-ledger-action">{actionInWords(entry.action)}</td>
       <td>{entry.subject}</td>
       <td>
         <InlineMarkdown>{entry.reason}</InlineMarkdown>
