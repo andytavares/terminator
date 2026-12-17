@@ -399,7 +399,7 @@ button.mobile-list__terminal:active {
   background: var(--tm-bg-input);
   color: var(--tm-text-primary);
   /* Under 16px, iOS Safari zooms the page when the field takes focus. */
-  font: 16px var(--tm-font-ui);
+  font: var(--tm-font-size-touch) var(--tm-font-ui);
 }
 
 .mobile-command__send {
