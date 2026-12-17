@@ -262,28 +262,40 @@ function useChrome(): Chrome {
 
 export function App(): React.JSX.Element {
   const chrome = useChrome()
-  const waiting = useAttention()
-  const { showing, forge } = chrome
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
-      <header className="sk-appbar">
-        <span className="sk-appbar__title">Foundry</span>
-        <SurfaceTabs showing={showing} waiting={waiting} onShow={chrome.show} />
-        {showing === 'forge' ? <ForgeViewToggle view={forge.view} onChoose={forge.choose} /> : null}
-        <IconButton
-          icon={Settings}
-          label="Settings"
-          className="fdry-settings-open"
-          pressed={showing === null}
-          onClick={chrome.openSettings}
-        />
-      </header>
+      <AppBar chrome={chrome} />
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         <Suspense fallback={null}>
           <ShownSurface chrome={chrome} />
         </Suspense>
       </div>
     </div>
+  )
+}
+
+/** The surfaces, unless the app's top bar shows them, then the Forge's view toggle and settings. */
+function AppBar({ chrome }: { chrome: Chrome }): React.JSX.Element {
+  const waiting = useAttention()
+  const { showing, forge } = chrome
+  const inTopBar = useSurfacesInTopBar({ showing, waiting, onShow: chrome.show })
+  return (
+    <header className="sk-appbar">
+      {inTopBar ? null : (
+        <>
+          <span className="sk-appbar__title">Foundry</span>
+          <SurfaceTabs showing={showing} waiting={waiting} onShow={chrome.show} />
+        </>
+      )}
+      {showing === 'forge' ? <ForgeViewToggle view={forge.view} onChoose={forge.choose} /> : null}
+      <IconButton
+        icon={Settings}
+        label="Settings"
+        className="fdry-settings-open"
+        pressed={showing === null}
+        onClick={chrome.openSettings}
+      />
+    </header>
   )
 }
 
@@ -316,9 +328,9 @@ function needsYou(label: string, count: number): string | undefined {
   return count > 0 ? `${label}, ${count} ${count === 1 ? 'needs' : 'need'} you` : undefined
 }
 
-/** The surfaces in the app's top bar when it shows them, else as Foundry's own tab row. */
-function SurfaceTabs({ showing, waiting, onShow }: SurfaceTabsProps): React.JSX.Element | null {
-  const inTopBar = useTopBarTabs({
+/** Hands the surfaces to the app's top bar; true once it shows them. */
+function useSurfacesInTopBar({ showing, waiting, onShow }: SurfaceTabsProps): boolean {
+  return useTopBarTabs({
     label: 'Foundry surfaces',
     tabs: SURFACES.map(({ id, label }) => {
       const count = waitingOn(id, waiting)
@@ -327,7 +339,10 @@ function SurfaceTabs({ showing, waiting, onShow }: SurfaceTabsProps): React.JSX.
     current: showing ?? '',
     onSelect: (id) => onShow(id as Surface),
   })
-  if (inTopBar) return null
+}
+
+/** Foundry's own tab row, for a window of its own. */
+function SurfaceTabs({ showing, waiting, onShow }: SurfaceTabsProps): React.JSX.Element {
   // Settings covers the surfaces, so while it is open none of them is selected.
   return (
     <TabsRoot selectedId={showing ?? ''} onSelect={(id) => onShow(id as Surface)}>

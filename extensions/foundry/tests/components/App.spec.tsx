@@ -703,6 +703,7 @@ describe('the surfaces in the app frame', () => {
     )
     fromApp(app, { type: 'terminator:tabs-shown' })
     expect(screen.queryByRole('tablist', { name: 'Foundry surfaces' })).toBeNull()
+    expect(screen.queryByText('Foundry')).toBeNull()
     expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy()
   })
 
