@@ -188,7 +188,21 @@ describe('UsageScreen — store failure', () => {
   })
 })
 
+describe('UsageScreen — used share', () => {
+  it('draws the used features as a share of every feature in the period', async () => {
+    render(<UsageScreen />)
+    await shown()
+    expect(screen.getByRole('img', { name: 'Features used: Used 4, Not used 2' })).toBeTruthy()
+  })
+})
+
 describe('UsageScreen — summary', () => {
+  it('heads the page with how many features are used in the period', async () => {
+    render(<UsageScreen />)
+    await shown()
+    expect(screen.getByRole('heading', { level: 1, name: 'You use 4 of 6 features.' })).toBeTruthy()
+  })
+
   it('shows the four summary cards', async () => {
     render(<UsageScreen />)
     await shown()

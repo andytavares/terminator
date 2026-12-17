@@ -93,11 +93,35 @@ function ReaderFooter(props: HandoffReaderProps): React.JSX.Element {
         {nextTitle !== null && <span>Next: {nextTitle}</span>}
       </span>
       {handoff.status === 'open' && (
-        <Button variant="primary" icon={Check} shortcut="E" onClick={onMarkDone}>
-          Mark done
-        </Button>
+        <OpenHandoffButtons handoff={handoff} onMarkDone={onMarkDone} />
       )}
     </footer>
+  )
+}
+
+/** Ticks the next step while one is left, else the whole handoff is the one primary action. */
+function OpenHandoffButtons({
+  handoff,
+  onMarkDone,
+}: Pick<HandoffReaderProps, 'handoff' | 'onMarkDone'>) {
+  const nextStep = copyStepIndex(handoff)
+  const tickNext = () => void useHandoffsStore.getState().tick(handoff.id, nextStep, true)
+  return (
+    <>
+      {nextStep >= 0 && (
+        <Button variant="primary" icon={Check} onClick={tickNext}>
+          Mark step {nextStep + 1} done
+        </Button>
+      )}
+      <Button
+        variant={nextStep >= 0 ? 'secondary' : 'primary'}
+        icon={Check}
+        shortcut="E"
+        onClick={onMarkDone}
+      >
+        Mark done
+      </Button>
+    </>
   )
 }
 
@@ -113,7 +137,7 @@ export function HandoffReader(props: HandoffReaderProps): React.JSX.Element {
     <article className="handoff-reader" aria-label={handoff.title}>
       <div className="handoff-reader__body">
         {handoff.status === 'done' && <DoneBanner handoff={handoff} />}
-        <h3 className="handoff-reader__title">{handoff.title}</h3>
+        <h2 className="handoff-reader__title">{handoff.title}</h2>
         <ReaderSession handoff={handoff} session={session} />
         <p className="handoff-reader__why">{handoff.why}</p>
         <StepProgress handoff={handoff} />

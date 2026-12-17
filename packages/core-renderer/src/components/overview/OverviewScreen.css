@@ -1,3 +1,10 @@
+/* The headline takes the bar's free space, so the controls sit at its right. */
+.wall__title {
+  flex: 1 1 240px;
+  min-width: 0;
+  margin: 0;
+}
+
 .wall__toggle {
   padding: 0 10px;
   color: var(--tm-text-secondary);
@@ -37,7 +44,9 @@
 .wall__body {
   flex: 1;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
+  container: wall / inline-size;
 }
 
 /* One grid for every tile and both headings. Size sets the column width and
@@ -54,6 +63,28 @@
   align-content: start;
 }
 
+/* A tile that asks spans two columns. Where the grid has room for one, a
+   second column would be implicit and scroll sideways, so the span drops.
+   Each width is two tiles, the gap and the grid's side padding. !important
+   beats the span the tile carries inline. */
+@container wall (max-width: 481px) {
+  .wall__grid[data-size='s'] > .wall-tile {
+    grid-column: auto !important;
+  }
+}
+
+@container wall (max-width: 641px) {
+  .wall__grid[data-size='m'] > .wall-tile {
+    grid-column: auto !important;
+  }
+}
+
+@container wall (max-width: 881px) {
+  .wall__grid[data-size='l'] > .wall-tile {
+    grid-column: auto !important;
+  }
+}
+
 .wall__grid[data-size='s'] {
   --tile-min: 220px;
   --tile-preview-h: 104px;
@@ -68,10 +99,10 @@
 
 .wall__band {
   grid-column: 1 / -1;
-  margin: 4px 0 -2px;
+  margin: 6px 0 -2px;
   font-size: var(--tm-font-size-sm);
   font-weight: 600;
-  color: var(--tm-text-secondary);
+  color: var(--tm-text-primary);
 }
 
 .wall__band--task {

@@ -56,12 +56,12 @@ describe('WallTile', () => {
     ).toBeTruthy()
   })
 
-  it('captions state, location, name and age over a live preview', () => {
-    render(<WallTile {...props} />)
+  it('captions state, task, repo, branch, name and age over a live preview', () => {
+    render(<WallTile {...props} taskTitle="Rate limits" />)
     const tile = screen.getByRole('article')
     expect(within(tile).getByRole('img', { name: 'Running' })).toBeTruthy()
-    expect(within(tile).getByText('Northwind / northwind-api / nw-88-rate-limits')).toBeTruthy()
-    expect(within(tile).getByText('claude')).toBeTruthy()
+    expect(within(tile).getByText('Rate limits')).toBeTruthy()
+    expect(within(tile).getByText('northwind-api · nw-88-rate-limits · claude')).toBeTruthy()
     expect(within(tile).getByText('6m')).toBeTruthy()
     expect(within(tile).getByTestId('preview-s1')).toBeTruthy()
   })

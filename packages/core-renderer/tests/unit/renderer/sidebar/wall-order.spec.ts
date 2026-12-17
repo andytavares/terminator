@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { placeWall } from '../../../../src/sidebar/wall-order'
+import { placeWall, wallHeadline } from '../../../../src/sidebar/wall-order'
 import { DEFAULT_WALL_PREFS } from '../../../../src/sidebar/wall-prefs'
 import { fact } from './fixtures/facts'
 import type { SessionFacts } from '../../../../src/sidebar/session-facts'
+
+const BY_STATE = { ...DEFAULT_WALL_PREFS, thenBy: 'state' as const }
 
 const T1 = '2026-09-15T10:00:00.000Z'
 const T2 = '2026-09-15T10:01:00.000Z'
@@ -29,7 +31,7 @@ const inOrder = (wall: ReturnType<typeof placeWall>) =>
 
 describe('placeWall', () => {
   it('emits one placement per open session, always in session id order', () => {
-    const wall = placeWall(facts, DEFAULT_WALL_PREFS)
+    const wall = placeWall(facts, BY_STATE)
     expect(wall.placements.map((p) => p.sessionId)).toEqual([
       'a-needs-old',
       'b-needs-new',
@@ -40,11 +42,11 @@ describe('placeWall', () => {
   })
 
   it('keeps that emission order when a session changes state', () => {
-    const before = placeWall(facts, DEFAULT_WALL_PREFS).placements.map((p) => p.sessionId)
+    const before = placeWall(facts, BY_STATE).placements.map((p) => p.sessionId)
     const moved = facts.map((f) =>
       f.sessionId === 'c-work' ? { ...f, state: 'awaiting-input' as const } : f
     )
-    const after = placeWall(moved, DEFAULT_WALL_PREFS)
+    const after = placeWall(moved, BY_STATE)
     expect(after.placements.map((p) => p.sessionId)).toEqual(before)
     expect(after.placements.find((p) => p.sessionId === 'c-work')).toMatchObject({
       band: 'needs',
@@ -55,7 +57,7 @@ describe('placeWall', () => {
 
 describe('placeWall — pins sessions that need you, oldest first, then the rest by state', () => {
   it('pins sessions that need you, oldest first, then the rest by state', () => {
-    const wall = placeWall(facts, DEFAULT_WALL_PREFS)
+    const wall = placeWall(facts, BY_STATE)
     expect(wall.needsCount).toBe(2)
     expect(inOrder(wall)).toEqual(['a-needs-old', 'b-needs-new', 'c-work', 'd-idle', 'e-exited'])
     expect(wall.placements.find((p) => p.sessionId === 'a-needs-old')).toMatchObject({
@@ -69,14 +71,14 @@ describe('placeWall — pins sessions that need you, oldest first, then the rest
   })
 
   it('leaves room in the order for the two band headings', () => {
-    const wall = placeWall(facts, DEFAULT_WALL_PREFS)
+    const wall = placeWall(facts, BY_STATE)
     const orders = wall.placements.map((p) => p.order)
     expect(orders).not.toContain(0)
     expect(orders).not.toContain(wall.needsCount + 1)
   })
 
   it('does not pin when pinning is off, and needs-you sorts first by state instead', () => {
-    const wall = placeWall(facts, { ...DEFAULT_WALL_PREFS, pinNeeds: false })
+    const wall = placeWall(facts, { ...BY_STATE, pinNeeds: false })
     expect(wall.needsCount).toBe(0)
     expect(wall.placements.every((p) => p.band === 'rest' && p.span === 1)).toBe(true)
     expect(inOrder(wall)).toEqual(['a-needs-old', 'b-needs-new', 'c-work', 'd-idle', 'e-exited'])
@@ -85,12 +87,12 @@ describe('placeWall — pins sessions that need you, oldest first, then the rest
 
 describe('placeWall — orders the rest by workspace and project when asked', () => {
   it('orders the rest by workspace and project when asked', () => {
-    const wall = placeWall(facts, { ...DEFAULT_WALL_PREFS, thenBy: 'workspace-project' })
+    const wall = placeWall(facts, { ...BY_STATE, thenBy: 'workspace-project' })
     expect(inOrder(wall).slice(2)).toEqual(['e-exited', 'd-idle', 'c-work'])
   })
 
   it('places nothing for no sessions', () => {
-    expect(placeWall([], DEFAULT_WALL_PREFS)).toEqual({
+    expect(placeWall([], BY_STATE)).toEqual({
       placements: [],
       needsCount: 0,
       taskBands: [],
@@ -105,28 +107,28 @@ describe('placeWall — output never moves a session (055/058)', () => {
   ]
 
   it('keeps two running sessions in place when their lastActivityAt values swap', () => {
-    const before = inOrder(placeWall(running, DEFAULT_WALL_PREFS))
+    const before = inOrder(placeWall(running, BY_STATE))
     const swapped = running.map((f) => ({
       ...f,
       lastActivityAt: f.sessionId === 'r1' ? 999 : 1,
     }))
-    const after = inOrder(placeWall(swapped, DEFAULT_WALL_PREFS))
+    const after = inOrder(placeWall(swapped, BY_STATE))
     expect(after).toEqual(before)
   })
 
   it('does not move a session when it flips from working to idle', () => {
-    const before = inOrder(placeWall(running, DEFAULT_WALL_PREFS))
+    const before = inOrder(placeWall(running, BY_STATE))
     const flipped = running.map((f) =>
       f.sessionId === 'r1' ? { ...f, state: 'idle' as const } : f
     )
-    const after = inOrder(placeWall(flipped, DEFAULT_WALL_PREFS))
+    const after = inOrder(placeWall(flipped, BY_STATE))
     expect(after).toEqual(before)
   })
 
   it('puts a session with a newer startedAt last within its rank', () => {
     const wall = placeWall(
       [...running, fact({ sessionId: 'r3', state: 'working', startedAt: T3 })],
-      DEFAULT_WALL_PREFS
+      BY_STATE
     )
     expect(inOrder(wall)).toEqual(['r1', 'r2', 'r3'])
   })
@@ -140,7 +142,7 @@ describe("placeWall — thenBy 'recent' orders by when a session was last opened
   ]
 
   it('orders most recently opened first, with never-attended sessions last', () => {
-    const wall = placeWall(opened, { ...DEFAULT_WALL_PREFS, thenBy: 'recent' })
+    const wall = placeWall(opened, { ...BY_STATE, thenBy: 'recent' })
     expect(inOrder(wall)).toEqual(['newer', 'older', 'never'])
   })
 })
@@ -188,7 +190,7 @@ describe('placeWall — then by task', () => {
   })
 
   it('draws no bands for any other arrangement', () => {
-    expect(placeWall(taskFacts, DEFAULT_WALL_PREFS, taskOfSession).taskBands).toEqual([])
+    expect(placeWall(taskFacts, BY_STATE, taskOfSession).taskBands).toEqual([])
   })
 
   it('draws no “Not in a task” band when every tile is in a task', () => {
@@ -211,5 +213,50 @@ describe('placeWall — then by task, same titles', () => {
       ['Login rework', 2],
       ['Login rework', 2],
     ])
+  })
+})
+
+describe('placeWall — then by task, with a terminal that asks', () => {
+  const asking = taskFacts.map((f) =>
+    f.sessionId === 'd' ? { ...f, state: 'awaiting-input' as const } : f
+  )
+
+  it('puts the task that asks first, and the asking terminal first in it', () => {
+    const wall = placeWall(asking, BY_TASK, taskOfSession)
+    expect(inOrder(wall)).toEqual(['d', 'a', 'c', 'b', 'e'])
+    expect(wall.taskBands.map((b) => b.title)).toEqual(['Login rework', 'Billing', 'Not in a task'])
+  })
+
+  it('marks the asking terminal wide and keeps it under its task heading', () => {
+    const wall = placeWall(asking, BY_TASK, taskOfSession)
+    expect(wall.placements.find((p) => p.sessionId === 'd')).toMatchObject({
+      band: 'needs',
+      span: 2,
+    })
+    expect(wall.needsCount).toBe(0)
+  })
+
+  it('leaves the task order alone when pinning is off', () => {
+    const wall = placeWall(asking, { ...BY_TASK, pinNeeds: false }, taskOfSession)
+    expect(inOrder(wall)).toEqual(['b', 'a', 'c', 'd', 'e'])
+    expect(wall.placements.every((p) => p.span === 1)).toBe(true)
+  })
+})
+
+describe('wallHeadline', () => {
+  it('counts terminals, the tasks they span, and those that ask', () => {
+    const asking = taskFacts.map((f) =>
+      f.sessionId === 'b' || f.sessionId === 'e' ? { ...f, state: 'awaiting-input' as const } : f
+    )
+    expect(wallHeadline(asking, taskOfSession)).toBe('5 terminals in 2 tasks. 2 ask you.')
+  })
+
+  it('says one terminal asks, in the singular', () => {
+    const one = [fact({ sessionId: 'a', state: 'awaiting-input' })]
+    expect(wallHeadline(one, new Map([['a', LOGIN]]))).toBe('1 terminal in 1 task. 1 asks you.')
+  })
+
+  it('leaves out tasks when no terminal is in one, and asks when none ask', () => {
+    expect(wallHeadline(taskFacts.slice(0, 2), new Map())).toBe('2 terminals.')
   })
 })

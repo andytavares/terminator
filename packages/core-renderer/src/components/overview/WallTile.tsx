@@ -23,6 +23,8 @@ interface Props extends SessionActions {
   placement: WallPlacement
   metrics: ProcessMetrics | null
   now: number
+  /** The task the terminal's branch belongs to, drawn as the tile's title. */
+  taskTitle?: string | null
   /** Buttons answering a waiting prompt, drawn in the footer. */
   answers?: React.ReactNode
 }
@@ -76,7 +78,7 @@ export function WallTile(props: Props): React.JSX.Element {
         if (e.key === 'Enter' && e.target === e.currentTarget) onOpen(facts.sessionId)
       }}
     >
-      <TileCap {...props} onOpen={onOpen} location={location} />
+      <TileCap {...props} onOpen={onOpen} />
       <LivePreview sessionId={facts.sessionId} className="wall-tile__preview" />
       <TileFoot {...props} />
       {menu && lane && <TileMenu at={menu} lane={lane} onClose={closeMenu} />}
@@ -109,20 +111,18 @@ function TileMenu({ at, lane, onClose }: TileMenuProps): React.JSX.Element {
   return <ContextMenu x={at.x} y={at.y} onDismiss={onClose} items={[addToTask]} />
 }
 
-/** State, where the session lives, its name and age, then Open and Close. */
-function TileCap({
-  facts,
-  now,
-  onOpen,
-  onCloseSession,
-  onForgetSession,
-  location,
-}: Props & { location: string }) {
+function branchOf(facts: SessionFacts): string {
+  const parts = [facts.projectName, facts.branch].filter((p): p is string => p !== null)
+  return [...parts, facts.name].join(' · ')
+}
+
+/** State, the task, where the session lives and its name, its age, then Open and Close. */
+function TileCap({ facts, now, taskTitle, onOpen, onCloseSession, onForgetSession }: Props) {
   return (
     <div className="wall-tile__cap">
-      <StateChip state={facts.state} />
-      <span className="wall-tile__where">{location}</span>
-      <span className="wall-tile__name">{facts.name}</span>
+      <StateChip state={facts.state} compact />
+      {taskTitle && <span className="wall-tile__task">{taskTitle}</span>}
+      <span className="wall-tile__where">{branchOf(facts)}</span>
       <span className="wall-tile__age">{formatRelativeTime(facts.lastActivityAt, now)}</span>
       <OpenButton name={facts.name} onOpen={() => onOpen(facts.sessionId)} />
       {onCloseSession && (

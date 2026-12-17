@@ -21,8 +21,8 @@ afterEach(() => {
 })
 
 describe('loadWallPrefs', () => {
-  it('defaults to medium tiles, pinned needs, then by state', () => {
-    expect(loadWallPrefs()).toEqual({ size: 'm', pinNeeds: true, thenBy: 'state' })
+  it('defaults to medium tiles, pinned needs, then by task', () => {
+    expect(loadWallPrefs()).toEqual({ size: 'm', pinNeeds: true, thenBy: 'task' })
   })
 
   it.each([
@@ -40,7 +40,7 @@ describe('loadWallPrefs', () => {
 
   it('replaces only the invalid fields', () => {
     storage.set(WALL_PREFS_KEY, JSON.stringify({ size: 'xl', pinNeeds: false, thenBy: 'colour' }))
-    expect(loadWallPrefs()).toEqual({ size: 'm', pinNeeds: false, thenBy: 'state' })
+    expect(loadWallPrefs()).toEqual({ size: 'm', pinNeeds: false, thenBy: 'task' })
   })
 })
 

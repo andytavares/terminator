@@ -146,6 +146,7 @@ export function HandoffStep({ handoff, index, copiesWithKey }: HandoffStepProps)
         )}
         <StepChecks step={step} />
       </div>
+      <span className="handoff-step__count">{`${index + 1} of ${handoff.steps.length}`}</span>
     </li>
   )
 }

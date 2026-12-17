@@ -21,8 +21,8 @@ import { useSettingsStore } from '../../stores/settings.store'
 import { openLinkExternally } from '../home/thread-actions'
 import { ResetEnvironmentDialog, StopEnvironmentButton } from './StopEnvironmentButton'
 import { useWorktreeName, useWorktreeWorkspace } from './use-worktree-name'
+import { uptimeLabel, uptimeSentence } from './uptime'
 import { useNow } from '../session/useNow'
-import { ageLabel } from '../../home/desk-order'
 import type {
   EgressEvent,
   Environment,
@@ -133,8 +133,8 @@ const STATE_TAGS: Record<
 export function EnvironmentStateTag({ env }: { env: Environment }): React.JSX.Element {
   const now = useNow()
   const { state, label, icon } = STATE_TAGS[env.state]
-  const uptime = env.state === 'up' && env.startedAt ? ` ${ageLabel(env.startedAt, now)}` : ''
-  return <StateTag state={state} label={label + uptime} icon={icon} />
+  const uptime = env.state === 'up' ? uptimeLabel(env.startedAt, now) : null
+  return <StateTag state={state} label={uptime ?? label} icon={icon} />
 }
 
 /** The workspace's name on a chip, with the colour the operator picked for it. */
@@ -144,35 +144,57 @@ export function WorkspaceChip({ name, color }: { name: string; color: string | n
   return <Chip icon={<i className="environment-chip__swatch" style={swatch} />}>{name}</Chip>
 }
 
+/** "Up for 14 minutes." while up, else the state as a sentence: "Starting.". */
+function panelHeadline(env: Environment, now: number): string {
+  const uptime = env.state === 'up' ? uptimeSentence(env.startedAt, now) : null
+  return uptime ?? `${STATE_TAGS[env.state].label}.`
+}
+
 function PanelHeader({ env, onClose }: { env: Environment; onClose: () => void }) {
   const name = useWorktreeName(env.worktree)
   const workspace = useWorktreeWorkspace(env.worktree)
+  const now = useNow()
   return (
     <header className="environment-panel__top">
       <div className="environment-panel__title-row">
-        <span className="environment-panel__name">{name}</span>
+        <span className="environment-panel__name">{`Environment · ${name}`}</span>
         {workspace && <WorkspaceChip name={workspace.name} color={workspace.color} />}
         <IconButton icon={X} label="Close" onClick={onClose} />
       </div>
-      <PanelFacts env={env} />
+      <h2 className="environment-panel__headline">{panelHeadline(env, now)}</h2>
+      <p className="environment-panel__about">
+        A Linux VM runs this worktree&apos;s code, services and checks. Its gateway decides what it
+        can reach.
+      </p>
       <PanelActions env={env} />
+      <PanelResources env={env} />
     </header>
   )
 }
 
-function PanelFacts({ env }: { env: Environment }): React.JSX.Element {
+/** What the environment runs on and its size, one hairline row each. */
+function PanelResources({ env }: { env: Environment }): React.JSX.Element {
   const size = useSettingsStore((s) => s.globalSettings?.environments)
-  const facts = [
-    BACKEND_NAMES[env.backend],
-    size && `${size.cpus} CPU`,
-    size && `${size.memoryGb} GB`,
-    env.ip,
+  const resources: [string, string | null][] = [
+    ['Runs on', BACKEND_NAMES[env.backend]],
+    ['CPU, memory', size ? `${size.cpus} CPU, ${size.memoryGb} GB` : null],
+    ['Address', env.ip],
   ]
   return (
-    <div className="environment-panel__facts">
-      <EnvironmentStateTag env={env} />
-      <span className="environment-panel__fact-text">{facts.filter(Boolean).join(' · ')}</span>
-    </div>
+    <section className="environment-panel__resources">
+      <h3 className="environment-panel__section">Resources</h3>
+      <ul aria-label="Resources" className="environment-panel__resource-list">
+        {resources.map(
+          ([name, value]) =>
+            value !== null && (
+              <li key={name}>
+                <span className="environment-panel__resource-name">{name}</span>
+                <span className="environment-panel__resource-value">{value}</span>
+              </li>
+            )
+        )}
+      </ul>
+    </section>
   )
 }
 

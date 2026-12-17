@@ -7,7 +7,26 @@
   display: grid;
   align-content: start;
   gap: var(--tm-space-4);
-  padding: var(--tm-space-4);
+  padding: 0 var(--tm-space-6) var(--tm-space-4);
+}
+
+/* In a narrow window a long heading such as "How it was reached" takes two lines, so the
+   table fits the page instead of scrolling it sideways. */
+.usage__body .tmui-data-table__head {
+  white-space: normal;
+}
+
+/* The used share spans the page; the unused part reads as the empty track. */
+.usage__progress .tmui-share-bar {
+  display: flex;
+  gap: 2px;
+  width: 100%;
+  height: 14px;
+  border-radius: var(--tm-radius-xs);
+}
+
+.usage__progress .tmui-share-bar__part--neutral {
+  background: var(--tm-track);
 }
 
 .usage__cards {
@@ -34,17 +53,21 @@
   align-items: center;
   gap: 6px;
   height: var(--tm-control-height-sm);
-  padding: 0 9px;
-  border: 1px solid var(--tm-border-strong);
-  border-radius: 11px;
-  background: transparent;
+  padding: 0 7px;
+  border: 0;
+  border-radius: var(--tm-radius-xs);
+  background: var(--tm-bg-card);
   color: var(--tm-text-secondary);
-  font-size: var(--tm-font-size-sm);
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-font-size-xs);
   cursor: pointer;
 }
 
+.usage__chip:hover {
+  color: var(--tm-text-primary);
+}
+
 .usage__chip[aria-pressed='true'] {
-  border-color: transparent;
   background: var(--tm-accent-dim);
   color: var(--tm-accent-text);
 }
@@ -88,6 +111,23 @@
   color: var(--tm-text-secondary);
   font-size: var(--tm-font-size-md);
   font-weight: 400;
+}
+
+/* The empty page: a greyed example row above the one action. */
+.usage__empty {
+  display: grid;
+  gap: var(--tm-space-4);
+  max-width: 520px;
+}
+
+.usage__example {
+  display: grid;
+  grid-template-columns: 1fr auto 48px;
+}
+
+.usage__example-uses {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .usage__dim {

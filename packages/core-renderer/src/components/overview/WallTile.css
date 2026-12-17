@@ -1,17 +1,19 @@
-/* One live terminal on the wall. The workspace colour is the left edge only. */
+/* One live terminal on the wall. The header and preview sit on the terminal
+   palette, which stays dark in both themes; the foot sits on the page so its
+   fields read in either theme. The workspace colour is the left edge only. */
 
 .wall-tile {
   position: relative;
   display: grid;
   grid-template-rows: auto 1fr auto;
   min-width: 0;
-  background: var(--tm-bg-card);
+  background: var(--tm-term-bg);
   border: 1px solid var(--tm-border);
-  border-radius: var(--tm-radius-sm);
+  border-radius: var(--tm-radius-md);
   overflow: hidden;
   cursor: pointer;
   outline: none;
-  transition: background 0.12s ease;
+  transition: border-color 0.12s ease;
 }
 
 /*
@@ -34,40 +36,50 @@
 }
 
 .wall-tile:hover {
-  background: var(--tm-bg-card-hover);
+  border-color: var(--tm-border-strong);
 }
 
 .wall-tile:focus-visible {
   outline: 2px solid var(--tm-accent);
-  outline-offset: -2px;
+  outline-offset: 1px;
 }
 
-.wall-tile--needs {
-  border-color: var(--state-needs);
+/* Amber marks a terminal that asks, and nothing else. */
+.wall-tile--needs,
+.wall-tile--needs:hover {
+  border-color: var(--tm-ask);
+  box-shadow: 0 0 0 1px var(--tm-ask);
 }
 
 .wall-tile__cap {
   display: flex;
   align-items: center;
-  gap: var(--tm-space-2);
+  gap: 7px;
   min-width: 0;
-  padding: 6px 6px 6px 12px;
-  font-size: var(--tm-font-size-sm);
+  height: 30px;
+  padding: 0 4px 0 10px;
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-term-white);
 }
 
-.wall-tile__where {
-  flex: 1;
-  min-width: 0;
-  color: var(--tm-text-secondary);
+.wall-tile__cap .tmui-icon-button {
+  color: var(--tm-term-bright-black);
+}
+
+.wall-tile__task {
+  flex: none;
+  max-width: 45%;
+  font-weight: 600;
+  color: var(--tm-term-fg);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.wall-tile__name {
-  flex: none;
-  max-width: 40%;
-  font-weight: 500;
+.wall-tile__where {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--tm-font-mono);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -75,13 +87,15 @@
 
 .wall-tile__age {
   flex: none;
-  color: var(--tm-text-muted);
+  font-family: var(--tm-font-mono);
+  color: var(--tm-term-bright-black);
   font-variant-numeric: tabular-nums;
 }
 
 .wall-tile__preview {
   height: var(--tile-preview-h, 160px);
-  border-block: 1px solid var(--tm-border);
+  padding: 0 10px 8px;
+  background: var(--tm-term-bg);
 }
 
 .wall-tile[data-band='needs'] .wall-tile__preview {
@@ -94,6 +108,9 @@
   gap: var(--tm-space-2);
   min-width: 0;
   padding: 6px 10px 7px 12px;
+  background: var(--tm-bg-elevated);
+  border-top: 1px solid var(--tm-border);
+  color: var(--tm-text-primary);
   cursor: default;
 }
 

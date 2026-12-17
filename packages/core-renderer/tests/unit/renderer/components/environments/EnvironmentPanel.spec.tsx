@@ -85,11 +85,26 @@ const renderOnTab = (panelTab: 'network' | 'ports') => {
   return render(<EnvironmentPanel worktree={WORKTREE} onClose={vi.fn()} />)
 }
 
-describe('EnvironmentPanel — header', () => {
-  it('names the branch, the backend, the size and the address', async () => {
+describe('EnvironmentPanel — headline', () => {
+  it('heads the panel with how long the environment has been up', async () => {
+    const startedAt = new Date(Date.now() - 14 * 60_000).toISOString()
+    resetStore(useEnvironmentsStore, {
+      environments: [{ ...environment, startedAt }],
+      panelTab: 'log',
+    })
     await renderPanel()
-    expect(screen.getByText('feat/coupon-rounding')).toBeTruthy()
-    expect(screen.getByText('Apple container · 2 CPU · 4 GB · 192.168.64.7')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Up for 14 minutes.' })).toBeTruthy()
+  })
+})
+
+describe('EnvironmentPanel — header', () => {
+  it('names the branch, and lists the backend, the size and the address as resources', async () => {
+    await renderPanel()
+    expect(screen.getByText('Environment · feat/coupon-rounding')).toBeTruthy()
+    const resources = screen.getByRole('list', { name: 'Resources' })
+    expect(within(resources).getByText('Apple container')).toBeTruthy()
+    expect(within(resources).getByText('2 CPU, 4 GB')).toBeTruthy()
+    expect(within(resources).getByText('192.168.64.7')).toBeTruthy()
   })
 
   it('says the environment is starting while it starts', async () => {
@@ -98,7 +113,7 @@ describe('EnvironmentPanel — header', () => {
       panelTab: 'log',
     })
     await renderPanel()
-    expect(screen.getByText('Starting')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Starting.' })).toBeTruthy()
   })
 
   it('opens the preview outside the app', async () => {

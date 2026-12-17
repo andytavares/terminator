@@ -5,9 +5,9 @@
   gap: 2px 8px;
   box-sizing: border-box;
   width: 100%;
-  padding: 8px 10px;
+  padding: 10px 10px;
   border: 0;
-  border-radius: var(--tm-radius-sm);
+  border-bottom: 1px solid var(--tm-border);
   background: none;
   color: var(--tm-text-primary);
   font: inherit;
@@ -27,7 +27,6 @@
 
 .handoff-row--selected {
   background: var(--tm-bg-card-hover);
-  box-shadow: inset 2px 0 0 var(--tm-accent);
 }
 
 .handoff-row__number {
@@ -37,10 +36,13 @@
   width: 20px;
   height: 20px;
   margin-top: 1px;
-  border: 1px solid var(--tm-border-strong);
+  border: 1px solid var(--tm-ask);
   border-radius: 50%;
-  color: var(--tm-text-secondary);
+  /* Amber marks a Handoff: the open one's glyph is filled with it. */
+  background: var(--tm-ask);
+  color: var(--tm-on-ask);
   font-size: var(--tm-font-size-xs);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -49,14 +51,10 @@
   height: 12px;
 }
 
-.handoff-row--selected .handoff-row__number {
-  border-color: var(--tm-accent);
-  background: var(--tm-accent);
-  color: var(--tm-text-primary);
-}
-
 .handoff-row--waits .handoff-row__number {
   border-style: dashed;
+  background: none;
+  color: var(--tm-ask-text);
 }
 
 .handoff-row--waits .handoff-row__title {
@@ -65,7 +63,12 @@
 
 .handoff-row--done .handoff-row__number {
   border-color: var(--tm-success);
+  background: none;
   color: var(--tm-success);
+}
+
+.handoff-row--done .handoff-row__title {
+  color: var(--tm-text-secondary);
 }
 
 .handoff-row__title {
@@ -101,7 +104,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--tm-warning);
+  color: var(--tm-ask-text);
 }
 
 .handoff-row__lock svg {
@@ -111,6 +114,7 @@
 
 .handoff-row__place {
   flex: 1 1 auto;
+  font-family: var(--tm-font-mono);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

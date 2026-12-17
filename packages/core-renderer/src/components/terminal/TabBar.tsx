@@ -30,6 +30,7 @@ import { moved } from '../../hooks/useDragReorder'
 import type { SessionFacts } from '../../sidebar/session-facts'
 import type { TerminalSession } from '../../../../core-shared/src/types/index'
 import { recordUse } from '../../usage/record'
+import { TopBarTabs } from '../../shell/top-bar-slots'
 import { SESSION_DRAG_TYPE } from '../agent/session-drag'
 
 /**
@@ -199,15 +200,20 @@ export function TabBar(props: Props): React.JSX.Element {
   )
 }
 
-/** In a multi-repo task the lanes and the Terminal / extension tabs share one row; otherwise the
- * tabs are the row. */
+/** Drawn in the top bar, so the stage keeps one row of terminal tabs. In a multi-repo task the
+ * lanes and the Terminal / extension tabs share one group; otherwise the tabs are the group. */
 function BranchHeader(props: Props & { laneSwitch: LaneSwitch | null }): React.JSX.Element {
-  if (props.laneSwitch === null) return <PrimaryTabs {...props} />
   return (
-    <div className="tab-bar-header" role="group" aria-label="Task header">
-      <LaneSwitcher switcher={props.laneSwitch} />
-      <PrimaryTabs {...props} />
-    </div>
+    <TopBarTabs>
+      {props.laneSwitch === null ? (
+        <PrimaryTabs {...props} />
+      ) : (
+        <div className="tab-bar-header" role="group" aria-label="Task header">
+          <LaneSwitcher switcher={props.laneSwitch} />
+          <PrimaryTabs {...props} />
+        </div>
+      )}
+    </TopBarTabs>
   )
 }
 
