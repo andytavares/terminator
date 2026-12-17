@@ -49,8 +49,8 @@
   /* Coral and mint. */
   --tm-danger: #ff7062;
   --tm-success: #3fe0a5;
-  --tm-warning: #f5b83d;
-  --tm-warning-dim: rgba(245, 184, 61, 0.09);
+  --tm-warning: #ff8a4c;
+  --tm-warning-dim: rgba(255, 138, 76, 0.1);
   --tm-danger-dim: rgba(255, 112, 98, 0.13);
   /* Amber marks an Ask or a Handoff and nothing else (ADR 174). One fill in both themes. */
   --tm-ask: #ffbf2f;
@@ -200,8 +200,8 @@
   --tm-accent-glow: rgba(63, 85, 224, 0.26);
   --tm-danger: #c73022;
   --tm-success: #07774f;
-  --tm-warning: #9c5400;
-  --tm-warning-dim: rgba(156, 84, 0, 0.1);
+  --tm-warning: #b0430a;
+  --tm-warning-dim: rgba(176, 67, 10, 0.1);
   --tm-danger-dim: rgba(199, 48, 34, 0.09);
   /* Amber is too light to read on a light page, so its text deepens. */
   --tm-ask-text: #855600;

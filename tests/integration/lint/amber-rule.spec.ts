@@ -114,3 +114,30 @@ describe('the amber rule leaves alone', () => {
     expect(amberViolations(root)).toEqual([])
   })
 })
+
+/** The hue of a `#rrggbb` colour, in degrees. */
+function hueOf(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
+  const max = Math.max(r, g, b)
+  const span = max - Math.min(r, g, b)
+  if (span === 0) return 0
+  if (max === r) return (60 * ((g - b) / span) + 360) % 360
+  if (max === g) return 60 * ((b - r) / span + 2)
+  return 60 * ((r - g) / span + 4)
+}
+
+/** Every value `token` takes in tokens.css: Night's first, then Day's. */
+function valuesOf(token: string): string[] {
+  const text = readFileSync(join(REPO, TOKENS), 'utf8')
+  return [...text.matchAll(new RegExp(`${token}:\\s*(#[0-9a-f]{6})`, 'gi'))].map((m) => m[1])
+}
+
+describe('the warning colour', () => {
+  it('sits at least 15 degrees of hue away from amber, in Night and in Day', () => {
+    const [nightAsk, dayAsk] = [valuesOf('--tm-ask')[0], valuesOf('--tm-ask-text')[1]]
+    const distances = valuesOf('--tm-warning').map((warning, theme) =>
+      Math.round(Math.abs(hueOf(warning) - hueOf(theme === 0 ? nightAsk : dayAsk)))
+    )
+    expect(distances.every((distance) => distance >= 15)).toBe(true)
+  })
+})
