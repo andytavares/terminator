@@ -1,0 +1,119 @@
+docs/ARCHITECTURE.md
+  s_7700bf67abda57::t_dc583ba90d1fc3 492
+packages/core-renderer/tests/unit/renderer/shell/top-bar-host.tsx
+  s_7700bf67abda57::t_69eefaf12883e8 1-23
+packages/core-shared/src/usage/core-features.ts
+  s_7700bf67abda57::t_d1fd377001deb9 5
+docs/EXTENSION-DEVELOPMENT.md
+  s_7700bf67abda57::t_ab586decc7cb3f 98
+packages/core-renderer/src/App.tsx
+  s_7700bf67abda57::t_0b203c7ce2cb29 4-5,42,49-61,63,158,247-249,253-254,259,268-279
+  s_7700bf67abda57::t_263df027c7b564 11,219
+packages/core-renderer/src/components/screen-chrome.css
+  s_7700bf67abda57::t_0a7b824b17bac1 153-154,156-161
+  s_7700bf67abda57::t_1e73bb448dfb32 155
+  s_7700bf67abda57::t_0fdf7db001bfe0 117-152
+packages/core-renderer/src/shell/ShellTopBar.css
+  s_7700bf67abda57::t_caf3ca7b17ba16 1-4
+packages/core-renderer/src/components/sidebar/DeckPlaces.tsx
+  s_7700bf67abda57::t_fa78efa0bb1c15 53,74
+  s_7700bf67abda57::t_2ad82b9f162ba2 49-52
+  s_7700bf67abda57::t_f2025cfa04f387 28-33,37
+  s_7700bf67abda57::t_de5ee58c601b52 6
+  s_7700bf67abda57::t_32d48ba676d51b 1-5,7-27,34-36,38-48,55-73
+packages/core-renderer/src/components/AppShellParts.tsx
+  s_7700bf67abda57::t_d356f73117ba5b 27,30,32-34
+packages/core-renderer/src/components/sidebar/UnifiedSidebar.tsx
+  s_7700bf67abda57::t_22b1af82ac5326 155
+  s_7700bf67abda57::t_82ffe93b7e3862 4
+  s_7700bf67abda57::t_b62209662b90f6 69-71
+  s_7700bf67abda57::t_01f5f88ef55c39 30,45-48,68,72,106-113,115-125,127-132,148-154,163-167
+  s_7700bf67abda57::t_0241ebeffadf04 133-147,168
+packages/core-renderer/tests/unit/renderer/shell/useSidebarVisibility.spec.tsx
+  s_7700bf67abda57::t_9374d82eb5e88b 8,13,19,25,29,35-43,45,47,51
+packages/core-renderer/tests/unit/renderer/components/sidebar/Deck.spec.tsx
+  s_7700bf67abda57::t_e067fd10a7a258 9,36,58-59,61,63-66,69-77
+  s_7700bf67abda57::t_da0ae1600e3996 60,62,67-68
+  s_7700bf67abda57::t_f3355c40da3a19 1-8,10-35,37-42,46-57,78-98
+  s_7700bf67abda57::t_0241ebeffadf04 43-45
+packages/core-renderer/tests/unit/renderer/components/UnifiedSidebar.spec.tsx
+  s_7700bf67abda57::t_df8dfdc7ed63c1 456-471,725,740,749,763-764
+packages/core-renderer/src/components/sidebar/deck-grouping.ts
+  s_7700bf67abda57::t_fa78efa0bb1c15 14
+  s_7700bf67abda57::t_32d48ba676d51b 1-13
+packages/core-renderer/src/components/sidebar/DeckChrome.tsx
+  s_7700bf67abda57::t_dd583f5c0f63c6 1-34,41-54
+  s_7700bf67abda57::t_0241ebeffadf04 35-40
+docs/adr/175-the-deck-replaces-the-band-and-tree.md
+  s_7700bf67abda57::t_c31912790f62c5 15-32
+  s_7700bf67abda57::t_2df5857906c95e 1-14
+packages/core-renderer/src/shell/top-bar-slots.tsx
+  s_7700bf67abda57::t_0241ebeffadf04 1-51
+packages/core-renderer/src/quick-actions/core-actions.ts
+  s_7700bf67abda57::t_ade8e319a4ed1e 351
+packages/core-renderer/src/components/sidebar/useSidebarWidth.ts
+  s_7700bf67abda57::t_2b543bd3964913 5-8,43-44
+packages/core-renderer/tests/unit/renderer/shell/ShellTopBar.spec.tsx
+  s_7700bf67abda57::t_f3355c40da3a19 1-43
+  s_7700bf67abda57::t_0161cf3f80256b 44
+packages/core-renderer/src/components/sidebar/Deck.css
+  s_7700bf67abda57::t_dd583f5c0f63c6 1-76,79-129,136
+  s_7700bf67abda57::t_bbf75fb041b32b 132-133
+  s_7700bf67abda57::t_b62209662b90f6 77-78,130-131,134-135
+packages/core-renderer/tests/unit/renderer/stores/settings-panel.store.spec.ts
+  s_7700bf67abda57::t_e067fd10a7a258 2-6,36-62
+  s_7700bf67abda57::t_0dedbbee40b3b1 63
+packages/core-renderer/src/shell/ShellTopBar.tsx
+  s_7700bf67abda57::t_caf3ca7b17ba16 9
+  s_7700bf67abda57::t_fa78efa0bb1c15 62
+  s_7700bf67abda57::t_0241ebeffadf04 1-8,10-61
+packages/core-renderer/src/components/QuickActions.tsx
+  s_7700bf67abda57::t_37386c84fc552a 369,372-385,388-389,393-394
+  s_7700bf67abda57::t_759878c8452c68 200-206,216-217,219,350-351,354,357-359,361-365,367-368,370-371,398-399,402,406
+  s_7700bf67abda57::t_4aea8f010ff259 3,533,558,562-563
+packages/core-renderer/tests/unit/renderer/components/ContextMenu.spec.tsx
+  s_7700bf67abda57::t_4d2a0183ef0a18 5,33-38
+  s_7700bf67abda57::t_1403fe0ef4e6ae 39-40
+packages/core-renderer/src/shell/useSidebarVisibility.ts
+  s_7700bf67abda57::t_9374d82eb5e88b 3-4,6-8
+packages/core-renderer/src/stores/settings-panel.store.ts
+  s_7700bf67abda57::t_f2025cfa04f387 2,22-31
+packages/core-renderer/tests/unit/renderer/components/QuickActions.spec.tsx
+  s_7700bf67abda57::t_5e9245bd4816a2 109-111
+  s_7700bf67abda57::t_3ee6d84102a596 100-108,112-128
+packages/core-renderer/src/components/ContextMenu.tsx
+  s_7700bf67abda57::t_15a09f3060716d 3,5,55-56
+packages/core-renderer/src/shell/core-tabs.tsx
+  s_7700bf67abda57::t_ade8e319a4ed1e 55
+packages/core-renderer/src/shell/MainArea.tsx
+  s_7700bf67abda57::t_1085be194a0794 14,22-23,28,31-32,37,39-43,194
+  s_7700bf67abda57::t_0241ebeffadf04 33-36
+  s_7700bf67abda57::t_24318881cedfec 15,29,38
+packages/core-renderer/src/styles.css
+  s_7700bf67abda57::t_0c52b583c30beb 110,179,182,189,191-193,195-196,199,201
+  s_7700bf67abda57::t_1085be194a0794 27-28,30-32,94,97-106,109,111
+docs/adr/161-the-app-band-shows-its-labels.md
+  s_7700bf67abda57::t_45813b71a59aec 3
+packages/core-renderer/src/components/QuickActions.css
+  s_7700bf67abda57::t_b64636c3b17676 3,120-132,135-138
+packages/core-renderer/src/components/sidebar/UnifiedSidebar.css
+  s_7700bf67abda57::t_0aa2a9372a6546 8-9
+packages/core-renderer/tests/unit/renderer/components/sidebar/useSidebarWidth.spec.tsx
+  s_7700bf67abda57::t_2b426388674508 1-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a37fa7862d4ae8af6b3ca99f081f63b131956479",
+  "prompts": {},
+  "sessions": {
+    "s_7700bf67abda57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "384aff1e-98ad-420d-9070-8da3515d5b3f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
