@@ -1,0 +1,24 @@
+extensions/foundry/tests/components/SettingsView.spec.tsx
+  s_7700bf67abda57::t_250a23cc506028 2,91-104
+  s_7700bf67abda57::t_b8ec764f52e637 105
+extensions/foundry/src/components/foundry.css
+  s_7700bf67abda57::t_687d0819b90f35 2278-2296
+extensions/foundry/src/components/SettingsView.tsx
+  s_7700bf67abda57::t_687d0819b90f35 57-73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6c86f3dce8dd312a93d8a1a4fe5d6e58b419a9d9",
+  "prompts": {},
+  "sessions": {
+    "s_7700bf67abda57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "384aff1e-98ad-420d-9070-8da3515d5b3f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
