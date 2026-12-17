@@ -7,63 +7,70 @@
  * the core's stylesheets. The first block is the dark default; the second, chosen
  * by the data-theme attribute, replaces what differs. The light values are WCAG
  * AA verified against their surfaces (TAV-8), including once composited under
- * the diff tints.
+ * the diff tints. The values are ADR 174's Night (dark) and Day (light).
  */
 :root {
   /* Every control of a size is one height: fields, selects, buttons and icon buttons. */
   --tm-control-height: 28px;
   --tm-control-height-sm: 22px;
-  /* One role per background (ADR 140). Ratios are against the canvas, --tm-bg-base. */
-  /* Recessed: the app band, sidebars and side rails. 1.12:1 below the canvas. */
-  --tm-bg-surface: #0b0b0e;
-  /* The canvas: where the work is. */
-  --tm-bg-base: #19191d;
-  /* A block on the canvas: a card, a table, a metric. 1.10:1. */
-  --tm-bg-card: #222229;
-  /* Floats above the canvas: dialog, menu, popover, drawer. 1.17:1. */
-  --tm-bg-elevated: #26262d;
-  /* Hover, and the one selected row. 1.27:1. */
-  --tm-bg-card-hover: #2c2c34;
+  /* One role per background (ADR 140). Ratios are against the canvas, --tm-bg-base.
+     A hairline border separates regions, so the steps are small (ADR 174). */
+  /* Recessed: the shell, the app band, sidebars and side rails. 1.07:1 below the canvas. */
+  --tm-bg-surface: #090b11;
+  /* The canvas: the page, where the work is. */
+  --tm-bg-base: #11141d;
+  /* A block on the canvas, raised: a card, a table, a metric. 1.08:1. */
+  --tm-bg-card: #181c28;
+  /* Floats above the canvas: dialog, menu, popover, drawer. 1.19:1. */
+  --tm-bg-elevated: #1f2433;
+  /* Hover, and the one selected row. 1.21:1, so muted text still reads at AA on it. */
+  --tm-bg-card-hover: #202537;
   /* A field: one step lighter than the canvas, so it reads as a place to type. */
-  --tm-bg-input: #27272b;
-  /* Neutral greys: a lavender grey read as a link (chroma 0.076 against the accent's 0.118). */
-  --tm-text-primary: #ededf3;
-  --tm-text-secondary: #babad0;
-  --tm-text-muted: #9494a5;
+  --tm-bg-input: #181c28;
+  --tm-text-primary: #e9ecf6;
+  --tm-text-secondary: #a8afc6;
+  --tm-text-muted: #848ca6;
   /* Disabled text only: it is below AA, which WCAG allows for an inactive control. */
-  --tm-text-faint: #64646f;
-  /* Region edges and cards (1.59:1 on the canvas), what you can click (2.18:1), and fields,
-     whose border is their only outline (3.11:1, WCAG 1.4.11). */
-  --tm-border: rgba(255, 255, 255, 0.15);
-  --tm-border-strong: rgba(255, 255, 255, 0.24);
-  --tm-border-control: rgba(255, 255, 255, 0.34);
-  --tm-accent: #5c6bc0;
-  --tm-on-accent: #ffffff;
-  /* The accent as text or an icon, rather than as a fill. --tm-accent is dark
-     enough to carry white (4.86:1) and therefore too dark to read on the dark
-     surfaces (3.48:1 on --tm-bg-card); this is the same hue lifted until it
-     passes as text (6.24:1). In the light theme one value does both jobs. */
-  --tm-accent-text: #8b98e8;
-  /* Hover for a filled accent control. It darkens in both themes: lightening
-     the dark theme's accent drops white below AA (#6b79ce gives 4.00:1). */
-  --tm-accent-hover: #5361b5;
-  --tm-accent-dim: rgba(92, 107, 192, 0.18);
-  --tm-accent-glow: rgba(92, 107, 192, 0.35);
-  --tm-danger: #ec7676;
-  --tm-success: #4ade80;
+  --tm-text-faint: #5b627a;
+  /* Hairlines: region edges and cards (1.18:1 on the canvas), and what you can click (1.36:1).
+     A field's border is its only outline, so it reaches 3.20:1 on the field (WCAG 1.4.11). */
+  --tm-border: rgba(170, 185, 235, 0.09);
+  --tm-border-strong: rgba(170, 185, 235, 0.16);
+  --tm-border-control: rgba(170, 185, 235, 0.5);
+  /* Twilight: selection, focus and links. It is light here, so the text on it is dark. */
+  --tm-accent: #93a4ff;
+  --tm-on-accent: #0c1020;
+  /* The accent as text or an icon. Here one value does both jobs. */
+  --tm-accent-text: #93a4ff;
+  /* Hover for a filled accent control. It lightens here, so the dark text keeps AA. */
+  --tm-accent-hover: #a9b6ff;
+  --tm-accent-dim: rgba(147, 164, 255, 0.14);
+  --tm-accent-glow: rgba(147, 164, 255, 0.32);
+  /* Coral and mint. */
+  --tm-danger: #ff7062;
+  --tm-success: #3fe0a5;
   --tm-warning: #f5b83d;
   --tm-warning-dim: rgba(245, 184, 61, 0.09);
-  --tm-danger-dim: rgba(228, 106, 106, 0.1);
+  --tm-danger-dim: rgba(255, 112, 98, 0.13);
+  /* Amber marks an Ask or a Handoff and nothing else (ADR 174). One fill in both themes. */
+  --tm-ask: #ffbf2f;
+  --tm-on-ask: #1b1400;
+  /* Amber as text or an icon. */
+  --tm-ask-text: #ffbf2f;
+  --tm-ask-dim: rgba(255, 191, 47, 0.12);
+  /* The primary button's fill is ink, the text colour. Its label is the page colour. */
+  --tm-ink: var(--tm-text-primary);
+  --tm-on-ink: var(--tm-bg-base);
   /* Progress tracks: the unfilled bar, the part already done, and a dot for something idle. */
-  --tm-track: #2a2a36;
-  --tm-track-done: #3f4a8a;
-  --tm-idle: #4a4a60;
-  /* Work an agent produced for the reader alone: private notes, findings. */
-  --tm-agent: #b39cf5;
-  --tm-agent-dim: rgba(179, 156, 245, 0.1);
+  --tm-track: #1f2433;
+  --tm-track-done: #4a5699;
+  --tm-idle: #444b62;
+  /* Work an agent produced for the reader alone: private notes, findings. Violet. */
+  --tm-agent: #c3a6ff;
+  --tm-agent-dim: rgba(195, 166, 255, 0.1);
   /* Who wrote it: you, an agent, or a teammate. A lane is a left edge, never a state. */
-  --tm-lane-you: #8b98e8;
-  --tm-lane-you-bg: rgba(92, 107, 192, 0.16);
+  --tm-lane-you: #93a4ff;
+  --tm-lane-you-bg: rgba(147, 164, 255, 0.14);
   --tm-lane-agent: var(--tm-agent);
   --tm-lane-agent-bg: var(--tm-agent-dim);
   --tm-lane-people: #5fc4d4;
@@ -72,12 +79,12 @@
   --tm-state-blocking: var(--tm-danger);
   --tm-state-attention: var(--tm-warning);
   --tm-state-ready: var(--tm-success);
-  --tm-diff-added-bg: rgba(152, 195, 121, 0.12);
-  --tm-diff-removed-bg: rgba(224, 108, 117, 0.12);
-  --tm-diff-added-word-bg: rgba(152, 195, 121, 0.24);
-  --tm-diff-removed-word-bg: rgba(224, 108, 117, 0.24);
+  --tm-diff-added-bg: rgba(63, 224, 165, 0.1);
+  --tm-diff-removed-bg: rgba(255, 112, 98, 0.1);
+  --tm-diff-added-word-bg: rgba(63, 224, 165, 0.2);
+  --tm-diff-removed-word-bg: rgba(255, 112, 98, 0.2);
   /* The contribution heatmap's levels: 0 is a day with nothing, 4 is the busiest. */
-  --tm-heat-0: #26262e;
+  --tm-heat-0: #1f2433;
   --tm-heat-1: #14532d;
   --tm-heat-2: #16a34a;
   --tm-heat-3: #22c55e;
@@ -105,7 +112,7 @@
   /* Text on a filled semantic control. The fills are bright in this theme, so
      the text on them is dark; in the light theme the fills are deep and it
      flips. */
-  --tm-on-success: #06210f;
+  --tm-on-success: #04261a;
   --tm-on-warning: #241a00;
   --tm-on-danger: #2a0b0b;
   --tm-radius-xs: 4px;
@@ -130,7 +137,9 @@
   --tm-layer-overlay: 200;
   --tm-layer-modal: 300;
   --tm-layer-toast: 400;
-  --tm-font-mono: 'IBM Plex Mono', 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+  /* Martian Mono has no box-drawing (U+2500-257F) or prompt arrow (U+276F, U+279C) glyphs.
+     The system faces after it draw those, glyph by glyph. */
+  --tm-font-mono: 'Martian Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   /* The type scale: every font-size is one of these. */
   --tm-font-size-xs: 11px;
   --tm-font-size-sm: 12px;
@@ -138,42 +147,75 @@
   --tm-font-size-lg: 15px;
   --tm-font-size-xl: 18px;
   --tm-font-size-2xl: 22px;
-  --tm-font-size-display: 28px;
-  --tm-font-ui: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  /* A page headline, and the largest any text gets (ADR 174). */
+  --tm-font-size-headline: 24px;
+  /* A field on a phone: iOS Safari zooms into a focused field under 16px. */
+  --tm-font-size-touch: 16px;
+  --tm-font-size-display: 24px;
+  --tm-font-ui:
+    'Instrument Sans Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  /* The terminal's 16 colours. Terminals stay dark in the light theme (ADR 174).
+     So only this block defines them. */
+  --tm-term-bg: #0b0d14;
+  --tm-term-fg: #e9ecf6;
+  --tm-term-cursor: #d5dbee;
+  --tm-term-selection: rgba(147, 164, 255, 0.3);
+  --tm-term-black: #1f2433;
+  --tm-term-red: #ff7062;
+  --tm-term-green: #3fe0a5;
+  --tm-term-yellow: #ffbf2f;
+  --tm-term-blue: #93a4ff;
+  --tm-term-magenta: #c3a6ff;
+  --tm-term-cyan: #70d6ee;
+  --tm-term-white: #c9cfe0;
+  --tm-term-bright-black: #6c748e;
+  --tm-term-bright-red: #ff958a;
+  --tm-term-bright-green: #7aeec2;
+  --tm-term-bright-yellow: #ffd36e;
+  --tm-term-bright-blue: #b8c3ff;
+  --tm-term-bright-magenta: #dac8ff;
+  --tm-term-bright-cyan: #9fe5f5;
+  --tm-term-bright-white: #ffffff;
 }
 
 [data-theme='light'] {
-  --tm-bg-base: #f0f0f5;
-  --tm-bg-surface: #e8e8f0;
+  --tm-bg-base: #ffffff;
+  --tm-bg-surface: #e9ecf4;
   --tm-bg-elevated: #ffffff;
-  --tm-bg-card: #f5f5fa;
-  --tm-bg-card-hover: #eaeaf5;
+  --tm-bg-card: #f3f5fa;
+  --tm-bg-card-hover: #e9ecf5;
   --tm-bg-input: #ffffff;
-  --tm-text-primary: #1a1a2e;
-  --tm-text-secondary: #555580;
-  --tm-text-muted: #5c5c94;
-  --tm-text-faint: #6a6a9a;
-  --tm-border: rgba(0, 0, 0, 0.08);
-  --tm-border-strong: rgba(0, 0, 0, 0.15);
-  --tm-border-control: rgba(0, 0, 0, 0.44);
-  --tm-accent: #4a57a8;
+  --tm-text-primary: #0c1020;
+  --tm-text-secondary: #464e68;
+  --tm-text-muted: #5d647c;
+  --tm-text-faint: #8b91a7;
+  --tm-border: rgba(20, 30, 70, 0.09);
+  --tm-border-strong: rgba(20, 30, 70, 0.17);
+  --tm-border-control: rgba(20, 30, 70, 0.5);
+  --tm-accent: #3f55e0;
   --tm-on-accent: #ffffff;
-  --tm-accent-text: #4a57a8;
-  --tm-accent-hover: #3d4890;
-  --tm-accent-dim: rgba(74, 87, 168, 0.12);
-  --tm-accent-glow: rgba(74, 87, 168, 0.28);
-  --tm-danger: #962d20;
-  --tm-success: #0f5c2a;
+  --tm-accent-text: #3f55e0;
+  --tm-accent-hover: #3346c4;
+  --tm-accent-dim: rgba(63, 85, 224, 0.1);
+  --tm-accent-glow: rgba(63, 85, 224, 0.26);
+  --tm-danger: #c73022;
+  --tm-success: #07774f;
   --tm-warning: #9c5400;
   --tm-warning-dim: rgba(156, 84, 0, 0.1);
-  --tm-danger-dim: rgba(150, 45, 32, 0.1);
-  --tm-track: #dcdce8;
-  --tm-track-done: #9aa4d8;
-  --tm-idle: #a4a4bc;
-  --tm-agent: #6b4fbf;
-  --tm-agent-dim: rgba(107, 79, 191, 0.08);
-  --tm-lane-you: #4a57a8;
-  --tm-lane-you-bg: rgba(74, 87, 168, 0.12);
+  --tm-danger-dim: rgba(199, 48, 34, 0.09);
+  /* Amber is too light to read on a light page, so its text deepens. */
+  --tm-ask-text: #855600;
+  --tm-ask-dim: rgba(242, 169, 0, 0.16);
+  /* Restated: an alias resolves where it is declared, so a light subtree needs its own. */
+  --tm-ink: var(--tm-text-primary);
+  --tm-on-ink: var(--tm-bg-base);
+  --tm-track: #e2e5ee;
+  --tm-track-done: #9aa6e8;
+  --tm-idle: #b3b8c9;
+  --tm-agent: #7b4fe0;
+  --tm-agent-dim: rgba(123, 79, 224, 0.08);
+  --tm-lane-you: #3f55e0;
+  --tm-lane-you-bg: rgba(63, 85, 224, 0.1);
   --tm-lane-agent: var(--tm-agent);
   --tm-lane-agent-bg: var(--tm-agent-dim);
   --tm-lane-people: #0d6b77;
@@ -181,12 +223,12 @@
   --tm-state-blocking: var(--tm-danger);
   --tm-state-attention: var(--tm-warning);
   --tm-state-ready: var(--tm-success);
-  --tm-diff-added-bg: rgba(15, 92, 42, 0.1);
-  --tm-diff-removed-bg: rgba(150, 45, 32, 0.1);
-  --tm-diff-added-word-bg: rgba(15, 92, 42, 0.2);
-  --tm-diff-removed-word-bg: rgba(150, 45, 32, 0.2);
+  --tm-diff-added-bg: rgba(7, 119, 79, 0.1);
+  --tm-diff-removed-bg: rgba(199, 48, 34, 0.1);
+  --tm-diff-added-word-bg: rgba(7, 119, 79, 0.2);
+  --tm-diff-removed-word-bg: rgba(199, 48, 34, 0.2);
   /* The contribution heatmap's levels: 0 is a day with nothing, 4 is the busiest. */
-  --tm-heat-0: #dedee8;
+  --tm-heat-0: #e2e5ee;
   --tm-heat-1: #bbf7d0;
   --tm-heat-2: #4ade80;
   --tm-heat-3: #16a34a;

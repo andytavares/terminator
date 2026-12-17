@@ -120,25 +120,25 @@ paths:
 
 ## Tech Stack
 
-| Layer                  | Technology                                  |
-| ---------------------- | ------------------------------------------- |
-| Framework              | Electron 44.x                               |
-| Extension backends     | Electron `utilityProcess` (extension host)  |
-| Language               | TypeScript 5.x (strict)                     |
-| UI                     | React 18.x + Zustand + Lucide React (icons) |
-| Terminal rendering     | @xterm/xterm 6.x + @xterm/addon-fit         |
-| PTY management         | node-pty 1.x (main process only)            |
-| Persistence            | electron-store 8.x                          |
-| Application database   | `node:sqlite` (SQLite, built into Node 24)  |
-| Schema validation      | Zod 3.x                                     |
-| Remote server          | Fastify 5.x + @fastify/websocket 11.x       |
-| Browser SPA            | @xterm/xterm 6.x + @xterm/addon-fit         |
-| Password hashing       | Node `crypto.scrypt` (random salt)          |
-| Build                  | electron-vite 5.x + vite 7.x (remote SPA)   |
-| Unit/integration tests | Vitest 4.x                                  |
-| E2E tests              | Playwright 1.x                              |
-| Design system          | `@terminator/extension-ui` + Storybook      |
-| Fonts                  | IBM Plex Sans and Mono (@fontsource)        |
+| Layer                  | Technology                                              |
+| ---------------------- | ------------------------------------------------------- |
+| Framework              | Electron 44.x                                           |
+| Extension backends     | Electron `utilityProcess` (extension host)              |
+| Language               | TypeScript 5.x (strict)                                 |
+| UI                     | React 18.x + Zustand + Lucide React (icons)             |
+| Terminal rendering     | @xterm/xterm 6.x + @xterm/addon-fit                     |
+| PTY management         | node-pty 1.x (main process only)                        |
+| Persistence            | electron-store 8.x                                      |
+| Application database   | `node:sqlite` (SQLite, built into Node 24)              |
+| Schema validation      | Zod 3.x                                                 |
+| Remote server          | Fastify 5.x + @fastify/websocket 11.x                   |
+| Browser SPA            | @xterm/xterm 6.x + @xterm/addon-fit                     |
+| Password hashing       | Node `crypto.scrypt` (random salt)                      |
+| Build                  | electron-vite 5.x + vite 7.x (remote SPA)               |
+| Unit/integration tests | Vitest 4.x                                              |
+| E2E tests              | Playwright 1.x                                          |
+| Design system          | `@terminator/extension-ui` + Storybook                  |
+| Fonts                  | Instrument Sans and Martian Mono (@fontsource-variable) |
 
 Exact versions are in `package.json` (one version per package across the repository, [ADR-097](docs/adr/097-one-version-per-dependency.md)). Each extension declares its own dependencies in its own `package.json`: CodeMirror and Excalidraw in notepad, Fastify in remote-control, web-tree-sitter in git-integration.
 

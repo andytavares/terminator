@@ -14,7 +14,6 @@ function readSource(relativePath: string): string {
 const THEMED_STYLESHEETS = [
   'styles.css',
   'components/terminal/LeafPane.css',
-  'components/overview/MetricsBar.css',
   'components/terminal/SplitContainer.css',
   'components/sidebar/dialog-fields.css',
   'components/sidebar/MoveSessionDialog.css',

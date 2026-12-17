@@ -1,4 +1,4 @@
-import { Terminal } from '@xterm/xterm'
+import { Terminal, type ITheme } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import { WebglAddon } from '@xterm/addon-webgl'
 import '@xterm/xterm/css/xterm.css'
@@ -13,24 +13,50 @@ import { isQuickActionsLeader } from '../../../../core-shared/src/quick-actions-
 
 const IDLE_DEBOUNCE_MS = 1500
 
-// xterm 6 draws its own scrollbar, so the slider colours live in the theme, not CSS.
-/** @internal */
-export const XTERM_THEMES = {
-  dark: {
-    background: '#19191d',
-    foreground: '#cccccc',
-    scrollbarSliderBackground: 'rgba(255, 255, 255, 0.18)',
-    scrollbarSliderHoverBackground: 'rgba(255, 255, 255, 0.28)',
-    scrollbarSliderActiveBackground: 'rgba(255, 255, 255, 0.4)',
-  },
-  light: {
-    background: '#f5f5f5',
-    foreground: '#1a1a1a',
-    scrollbarSliderBackground: 'rgba(0, 0, 0, 0.18)',
-    scrollbarSliderHoverBackground: 'rgba(0, 0, 0, 0.28)',
-    scrollbarSliderActiveBackground: 'rgba(0, 0, 0, 0.4)',
-  },
+/** Each xterm theme colour and the --tm-term-* token it comes from. */
+const TERMINAL_TOKENS = {
+  background: 'bg',
+  foreground: 'fg',
+  cursor: 'cursor',
+  cursorAccent: 'bg',
+  selectionBackground: 'selection',
+  black: 'black',
+  red: 'red',
+  green: 'green',
+  yellow: 'yellow',
+  blue: 'blue',
+  magenta: 'magenta',
+  cyan: 'cyan',
+  white: 'white',
+  brightBlack: 'bright-black',
+  brightRed: 'bright-red',
+  brightGreen: 'bright-green',
+  brightYellow: 'bright-yellow',
+  brightBlue: 'bright-blue',
+  brightMagenta: 'bright-magenta',
+  brightCyan: 'bright-cyan',
+  brightWhite: 'bright-white',
 } as const
+
+// xterm 6 draws its own scrollbar, so the slider colours live in the theme, not CSS.
+// The terminal is dark in both themes, so the sliders are light on it.
+const SCROLLBAR_SLIDERS = {
+  scrollbarSliderBackground: 'rgba(255, 255, 255, 0.18)',
+  scrollbarSliderHoverBackground: 'rgba(255, 255, 255, 0.28)',
+  scrollbarSliderActiveBackground: 'rgba(255, 255, 255, 0.4)',
+}
+
+const designToken = (name: string) =>
+  getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+
+/** The terminal's palette from the tokens. It is the same dark palette in both themes (ADR 174). */
+function terminalTheme(): ITheme {
+  const colours = Object.entries(TERMINAL_TOKENS).map(([key, token]) => [
+    key,
+    designToken(`--tm-term-${token}`),
+  ])
+  return { ...Object.fromEntries(colours), ...SCROLLBAR_SLIDERS }
+}
 
 function isLeader(e: KeyboardEvent): boolean {
   const press = {
@@ -43,16 +69,10 @@ function isLeader(e: KeyboardEvent): boolean {
   return isQuickActionsLeader(press, navigator.platform.startsWith('Mac'))
 }
 
-const currentTheme = () =>
-  document.documentElement.dataset.theme === 'light' ? XTERM_THEMES.light : XTERM_THEMES.dark
-
-function createTerminal(
-  scrollbackLimit: number,
-  theme: (typeof XTERM_THEMES)[keyof typeof XTERM_THEMES]
-): Terminal {
+function createTerminal(scrollbackLimit: number, theme: ITheme): Terminal {
   return new Terminal({
     scrollback: scrollbackLimit,
-    fontFamily: 'Menlo, Monaco, "Courier New", monospace',
+    fontFamily: designToken('--tm-font-mono'),
     fontSize: 13,
     lineHeight: 1.2,
     theme,
@@ -64,19 +84,9 @@ function createTerminal(
 /** The theme on the terminal and on the element around it: xterm paints its cells, and the padding
  * between them and the pane's edge shows that element. */
 function paintTheme(terminal: Terminal, surround: HTMLElement): void {
-  const theme = currentTheme()
+  const theme = terminalTheme()
   terminal.options.theme = theme
-  surround.style.backgroundColor = theme.background
-}
-
-/** Repaints the terminal in the app's theme whenever the theme changes. */
-function followTheme(terminal: Terminal, surround: HTMLElement): MutationObserver {
-  const observer = new MutationObserver(() => paintTheme(terminal, surround))
-  observer.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ['data-theme'],
-  })
-  return observer
+  surround.style.backgroundColor = theme.background ?? ''
 }
 
 /** False for a key the terminal must not handle itself. */
@@ -100,7 +110,7 @@ function handleCustomKey(terminal: Terminal, e: KeyboardEvent): boolean {
 
 /**
  * The terminal's size as xterm drew it, before a preview scales it; null until xterm has drawn.
- * Measured, not derived from the font: Menlo's 13px rows are 18px tall, not 13 × 1.2.
+ * Measured, not derived from the font: the face's metrics set the row height, not 13 × 1.2.
  */
 function naturalSize(element: HTMLElement, rows: number) {
   const screen = element.querySelector<HTMLElement>('.xterm-screen')
@@ -132,7 +142,6 @@ export class TerminalInstance {
   private outputUnsubscribe: (() => void) | null = null
   private resizeObserver: ResizeObserver | null = null
   private stopLinkTracking: (() => void) | null = null
-  private themeObserver: MutationObserver | null = null
   private openedIn: Document | null = null
   private sessionId: string
   private busyTimer: ReturnType<typeof setTimeout> | null = null
@@ -143,15 +152,13 @@ export class TerminalInstance {
   constructor(sessionId: string, scrollbackLimit: number, hooks?: TerminalInstanceHooks) {
     this.sessionId = sessionId
     this.hooks = hooks
-    const initialTheme = currentTheme()
-    this.terminal = createTerminal(scrollbackLimit, initialTheme)
+    this.terminal = createTerminal(scrollbackLimit, terminalTheme())
     this.fitAddon = new FitAddon()
     this.terminal.loadAddon(this.fitAddon)
     this.element = document.createElement('div')
     this.element.className = 'terminal-surround'
     this.element.style.cssText = 'width:100%;height:100%;position:relative;'
     paintTheme(this.terminal, this.element)
-    this.themeObserver = followTheme(this.terminal, this.element)
 
     this.terminal.attachCustomKeyEventHandler((e) => handleCustomKey(this.terminal, e))
     this.wireToPty(sessionId)
@@ -366,8 +373,6 @@ export class TerminalInstance {
       clearTimeout(this.busyTimer)
       this.busyTimer = null
     }
-    this.themeObserver?.disconnect()
-    this.themeObserver = null
     this.stopLinkTracking?.()
     this.stopLinkTracking = null
     this.hooks?.onIdle?.()

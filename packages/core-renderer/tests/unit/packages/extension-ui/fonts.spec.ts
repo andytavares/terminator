@@ -45,8 +45,9 @@ describe('bundled fonts', () => {
 
   it('bundles both families the tokens name, from local files', () => {
     const fonts = readFileSync(path.join(ROOT, 'packages/extension-ui/src/fonts.ts'), 'utf8')
-    expect(fonts).toMatch(/@fontsource\/ibm-plex-sans\/\d+\.css/)
-    expect(fonts).toMatch(/@fontsource\/ibm-plex-mono\/\d+\.css/)
+    expect(fonts).toMatch(/import '@fontsource-variable\/instrument-sans[^']*'/)
+    expect(fonts).toMatch(/import '@fontsource-variable\/martian-mono[^']*'/)
+    expect(fonts).not.toMatch(/ibm-plex/)
     expect(fonts).not.toMatch(/https?:/)
   })
 })
