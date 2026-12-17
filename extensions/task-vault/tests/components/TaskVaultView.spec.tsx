@@ -97,13 +97,30 @@ describe('TaskVaultView import', importTests)
 describe('CaptureModal', captureTests)
 describe('TaskVaultView sidebar', sidebarTests)
 describe('TaskVaultView sidebar actions', sidebarActionTests)
+describe('TaskVaultView this week rail', weekRailTests)
+
+function weekRailTests() {
+  it('puts the week and the inbox in a rail beside the day', async () => {
+    await renderVaultView()
+    const rail = screen.getByRole('complementary', { name: 'This week' })
+    expect(within(rail).getByRole('navigation', { name: 'This week' })).toBeTruthy()
+    expect(within(rail).getByRole('button', { name: '1 to process in the Inbox' })).toBeTruthy()
+  })
+
+  it('opens the inbox from the rail', async () => {
+    const user = userEvent.setup()
+    await renderVaultView()
+    await user.click(screen.getByRole('button', { name: '1 to process in the Inbox' }))
+    expect(useVaultNavStore.getState().activeView).toBe('inbox')
+  })
+}
 
 function viewLoadingTests() {
   it('loads today, the inbox count, contexts, and someday tasks', async () => {
     await renderVaultView()
     expect(useVaultDataStore.getState().inboxCount).toBe(1)
     expect(seen.daily.isToday).toBe(true)
-    expect(screen.getByTestId('calendar')).toBeTruthy()
+    expect(screen.queryByTestId('calendar')).toBeNull()
   })
 
   it('gives the daily log the stale threshold the vault answers with', async () => {
@@ -300,11 +317,11 @@ function toolbarTests() {
     expect(filter.textContent).toContain('All contexts')
   })
 
-  it('hides the calendar when its toolbar button is pressed', async () => {
+  it('opens the month calendar when its toolbar button is pressed', async () => {
     const user = userEvent.setup()
     await renderVaultView()
     await user.click(screen.getByRole('button', { name: 'Calendar' }))
-    expect(screen.queryByTestId('calendar')).toBeNull()
+    expect(screen.getByTestId('calendar')).toBeTruthy()
   })
 
   it('says when there are no contexts to filter by', async () => {
