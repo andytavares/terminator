@@ -5,11 +5,10 @@
      rather than wrapping or truncating the branch name (research R3). */
   container-type: inline-size;
   container-name: sidebar;
-  width: var(--sidebar-w, 300px);
-  min-width: var(--sidebar-min-w, 200px);
+  width: var(--sidebar-w, 252px);
+  min-width: var(--sidebar-min-w, 220px);
   max-width: var(--sidebar-max-w, 480px);
   background: var(--tm-bg-surface);
-  border-right: 1px solid var(--tm-border);
   overflow: hidden;
   flex-shrink: 0;
   position: relative;

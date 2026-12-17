@@ -97,6 +97,35 @@ describe('QuickActions — top level', () => {
   })
 })
 
+describe('QuickActions — top level columns', () => {
+  /** The listboxes one column holds, by name, top to bottom. */
+  const listsIn = (column: string): string[] =>
+    within(screen.getByRole('region', { name: column }))
+      .getAllByRole('listbox')
+      .map((list) => list.getAttribute('aria-label') ?? '')
+
+  it('lays out Groups, Go, then Pinned and recent as three columns', () => {
+    renderPanel()
+    expect(
+      screen.getAllByRole('region').map((column) => column.getAttribute('aria-label'))
+    ).toEqual(['Groups', 'Go', 'Pinned and recent'])
+    expect(listsIn('Groups')).toEqual(['Groups'])
+    expect(listsIn('Go')).toEqual(['Go'])
+  })
+
+  it('puts the context group, pinned and recent, and what cannot run now in the third column', () => {
+    const pull = makeActions().find((a) => a.id === 'git.pull')!
+    renderPanel({ contextGroupId: 'terminal', recent: [pull] })
+    expect(listsIn('Pinned and recent')).toEqual([
+      'Terminal · here',
+      'Pinned & recent',
+      'Cannot run now',
+    ])
+    const cannotRun = within(screen.getByRole('listbox', { name: 'Cannot run now' }))
+    expect(cannotRun.getByText('Pull')).toBeTruthy()
+  })
+})
+
 describe('QuickActions — top level — omits the context section when there is no context group', () => {
   it.each([
     ['no context group', null],

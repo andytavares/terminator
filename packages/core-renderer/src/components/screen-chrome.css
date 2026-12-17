@@ -114,3 +114,48 @@
   font: inherit;
   font-size: var(--tm-font-size-sm);
 }
+
+/* A page's head: its one headline, a sentence with real numbers, and the page's controls. */
+.wall__head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--tm-space-2) var(--tm-space-3);
+  padding: var(--tm-space-5) var(--tm-space-6) var(--tm-space-4);
+}
+
+.wall__head-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-1);
+  min-width: 0;
+  margin-right: auto;
+}
+
+.wall__headline {
+  margin: 0;
+  font-size: var(--tm-font-size-headline);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--tm-text-primary);
+}
+
+.wall__head-text .wall__meta {
+  margin: 0;
+}
+
+/* The greyed example an empty page shows above its one action. */
+.wall__example {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* A greyed example row on an empty page: one hairline above and below. */
+.wall__example-row {
+  gap: var(--tm-space-3);
+  padding: var(--tm-space-3) 0;
+  border-top: 1px solid var(--tm-border);
+  border-bottom: 1px solid var(--tm-border);
+  font-size: var(--tm-font-size-sm);
+}

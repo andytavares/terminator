@@ -21,7 +21,6 @@ vi.mock('../../../src/components/sidebar/UnifiedSidebar', () => ({
     return <div />
   },
 }))
-vi.mock('../../../src/components/sidebar/AppBand', () => ({ AppBand: () => <div /> }))
 vi.mock('../../../src/components/terminal/TerminalPane', () => ({
   TerminalPane: () => <div />,
 }))
@@ -35,9 +34,6 @@ vi.mock('../../../src/components/NotificationPanel', () => ({
 }))
 vi.mock('../../../src/components/ToastContainer', () => ({
   ToastContainer: () => <div />,
-}))
-vi.mock('../../../src/components/overview/MetricsBar', () => ({
-  MetricsBar: () => <div />,
 }))
 vi.mock('../../../src/hooks/useBranchSync', () => ({ useBranchSync: vi.fn() }))
 vi.mock('../../../src/hooks/useTerminalSession', () => ({

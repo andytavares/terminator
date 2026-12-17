@@ -2,7 +2,6 @@ import { type JSX, useEffect } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useMetricsStore } from '../stores/metrics.store'
 import { useExtensionRegistry } from '../extensions/registry'
-import { MetricsBar } from './overview/MetricsBar'
 import { SessionLinkDialog } from './session/SessionLinkDialog'
 import { useSessionFacts } from './session/useSessionFacts'
 import { useDeskAskCount } from './home/useDeskModel'
@@ -25,12 +24,14 @@ export function HomeBadge(): null {
   return null
 }
 
+/** CPU and memory in a line short enough for the deck's footer. */
 export function GlobalMetricsBar(): JSX.Element {
   const { system } = useMetricsStore(useShallow((s) => ({ system: s.system })))
+  const memory = system ? (system.memUsedBytes / 1024 ** 3).toFixed(1) : null
   return (
-    <div className="app-global-metrics">
-      <MetricsBar system={system} />
-    </div>
+    <span className="deck-meter" role="group" aria-label="System metrics">
+      {system ? `CPU ${Math.round(system.cpuPercent)}% · ${memory} GB` : 'CPU …'}
+    </span>
   )
 }
 

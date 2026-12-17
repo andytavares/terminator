@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { useNavigationStore } from './navigation.store'
 
 /** A page of the Settings panel. `global` is Appearance, the page it opens on. */
 export type SettingsSection =
@@ -18,3 +19,13 @@ export const useSettingsPanel = create<{
   open: (section = 'global', workspaceId) => set({ section, workspaceId: workspaceId ?? null }),
   close: () => set({ section: null, workspaceId: null }),
 }))
+
+/** Settings covers the stage, so a move to anything else the main area shows leaves it.
+ * Returns the function that stops listening. */
+export function closeSettingsOnNavigation(): () => void {
+  return useNavigationStore.subscribe((now, before) => {
+    if (now.cursor !== before.cursor || now.entries !== before.entries) {
+      useSettingsPanel.getState().close()
+    }
+  })
+}

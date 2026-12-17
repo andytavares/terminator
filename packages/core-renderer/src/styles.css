@@ -24,9 +24,12 @@
   --state-working-fill: color-mix(in srgb, var(--tm-success) 14%, transparent);
 
   /* core layout measures — not design tokens */
-  --sidebar-w: 300px;
-  --sidebar-min-w: 200px;
+  --sidebar-w: 252px;
+  --sidebar-min-w: 220px;
   --sidebar-max-w: 480px;
+  /* The stage sits inset from the window edge, on the deck's colour. */
+  --stage-inset: 8px;
+  --stage-radius: 10px;
   --ws-card-radius: 8px;
   --ws-band-w: 3px;
   --session-row-h: 28px;
@@ -88,16 +91,24 @@ button {
   flex: 1;
   min-height: 0;
   overflow: hidden;
+  background: var(--tm-bg-surface);
 }
 
-.app-global-metrics {
-  flex-shrink: 0;
-  border-top: 1px solid var(--tm-border);
+.app-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: var(--stage-inset) var(--stage-inset) var(--stage-inset) 0;
+  border: 1px solid var(--tm-border);
+  border-radius: var(--stage-radius);
+  background: var(--tm-bg-base);
+  overflow: hidden;
 }
 
-.app-global-metrics .metrics-bar {
-  border-bottom: none;
-  border-top: none;
+/* With the deck hidden the stage keeps its inset on every side. */
+.unified-sidebar--hidden ~ .app-stage {
+  margin-left: var(--stage-inset);
 }
 
 .app-main-area {
@@ -165,25 +176,29 @@ button {
 
 /* ── Context Menus ───────────────────────────────────────────── */
 .ctx-menu {
-  min-width: 160px;
+  min-width: 220px;
   background: var(--tm-bg-elevated);
   border: 1px solid var(--tm-border-strong);
-  border-radius: var(--tm-radius-sm);
+  border-radius: var(--tm-radius-md);
   box-shadow: var(--tm-shadow-overlay);
   padding: 4px;
   user-select: none;
   overflow: hidden;
 }
 
+/* An icon, the label, then the shortcut at the end (MenuItem). */
 .ctx-menu__item {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-3);
   width: 100%;
-  padding: 6px 10px;
+  min-height: 30px;
+  padding: 5px 10px;
   background: transparent;
   border: none;
-  border-radius: var(--tm-radius-xs);
+  border-radius: var(--tm-radius-sm);
   color: var(--tm-text-primary);
-  font-size: var(--tm-font-size-sm);
+  font-size: var(--tm-font-size-md);
   font-family: var(--tm-font-ui);
   text-align: left;
   cursor: pointer;

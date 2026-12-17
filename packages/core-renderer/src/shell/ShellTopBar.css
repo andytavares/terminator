@@ -1,0 +1,4 @@
+/* A page's controls lay out as the top bar's own items, in its one row. */
+.shell-top-bar__slot {
+  display: contents;
+}

@@ -1,8 +1,8 @@
 import React from 'react'
 import { createPortal } from 'react-dom'
-import { Menu, MenuItem } from '@terminator/extension-ui'
+import { Menu, MenuItem, type MenuItemProps } from '@terminator/extension-ui'
 
-export interface ContextMenuItem {
+export interface ContextMenuItem extends Pick<MenuItemProps, 'icon' | 'shortcut'> {
   label: string
   onSelect: () => void
   /** Renders the item in the destructive style. */
@@ -52,6 +52,8 @@ function MenuItems({ items }: { items: ContextMenuItem[] }): React.JSX.Element {
           {item.separatorBefore && <div role="separator" className="ctx-menu__separator" />}
           <MenuItem
             className={`ctx-menu__item${item.danger ? ' ctx-menu__item--danger' : ''}`}
+            icon={item.icon}
+            shortcut={item.shortcut}
             onSelect={item.onSelect}
           >
             {item.label}

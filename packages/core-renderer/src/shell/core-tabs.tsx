@@ -52,7 +52,7 @@ export function useCoreTabs(openQuickActions: () => void): void {
   useEffect(() => {
     return useExtensionRegistry.getState().registerGlobalTab({
       id: 'core.overview',
-      label: 'Overview',
+      label: 'Wall',
       icon: createElement(LayoutGrid),
       component: OverviewScreen,
       permanent: true,
