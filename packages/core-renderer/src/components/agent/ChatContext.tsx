@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { Folder, FolderGit2, FolderPlus, MessageSquare, Plus, X } from 'lucide-react'
+import { plural } from '@terminator/extension-sdk/plain'
 import {
   Button,
   Checkbox,
@@ -20,6 +21,7 @@ import { useWorkspaceStore } from '../../stores/workspace.store'
 import { useSessionRecordsStore } from '../../stores/session-records.store'
 import type { Project, Workspace } from '../../../../core-shared/src/types/index'
 import { worktreeFolder } from '../home/start-work'
+import type { AgentCommand, Transcript } from './fold-updates'
 import './ChatContext.css'
 
 const ADD_LABEL = 'Add workspace or folder'
@@ -109,39 +111,87 @@ function WorksIn({ chat, root }: { chat: ChatContext; root: ChatRoot }) {
   )
 }
 
+/** "main · 2 worktrees": the checkout's branch and the worktree count; null with no projects. */
+function checkoutLine(projects: Project[] = []): string | null {
+  if (projects.length === 0) return null
+  const branch = projects.find((p) => !p.isWorktree)?.gitBranch
+  const worktrees = projects.filter((p) => p.isWorktree).length
+  const count = `${worktrees} ${plural(worktrees, 'worktree')}`
+  return branch ? `${branch} · ${count}` : count
+}
+
+/** A starting point as a card: its name, and a quiet line under it. */
+function StartCard(props: { name: string; line: string | null; onClick: () => void }) {
+  return (
+    <button type="button" className="chat-greeting__card" onClick={props.onClick}>
+      <span className="chat-greeting__card-name">{props.name}</span>
+      {props.line && <small className="chat-greeting__card-line">{props.line}</small>}
+    </button>
+  )
+}
+
 /** One click attaches one of the first three workspaces, or a folder from the dialog. */
 function StartingPoints({ sessionId }: { sessionId: string }) {
   const workspaces = useWorkspaceStore((s) => s.workspaces).slice(0, 3)
+  const projects = useWorkspaceStore((s) => s.projectsByWorkspaceId)
   const attachWorkspace = (workspaceId: string): void =>
     useChatContextStore.getState().attach(sessionId, { kind: 'workspace', workspaceId })
   return (
     <div className="chat-greeting__starts" role="group" aria-label="Start in">
       {workspaces.map((workspace) => (
-        <Button
+        <StartCard
           key={workspace.id}
-          size="sm"
-          icon={Folder}
+          name={workspace.name}
+          line={checkoutLine(projects.get(workspace.id))}
           onClick={() => attachWorkspace(workspace.id)}
-        >
-          {workspace.name}
-        </Button>
+        />
       ))}
-      <Button
-        size="sm"
-        icon={Plus}
-        className="chat-greeting__other"
+      <StartCard
+        name="Other folder…"
+        line="Any folder on this Mac"
         onClick={() => void chooseFolder(sessionId)}
-      >
-        Other folder…
-      </Button>
+      />
     </div>
   )
 }
 
-/** The question a new chat opens on, while it has not sent its first message. */
-export function ChatGreeting({ sessionId }: { sessionId: string }): React.JSX.Element | null {
+/** The first skills the agent offers, as plain rows; a click puts the skill in the box. */
+function SkillRows(props: { commands: AgentCommand[]; onPick: (text: string) => void }) {
+  if (props.commands.length === 0) return null
+  return (
+    <div className="chat-greeting__skills">
+      <p className="chat-greeting__skills-head">Start from a skill</p>
+      <ul className="chat-greeting__skill-list" aria-label="Start from a skill">
+        {props.commands.slice(0, SHOWN_SKILLS).map((command) => (
+          <li key={command.name}>
+            <button
+              type="button"
+              className="chat-greeting__skill"
+              onClick={() => props.onPick(`/${command.name} `)}
+            >
+              <code>/{command.name}</code>
+              <span>{command.description}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+const SHOWN_SKILLS = 3
+
+interface ChatGreetingProps {
+  sessionId: string
+  transcript: Transcript
+  /** Puts a picked skill in the composer without sending it. */
+  onPick: (text: string) => void
+}
+
+/** The question a new chat opens on, while its transcript is empty. */
+export function ChatGreeting({ sessionId, transcript, onPick }: ChatGreetingProps) {
   const chat = useChat(sessionId)
-  if (chat === undefined) return null
+  if (chat === undefined || transcript.entries.length > 0) return null
   const [root] = chat.roots
   return (
     <div className="chat-greeting">
@@ -156,6 +206,7 @@ export function ChatGreeting({ sessionId }: { sessionId: string }): React.JSX.El
       ) : (
         <WorksIn chat={chat} root={root} />
       )}
+      <SkillRows commands={transcript.commands} onPick={onPick} />
     </div>
   )
 }

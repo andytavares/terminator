@@ -4,15 +4,15 @@
   box-sizing: border-box;
   width: 100%;
   max-width: calc(var(--agent-column) + 2 * var(--tm-space-4));
-  margin: auto auto 0;
+  margin: auto;
   padding: var(--tm-space-6) var(--tm-space-4) var(--tm-space-4);
   text-align: left;
 }
 
 .chat-greeting__title {
   margin: 0;
-  font-size: var(--tm-font-size-2xl);
-  font-weight: 500;
+  font-size: var(--tm-font-size-headline);
+  font-weight: 600;
   color: var(--tm-text-primary);
 }
 
@@ -23,13 +23,91 @@
 }
 
 .chat-greeting__starts {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   gap: var(--tm-space-2);
 }
 
-.chat-greeting__other {
+/* A workspace card: its name over "main · 2 worktrees". The last card, Other folder, is dashed. */
+.chat-greeting__card {
+  display: grid;
+  gap: var(--tm-space-1);
+  min-width: 0;
+  padding: var(--tm-space-3);
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-radius-lg);
+  background: var(--tm-bg-elevated);
+  color: var(--tm-text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.chat-greeting__card:hover {
+  border-color: var(--tm-border-strong);
+}
+
+.chat-greeting__card:last-child {
   border-style: dashed;
+  background: transparent;
+}
+
+.chat-greeting__card-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.chat-greeting__card-line {
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-xs);
+}
+
+.chat-greeting__skills {
+  display: grid;
+  gap: var(--tm-space-1);
+  margin-top: var(--tm-space-4);
+}
+
+.chat-greeting__skills-head {
+  margin: 0;
+  color: var(--tm-text-secondary);
+  font-size: var(--tm-font-size-sm);
+  font-weight: 600;
+}
+
+.chat-greeting__skill-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Plain rows divided by one hairline, no box per row. */
+.chat-greeting__skill {
+  display: flex;
+  align-items: baseline;
+  gap: var(--tm-space-4);
+  width: 100%;
+  padding: var(--tm-space-2) 0;
+  border: 0;
+  border-top: 1px solid var(--tm-border);
+  background: none;
+  color: var(--tm-text-secondary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.chat-greeting__skill:hover {
+  color: var(--tm-text-primary);
+}
+
+.chat-greeting__skill code {
+  flex: none;
+  min-width: 120px;
+  color: var(--tm-text-primary);
+  font-family: var(--tm-font-mono);
 }
 
 .chat-context {

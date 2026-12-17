@@ -16,7 +16,7 @@ import { Button, Chip, CommandMenu, IconButton } from '@terminator/extension-ui'
 import { plural } from '@terminator/extension-sdk/plain'
 import { useFollowUpQueue } from './use-agent-transcript'
 import { recordUse } from '../../usage/record'
-import type { AgentCommand, Usage } from './fold-updates'
+import type { AgentCommand } from './fold-updates'
 import { commandHint, useSlashMenu } from './slash-menu'
 import { composerMarks } from './composer-marks'
 import {
@@ -370,7 +370,6 @@ interface ComposerProps {
   running: boolean
   /** Finds a citation's quote in the transcript. */
   onShowSource: (quote: string) => void
-  usage?: Usage
   /** The skills and commands the agent offers after a `/`. */
   commands: AgentCommand[]
   /** Controls for this session, shown in the row under the text box after attach. */
@@ -379,30 +378,6 @@ interface ComposerProps {
   context?: React.ReactNode
   placeholder?: string
   ref?: React.Ref<ComposerHandle>
-}
-
-const contextPercent = ({ used, size }: Usage): number =>
-  size > 0 ? Math.round((used / size) * 100) : 0
-
-/** Context used as a percentage, and the cost when the agent reports one. */
-function contextLabel(usage: Usage): string {
-  const { cost } = usage
-  const spent = cost
-    ? ` · ${cost.currency === 'USD' ? '$' : `${cost.currency} `}${cost.amount.toFixed(2)}`
-    : ''
-  return `${contextPercent(usage)}% context${spent}`
-}
-
-function UsageMeter(props: { usage: Usage }) {
-  const width = `${Math.min(contextPercent(props.usage), 100)}%`
-  return (
-    <span className="agent-composer__usage">
-      <span className="agent-composer__meter" aria-hidden>
-        <span className="agent-composer__meter-fill" style={{ width }} />
-      </span>
-      {contextLabel(props.usage)}
-    </span>
-  )
 }
 
 /** Under the field: what a picked command takes. */
@@ -878,10 +853,10 @@ interface FieldProps {
   children: React.ReactNode
 }
 
-/** Under the text: attach, the keys or the images, the session's actions, usage and send. */
+/** Under the text: attach, the keys or the images, the session's actions, and send. */
 function ComposerBar(field: FieldProps) {
   const { draft, onSubmit, onFiles, props } = field
-  const { usage, running } = props
+  const { running } = props
   const summary = imagesSummary(field.images)
   return (
     <div className="agent-composer__row">
@@ -890,7 +865,6 @@ function ComposerBar(field: FieldProps) {
       {summary && <span className="agent-composer__hint">{summary}</span>}
       {props.actions}
       <div className="agent-composer__end">
-        {usage && <UsageMeter usage={usage} />}
         <SendButtons draft={draft} props={props} onSubmit={onSubmit} />
       </div>
     </div>
