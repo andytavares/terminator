@@ -234,7 +234,7 @@ const receipt = () => screen.queryByTestId('start-work-receipt')?.textContent ??
 const rowKeys = () => screen.getAllByTestId('start-work-key').map((n) => n.textContent)
 
 /** A worktree git still has a checkout for. */
-const NOT_DETACHED = { detached: false, prunable: false }
+const NOT_DETACHED = { detached: false, prunable: false, locked: false }
 const DEV_WORKTREE = {
   path: '/repo/.worktrees/dev',
   branch: 'dev',

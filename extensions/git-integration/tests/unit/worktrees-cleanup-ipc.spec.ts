@@ -22,6 +22,13 @@ const refRecord = (branch: string, path: string) =>
 /** Both feature branches merged on GitHub at the commit they still end at. */
 const MERGED = ['feat/done', 'feat/dirty'].map((branch) => ({ branch, oid: `tip-${branch}` }))
 
+/** The core's worktree list: the main checkout and both feature worktrees. */
+const WORKTREES = [
+  { path: '/repo' },
+  { path: '/repo/.worktrees/done', branch: 'feat/done' },
+  { path: '/repo/.worktrees/dirty', branch: 'feat/dirty' },
+]
+
 interface Setup {
   settings: CleanupSettings
   dirty?: string[]
@@ -46,7 +53,7 @@ function setup({ settings, dirty = [], sessionCwd }: Setup) {
   })
   const specs: ChannelSpec[] = []
   const api = partialFake<ExtensionAPI>({
-    ipc: { invokeChannel: async () => ({ worktrees: [{ path: '/repo' }] }) } as never,
+    ipc: { invokeChannel: async () => ({ worktrees: WORKTREES }) } as never,
     workspace: { list: () => [], listProjects: () => [], deleteProject: () => {} } as never,
     pty: { listSessions: async () => (sessionCwd ? [{ cwd: sessionCwd }] : []) } as never,
   })
@@ -76,7 +83,7 @@ describe('git:cleanup-run', () => {
 })
 
 describe('git:cleanup-run — removal', () => {
-  it('removes a merged head with branch -D and keeps the one with uncommitted changes', async () => {
+  it('force-removes a merged head and keeps the one with uncommitted changes', async () => {
     const { channel, commands } = setup({ settings: RULE_MERGE, dirty: ['/repo/.worktrees/dirty'] })
     const report = (await run(channel)) as {
       removed: Array<{ branch: string; reason: string }>
@@ -88,9 +95,8 @@ describe('git:cleanup-run — removal', () => {
     expect(report.kept.map((e) => [e.branch, e.reason])).toEqual([
       ['feat/dirty', '1 uncommitted change'],
     ])
-    expect(commands).toContain('worktree remove /repo/.worktrees/done')
+    expect(commands).toContain('worktree remove --force /repo/.worktrees/done')
     expect(commands).toContain('branch -D feat/done')
-    expect(commands.some((c) => c.includes('worktree remove --force'))).toBe(false)
     expect(commands.some((c) => c.includes('feat/dirty') && c.startsWith('branch'))).toBe(false)
   })
 

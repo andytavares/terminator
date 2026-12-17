@@ -25,6 +25,7 @@ function inventoryRow(overrides: Partial<LocalInventoryRow>): LocalInventoryRow 
     ahead: 0,
     behind: 0,
     prunable: false,
+    locked: false,
     isAgent: false,
     project: null,
     ...overrides,
@@ -186,7 +187,7 @@ describe('WorktreesView — selection', () => {
 })
 
 describe('WorktreesView — the removal dialog', () => {
-  it('lists the commands it will run, -D for an unmerged branch', async () => {
+  it('lists the forced commands it will run, and marks an unmerged branch', async () => {
     const user = userEvent.setup()
     inventory([MAIN, MERGED, GONE])
     await renderWorktrees()
@@ -198,7 +199,7 @@ describe('WorktreesView — the removal dialog', () => {
       within(dialog).getByText('This deletes the folders and local branches. Remote branches stay.')
     ).toBeDefined()
     const commands = within(dialog).getByTestId('remove-commands').textContent
-    expect(commands).toContain('git branch -d feature-merged')
+    expect(commands).toContain('git branch -D feature-merged\n')
     expect(commands).toContain('git branch -D feature-gone  # not merged')
     expect(commands).toContain('git worktree prune')
   })
@@ -234,7 +235,6 @@ describe('WorktreesView — confirming a removal', () => {
           {
             branch: 'feature-merged',
             worktreePath: null,
-            forceBranch: false,
           },
         ],
       })

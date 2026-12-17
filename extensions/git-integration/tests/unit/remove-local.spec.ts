@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { removeLocalItems, type RemoveShell } from '../../src/git/remove-local'
+import type { WorktreeEntry } from '../../src/git/local-inventory'
 
 interface Call {
   cwd: string
@@ -9,34 +10,55 @@ interface Call {
 interface FakeShellOptions {
   mainWorktree?: string
   currentBranch?: string
+  /** Worktrees git lists besides the main one; a path not here is already gone. */
+  worktrees?: Array<{ path: string; locked?: boolean }>
+  /** Branches `rev-parse --verify` does not find. */
+  missingBranches?: string[]
   projects?: Array<{ id: string; name: string; worktreePath?: string }>
   sessions?: Array<{ cwd: string; projectId?: string }>
   failOn?: (args: string[]) => string | null
 }
 
-/** An InventoryShell over recorded calls; git answers from `failOn`, success otherwise. */
+/** The main worktree, then the ones the options list. */
+function listedWorktrees(options: FakeShellOptions): WorktreeEntry[] {
+  const main = { path: options.mainWorktree ?? '/repo', locked: false }
+  return [main, ...(options.worktrees ?? [])].map((worktree) => ({
+    path: worktree.path,
+    branch: null,
+    detached: false,
+    prunable: false,
+    locked: worktree.locked === true,
+  }))
+}
+
+/** A RemoveShell over recorded calls; git answers from `failOn`, success otherwise. */
 function recordingShell(options: FakeShellOptions) {
   const calls: Call[] = []
   const deleted: string[] = []
+  const removedFolders: string[] = []
   const shell: RemoveShell = {
     exec: async (cwd, args) => {
       calls.push({ cwd, args })
-      if (args[0] === 'rev-parse') return options.currentBranch ?? 'main'
+      if (args[1] === '--abbrev-ref') return options.currentBranch ?? 'main'
+      if (
+        args[1] === '--verify' &&
+        options.missingBranches?.some((b) => args[3] === `refs/heads/${b}`)
+      )
+        throw new Error('exit 1')
       const failure = options.failOn?.(args)
       if (failure) throw new Error(failure)
       return ''
     },
     listWorktrees: async () => {
       calls.push({ cwd: '', args: ['worktree', 'list'] })
-      return [
-        { path: options.mainWorktree ?? '/repo', branch: 'main', detached: false, prunable: false },
-      ]
+      return listedWorktrees(options)
     },
     listProjects: async () => options.projects ?? [],
     listSessions: async () => options.sessions ?? [],
     deleteProject: (id) => deleted.push(id),
+    removeFolder: async (path) => void removedFolders.push(path),
   }
-  return { shell, calls, deleted }
+  return { shell, calls, deleted, removedFolders }
 }
 
 const gitArgs = (calls: Call[]) => calls.map((c) => c.args.join(' '))
@@ -45,8 +67,8 @@ describe('removeLocalItems — refusals', () => {
   it('refuses the main worktree and the current branch', async () => {
     const { shell, calls } = recordingShell({ currentBranch: 'main' })
     const { results } = await removeLocalItems('/repo', shell, [
-      { branch: null, worktreePath: '/repo', forceBranch: false },
-      { branch: 'main', worktreePath: null, forceBranch: false },
+      { branch: null, worktreePath: '/repo' },
+      { branch: 'main', worktreePath: null },
     ])
     expect(results).toEqual([
       { branch: null, worktreePath: '/repo', ok: false, reason: 'main worktree' },
@@ -56,66 +78,107 @@ describe('removeLocalItems — refusals', () => {
   })
 })
 
-const removalItem = (branch: string | null, worktreePath: string | null, forceBranch = false) => ({
+const removalItem = (branch: string | null, worktreePath: string | null) => ({
   branch,
   worktreePath,
-  forceBranch,
 })
 
-const FIX_PROJECT = [{ id: 'p1', name: 'Fix', worktreePath: '/repo/.worktrees/fix' }]
+const FEATURE = '/repo/.worktrees/feature'
+const FIX = '/repo/.worktrees/fix'
+const FIX_PROJECT = [{ id: 'p1', name: 'Fix', worktreePath: FIX }]
 
 describe('removeLocalItems — removal', () => {
-  it('removes the worktree, then the branch with -d for a merged one, and prunes once', async () => {
-    const { shell, calls } = recordingShell({})
-    const { results } = await removeLocalItems('/repo', shell, [
-      removalItem('feature', '/repo/.worktrees/feature'),
-      removalItem('stale', null, true),
-    ])
+  it('force-removes the worktree, force-deletes the branch, and prunes once', async () => {
+    const { shell, calls } = recordingShell({ worktrees: [{ path: FEATURE }] })
+    const { results } = await removeLocalItems('/repo', shell, [removalItem('feature', FEATURE)])
     expect(gitArgs(calls)).toEqual([
       'worktree list',
       'rev-parse --abbrev-ref HEAD',
-      'worktree remove /repo/.worktrees/feature',
-      'branch -d feature',
-      'branch -D stale',
+      'worktree list',
+      `worktree remove --force ${FEATURE}`,
+      'rev-parse --verify --quiet refs/heads/feature',
+      'branch -D feature',
       'worktree prune',
     ])
-    expect(results).toEqual([
-      { branch: 'feature', worktreePath: '/repo/.worktrees/feature', ok: true },
-      { branch: 'stale', worktreePath: null, ok: true },
+    expect(results).toEqual([{ branch: 'feature', worktreePath: FEATURE, ok: true }])
+  })
+
+  it('unlocks a locked worktree before it removes it', async () => {
+    const { shell, calls } = recordingShell({ worktrees: [{ path: FEATURE, locked: true }] })
+    const { results } = await removeLocalItems('/repo', shell, [removalItem(null, FEATURE)])
+    const worktreeCommands = gitArgs(calls).filter((args) => args.includes(FEATURE))
+    expect(worktreeCommands).toEqual([
+      `worktree unlock ${FEATURE}`,
+      `worktree remove --force ${FEATURE}`,
     ])
+    expect(results[0]).toMatchObject({ ok: true })
+  })
+})
+
+describe('removeLocalItems — git refuses the forced removal', () => {
+  it('deletes the folder itself, prunes, and reports the item removed', async () => {
+    const { shell, calls, removedFolders } = recordingShell({
+      worktrees: [{ path: FEATURE }],
+      failOn: (args) => (args[1] === 'remove' ? 'fatal: validation failed' : null),
+    })
+    const { results } = await removeLocalItems('/repo', shell, [removalItem(null, FEATURE)])
+    expect(removedFolders).toEqual([FEATURE])
+    expect(gitArgs(calls).filter((args) => args === 'worktree prune')).toHaveLength(2)
+    expect(results[0]).toMatchObject({ ok: true })
+  })
+})
+
+describe('removeLocalItems — already gone', () => {
+  it('counts a worktree git no longer lists as removed, without a remove command', async () => {
+    const { shell, calls, deleted } = recordingShell({ projects: FIX_PROJECT })
+    const { results } = await removeLocalItems('/repo', shell, [removalItem(null, FIX)])
+    expect(gitArgs(calls).some((args) => args.startsWith('worktree remove'))).toBe(false)
+    expect(results[0]).toMatchObject({ ok: true })
+    expect(deleted).toEqual(['p1'])
+  })
+
+  it('counts a branch that no longer exists as removed, without a branch command', async () => {
+    const { shell, calls } = recordingShell({ missingBranches: ['stale'] })
+    const { results } = await removeLocalItems('/repo', shell, [removalItem('stale', null)])
+    expect(gitArgs(calls).some((args) => args.startsWith('branch '))).toBe(false)
+    expect(results).toEqual([{ branch: 'stale', worktreePath: null, ok: true }])
   })
 })
 
 describe('removeLocalItems — failures', () => {
   it('reports a failed item with git’s message and keeps going', async () => {
     const { shell, calls } = recordingShell({
-      failOn: (args) => (args[1] === 'remove' ? 'fatal: is dirty' : null),
+      worktrees: [{ path: FIX, locked: true }],
+      failOn: (args) => (args[1] === 'unlock' ? 'fatal: cannot unlock' : null),
     })
     const { results } = await removeLocalItems('/repo', shell, [
-      removalItem('wip', '/repo/.worktrees/wip'),
+      removalItem('fix', FIX),
+      removalItem('other', null),
     ])
     expect(results).toEqual([
-      { branch: 'wip', worktreePath: '/repo/.worktrees/wip', ok: false, reason: 'fatal: is dirty' },
+      { branch: 'fix', worktreePath: FIX, ok: false, reason: 'fatal: cannot unlock' },
+      { branch: 'other', worktreePath: null, ok: true },
     ])
     // The branch stays too: the item failed as a whole. Prune still runs.
     expect(gitArgs(calls)).toContain('worktree prune')
-    expect(gitArgs(calls)).not.toContain('branch -d wip')
+    expect(gitArgs(calls)).not.toContain('branch -D fix')
   })
 })
 
 describe('removeLocalItems — the project of a removed worktree', () => {
   it('deletes the Terminator project of a removed worktree', async () => {
-    const { shell, deleted } = recordingShell({ projects: FIX_PROJECT })
-    await removeLocalItems('/repo', shell, [removalItem(null, '/repo/.worktrees/fix')])
+    const { shell, deleted } = recordingShell({ worktrees: [{ path: FIX }], projects: FIX_PROJECT })
+    await removeLocalItems('/repo', shell, [removalItem(null, FIX)])
     expect(deleted).toEqual(['p1'])
   })
 
   it('keeps the project when the removal failed', async () => {
     const { shell, deleted } = recordingShell({
+      worktrees: [{ path: FIX, locked: true }],
       projects: FIX_PROJECT,
-      failOn: () => 'fatal: nope',
+      failOn: (args) => (args[1] === 'unlock' ? 'fatal: nope' : null),
     })
-    await removeLocalItems('/repo', shell, [removalItem(null, '/repo/.worktrees/fix')])
+    await removeLocalItems('/repo', shell, [removalItem(null, FIX)])
     expect(deleted).toEqual([])
   })
 })
@@ -123,9 +186,12 @@ describe('removeLocalItems — the project of a removed worktree', () => {
 describe('removeLocalItems — a worktree with an open session', () => {
   const OPEN = '/repo/.worktrees/open'
 
-  it('refuses a worktree a terminal runs in, whatever the caller asked for', async () => {
-    const { shell, calls } = recordingShell({ sessions: [{ cwd: `${OPEN}/src` }] })
-    const { results } = await removeLocalItems('/repo', shell, [removalItem('open', OPEN, true)])
+  it('refuses a worktree a terminal runs in', async () => {
+    const { shell, calls } = recordingShell({
+      worktrees: [{ path: OPEN }],
+      sessions: [{ cwd: `${OPEN}/src` }],
+    })
+    const { results } = await removeLocalItems('/repo', shell, [removalItem('open', OPEN)])
     expect(results).toEqual([
       { branch: 'open', worktreePath: OPEN, ok: false, reason: 'open session' },
     ])
@@ -152,13 +218,12 @@ describe('removeLocalItems — a worktree with an open session', () => {
 describe('removeLocalItems — the branch fails after the worktree went', () => {
   it('reports the failure but still removes the project card of the deleted folder', async () => {
     const { shell, deleted } = recordingShell({
+      worktrees: [{ path: FIX }],
       projects: FIX_PROJECT,
-      failOn: (args) => (args[0] === 'branch' ? 'error: not fully merged' : null),
+      failOn: (args) => (args[0] === 'branch' ? 'error: cannot lock ref' : null),
     })
-    const { results } = await removeLocalItems('/repo', shell, [
-      removalItem('fix', '/repo/.worktrees/fix'),
-    ])
-    expect(results[0]).toMatchObject({ ok: false, reason: 'error: not fully merged' })
+    const { results } = await removeLocalItems('/repo', shell, [removalItem('fix', FIX)])
+    expect(results[0]).toMatchObject({ ok: false, reason: 'error: cannot lock ref' })
     expect(deleted).toEqual(['p1'])
   })
 })

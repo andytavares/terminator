@@ -161,11 +161,8 @@ function removalCommands(repoRoot: string, rows: ViewRow[]): string[] {
   const lines: string[] = []
   for (const row of rows) {
     if (row.worktreePath)
-      lines.push(`git worktree remove ${relativePath(repoRoot, row.worktreePath)}`)
-    if (row.branch)
-      lines.push(
-        `git branch ${row.merged ? '-d' : '-D'} ${row.branch}${row.merged ? '' : '  # not merged'}`
-      )
+      lines.push(`git worktree remove --force ${relativePath(repoRoot, row.worktreePath)}`)
+    if (row.branch) lines.push(`git branch -D ${row.branch}${row.merged ? '' : '  # not merged'}`)
   }
   lines.push('git worktree prune')
   return lines
@@ -175,7 +172,6 @@ function toRemoveItem(row: ViewRow): RemoveItem {
   return {
     branch: row.branch,
     worktreePath: row.worktreePath,
-    forceBranch: !row.merged,
   }
 }
 

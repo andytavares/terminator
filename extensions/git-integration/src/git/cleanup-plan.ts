@@ -84,7 +84,7 @@ function keepReason(row: LocalInventoryRow, keep: KeepMode): string | null {
 }
 
 /** The rows the rules remove and the rows they keep, each with its reason. Never plans the main
- *  worktree or the current branch. A branch GitHub reports merged is deleted with force. */
+ *  worktree or the current branch. */
 export function planCleanup(input: PlanInput): CleanupPlan {
   const plan: CleanupPlan = { remove: [], keep: [] }
   for (const row of input.rows) {
@@ -97,7 +97,6 @@ export function planCleanup(input: PlanInput): CleanupPlan {
       plan.remove.push({
         branch: row.branch,
         worktreePath: row.worktreePath,
-        forceBranch: mergedOnGitHub(row, input.mergedHeads),
         reason,
       })
   }

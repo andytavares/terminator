@@ -34,6 +34,7 @@ function row(overrides: Partial<LocalInventoryRow>): LocalInventoryRow {
     ahead: 0,
     behind: 0,
     prunable: false,
+    locked: false,
     isAgent: false,
     project: null,
     ...overrides,
@@ -54,13 +55,12 @@ describe('planCleanup — rules', () => {
     expect(anyCleanupRuleOn(OFF)).toBe(false)
   })
 
-  it('removes a squash-merged head with force although git says not merged', () => {
+  it('removes a squash-merged head although git says not merged', () => {
     const result = plan([row({ merged: false })], { removeAfterMerge: true }, MERGED_X)
     expect(result.remove).toEqual([
       {
         branch: 'feat/x',
         worktreePath: '/repo/.worktrees/x',
-        forceBranch: true,
         reason: 'Its pull request merged',
       },
     ])
@@ -68,28 +68,26 @@ describe('planCleanup — rules', () => {
 })
 
 describe('planCleanup — a branch that moved on after its merge', () => {
-  it('neither removes nor force-deletes a branch with commits after the merged head', () => {
+  it('does not remove a branch with commits after the merged head', () => {
     const result = plan([row({ tip: 'later999' })], { removeAfterMerge: true }, MERGED_X)
     expect(result).toEqual({ remove: [], keep: [] })
   })
 
-  it('removes a branch reusing a merged name only by another rule, never with force', () => {
+  it('removes a branch reusing a merged name only by another rule', () => {
     const rows = [
       row({ tip: 'other', lastCommitAt: NOW - 30 * DAY_MS, modifiedAt: NOW - 30 * DAY_MS }),
     ]
     const result = plan(rows, { removeAfterMerge: true, idleDays: 14 }, MERGED_X)
-    expect(result.remove.map((r) => r.forceBranch)).toEqual([false])
+    expect(result.remove.map((r) => r.reason)).toEqual(['Idle for 30 days'])
   })
 })
 
 describe('planCleanup — more rules', () => {
-  it('removes an idle row without force and reports the days', () => {
+  it('removes an idle row and reports the days', () => {
     const idle = row({ lastCommitAt: NOW - 21 * DAY_MS, modifiedAt: NOW - 21 * DAY_MS })
     const fresh = row({ branch: 'feat/y', lastCommitAt: NOW - 3 * DAY_MS, modifiedAt: NOW })
     const result = plan([idle, fresh], { idleDays: 14 })
-    expect(result.remove.map((r) => [r.branch, r.forceBranch, r.reason])).toEqual([
-      ['feat/x', false, 'Idle for 21 days'],
-    ])
+    expect(result.remove.map((r) => [r.branch, r.reason])).toEqual([['feat/x', 'Idle for 21 days']])
   })
 
   it('removes a branch with no commits beyond the default branch when removeUnchanged is on', () => {
