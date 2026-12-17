@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react'
 import { ListChecks, Search } from 'lucide-react'
-import { EmptyState, Kbd, SegmentedControl } from '@terminator/extension-ui'
+import { Chip, EmptyState, Kbd, SegmentedControl } from '@terminator/extension-ui'
 import type { Handoff } from '../../../../core-shared/src/schemas/handoff.schema'
 import type { SessionFacts } from '../../sidebar/session-facts'
 import { useSessionFacts } from '../session/useSessionFacts'
@@ -66,6 +66,19 @@ function FilterField(props: { queue: HandoffQueue; inputRef: React.Ref<HTMLInput
   )
 }
 
+/** Order or By session; only while there is a list to arrange. */
+function ArrangeControl({ queue }: { queue: HandoffQueue }): React.JSX.Element | null {
+  if (queue.listed.length === 0) return null
+  return (
+    <SegmentedControl
+      label="Arrange"
+      options={LAYOUT_OPTIONS}
+      value={queue.layout}
+      onChange={queue.setLayout}
+    />
+  )
+}
+
 function HandoffsBar(props: { queue: HandoffQueue; inputRef: React.Ref<HTMLInputElement> }) {
   const { queue } = props
   const viewOptions = [
@@ -86,12 +99,7 @@ function HandoffsBar(props: { queue: HandoffQueue; inputRef: React.Ref<HTMLInput
         value={queue.view}
         onChange={queue.setView}
       />
-      <SegmentedControl
-        label="Arrange"
-        options={LAYOUT_OPTIONS}
-        value={queue.layout}
-        onChange={queue.setLayout}
-      />
+      <ArrangeControl queue={queue} />
     </header>
   )
 }
@@ -187,6 +195,7 @@ function ExampleHandoff(): React.JSX.Element {
       <span className="handoff-row__age">12 m</span>
       <span className="handoff-row__sub">
         <span className="handoff-row__place">api-gateway · docs/tidy · 3 steps</span>
+        <Chip>Example</Chip>
       </span>
     </div>
   )
@@ -207,7 +216,6 @@ function EmptyQueue({ queue }: { queue: HandoffQueue }): React.JSX.Element {
       <ExampleHandoff />
       <EmptyState
         icon={ListChecks}
-        heading="No handoffs to do"
         description={NOTHING_TO_DO}
         actions={[queue.done.length > 0 ? showDone : goHome]}
         hint="You'll get a notice when a new one arrives."

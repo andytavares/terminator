@@ -135,7 +135,7 @@
 
 .wall__headline {
   margin: 0;
-  font-size: var(--tm-font-size-headline);
+  font-size: var(--tm-font-size-xl);
   font-weight: 600;
   line-height: 1.25;
   color: var(--tm-text-primary);

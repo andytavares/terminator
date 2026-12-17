@@ -5,8 +5,8 @@ import './extension-ui.css'
 
 export interface EmptyStateProps {
   icon?: LucideIcon
-  /** States the situation: "No notes yet". */
-  heading: string
+  /** States the situation: "No notes yet". Leave it out when the page headline already says it. */
+  heading?: string
   /** One sentence, in the reader's language rather than the system's. */
   description: string
   /**
@@ -35,7 +35,7 @@ export function EmptyState({
           <Icon aria-hidden="true" />
         </span>
       )}
-      <h3 className="tmui-empty__heading">{heading}</h3>
+      {heading !== undefined && <h3 className="tmui-empty__heading">{heading}</h3>}
       <p className="tmui-empty__description">{description}</p>
       <div className="tmui-empty__actions">
         {actions.map((action) => (

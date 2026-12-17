@@ -174,7 +174,7 @@ describe('EnvironmentsScreen — slots and counts', () => {
       ],
     })
     render(<EnvironmentsScreen />)
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Stop all' }).disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Stop all' })).toBeNull()
   })
 })
 
@@ -383,9 +383,14 @@ describe('EnvironmentsScreen — empty', () => {
   it('offers the stopped ones when none is active', async () => {
     resetStore(useEnvironmentsStore, { environments: [environment(COUPON, { state: 'down' })] })
     render(<EnvironmentsScreen />)
-    expect(screen.getByRole('heading', { name: 'No environment is running' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'No environment is running' })).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Show all (1 stopped)' }))
     expect(screen.getByRole('row', { name: 'feat/coupon' })).toBeTruthy()
+  })
+
+  it('tags the greyed row as an example', () => {
+    render(<EnvironmentsScreen />)
+    expect(screen.getByText('Example')).toBeTruthy()
   })
 
   it('opens Settings when there is no environment at all', async () => {
