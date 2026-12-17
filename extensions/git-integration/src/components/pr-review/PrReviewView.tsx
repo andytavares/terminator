@@ -11,7 +11,7 @@ import { AskAgentForm } from './AskAgentForm'
 import { scopeKeyOf } from './agent-ask'
 import { SinceBanner } from './SinceBanner'
 import { ResumeCard } from './ResumeCard'
-import { KeyboardHelp } from './KeyboardHelp'
+import { KeyboardHelp, ReviewKeys } from './KeyboardHelp'
 import { ReviewHeader } from './ReviewHeader'
 import { ReviewFooter } from './ReviewFooter'
 import { ReviewInspector } from './ReviewInspector'
@@ -470,17 +470,31 @@ function chapterProgressById(r: ReviewState) {
 
 /** The chapter rail of the stream and chapters bands: Only my files, then every chapter. */
 function ChapterRail({ r, h }: { r: ReviewState; h: Handlers }) {
+  const progress = chapterProgressById(r)
+  const counts = Object.values(progress)
+  const read = counts.reduce((sum, p) => sum + p.read, 0)
+  const total = counts.reduce((sum, p) => sum + p.total, 0)
   return (
     <aside aria-label="Chapters" className="pr-review-panel pr-review-panel--left">
       <div className="pr-review-panel-header">
         <span className="pr-review-chapter-name">Chapters</span>
+        <span className="pr-review-rail-count">
+          {read} of {total} hunks read
+        </span>
       </div>
+      <progress
+        className="pr-review-rail-progress"
+        aria-label="Hunks read"
+        value={read}
+        max={Math.max(total, 1)}
+      />
       <ChapterNav
         chapters={r.displayPr.chapters}
-        progress={chapterProgressById(r)}
+        progress={progress}
         activeId={r.position.activeChapter?.id ?? null}
         onSelectChapter={h.selectChapter}
       />
+      <ReviewKeys />
     </aside>
   )
 }

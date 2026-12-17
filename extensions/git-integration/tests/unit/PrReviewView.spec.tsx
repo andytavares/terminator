@@ -357,6 +357,16 @@ beforeEach(() => {
   useReviewUiStore.setState({ minimizeTests: false, hideGenerated: false, hideRead: false })
 })
 
+describe('PrReviewView — the chapter rail', () => {
+  it('says how much has been read and lists the review keys', async () => {
+    await renderView({ chapters: mediumChapters })
+    const rail = screen.getByRole('complementary', { name: 'Chapters' })
+    expect(within(rail).getByRole('progressbar', { name: 'Hunks read' })).toBeTruthy()
+    const keys = within(rail).getByRole('list', { name: 'Keys' })
+    expect(within(keys).getByText('Mark hunk read, next hunk')).toBeTruthy()
+  })
+})
+
 describe('PrReviewView — display options', () => {
   it('offers all three options above the diff of a medium pull request', async () => {
     await renderView({

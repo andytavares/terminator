@@ -9,6 +9,7 @@ import type { DraftComment, PrReviewDetail, Thread } from '../../schemas/pr-revi
 import type { AgentFinding, AgentRun, AgentScope } from '../../schemas/review-agent.schema'
 import { findingLabel, findingState } from '../../review/review-state'
 import { RichContent } from './RichContent'
+import { findingComposer } from './AgentNote'
 import { choose } from '../text'
 import {
   fileName,
@@ -144,14 +145,7 @@ function dismissFindingInRail(ctx: FindingContext, finding: AgentFinding): void 
 
 /** Opens the comment composer on the finding's lines, pre-filled with it. */
 function postAsComment(store: RailStore, finding: AgentFinding): void {
-  store.requestComposer({
-    path: finding.path,
-    side: finding.side,
-    line: finding.endLine,
-    startLine: choose(finding.startLine !== finding.endLine, finding.startLine, null),
-    body: `${finding.title}\n\n${finding.body}`,
-    fromFindingId: finding.id,
-  })
+  store.requestComposer(findingComposer(finding))
 }
 
 function shownFindings(ctx: FindingContext | null): AgentFinding[] {

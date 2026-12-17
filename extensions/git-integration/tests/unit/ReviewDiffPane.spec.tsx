@@ -777,22 +777,44 @@ describe('ReviewDiffPane — comments', () => {
   })
 })
 
-describe('ReviewDiffPane — agent notes (R5)', () => {
-  const singleLineDiff = oneHunk('@@ fetchFileMetrics @@', [ctxLine(317, 'x')])
-  const agentRun = doneAgentRun([309, 317], {
+const singleLineDiff = () => oneHunk('@@ fetchFileMetrics @@', [ctxLine(317, 'x')])
+const scoredTwice = () =>
+  doneAgentRun([309, 317], {
     startLine: 317,
     endLine: 317,
     title: 'Risk scored twice per file',
     body: 'usePrReview.ts:317 calls computeRiskScore again.',
   })
 
+describe('ReviewDiffPane — agent notes (R5)', () => {
+  const agentRun = scoredTwice()
+
   it('renders the agent note text after the finding line', async () => {
     uiStoreMock.mockReturnValue({ ...baseReviewUiStoreState(), agentRuns: [agentRun] })
-    mockPrFileDiff.mockResolvedValue({ diff: singleLineDiff })
+    mockPrFileDiff.mockResolvedValue({ diff: singleLineDiff() })
     await renderPane()
     await screen.findByText(/calls computeRiskScore again/)
     expect(screen.getByText(/Agent note ·/)).toBeTruthy()
     expect(screen.getByText('Suggestion').getAttribute('data-state')).toBe('neutral')
+  })
+})
+
+describe('ReviewDiffPane — an agent note becomes a comment', () => {
+  const agentRun = scoredTwice()
+
+  it('turns the note into a comment on its line with one click', async () => {
+    uiStoreMock.mockReturnValue({ ...baseReviewUiStoreState(), agentRuns: [agentRun] })
+    mockPrFileDiff.mockResolvedValue({ diff: singleLineDiff() })
+    await renderPane()
+    await userEvent.click(await screen.findByRole('button', { name: 'Turn into a comment' }))
+    expect(mockRequestComposer).toHaveBeenCalledWith({
+      path: 'src/foo.ts',
+      side: 'RIGHT',
+      line: 317,
+      startLine: null,
+      body: 'Risk scored twice per file\n\nusePrReview.ts:317 calls computeRiskScore again.',
+      fromFindingId: 'f1',
+    })
   })
 })
 
