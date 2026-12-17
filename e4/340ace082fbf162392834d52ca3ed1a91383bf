@@ -1,0 +1,67 @@
+docs/adr/175-the-deck-replaces-the-band-and-tree.md
+  s_ed288867370885::t_059bc28f697e1c 3
+packages/core-renderer/src/components/sidebar/DeckChrome.tsx
+  s_ed288867370885::t_9e629e55cfe7c7 2
+packages/core-renderer/tests/unit/renderer/components/AppBand.spec.tsx
+  s_ed288867370885::t_073f8fb6d7fa37 76,78
+  s_ed288867370885::t_96e1b5f3dd0d27 36-38
+  s_ed288867370885::t_5fac5df5bed62b 1-35,39-75,77,79-140
+tests/e2e/extension-escape.spec.ts
+  s_ed288867370885::t_ec48b581a1e276 20-22
+packages/core-renderer/src/components/sidebar/AppBand.tsx
+  s_ed288867370885::t_35f9eb106a1031 1-105,112-126,135-152
+  s_ed288867370885::t_96e1b5f3dd0d27 106-111,127-134
+packages/core-renderer/src/components/AppShellParts.tsx
+  s_ed288867370885::t_ec2a60d12bd235 27
+packages/core-renderer/src/App.tsx
+  s_ed288867370885::t_ec99607503670b 4-5,52-55,255-256,271-272
+packages/core-renderer/src/components/sidebar/UnifiedSidebar.tsx
+  s_ed288867370885::t_ec2a60d12bd235 47
+packages/core-renderer/src/components/sidebar/InboxWorkspaces.tsx
+  s_ed288867370885::t_d20f4f5c1b089b 181
+  s_ed288867370885::t_e28101eec18ee0 180,186-190
+  s_ed288867370885::t_0902db35c297a7 191-192
+packages/core-renderer/src/components/sidebar/Deck.css
+  s_ed288867370885::t_747cbdd948069b 27-28,30-31
+  s_ed288867370885::t_9e629e55cfe7c7 1,39-40
+docs/ARCHITECTURE.md
+  s_ed288867370885::t_a5325ce825a013 487
+  s_ed288867370885::t_a4ca0f491d2221 382-383
+tests/e2e/workspace.spec.ts
+  s_ed288867370885::t_ec48b581a1e276 36-38
+packages/core-renderer/src/components/sidebar/AppBand.css
+  s_ed288867370885::t_7ba7be51bec177 16
+  s_ed288867370885::t_b682b1c9762b5d 1-15,17-138
+tests/unit/renderer/App.spec.tsx
+  s_ed288867370885::t_1dc82978748707 958-967
+  s_ed288867370885::t_35faf71fdea586 968-970
+packages/core-renderer/tests/unit/renderer/components/sidebar/InboxWorkspaces.spec.tsx
+  s_ed288867370885::t_bb2c8d4283af84 172-177
+  s_ed288867370885::t_ec48b581a1e276 213
+packages/core-renderer/tests/unit/renderer/components/sidebar/Deck.spec.tsx
+  s_ed288867370885::t_ec48b581a1e276 2
+docs/adr/178-the-band-returns-for-places.md
+  s_ed288867370885::t_059bc28f697e1c 1-27
+packages/core-renderer/src/components/NotificationPanel.css
+  s_ed288867370885::t_7ba7be51bec177 11-12,15
+packages/core-renderer/src/styles.css
+  s_ed288867370885::t_7ba7be51bec177 27
+tests/integration/lint/amber-rule.spec.ts
+  s_ed288867370885::t_497b912084dfe0 24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e4340ace082fbf162392834d52ca3ed1a91383bf",
+  "prompts": {},
+  "sessions": {
+    "s_ed288867370885": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b81242c6-e21b-426a-8035-7b0a5c38a418",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
