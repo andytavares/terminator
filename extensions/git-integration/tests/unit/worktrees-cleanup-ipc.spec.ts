@@ -1,4 +1,7 @@
 import { describe, it, expect } from 'vitest'
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import type { ChannelSpec, ExtensionAPI } from '@terminator/extension-sdk'
 import { registerWorktreesHandlers, type CleanupDeps } from '../../src/ipc/worktrees.ipc'
 import type { CleanupSettings } from '../../src/git/cleanup-plan'
@@ -106,5 +109,39 @@ describe('git:cleanup-run — removal', () => {
     expect(report.kept).toContainEqual(
       expect.objectContaining({ branch: 'feat/done', reason: 'An open terminal runs in it' })
     )
+  })
+})
+
+/** The git:remove-local channel over a core worktree list of `worktrees`, with no terminals open. */
+function removeLocalChannel(worktrees: Array<{ path: string }>): ChannelSpec {
+  const specs: ChannelSpec[] = []
+  const api = partialFake<ExtensionAPI>({
+    ipc: { invokeChannel: async () => ({ worktrees }) } as never,
+    workspace: { list: () => [], listProjects: () => [], deleteProject: () => {} } as never,
+    pty: { listSessions: async () => [] } as never,
+  })
+  const deps: CleanupDeps = { settings: () => RULES_OFF, mergedHeads: () => [] }
+  registerWorktreesHandlers((spec) => void specs.push(spec), api, deps)
+  return specs.find((spec) => spec.channel === 'git:remove-local')!
+}
+
+describe('git:remove-local — when git refuses even a forced remove', () => {
+  it('deletes the worktree folder itself and prunes its record', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'wt-refused-'))
+    writeFileSync(join(folder, 'notes.txt'), 'local work\n')
+    const commands: string[] = []
+    bindShellToAnswers((_command, args) => {
+      commands.push(args.join(' '))
+      if (args[0] === 'rev-parse') return 'main'
+      return args[0] === 'worktree' && args[1] === 'remove' ? new Error('permission denied') : ''
+    })
+    const channel = removeLocalChannel([{ path: '/repo' }, { path: folder }])
+    const answer = await (channel as never as { run: (p: unknown) => Promise<unknown> }).run({
+      repoRoot: '/repo',
+      items: [{ branch: null, worktreePath: folder }],
+    })
+    expect(answer).toEqual({ results: [{ branch: null, worktreePath: folder, ok: true }] })
+    expect(existsSync(folder)).toBe(false)
+    expect(commands).toContain('worktree prune')
   })
 })
