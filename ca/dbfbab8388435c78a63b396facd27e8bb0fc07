@@ -1,0 +1,29 @@
+packages/extension-ui/src/extension-ui.css
+  s_8a9a621cf03f04::t_5851350d8bad3f 1276
+extensions/task-vault/src/components/task-vault.css
+  s_8a9a621cf03f04::t_5851350d8bad3f 2079
+packages/extension-ui/src/fonts.ts
+  s_8a9a621cf03f04::t_3eb981e5ecd920 13-14,18-25
+docs/adr/179-a-quiet-night.md
+  s_8a9a621cf03f04::t_5851350d8bad3f 27
+packages/core-renderer/src/components/LogWindow.css
+  s_8a9a621cf03f04::t_5851350d8bad3f 7
+packages/extension-ui/stories/Tokens.stories.tsx
+  s_8a9a621cf03f04::t_6ca6a2ace30cb1 91,93,106,116-118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cadbfbab8388435c78a63b396facd27e8bb0fc07",
+  "prompts": {},
+  "sessions": {
+    "s_8a9a621cf03f04": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "766b92fc-6229-41a1-b3d7-8f9e71564078",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
