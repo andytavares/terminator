@@ -145,9 +145,10 @@ function oklch(hex: string): { lightness: number; chroma: number } {
 
 // Night is read for eight hours and more, so no colour in it may glare (ADR 179).
 // Amber marks an Ask, and it alone may sit a little above the cap.
-const nightHexTokens = [...rootBlock.matchAll(/(--tm-[a-z0-9-]+):\s*(#[0-9a-fA-F]{6});/g)].map(
-  (match) => ({ name: match[1], chroma: oklch(match[2]).chroma })
-)
+// The terminal's colours are the programs' own, so ADR 180 holds them to their own range.
+const nightHexTokens = [...rootBlock.matchAll(/(--tm-[a-z0-9-]+):\s*(#[0-9a-fA-F]{6});/g)]
+  .filter((match) => !match[1].startsWith('--tm-term-'))
+  .map((match) => ({ name: match[1], chroma: oklch(match[2]).chroma }))
 const ASK_TOKENS = ['--tm-ask', '--tm-ask-text']
 
 describe('Night saturation (ADR 179)', () => {
@@ -167,5 +168,26 @@ describe('Night saturation (ADR 179)', () => {
 
   it('keeps primary text a soft grey, at OKLCH lightness 0.87 or less', () => {
     expect(oklch(token(rootBlock, '--tm-text-primary')).lightness).toBeLessThanOrEqual(0.87)
+  })
+})
+
+const TERMINAL_HUES = ['red', 'green', 'yellow', 'blue', 'magenta', 'cyan']
+const terminalHues = TERMINAL_HUES.flatMap((hue) => [`--tm-term-${hue}`, `--tm-term-bright-${hue}`])
+
+describe('Terminal colours (ADR 180)', () => {
+  it('gives every hued terminal colour OKLCH chroma 0.09 or more, so it never reads as white', () => {
+    const tooGrey = terminalHues
+      .map((name) => ({ name, chroma: oklch(token(rootBlock, name)).chroma }))
+      .filter(({ chroma }) => chroma < 0.09)
+      .map(({ name, chroma }) => `${name} ${chroma.toFixed(3)}`)
+    expect(tooGrey).toEqual([])
+  })
+
+  it('keeps every hued terminal colour at AA on the terminal background', () => {
+    const background = token(rootBlock, '--tm-term-bg')
+    const belowAa = terminalHues.filter(
+      (name) => contrast(token(rootBlock, name), background) < AA_NORMAL
+    )
+    expect(belowAa).toEqual([])
   })
 })
