@@ -219,6 +219,17 @@ button {
   color: var(--tm-danger);
 }
 
+.ctx-menu__title {
+  max-width: 280px;
+  padding: var(--tm-space-1) var(--tm-space-2) var(--tm-space-1);
+  overflow: hidden;
+  font-size: var(--tm-font-size-xs);
+  font-weight: 500;
+  color: var(--tm-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .ctx-menu__separator {
   height: 1px;
   background: var(--tm-border);

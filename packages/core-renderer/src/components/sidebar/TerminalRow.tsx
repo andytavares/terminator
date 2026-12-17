@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { AppWindow, MessageSquare, X } from 'lucide-react'
+import { AppWindow, Link, Link2, MessageSquare, Unlink, X } from 'lucide-react'
 import { useBreakoutStore } from '../../stores/breakout.store'
 import { useSessionStore } from '../../stores/session.store'
 import { StateChip } from '../session/StateChip'
@@ -70,6 +70,7 @@ export function TerminalRow(props: TerminalRowProps): React.JSX.Element {
           y={menu.y}
           items={linkItems(props, key, closeMenu)}
           onDismiss={closeMenu}
+          title={terminal.title}
         />
       )}
     </div>
@@ -129,10 +130,10 @@ function linkItems(
   closeMenu: () => void
 ): ContextMenuItem[] {
   const run = (fn?: () => void) => afterClosing(closeMenu, () => fn?.())
-  if (key === null) return [{ label: 'Link ticket…', onSelect: run(onLinkIssue) }]
+  if (key === null) return [{ label: 'Link ticket…', icon: Link, onSelect: run(onLinkIssue) }]
   return [
-    { label: 'Change linked ticket…', onSelect: run(onLinkIssue) },
-    { label: 'Remove session link', danger: true, onSelect: run(onRemoveLink) },
+    { label: 'Change linked ticket…', icon: Link2, onSelect: run(onLinkIssue) },
+    { label: 'Remove session link', icon: Unlink, danger: true, onSelect: run(onRemoveLink) },
   ]
 }
 

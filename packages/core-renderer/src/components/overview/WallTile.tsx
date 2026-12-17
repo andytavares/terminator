@@ -1,5 +1,5 @@
 import React from 'react'
-import { SquareArrowOutUpRight } from 'lucide-react'
+import { Layers, SquareArrowOutUpRight } from 'lucide-react'
 import { IconButton } from '@terminator/extension-ui'
 import { StateChip } from '../session/StateChip'
 import { LivePreview } from '../session/LivePreview'
@@ -106,9 +106,12 @@ interface TileMenuProps {
 function TileMenu({ at, lane, onClose }: TileMenuProps): React.JSX.Element {
   const addToTask = {
     label: 'Add to task…',
+    icon: Layers,
     onSelect: afterClosing(onClose, () => openAddToTask(lane)),
   }
-  return <ContextMenu x={at.x} y={at.y} onDismiss={onClose} items={[addToTask]} />
+  return (
+    <ContextMenu x={at.x} y={at.y} onDismiss={onClose} items={[addToTask]} title={lane.branch} />
+  )
 }
 
 function branchOf(facts: SessionFacts): string {

@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { BranchRow } from '../../../../src/components/sidebar/BranchRow'
 import type { BranchRow as BranchRowData } from '../../../../src/sidebar/branch-rows'
@@ -270,6 +270,17 @@ describe('BranchRow — the context menu — abandons a rename on Escape', () =>
     )
     await user.pointer({ keys: '[MouseRight]', target: branchRow() })
     expect(screen.getByText('Open TAV-14 in tracker')).toBeTruthy()
+  })
+})
+
+describe('BranchRow — the context menu — how it reads', () => {
+  it('is named for the branch, and every entry carries an icon', async () => {
+    const user = userEvent.setup()
+    renderRow({}, { onRename: vi.fn(), onOpenInEditor: vi.fn(), onRemove: vi.fn() })
+    await user.pointer({ keys: '[MouseRight]', target: branchRow() })
+    const menu = screen.getByRole('menu', { name: '034-declutter' })
+    const items = within(menu).getAllByRole('menuitem')
+    expect(items.map((item) => item.innerHTML.includes('<svg'))).toEqual([true, true, true])
   })
 })
 

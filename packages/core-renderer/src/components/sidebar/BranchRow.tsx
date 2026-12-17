@@ -1,5 +1,17 @@
 import React, { useState } from 'react'
-import { ChevronDown, ChevronRight, GitBranch, MessageSquare, Plus } from 'lucide-react'
+import {
+  AppWindow,
+  Blocks,
+  ChevronDown,
+  ChevronRight,
+  GitBranch,
+  Layers,
+  MessageSquare,
+  Pencil,
+  Plus,
+  SquareArrowOutUpRight,
+  Trash2,
+} from 'lucide-react'
 import type { BranchRow as BranchRowData } from '../../sidebar/branch-rows'
 import type { DragItemProps } from '../../hooks/useDragReorder'
 import type { ChangeStats } from '../../../../core-shared/src/schemas/git.schema'
@@ -114,7 +126,9 @@ export function BranchRow(props: BranchRowProps): React.JSX.Element {
         <BranchRowContent {...props} rename={rename} />
       </div>
 
-      {menu && <ContextMenu x={menu.x} y={menu.y} onDismiss={closeMenu} items={items} />}
+      {menu && (
+        <ContextMenu x={menu.x} y={menu.y} onDismiss={closeMenu} items={items} title={row.label} />
+      )}
     </>
   )
 }
@@ -175,10 +189,13 @@ function branchMenuItems(
   const { onRename, onOpenInEditor, onAddToTask, editorName, issueActions } = props
   // Only a branch with no branch to be named by can be renamed: everything
   // else is named by its branch and renaming it would be a lie (ADR-034).
-  const items: ContextMenuItem[] = onRename ? [{ label: 'Rename', onSelect: startRename }] : []
+  const items: ContextMenuItem[] = onRename
+    ? [{ label: 'Rename', icon: Pencil, onSelect: startRename }]
+    : []
   if (onOpenInEditor) {
     items.push({
       label: editorName ? `Open in ${editorName}` : 'Open in editor',
+      icon: SquareArrowOutUpRight,
       separatorBefore: onRename !== undefined,
       onSelect: afterClosing(closeMenu, onOpenInEditor),
     })
@@ -186,6 +203,7 @@ function branchMenuItems(
   if (onAddToTask) {
     items.push({
       label: 'Add to task…',
+      icon: Layers,
       separatorBefore: true,
       onSelect: afterClosing(closeMenu, onAddToTask),
     })
@@ -195,29 +213,37 @@ function branchMenuItems(
   return items
 }
 
+function openInAppItems(
+  openInApp: BranchRowProps['openInApp'],
+  closeMenu: () => void
+): ContextMenuItem[] {
+  if (!openInApp) return []
+  const onSelect = afterClosing(closeMenu, openInApp.onSelect)
+  return [{ label: openInApp.label, icon: AppWindow, separatorBefore: true, onSelect }]
+}
+
 /** Open in the work's extension, the repo's extension actions, then Remove branch. */
 function repoAndRemoveItems(
   { repoActions = [], openInApp, onRemove }: BranchRowProps,
   closeMenu: () => void
 ): ContextMenuItem[] {
-  const items: ContextMenuItem[] = openInApp
-    ? [
-        {
-          label: openInApp.label,
-          separatorBefore: true,
-          onSelect: afterClosing(closeMenu, openInApp.onSelect),
-        },
-      ]
-    : []
+  const items = openInAppItems(openInApp, closeMenu)
   items.push(
     ...repoActions.map((action, i) => ({
       label: action.label,
+      icon: Blocks,
       separatorBefore: i === 0 && openInApp === undefined,
       onSelect: afterClosing(closeMenu, action.onSelect),
     }))
   )
   if (onRemove) {
-    items.push({ label: 'Remove branch', danger: true, separatorBefore: true, onSelect: onRemove })
+    items.push({
+      label: 'Remove branch',
+      icon: Trash2,
+      danger: true,
+      separatorBefore: true,
+      onSelect: onRemove,
+    })
   }
   return items
 }

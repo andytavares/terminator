@@ -1,3 +1,4 @@
+import { Pencil, SquareArrowOutUpRight, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { Workspace } from '../../../../core-shared/src/types/index'
 import type { ContextMenuItem } from '../ContextMenu'
@@ -37,10 +38,15 @@ export function workspaceMenuItems(
   const manage: ContextMenuItem[] = []
   if (onOpenInEditor) {
     const label = editorName ? `Open in ${editorName}` : 'Open in editor'
-    open.push({ label, onSelect: afterClosing(closeMenu, onOpenInEditor) })
+    open.push({
+      label,
+      icon: SquareArrowOutUpRight,
+      onSelect: afterClosing(closeMenu, onOpenInEditor),
+    })
   }
-  if (onEdit) manage.push({ label: 'Edit workspace', onSelect: onEdit })
-  if (onRemove) manage.push({ label: 'Remove workspace', danger: true, onSelect: onRemove })
+  if (onEdit) manage.push({ label: 'Edit workspace', icon: Pencil, onSelect: onEdit })
+  if (onRemove)
+    manage.push({ label: 'Remove workspace', icon: Trash2, danger: true, onSelect: onRemove })
   return { open, manage }
 }
 

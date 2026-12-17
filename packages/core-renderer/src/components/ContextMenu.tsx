@@ -16,12 +16,14 @@ interface ContextMenuProps {
   y: number
   items: ContextMenuItem[]
   onDismiss: () => void
+  /** The thing the menu acts on: its name, shown above the items. */
+  title?: string
 }
 
 /** Drawn in the document body, so the row it opened from does not receive its clicks. The native
  * popover closes it on Escape or a click outside, and closes any other menu that was open. */
 export function ContextMenu(props: ContextMenuProps): React.JSX.Element {
-  const { x, y, items, onDismiss } = props
+  const { x, y, items, onDismiss, title } = props
   return createPortal(
     <div
       // The portal still bubbles through the React tree: the row behind must not act too.
@@ -32,11 +34,16 @@ export function ContextMenu(props: ContextMenuProps): React.JSX.Element {
           leave the shown popover for the browser to light-dismiss on that click's release. */}
       <Menu
         key={`${x},${y}`}
-        label="Actions"
+        label={title ?? 'Actions'}
         className="ctx-menu"
         at={{ x, y }}
         onDismiss={onDismiss}
       >
+        {title !== undefined && (
+          <div className="ctx-menu__title" aria-hidden="true">
+            {title}
+          </div>
+        )}
         <MenuItems items={items} />
       </Menu>
     </div>,

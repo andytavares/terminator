@@ -24,6 +24,22 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+describe('ContextMenu — its title', () => {
+  it('names itself, and heads its items, after the thing it acts on', () => {
+    render(
+      <ContextMenu
+        x={0}
+        y={0}
+        items={items}
+        onDismiss={onDismiss}
+        title="Rate limits across services"
+      />
+    )
+    const menu = screen.getByRole('menu', { name: 'Rate limits across services' })
+    expect(menu.textContent?.startsWith('Rate limits across services')).toBe(true)
+  })
+})
+
 describe('ContextMenu', () => {
   it('renders one item per entry', () => {
     render(<ContextMenu x={0} y={0} items={items} onDismiss={onDismiss} />)
