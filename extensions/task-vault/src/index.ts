@@ -191,7 +191,7 @@ async function initializeSchema(api: ExtensionAPI, db: ExtensionDB): Promise<voi
     console.error('[task-vault] Failed to initialize schema:', err)
     api.notifications.showToast(
       'error',
-      'Task Vault: database schema failed to initialize. Restart the app — if the problem persists, check the logs.',
+      'Vault: database schema failed to initialize. Restart the app — if the problem persists, check the logs.',
       'schemaInitFailed'
     )
   }
@@ -255,7 +255,7 @@ async function registerCaptureShortcut(api: ExtensionAPI): Promise<void> {
     )
     api.notifications.showToast(
       'warning',
-      `Task Vault: global shortcut "${DEFAULT_CAPTURE_HOTKEY}" is in use by another app.`,
+      `Vault: global shortcut "${DEFAULT_CAPTURE_HOTKEY}" is in use by another app.`,
       'globalShortcutTaken'
     )
   }
@@ -283,7 +283,7 @@ function registerOpenCommand(api: ExtensionAPI): void {
     api.commands.register(
       {
         id: OPEN_COMMAND,
-        label: 'Open Task Vault',
+        label: 'Open Vault',
         description: 'Open the vault on a task',
         args: z.object({
           taskId: z.string().optional(),
@@ -312,7 +312,7 @@ export async function activate(api: ExtensionAPI): Promise<void> {
   const home = startHome(api, db)
   disposables.push(
     api.settings.register({
-      label: 'Task Vault',
+      label: 'Vault',
       properties: { ...BASE_SETTINGS, ...buildNotificationSettingProperties() },
     })
   )

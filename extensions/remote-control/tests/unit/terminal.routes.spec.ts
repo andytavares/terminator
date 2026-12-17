@@ -33,6 +33,8 @@ beforeEach(async () => {
     ticketStore,
     subscriberManager,
     deviceRegistry,
+    listProjects: (workspaceId) =>
+      workspaceId === 'ws-1' ? [{ id: 'p-1', workspaceId: 'ws-1', name: 'fix/flaky-login' }] : [],
     getMaxSubscribers: () => maxSubscribers,
   })
   await app.ready()
@@ -95,6 +97,41 @@ describe('GET /api/terminals', () => {
     expect(appSession.cwd).toBe('/native')
     expect(appSession.workspaceId).toBe('ws-1')
     expect(appSession.createdAt).toBeTruthy()
+  })
+})
+
+describe('GET /api/terminals, for the phone', () => {
+  it("names each session by its tab title and its project's branch, for the phone", async () => {
+    ptyManager.addSession({
+      sessionId: 'app-1',
+      cwd: '/Users/dev/src/web-console/.worktrees/fix-flaky-login',
+      tabTitle: 'Fix flaky login test',
+      projectId: 'p-1',
+      workspaceId: 'ws-1',
+    })
+    const res = await app.inject({ method: 'GET', url: '/api/terminals' })
+    expect(JSON.parse(res.body)).toEqual([
+      expect.objectContaining({
+        sessionId: 'app-1',
+        tabTitle: 'Fix flaky login test',
+        branch: 'fix/flaky-login',
+      }),
+    ])
+  })
+})
+
+describe('GET /api/terminals, an open ask', () => {
+  it('carries the choice prompt a session shows, so the phone can open on it', async () => {
+    const choicePrompt = {
+      question: 'Do you want to create a.txt?',
+      options: [
+        { number: 1, label: 'Yes' },
+        { number: 2, label: 'No' },
+      ],
+    }
+    ptyManager.addSession({ sessionId: 'app-1', cwd: '/repo', choicePrompt })
+    const res = await app.inject({ method: 'GET', url: '/api/terminals' })
+    expect(JSON.parse(res.body)).toEqual([expect.objectContaining({ choicePrompt })])
   })
 })
 

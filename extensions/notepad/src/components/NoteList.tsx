@@ -421,7 +421,7 @@ function NoNotesYet(): React.JSX.Element {
       icon={Pencil}
       heading="No notes yet"
       description="Capture a note from anywhere, even mid-command."
-      actions={[{ label: 'New note', tone: 'primary', onSelect: () => setShowQuickCreate(true) }]}
+      actions={[{ label: 'New note', onSelect: () => setShowQuickCreate(true) }]}
     />
   )
 }

@@ -1,6 +1,6 @@
 import React from 'react'
 import { CalendarDays, Inbox, FolderOpen, Layers, Archive, Plus, Settings } from 'lucide-react'
-import { IconButton, Kbd } from '@terminator/extension-ui'
+import { Button, IconButton, Kbd } from '@terminator/extension-ui'
 import { useVaultStore, type VaultView } from '../stores/vault.store'
 import { localDate } from '../utils/local-date'
 
@@ -23,30 +23,44 @@ function useCounts(): Partial<Record<VaultView, number>> {
   return { daily: showingToday ? openToday : 0, inbox: inboxCount }
 }
 
-export function VaultSidebar({ onDataTools }: { onDataTools: () => void }): React.JSX.Element {
-  const { activeView, setView, setShowCaptureModal } = useVaultStore()
+/** The vault's sections as one row above the page, so the app keeps a single sidebar. */
+export function VaultNav({ onDataTools }: { onDataTools: () => void }): React.JSX.Element {
+  const { activeView, setView } = useVaultStore()
   const counts = useCounts()
   return (
-    <nav className="vault-sidebar" aria-label="Task Vault">
-      <div className="vault-sidebar__heading">Task Vault</div>
+    <nav className="vault-nav" aria-label="Vault">
+      <div className="vault-nav__heading">Vault</div>
       {NAV_ITEMS.map(({ view, label, icon }) => (
         <button
           key={view}
           data-view={view}
-          className={`vault-sidebar__item${activeView === view ? ' vault-sidebar__item--active' : ''}`}
+          className={`vault-nav__item${activeView === view ? ' vault-nav__item--active' : ''}`}
           onClick={() => setView(view)}
         >
-          <span className="vault-sidebar__item-icon">{icon}</span>
-          <span className="vault-sidebar__item-label">{label}</span>
-          {(counts[view] ?? 0) > 0 && <span className="vault-sidebar__badge">{counts[view]}</span>}
+          <span className="vault-nav__item-icon">{icon}</span>
+          <span className="vault-nav__item-label">{label}</span>
+          {(counts[view] ?? 0) > 0 && <span className="vault-nav__badge">{counts[view]}</span>}
         </button>
       ))}
-      <button className="vault-sidebar__capture" onClick={() => setShowCaptureModal(true)}>
-        <Plus className="tm-icon" aria-hidden="true" />
-        <span>Capture</span>
-        <Kbd>⌘⇧O</Kbd>
-      </button>
+      <span className="vault-nav__spacer" />
       <IconButton icon={Settings} label="Data tools" onClick={onDataTools} />
+      <CaptureButton primary={activeView === 'daily'} />
     </nav>
+  )
+}
+
+/** The ink primary on Today only: the other sections each have their own main action. */
+function CaptureButton({ primary }: { primary: boolean }): React.JSX.Element {
+  const { setShowCaptureModal } = useVaultStore()
+  return (
+    <Button
+      variant={primary ? 'primary' : 'secondary'}
+      className="vault-nav__capture"
+      onClick={() => setShowCaptureModal(true)}
+    >
+      <Plus className="tm-icon" aria-hidden="true" />
+      <span>Capture</span>
+      <Kbd>⌘⇧O</Kbd>
+    </Button>
   )
 }

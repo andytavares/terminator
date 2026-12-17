@@ -53,7 +53,7 @@ async function runVaultHomeAction(
   else if (actionId === 'open' && taskId) openInVault(api, { taskId })
 }
 
-/** Keeps Task Vault's Home feed current: on change (debounced) and when the date rolls over. */
+/** Keeps Vault's Home feed current: on change (debounced) and when the date rolls over. */
 export function startHomePublisher(api: ExtensionAPI, db: ExtensionDB): HomePublisher {
   let debounce: ReturnType<typeof setTimeout> | null = null
   let midnight: ReturnType<typeof setTimeout> | null = null

@@ -429,14 +429,14 @@ function sidebarTests() {
     }
     await renderVaultView()
     await screen.findByText('3')
-    const nav = within(screen.getByRole('navigation', { name: 'Task Vault' }))
+    const nav = within(screen.getByRole('navigation', { name: 'Vault' }))
     expect(nav.getByRole('button', { name: /^Today\s*2$/ })).toBeTruthy()
     expect(nav.getByRole('button', { name: /^Inbox\s*3$/ })).toBeTruthy()
   })
 
   it('drops the Today count while another day is on screen', async () => {
     await renderVaultView()
-    const nav = within(screen.getByRole('navigation', { name: 'Task Vault' }))
+    const nav = within(screen.getByRole('navigation', { name: 'Vault' }))
     await nav.findByRole('button', { name: /^Today\s*2$/ })
     act(() => useVaultNavStore.setState({ viewingDate: '2020-01-01' }))
     expect(nav.getByRole('button', { name: /^Today$/ })).toBeTruthy()
@@ -448,7 +448,7 @@ function sidebarActionTests() {
     const user = userEvent.setup()
     await renderVaultView()
     act(() => useVaultNavStore.setState({ activeView: 'archive' }))
-    const nav = within(screen.getByRole('navigation', { name: 'Task Vault' }))
+    const nav = within(screen.getByRole('navigation', { name: 'Vault' }))
     await user.click(nav.getByRole('button', { name: 'Data tools' }))
     expect(screen.getByRole('dialog', { name: 'Data tools' })).toBeTruthy()
   })

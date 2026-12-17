@@ -1,7 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Button, RelativeTime } from '@terminator/extension-ui'
-import { ChevronDown, ChevronRight, Loader, TriangleAlert, Wifi, WifiOff } from 'lucide-react'
+import {
+  ChevronDown,
+  ChevronRight,
+  Loader,
+  Smartphone,
+  TriangleAlert,
+  Wifi,
+  WifiOff,
+} from 'lucide-react'
 import { OFF, reduceStatus, tunnelDropped, type RemoteStatus } from '../state/status'
 import type { ConnectedDevice } from '../server/connected-devices'
 import { RemoteControlSettings } from './RemoteControlSettings'
@@ -48,7 +56,7 @@ export function RemoteControlView(): React.JSX.Element {
         <h1 className="rc-bar__title">Remote Control</h1>
       </header>
       <div className="rc-body">
-        <StatusBand status={status} setStatus={setStatus} />
+        <StatusBand status={status} devices={devices} setStatus={setStatus} />
         {status.kind === 'on' && (
           <ConnectedDevices devices={devices} maxViewers={maxViewers} onDisconnect={disconnect} />
         )}
@@ -103,8 +111,14 @@ interface BandProps {
   onToggle: (next: boolean) => void
 }
 
-function StatusBand(props: { status: RemoteStatus; setStatus: StatusUpdate }): React.JSX.Element {
-  const { status, setStatus } = props
+interface StatusBandProps {
+  status: RemoteStatus
+  devices: ConnectedDevice[]
+  setStatus: StatusUpdate
+}
+
+function StatusBand(props: StatusBandProps): React.JSX.Element {
+  const { status, devices, setStatus } = props
   const [busy, setBusy] = useState(false)
 
   const onToggle = useCallback(
@@ -131,7 +145,7 @@ function StatusBand(props: { status: RemoteStatus; setStatus: StatusUpdate }): R
     return <StartingBand port={status.port} busy={busy} onToggle={onToggle} />
   if (status.kind === 'failed')
     return <FailedBand status={status} busy={busy} onToggle={onToggle} />
-  return <OnBand status={status} busy={busy} onToggle={onToggle} />
+  return <OnBand status={status} devices={devices} busy={busy} onToggle={onToggle} />
 }
 
 function OffBand({ busy, onToggle }: BandProps): React.JSX.Element {
@@ -213,47 +227,91 @@ function ReconnectButton(): React.JSX.Element {
   )
 }
 
-function OnBand(props: BandProps & { status: OnStatus }): React.JSX.Element {
-  const { status, busy, onToggle } = props
+/** The headline once it is on: what the phone watches, in a sentence. */
+function connectedHeadline(devices: ConnectedDevice[]): string {
+  if (devices.length === 0) return 'No phone is connected.'
+  if (devices.length > 1) return `${devices.length} devices are connected.`
+  const { watching } = devices[0]
+  return watching ? `Your phone is watching ${watching.title}.` : 'Your phone is connected.'
+}
+
+function ReachLine({ reach }: { reach: OnStatus['reach'] }): React.JSX.Element {
+  return (
+    <p className="rc-band__eyebrow">
+      <Wifi aria-hidden="true" className="rc-band__glyph" />
+      <span>
+        {reach === 'public' ? 'On — reachable from any browser' : 'On — reachable on this network'}
+      </span>
+    </p>
+  )
+}
+
+function OnBand(
+  props: BandProps & { status: OnStatus; devices: ConnectedDevice[] }
+): React.JSX.Element {
+  const { status, devices, busy, onToggle } = props
   return (
     <section className="rc-band" data-state="on">
       <div className="rc-band__head">
-        <Wifi aria-hidden="true" className="rc-band__glyph" />
         <div className="rc-band__headline">
-          <h2 className="rc-band__title">
-            {status.reach === 'public'
-              ? 'On — reachable from any browser'
-              : 'On — reachable on this network'}
-          </h2>
-          {status.reach === 'local-only' && (
-            <p className="rc-band__sub">
-              No public address: add an account token below to reach it from outside this network.
-            </p>
-          )}
+          <ReachLine reach={status.reach} />
+          <h2 className="rc-band__title">{connectedHeadline(devices)}</h2>
+          <p className="rc-band__sub">
+            Scan the code with your phone, then type the password. The code carries the address
+            only, never the password.
+          </p>
         </div>
-        <Button variant="danger" disabled={busy} onClick={() => onToggle(false)}>
-          Turn off
-        </Button>
+        <div className="rc-band__side">
+          <ConnectCode url={status.publicUrl ?? status.localUrl} />
+          <Button variant="danger" disabled={busy} onClick={() => onToggle(false)}>
+            Turn off
+          </Button>
+        </div>
       </div>
-      <ReachPanel address={status.publicUrl ?? status.localUrl} />
+      <AddressRows status={status} />
     </section>
   )
 }
 
-function ReachPanel({ address }: { address: string }): React.JSX.Element {
+/** Where a phone can reach the server, one hairline row per address. */
+function AddressRows({ status }: { status: OnStatus }): React.JSX.Element {
   return (
     <div className="rc-reach">
-      <div className="rc-address">
-        <span className="rc-label">Open this on your phone</span>
-        <div className="rc-address__row">
+      <dl className="rc-rows">
+        <AddressRow label="This network" address={status.localUrl} />
+        <AddressRow
+          label="Public tunnel"
+          address={status.publicUrl}
+          absent="Off. Add an account token in Settings."
+        />
+      </dl>
+      <p className="rc-consequence">
+        Anyone with this address and password can type into your terminals.
+      </p>
+    </div>
+  )
+}
+
+interface AddressRowProps {
+  label: string
+  address: string | null
+  absent?: string
+}
+
+function AddressRow({ label, address, absent }: AddressRowProps): React.JSX.Element {
+  return (
+    <div className="rc-row">
+      <dt className="rc-row__label">{label}</dt>
+      <dd className="rc-row__value">
+        {address === null ? (
+          <span className="rc-row__absent">{absent}</span>
+        ) : (
           <code className="rc-address__url">{address}</code>
-          <CopyButton value={address} label="Copy address" />
-        </div>
-        <p className="rc-consequence">
-          Anyone with this address and password can type into your terminals.
-        </p>
-      </div>
-      <ConnectCode url={address} />
+        )}
+      </dd>
+      {address !== null && (
+        <CopyButton value={address} label={`Copy ${label.toLowerCase()} address`} />
+      )}
     </div>
   )
 }
@@ -273,7 +331,7 @@ function ConnectCode({ url }: { url: string }): React.JSX.Element {
     <div className="rc-code">
       <QRCodeSVG
         value={url}
-        size={112}
+        size={152}
         {...QR_THEME_COLORS}
         title="Scan to connect this device"
         marginSize={2}
@@ -307,7 +365,7 @@ function ConnectedDevices(props: ConnectedDevicesProps): React.JSX.Element {
         </span>
       </div>
       {devices.length === 0 ? (
-        <p className="rc-devices__none">Nothing connected. Scan the code to add this phone.</p>
+        <NoDeviceExample />
       ) : (
         <ul className="rc-devices__list">
           {devices.map((device) => (
@@ -319,20 +377,47 @@ function ConnectedDevices(props: ConnectedDevicesProps): React.JSX.Element {
   )
 }
 
+/** A greyed example of the row a phone gets, above the one thing to do. */
+function NoDeviceExample(): React.JSX.Element {
+  return (
+    <div className="rc-devices__none">
+      <div className="rc-device rc-device--example" aria-hidden="true">
+        <Smartphone className="rc-device__glyph" />
+        <div className="rc-device__text">
+          <span className="rc-device__label">iPhone</span>
+          <span className="rc-device__meta">Watching Fix flaky login test · since 09:41</span>
+        </div>
+      </div>
+      <p className="rc-devices__hint">Nothing connected. Scan the code to add this phone.</p>
+    </div>
+  )
+}
+
 function DeviceRow(props: DeviceRowProps): React.JSX.Element {
   const { device, onDisconnect } = props
   return (
     <li className="rc-device">
-      <span className="rc-device__label">{device.label}</span>
-      <span className="rc-device__viewing">{device.viewing}</span>
-      <span className="rc-device__since">
-        <RelativeTime value={device.connectedAt} />
-      </span>
+      <Smartphone aria-hidden="true" className="rc-device__glyph" />
+      <div className="rc-device__text">
+        <span className="rc-device__label">{device.label}</span>
+        <span className="rc-device__meta">
+          <span className="rc-device__viewing">{watchingLine(device)}</span>
+          <span className="rc-device__since">
+            since <RelativeTime value={device.connectedAt} />
+          </span>
+        </span>
+      </div>
       <Button variant="ghost" size="sm" onClick={() => onDisconnect(device.id)}>
         Disconnect
       </Button>
     </li>
   )
+}
+
+function watchingLine({ watching }: ConnectedDevice): string {
+  if (!watching) return 'Not watching a terminal'
+  const where = watching.branch === null ? '' : ` · ${watching.branch}`
+  return `Watching ${watching.title}${where}`
 }
 
 // ── Configuration, demoted ──────────────────────────────────────────────────

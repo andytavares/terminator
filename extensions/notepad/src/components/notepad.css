@@ -11,6 +11,7 @@
   font-size: var(--tm-font-size-md);
 }
 
+/* The note list is part of the page, not a second sidebar: same surface, one hairline. */
 .notepad-view__sidebar {
   width: 260px;
   min-width: 180px;
@@ -19,7 +20,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--tm-bg-surface);
+  background: var(--tm-bg-base);
 }
 
 .notepad-view__editor {
@@ -35,8 +36,8 @@
   align-items: center;
   gap: 12px;
   padding: 0 16px 0 24px;
-  border-bottom: 1px solid var(--tm-overlay);
-  height: 48px;
+  border-bottom: 1px solid var(--tm-border);
+  height: 44px;
   flex-shrink: 0;
 }
 
@@ -170,6 +171,7 @@
   display: none;
 }
 
+/* List (up to 340px) plus rail (300px): below this the reading column drops under 420px. */
 .notepad-view__comments {
   flex: 1 1 0;
   min-height: 0;
@@ -532,7 +534,7 @@
 }
 
 .notepad-note-row--selected {
-  background: var(--tm-overlay);
+  background: var(--tm-bg-elevated);
 }
 
 .notepad-note-row__title {
@@ -851,8 +853,10 @@
 }
 
 .notepad-view__editor-wrap .notepad-editor-cm .cm-content {
-  max-width: 68ch;
-  padding: 44px 56px 64px 72px;
+  width: 100%;
+  max-width: 620px;
+  box-sizing: border-box;
+  padding: 32px 28px 64px;
 }
 
 /* Source mode edits the raw Markdown, so it keeps the code face. */
