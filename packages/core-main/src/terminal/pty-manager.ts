@@ -90,19 +90,18 @@ function assertUsableCwd(cwd: string): void {
   if (!isDirectory) throw new MissingCwdError(cwd)
 }
 
-/** The app's environment, plus what the terminal supports, plus the session's own variables. */
-function shellEnv(sessionEnv: Record<string, string> = {}): Record<string, string> {
-  // xterm.js draws 24-bit colour. Without COLORTERM, programs snap theirs to 256 colours.
-  return { ...(process.env as Record<string, string>), COLORTERM: 'truecolor', ...sessionEnv }
-}
-
 function spawnPtySession(opts: SpawnSessionOptions): ActiveSession {
   const ptyProcess = pty.spawn(opts.shell, opts.args ?? ['-l'], {
     name: 'xterm-256color',
     cols: 80,
     rows: 24,
     cwd: opts.cwd,
-    env: shellEnv(opts.env),
+    // xterm.js draws 24-bit colour. Without COLORTERM, programs snap theirs to 256 colours.
+    env: {
+      ...(process.env as { [key: string]: string }),
+      COLORTERM: 'truecolor',
+      ...(opts.env ?? {}),
+    },
   })
   return {
     pty: ptyProcess,
