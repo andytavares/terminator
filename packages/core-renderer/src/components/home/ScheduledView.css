@@ -8,6 +8,15 @@
   align-content: start;
   gap: var(--tm-space-3);
   padding: var(--tm-space-4) var(--tm-space-6) var(--tm-space-6);
+  container-type: inline-size;
+}
+
+/* In a narrow window Workspace (2nd) and Last run (5th) go, so Run now and the menu stay on
+   screen. The positions follow the column order in ScheduledView.tsx's useColumns. */
+@container (max-width: 640px) {
+  .scheduled .tmui-data-table :is(th, td):is(:nth-child(2), :nth-child(5)) {
+    display: none;
+  }
 }
 
 .scheduled__summary {
