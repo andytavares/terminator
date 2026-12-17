@@ -135,6 +135,52 @@ describe('GET /api/terminals, an open ask', () => {
   })
 })
 
+const ASK = {
+  question: 'Do you want to create a.txt?',
+  options: [
+    { number: 1, label: 'Yes' },
+    { number: 2, label: 'No' },
+  ],
+}
+
+const answer = (sessionId: string, number: unknown) =>
+  app.inject({
+    method: 'POST',
+    url: `/api/terminals/${sessionId}/answer`,
+    payload: { number },
+  })
+
+describe('POST /api/terminals/:sessionId/answer', () => {
+  it('types the number of an offered answer into the terminal, once', async () => {
+    ptyManager.addSession({ sessionId: 'app-1', cwd: '/repo', choicePrompt: ASK })
+    const res = await answer('app-1', 2)
+    expect(res.statusCode).toBe(200)
+    expect(ptyManager.write).toHaveBeenCalledTimes(1)
+    expect(ptyManager.write).toHaveBeenCalledWith('app-1', '2')
+  })
+
+  it('refuses a number the open question does not offer, and types nothing', async () => {
+    ptyManager.addSession({ sessionId: 'app-1', cwd: '/repo', choicePrompt: ASK })
+    expect((await answer('app-1', 3)).statusCode).toBe(409)
+    expect(ptyManager.write).not.toHaveBeenCalled()
+  })
+
+  it('refuses when the terminal has no open question, as after it was answered', async () => {
+    ptyManager.addSession({ sessionId: 'app-1', cwd: '/repo' })
+    expect((await answer('app-1', 1)).statusCode).toBe(409)
+    expect(ptyManager.write).not.toHaveBeenCalled()
+  })
+
+  it('answers 400 for a payload that is not a number from 1 to 9', async () => {
+    ptyManager.addSession({ sessionId: 'app-1', cwd: '/repo', choicePrompt: ASK })
+    expect((await answer('app-1', '1; rm -rf ~')).statusCode).toBe(400)
+  })
+
+  it('answers 404 for an unknown terminal', async () => {
+    expect((await answer('missing', 1)).statusCode).toBe(404)
+  })
+})
+
 describe('GET /api/terminals/:sessionId', () => {
   it('returns 404 for unknown session', async () => {
     const res = await app.inject({ method: 'GET', url: '/api/terminals/nope' })

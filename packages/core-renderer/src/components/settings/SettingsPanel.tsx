@@ -16,6 +16,7 @@ import { WorkspaceSettings } from './WorkspaceSettings'
 import { ExtensionsSection } from './ExtensionsSection'
 import { useWorkspaceStore } from '../../stores/workspace.store'
 import { recordUse } from '../../usage/record'
+import { AskDockHost } from '../../shell/AskDockHost'
 import type { SettingsSection as Section } from '../../stores/settings-panel.store'
 import '@terminator/extension-ui/settings-fields.css'
 import './SettingsPanel.css'
@@ -34,9 +35,7 @@ export function SettingsPanel({
   workspaceId,
 }: Props): React.JSX.Element {
   const activeWorkspaceId = useShownWorkspaceId(workspaceId)
-  const [section, setSection] = useState<Section>(
-    initialSection === 'workspace' && !activeWorkspaceId ? 'global' : initialSection
-  )
+  const [section, setSection] = useOpenSection(initialSection, activeWorkspaceId)
   const [query, setQuery] = useState('')
   useRecordShown(section)
   useCloseOnEscapeOutsideOverlays(onClose)
@@ -56,6 +55,7 @@ export function SettingsPanel({
           <SectionContent section={section} workspaceId={activeWorkspaceId} query={query} />
         </div>
       </div>
+      <AskDockHost overSettings />
     </section>
   )
 }
@@ -76,6 +76,16 @@ function SettingsHeader({ query, onQuery, onClose }: HeaderProps): React.JSX.Ele
       <h2 className="settings-panel__title">Settings</h2>
       <SettingsSearchField query={query} onChange={onQuery} />
     </header>
+  )
+}
+
+/** This workspace falls back to the first page when no workspace is shown. */
+function useOpenSection(
+  initialSection: Section,
+  workspaceId: string | null
+): [Section, (section: Section) => void] {
+  return useState<Section>(
+    initialSection === 'workspace' && !workspaceId ? 'global' : initialSection
   )
 }
 

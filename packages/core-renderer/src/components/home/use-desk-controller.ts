@@ -178,11 +178,13 @@ export function useDeskController(desk: DeskState): DeskController {
   return { cursor, handlers, onCommand }
 }
 
-/** Closes the snooze menu, else the opened ask, else the thread drawer. */
-function closeInnermost(cursor: DeskCursor, handlers: AskHandlers): void {
+/** Leaves an open task page, which hides Today's asks; else closes the snooze menu, else the
+ * opened ask. */
+export function closeInnermost(cursor: DeskCursor, handlers: AskHandlers): void {
+  const selection = useDeskSelection.getState()
+  if (selection.openThreadKey !== null) return selection.closeThread()
   if (cursor.snoozingId !== null) return handlers.closeSnoozeMenu()
-  if (cursor.expandedId !== null) return handlers.collapse()
-  useDeskSelection.getState().closeThread()
+  if (cursor.expandedId !== null) handlers.collapse()
 }
 
 /** What a key does to the selected ask. */

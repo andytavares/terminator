@@ -82,43 +82,21 @@ describe('getWsTicket', () => {
   })
 })
 
-/** A socket that records what it was sent and closes on request; the test opens it. */
-class FakeSocket extends EventTarget {
-  static last: FakeSocket | null = null
-  readonly sent: string[] = []
-  closed = false
-  constructor(readonly url: string) {
-    super()
-    FakeSocket.last = this
-  }
-  send(data: string) {
-    if (this.closed) throw new Error('sent on a closed socket')
-    this.sent.push(data)
-  }
-  close() {
-    this.closed = true
-  }
-}
-
-describe('sendToTerminal', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals()
-    FakeSocket.last = null
+describe('answerTerminal', () => {
+  it('POSTs the chosen number to the terminal, which types it once', async () => {
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ ok: true }) })
+    const { answerTerminal } = await import('../../../src/api/remote-client')
+    await answerTerminal('s-ask', 2)
+    const [url, opts] = mockFetch.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('/api/terminals/s-ask/answer')
+    expect(opts.method).toBe('POST')
+    expect(JSON.parse(opts.body as string)).toEqual({ number: 2 })
   })
 
-  it('sends the keys over the terminal socket once it opens, then closes it', async () => {
-    vi.stubGlobal('WebSocket', FakeSocket)
-    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ ticket: 'ticket abc' }) })
-    const { sendToTerminal } = await import('../../../src/api/remote-client')
-
-    await sendToTerminal('s-ask', '1')
-    const socket = FakeSocket.last as FakeSocket
-    expect(socket.sent).toEqual([])
-    socket.dispatchEvent(new Event('open'))
-
-    expect(socket.url).toBe(`ws://${location.host}/ws/terminals/s-ask?ticket=ticket%20abc`)
-    expect(socket.sent).toEqual(['1'])
-    expect(socket.closed).toBe(true)
+  it('rejects when the desktop refuses the answer, as for a question already answered', async () => {
+    mockFetch.mockResolvedValueOnce({ ok: false, status: 409 })
+    const { answerTerminal } = await import('../../../src/api/remote-client')
+    await expect(answerTerminal('s-ask', 2)).rejects.toThrow('409')
   })
 })
 

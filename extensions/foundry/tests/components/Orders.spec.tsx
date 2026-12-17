@@ -111,6 +111,12 @@ function theQuestionAsThePageTests() {
     expect(within(sheet).queryByText('Log the limit a request hit')).toBeNull()
   })
 
+  it('counts under Orders only the rows listed there, not the orders on a sheet', async () => {
+    mount([row({ id: 'WO-1', standing: standing({ turn: 'you' }) }), row({ id: 'WO-2' })])
+    const heading = await screen.findByRole('heading', { name: /^Orders/ })
+    expect(heading.textContent).toBe('Orders1')
+  })
+
   it('shows no sheet when nothing waits on you', async () => {
     mount([row()])
     await screen.findByText('Refuse an expired refresh token')

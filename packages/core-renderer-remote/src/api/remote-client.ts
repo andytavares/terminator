@@ -59,17 +59,14 @@ export function terminalSocketUrl(sessionId: string, ticket: string): string {
   return `${protocol}//${location.host}/ws/terminals/${sessionId}?ticket=${encodeURIComponent(ticket)}`
 }
 
-/** Types the keys into the terminal through a socket of its own, closed once they are sent. */
-export async function sendToTerminal(sessionId: string, keys: string): Promise<void> {
-  const socket = new WebSocket(terminalSocketUrl(sessionId, await getWsTicket(sessionId)))
-  socket.addEventListener(
-    'open',
-    () => {
-      socket.send(keys)
-      socket.close()
-    },
-    { once: true }
-  )
+/** Answers the terminal's open numbered question; the desktop types the number once. */
+export async function answerTerminal(sessionId: string, number: number): Promise<void> {
+  const res = await apiFetch(`/api/terminals/${sessionId}/answer`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ number }),
+  })
+  if (!res.ok) throw new Error(`answerTerminal failed: ${res.status}`)
 }
 
 export interface Workspace {

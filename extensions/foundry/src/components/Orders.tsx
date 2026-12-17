@@ -776,7 +776,7 @@ function OrderList({ rows, answering, onOpen, onAnswer, onStartFromTicket }: Ord
         </section>
       )}
       <h2 className="fdry-list-h">
-        Orders<span className="fdry-cnt">{rows.length}</span>
+        Orders<span className="fdry-cnt">{others.length}</span>
       </h2>
       <ul className="fdry-orders">
         {others.map((row) => (

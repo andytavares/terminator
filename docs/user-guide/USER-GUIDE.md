@@ -544,7 +544,7 @@ A session shows its branch's linked ticket by default. Right-click a session's t
 
 ![The Wall](screenshots/12-overview-screen.png)
 
-**Wall** (`Cmd+Shift+E`) shows every open terminal as a live tile. The tile is named by repo, branch and session, with its ticket or description underneath. Sessions that wait on you are pinned double-width in a **Needs you** band at the top, with an amber border. Everything else follows, ordered by state unless **Then by** says otherwise. **Recently opened** orders by when you last opened each one. **Task** puts the tiles of one task together under a band with the task's name and the number of repos and terminals it spans. A change across `terminator`, `api-gateway` and `web-console` reads as one block. Terminals in no task follow. A tile still answers in place. Output never moves a tile.
+**Wall** (`Cmd+Shift+E`) shows every open terminal as a live tile. The tile is named by repo, branch and session, with its ticket or description underneath. By default **Then by** is **Task**, so the tiles of one task sit together. Each task gets a band with its name and the number of repos and terminals it spans. A change across `terminator`, `api-gateway` and `web-console` reads as one block. In each band, a tile that waits on you comes first, double-width with an amber border. Terminals in no task follow. **State** orders by state instead, with waiting sessions pinned in a **Needs you** band at the top. **Recently opened** orders by when you last opened each one. A tile still answers in place. Output never moves a tile.
 
 Open a session from anywhere: a work thread's drawer, a tile, the sidebar, a tab, Quick Actions, or a notification. You land in its terminal with the cursor in it, ready to type.
 
@@ -1225,7 +1225,7 @@ Vault is a **GTD + Bullet Journal + PARA** productivity extension. A SQLite data
 
 ### Opening Vault
 
-Click the **calendar icon** in the sidebar header icon row. Or press **`Cmd+Shift+Space`**, the global quick-capture hotkey (works from any screen).
+Click **Vault** in the deck. Or press **`Cmd+Shift+Space`**, the global quick-capture hotkey (works from any screen).
 
 ### Sidebar sections
 

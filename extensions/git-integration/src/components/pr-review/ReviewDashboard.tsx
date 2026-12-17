@@ -608,11 +608,10 @@ function LoadProblems({ dash, openPicker }: { dash: Dashboard; openPicker: () =>
 
 const ALL_REPOSITORIES = ''
 
-/** The repository the page shows: the one chosen, else the workspace's own, else all of them. */
-function useRepoFilter(prs: DashboardPR[], repoRoot: string | null) {
+/** The repository the page shows: the one chosen, else all of them. */
+function useRepoFilter(prs: DashboardPR[]) {
   const [chosen, setChosen] = useState<string | null>(null)
-  const workspaceRepo = prs.find((pr) => repoRoot && pr.localRepoRoot === repoRoot)?.repo
-  const repo = chosen ?? workspaceRepo ?? ALL_REPOSITORIES
+  const repo = chosen ?? ALL_REPOSITORIES
   const repos = [...new Set(prs.map((pr) => pr.repo))].sort()
   const shown = choose(
     repo === ALL_REPOSITORIES,
@@ -624,9 +623,9 @@ function useRepoFilter(prs: DashboardPR[], repoRoot: string | null) {
 
 type RepoFilterState = ReturnType<typeof useRepoFilter>
 
-function useDashboard(repoRoot: string | null) {
+function useDashboard() {
   const dash = useDashboardData()
-  const filter = useRepoFilter(dash.data.prs, repoRoot)
+  const filter = useRepoFilter(dash.data.prs)
   const settings = useReviewSettings(dash.load)
   const { cloneStatus, handleClone } = useClone(settings.cloneFolder)
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -647,9 +646,9 @@ function useDashboard(repoRoot: string | null) {
   return { dash, settings, filter, groups, ctx, pickerOpen, setPickerOpen, handleSaved }
 }
 
-/** The review page: the band's Reviews view shows every repository, a workspace its own first. */
-export function ReviewDashboard(props: { repoRoot?: string | null }): React.JSX.Element {
-  const d = useDashboard(props.repoRoot ?? null)
+/** The review page, over every repository the operator chose. */
+export function ReviewDashboard(): React.JSX.Element {
+  const d = useDashboard()
   const [activeTab, setActiveTab] = useState<Tab>('needs')
   const { dash } = d
   const openPicker = () => d.setPickerOpen(true)

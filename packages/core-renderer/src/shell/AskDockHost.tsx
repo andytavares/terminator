@@ -2,6 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { create } from 'zustand'
 import { AskDock, type AskDockAnswer } from '@terminator/extension-ui'
 import { useExtensionRegistry } from '../extensions/registry'
+import { useSettingsPanel } from '../stores/settings-panel.store'
+import { useDeskSelection } from '../components/home/desk-selection'
+import { useHomeView } from '../components/home/home-view'
 import { useDeskModel } from '../components/home/useDeskModel'
 import { openAsk, runAskAction } from '../components/home/desk-actions'
 import { SnoozeMenu } from '../components/home/SnoozeMenu'
@@ -24,10 +27,22 @@ export function focusAskDock(): boolean {
   return useDockFocus.getState().focus?.() ?? false
 }
 
-/** The oldest open ask, at the foot of the stage on every place but Home, which shows its own. */
-export function AskDockHost(): React.JSX.Element | null {
+/** The oldest open ask, at the foot of the stage, or of Settings while Settings hides the stage.
+ * Home's Today shows its own asks, so the dock stays away while Today shows. */
+export function AskDockHost({ overSettings = false }: { overSettings?: boolean }) {
+  const settingsOpen = useSettingsPanel((s) => s.section !== null)
   const onHome = useExtensionRegistry((s) => s.activeGlobalTabId === HOME_TAB_ID)
-  return onHome ? null : <OldestAsk />
+  const homeShowsToday = useHomeShowsToday()
+  if (settingsOpen !== overSettings) return null
+  if (!overSettings && onHome && homeShowsToday) return null
+  return <OldestAsk />
+}
+
+/** Home shows Today, with its asks, unless a task page or another view replaces it. */
+function useHomeShowsToday(): boolean {
+  const taskOpen = useDeskSelection((s) => s.openThreadKey !== null)
+  const view = useHomeView((s) => s.view)
+  return !taskOpen && view === 'desk'
 }
 
 const bySince = (a: DeskAsk, b: DeskAsk): number => Date.parse(a.since) - Date.parse(b.since)
@@ -117,9 +132,10 @@ function useDockFocusWhile(answerable: boolean, dock: React.RefObject<HTMLElemen
   }, [answerable, dock])
 }
 
-// A dialog or a menu owns its keys, as a field or a terminal owns typing.
+// A dialog or a menu owns its keys, as a field or a terminal owns typing. The design system's
+// modals are native <dialog> elements, which carry no role attribute.
 const OWNS_KEYS =
-  'input, textarea, select, [contenteditable], .xterm, [role="dialog"], [role="menu"]'
+  'input, textarea, select, [contenteditable], .xterm, dialog, [role="dialog"], [role="menu"]'
 
 function ownsKeys(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(OWNS_KEYS) !== null

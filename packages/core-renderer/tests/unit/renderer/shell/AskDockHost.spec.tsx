@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, renderHook, screen } from '@testing-library/react'
+import { render, renderHook, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fact } from '../sidebar/fixtures/facts'
 import { resetStore } from '../../../../../test-support/src/renderer-stores'
@@ -11,6 +11,9 @@ import { useKeyboardShortcuts } from '../../../../src/hooks/useKeyboardShortcuts
 import { useExtensionRegistry } from '../../../../src/extensions/registry'
 import { useHomeFeedStore } from '../../../../src/stores/home-feed.store'
 import { useDismissalsStore } from '../../../../src/home/dismissals'
+import { useDeskSelection } from '../../../../src/components/home/desk-selection'
+import { useHomeView } from '../../../../src/components/home/home-view'
+import { useSettingsPanel } from '../../../../src/stores/settings-panel.store'
 
 const state = vi.hoisted(() => ({ facts: [] as SessionFacts[] }))
 const answerChoice = vi.hoisted(() => vi.fn(() => true))
@@ -54,6 +57,9 @@ beforeEach(() => {
   useHomeFeedStore.setState({ asks: [], facets: [], measures: [], focus: [] })
   useDismissalsStore.setState({ entries: {} })
   resetStore(useExtensionRegistry)
+  useDeskSelection.setState({ openThreadKey: null })
+  useHomeView.setState({ view: 'desk' })
+  useSettingsPanel.getState().close()
 })
 
 describe('AskDockHost — which ask it shows', () => {
@@ -74,9 +80,54 @@ describe('AskDockHost — which ask it shows', () => {
     expect(screen.queryByRole('region', { name: 'Create BoardScreen.tsx?' })).toBeNull()
   })
 
+  it.each([
+    ['a task page is open', () => useDeskSelection.setState({ openThreadKey: 't1' })],
+    ['Insights is shown', () => useHomeView.setState({ view: 'insights' })],
+  ])('shows the dock on Home while %s, since Today and its asks are not', (_, show) => {
+    state.facts = [asking('s1', 'Create BoardScreen.tsx?', 3)]
+    useExtensionRegistry.setState({ activeGlobalTabId: 'core.home' })
+    show()
+    render(<AskDockHost />)
+    expect(screen.getByRole('region', { name: 'Create BoardScreen.tsx?' })).toBeTruthy()
+  })
+})
+
+describe('AskDockHost — no ask', () => {
   it('shows nothing when no ask is open', () => {
     render(<AskDockHost />)
     expect(screen.queryByRole('region')).toBeNull()
+  })
+})
+
+describe('AskDockHost — over Settings', () => {
+  it('moves the dock from the hidden stage to the foot of Settings', () => {
+    state.facts = [asking('s1', 'Create BoardScreen.tsx?', 3)]
+    useSettingsPanel.getState().open()
+    render(
+      <>
+        <div data-testid="stage">
+          <AskDockHost />
+        </div>
+        <div data-testid="settings">
+          <AskDockHost overSettings />
+        </div>
+      </>
+    )
+    expect(within(screen.getByTestId('stage')).queryByRole('region')).toBeNull()
+    expect(screen.getByRole('region', { name: 'Create BoardScreen.tsx?' })).toBeTruthy()
+  })
+
+  it('answers a number once, from the dock that shows', async () => {
+    state.facts = [asking('s1', 'Create BoardScreen.tsx?', 3)]
+    useSettingsPanel.getState().open()
+    render(
+      <>
+        <AskDockHost />
+        <AskDockHost overSettings />
+      </>
+    )
+    await userEvent.keyboard('2')
+    expect(answerChoice).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -97,6 +148,23 @@ describe('AskDockHost — number keys', () => {
       </>
     )
     await userEvent.click(screen.getByRole('textbox', { name: 'Search' }))
+    await userEvent.keyboard('2')
+    expect(answerChoice).not.toHaveBeenCalled()
+  })
+})
+
+describe('AskDockHost — number keys others own', () => {
+  it('leaves a number pressed in an open dialog to the dialog', async () => {
+    state.facts = [asking('s1', 'Create BoardScreen.tsx?', 3)]
+    render(
+      <>
+        <dialog open aria-label="Remove branch">
+          <button type="button">Remove</button>
+        </dialog>
+        <AskDockHost />
+      </>
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Remove' }))
     await userEvent.keyboard('2')
     expect(answerChoice).not.toHaveBeenCalled()
   })

@@ -17,6 +17,8 @@ const CreateTerminalSchema = z.object({
   scrollbackLimit: z.number().int().min(1000).max(100000).optional().default(10000),
 })
 
+const AnswerSchema = z.object({ number: z.number().int().min(1).max(9) })
+
 const ResizeSchema = z.object({
   cols: z.number().int().positive(),
   rows: z.number().int().positive(),
@@ -71,6 +73,7 @@ export async function registerTerminalRoutes(
   registerCollectionRoutes(app, context)
   registerSessionRoutes(app, context)
   registerSessionUpdateRoutes(app, context)
+  registerAnswerRoute(app, context.ptyManager)
   registerTerminalSocket(app, context)
   return { cleanup: () => streams.cleanup() }
 }
@@ -252,6 +255,24 @@ function registerSessionUpdateRoutes(app: FastifyInstance, context: TerminalRout
       return reply.status(404).send({ error: 'NOT_FOUND' })
     }
     return reply.status(201).send({ ticket: ticketStore.createTicket(sessionId, 'terminal') })
+  })
+}
+
+/** The phone answers an open numbered question here rather than over a viewer socket, so the
+ * answer is typed once, whether or not another viewer holds the terminal's keyboard. */
+function registerAnswerRoute(app: FastifyInstance, ptyManager: PtyManagerAPI): void {
+  app.post<SessionParams>('/api/terminals/:sessionId/answer', async (request, reply) => {
+    const { sessionId } = request.params
+    const session = await ptyManager.getSession(sessionId)
+    if (!session) return reply.status(404).send({ error: 'NOT_FOUND' })
+    const result = AnswerSchema.safeParse(request.body)
+    if (!result.success) {
+      return reply.status(400).send({ error: 'VALIDATION_ERROR', message: result.error.message })
+    }
+    const offered = session.choicePrompt?.options.some((o) => o.number === result.data.number)
+    if (!offered) return reply.status(409).send({ error: 'NOT_OFFERED' })
+    ptyManager.write(sessionId, String(result.data.number))
+    return { ok: true }
   })
 }
 

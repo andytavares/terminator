@@ -280,13 +280,6 @@ describe('ReviewDashboard — the repository filter', () => {
     expect(screen.queryByTestId('row-210')).toBeNull()
     expect(screen.getByTestId('row-400')).toBeTruthy()
   })
-
-  it("starts on the workspace's repository when opened for one", async () => {
-    mockInvoke({ prs: [pr210, apiPr], login: 'a', fetchedAt: new Date().toISOString() })
-    render(<ReviewDashboard repoRoot="/repo/api" />)
-    await screen.findByTestId('row-400')
-    expect(screen.queryByTestId('row-210')).toBeNull()
-  })
 })
 
 describe('ReviewDashboard — sorts each section with the chosen sort', () => {

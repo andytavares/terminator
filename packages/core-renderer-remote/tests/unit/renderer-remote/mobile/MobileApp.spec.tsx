@@ -9,7 +9,7 @@ const mockListTerminals = vi.fn()
 const mockGetWsTicket = vi.fn()
 
 const mockAssignTerminalWorkspace = vi.fn()
-const mockSendToTerminal = vi.fn()
+const mockAnswerTerminal = vi.fn()
 
 vi.mock('../../../../src/api/remote-client', () => ({
   listWorkspaces: mockListWorkspaces,
@@ -17,7 +17,7 @@ vi.mock('../../../../src/api/remote-client', () => ({
   getWsTicket: mockGetWsTicket,
   createTerminal: vi.fn(),
   assignTerminalWorkspace: mockAssignTerminalWorkspace,
-  sendToTerminal: mockSendToTerminal,
+  answerTerminal: mockAnswerTerminal,
 }))
 
 vi.mock('../../../../src/components/MobileTerminalList', () => ({
@@ -33,6 +33,7 @@ vi.mock('../../../../src/components/MobileTerminalList', () => ({
           <li key={t.sessionId}>{t.sessionId}</li>
         ))}
       </ul>
+      <p>{list.terminals.filter((t) => t.choicePrompt).length} asking</p>
       <button onClick={() => list.onSelectTerminal({ sessionId: 's1', cwd: '/tmp' })}>
         open terminal
       </button>
@@ -77,7 +78,7 @@ beforeEach(() => {
   mockListTerminals.mockResolvedValue([])
   mockGetWsTicket.mockResolvedValue('ticket-xyz')
   mockAssignTerminalWorkspace.mockResolvedValue(undefined)
-  mockSendToTerminal.mockResolvedValue(undefined)
+  mockAnswerTerminal.mockResolvedValue(undefined)
   vi.clearAllMocks()
 })
 
@@ -184,8 +185,11 @@ describe('MobileApp, bug report', () => {
   })
 })
 
+const ASK = { question: 'Create a.txt?', options: [{ number: 1, label: 'Yes' }] }
+const asking = (sessionId: string) => ({ ...terminal(sessionId), choicePrompt: ASK })
+
 describe('MobileApp, an ask', () => {
-  it('types the chosen number into the asking terminal, then reads the terminals again', async () => {
+  it('sends the chosen number to the asking terminal, then reads the terminals again', async () => {
     const user = userEvent.setup()
     mockListTerminals.mockResolvedValueOnce([terminal('s1')]).mockResolvedValue([terminal('s2')])
     const { MobileApp } = await import('../../../../src/MobileApp')
@@ -195,6 +199,18 @@ describe('MobileApp, an ask', () => {
     await user.click(screen.getByRole('button', { name: 'answer 1' }))
 
     await screen.findByText('s2')
-    expect(mockSendToTerminal).toHaveBeenCalledWith('s1', '1')
+    expect(mockAnswerTerminal).toHaveBeenCalledWith('s1', 1)
+  })
+
+  it('stops offering a question it answered while the desktop still reports it', async () => {
+    const user = userEvent.setup()
+    mockListTerminals.mockResolvedValue([asking('s1')])
+    const { MobileApp } = await import('../../../../src/MobileApp')
+    render(<MobileApp />)
+    await screen.findByText('1 asking')
+
+    await user.click(screen.getByRole('button', { name: 'answer 1' }))
+
+    await screen.findByText('0 asking')
   })
 })
