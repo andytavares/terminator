@@ -1,0 +1,20 @@
+extensions/remote-control/src/components/PasswordField.tsx
+  s_7700bf67abda57::t_98aca0f081e8bc 113
+  s_7700bf67abda57::t_b54135594c623d 85,88,110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "911a6d6a1fffacbbfb7fee87a3f2dcd6d34ada98",
+  "prompts": {},
+  "sessions": {
+    "s_7700bf67abda57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "384aff1e-98ad-420d-9070-8da3515d5b3f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
