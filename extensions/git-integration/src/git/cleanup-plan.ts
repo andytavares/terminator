@@ -1,3 +1,4 @@
+import { plural } from '@terminator/extension-sdk'
 import type { LocalInventoryRow } from './local-inventory.js'
 import type { RemoveItem } from './remove-local.js'
 
@@ -46,8 +47,6 @@ interface PlanInput {
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`
-
 /** Whether any rule is on, so a refresh knows to plan at all. */
 export function anyCleanupRuleOn(settings: CleanupSettings): boolean {
   return (
@@ -70,7 +69,9 @@ function removalReason(row: LocalInventoryRow, input: PlanInput): string | null 
 
 function idleReason(row: LocalInventoryRow, limitDays: number, now: number): string | null {
   const idleDays = Math.floor((now - Math.max(row.modifiedAt ?? 0, row.lastCommitAt)) / DAY_MS)
-  return limitDays > 0 && idleDays >= limitDays ? `Idle for ${plural(idleDays, 'day')}` : null
+  return limitDays > 0 && idleDays >= limitDays
+    ? `Idle for ${idleDays} ${plural(idleDays, 'day')}`
+    : null
 }
 
 /** Why the row holds work the keep setting protects; null when removing it loses none. */
@@ -78,9 +79,11 @@ function keepReason(row: LocalInventoryRow, keep: KeepMode): string | null {
   if (row.locked) return 'Locked'
   const { tracked = 0, untracked = 0 } = row.changes ?? {}
   if (keep === 'edited-tracked')
-    return tracked > 0 ? `${plural(tracked, 'edited tracked file')}` : null
-  if (tracked + untracked > 0) return `${plural(tracked + untracked, 'uncommitted change')}`
-  if (keep === 'any-local' && row.ahead > 0) return `${plural(row.ahead, 'unpushed commit')}`
+    return tracked > 0 ? `${tracked} ${plural(tracked, 'edited tracked file')}` : null
+  if (tracked + untracked > 0)
+    return `${tracked + untracked} ${plural(tracked + untracked, 'uncommitted change')}`
+  if (keep === 'any-local' && row.ahead > 0)
+    return `${row.ahead} ${plural(row.ahead, 'unpushed commit')}`
   return null
 }
 

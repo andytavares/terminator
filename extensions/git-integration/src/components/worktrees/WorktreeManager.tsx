@@ -1,3 +1,4 @@
+import { plural } from '@terminator/extension-sdk/plain'
 import React, { useCallback, useEffect, useState } from 'react'
 import { Lock, RefreshCw, Trash2 } from 'lucide-react'
 import {
@@ -74,8 +75,6 @@ const rowKey = (row: ViewRow): string =>
   `${row.repoRoot}\n${row.branch ?? `detached:${row.worktreePath}`}`
 
 const rowName = (row: ViewRow): string => row.branch ?? '(detached)'
-
-const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`
 
 /** main, the current checkout and an open terminal block a row's removal. */
 function isBlockedRow(row: ViewRow): boolean {
@@ -229,7 +228,10 @@ function lossLines(row: ViewRow): LossLine[] {
   const lines: LossLine[] = []
   const changes = changeCount(row)
   if (changes > 0)
-    lines.push({ text: `Deletes ${plural(changes, 'uncommitted change')}`, warning: true })
+    lines.push({
+      text: `Deletes ${changes} ${plural(changes, 'uncommitted change')}`,
+      warning: true,
+    })
   if (row.locked) lines.push({ text: 'Unlocks it', warning: false })
   lines.push({ text: row.merged ? 'Merged' : 'Not merged: its commits go', warning: false })
   return lines
@@ -266,7 +268,7 @@ function RemoveDialog(props: RemoveDialogProps): React.JSX.Element {
   const count = props.rows.length
   return (
     <Dialog
-      title={`Remove ${plural(count, 'worktree')}?`}
+      title={`Remove ${count} ${plural(count, 'worktree')}?`}
       onDismiss={props.onCancel}
       actions={[
         { label: 'Cancel', onSelect: props.onCancel },
@@ -305,7 +307,7 @@ function RemovalNoteView(props: { note: RemovalNote }): React.JSX.Element {
   const { removed, kept } = props.note
   return (
     <div role="status" className="wt-note">
-      <span>{`Removed ${plural(removed, 'worktree')}.`}</span>
+      <span>{`Removed ${removed} ${plural(removed, 'worktree')}.`}</span>
       {kept.length > 0 && <span>{` Kept ${kept.length}:`}</span>}
       {kept.length > 0 && (
         <ul className="wt-kept-list">
@@ -345,7 +347,9 @@ function DetailLine(props: { row: ViewRow }): React.JSX.Element {
     row.worktreePath === null ? 'Branch only' : relativePath(row.repoRoot, row.worktreePath)
   return (
     <div className="wt-line wt-muted">
-      {changes > 0 && <span className="wt-warning">{plural(changes, 'uncommitted change')}</span>}
+      {changes > 0 && (
+        <span className="wt-warning">{`${changes} ${plural(changes, 'uncommitted change')}`}</span>
+      )}
       <span className="wt-ellipsis" title={place}>
         {place}
       </span>
@@ -408,7 +412,7 @@ function GroupSummary({ group, onSelectStale }: GroupSummaryProps): React.JSX.El
       <span className="wt-muted wt-ellipsis" title={repoRoot}>
         {repoRoot}
       </span>
-      <span className="wt-muted">{plural(group.rows.length, 'worktree')}</span>
+      <span className="wt-muted">{`${group.rows.length} ${plural(group.rows.length, 'worktree')}`}</span>
       {stale > 0 && (
         <Button variant="secondary" size="sm" onClick={() => onSelectStale(group)}>
           {`${stale} can go`}
@@ -431,8 +435,8 @@ function tableGroups(groups: WorktreeGroup[], selection: Selection): DataTableGr
 /** "N worktrees in M workspaces. K can go.", without the workspaces for one repository. */
 function summarySentence(groups: WorktreeGroup[], allWorkspaces: boolean): string {
   const rows = groups.flatMap((group) => group.rows)
-  const where = allWorkspaces ? ` in ${plural(groups.length, 'workspace')}` : ''
-  return `${plural(rows.length, 'worktree')}${where}. ${rows.filter(isStaleRow).length} can go.`
+  const where = allWorkspaces ? ` in ${groups.length} ${plural(groups.length, 'workspace')}` : ''
+  return `${rows.length} ${plural(rows.length, 'worktree')}${where}. ${rows.filter(isStaleRow).length} can go.`
 }
 
 interface ToolbarProps {
@@ -522,7 +526,7 @@ function CleanupReportView(props: { report: CleanupReport }): React.JSX.Element 
   return (
     <section className="wt-report" aria-label="Cleanup report">
       <h3 className="wt-report-title">
-        {`Cleanup removed ${plural(removed.length, 'worktree')} and kept ${kept.length}`}
+        {`Cleanup removed ${removed.length} ${plural(removed.length, 'worktree')} and kept ${kept.length}`}
         <span className="wt-muted"> by your rules in Settings</span>
       </h3>
       <ul className="wt-report-list">
