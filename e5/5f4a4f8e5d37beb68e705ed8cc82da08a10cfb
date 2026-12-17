@@ -1,0 +1,21 @@
+extensions/git-integration/tests/unit/worktrees-cleanup-ipc.spec.ts
+  s_9804c1d44c609f::t_63e9858a5e7db8 115-127,138,146
+  s_9804c1d44c609f::t_9cd876d7f8bc3b 2-4,114,128-137,139-145
+  s_9804c1d44c609f::t_3d3f6c07bb415a 147
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e55f4a4f8e5d37beb68e705ed8cc82da08a10cfb",
+  "prompts": {},
+  "sessions": {
+    "s_9804c1d44c609f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fce3fe87-d3ff-480d-b952-41f63830137c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
