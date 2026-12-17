@@ -112,6 +112,7 @@ function makeFakePtyManager() {
     pause: vi.fn(),
     resume: vi.fn(),
     resize: vi.fn(),
+    setChoicePrompt: vi.fn(),
     killAll: vi.fn(async () => sessions.clear()),
     getSessionIds: vi.fn(() => [...sessions.keys()]),
     cleanupOrphans: vi.fn(() => ({ cleanedCount: 2 })),
@@ -457,6 +458,24 @@ describe('registerTerminalHandlers — terminal:resize', () => {
     expect(ptyManager.resize).toHaveBeenCalledWith('s1', 120, 40)
     sendHandler('terminal:resize')({}, { sessionId: 's1', cols: -1, rows: 0 })
     expect(ptyManager.resize).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('registerTerminalHandlers — terminal:choice-prompt', () => {
+  useTerminalHandlers()
+
+  it('keeps the prompt the renderer reports, and ignores a malformed one', () => {
+    const prompt = {
+      question: 'Do you want to create a.txt?',
+      options: [{ number: 1, label: 'Yes' }],
+    }
+    sendHandler('terminal:choice-prompt')({}, { sessionId: 's1', prompt })
+    sendHandler('terminal:choice-prompt')({}, { sessionId: 's1', prompt: null })
+    sendHandler('terminal:choice-prompt')({}, { sessionId: 's1', prompt: { question: 'Go?' } })
+    expect(ptyManager.setChoicePrompt.mock.calls).toEqual([
+      ['s1', prompt],
+      ['s1', null],
+    ])
   })
 })
 

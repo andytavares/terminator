@@ -1,3 +1,4 @@
+import type { ChoicePrompt } from '../../../core-shared/src/types'
 import type {
   ReportFailure,
   ReportingStatus,
@@ -53,6 +54,24 @@ export async function getWsTicket(sessionId: string): Promise<string> {
   return data.ticket
 }
 
+export function terminalSocketUrl(sessionId: string, ticket: string): string {
+  const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
+  return `${protocol}//${location.host}/ws/terminals/${sessionId}?ticket=${encodeURIComponent(ticket)}`
+}
+
+/** Types the keys into the terminal through a socket of its own, closed once they are sent. */
+export async function sendToTerminal(sessionId: string, keys: string): Promise<void> {
+  const socket = new WebSocket(terminalSocketUrl(sessionId, await getWsTicket(sessionId)))
+  socket.addEventListener(
+    'open',
+    () => {
+      socket.send(keys)
+      socket.close()
+    },
+    { once: true }
+  )
+}
+
 export interface Workspace {
   id: string
   name: string
@@ -66,6 +85,11 @@ export interface TerminalSession {
   cwd: string
   createdAt: string
   workspaceId?: string
+  /** The task the terminal works on, as its tab is titled on the desktop. */
+  tabTitle?: string
+  branch?: string
+  /** The numbered question an agent shows in it, while one is open. */
+  choicePrompt?: ChoicePrompt | null
 }
 
 export async function listTerminals(): Promise<TerminalSession[]> {

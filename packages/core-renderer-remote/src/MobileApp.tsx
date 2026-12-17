@@ -4,14 +4,16 @@ import {
   listTerminals,
   createTerminal,
   assignTerminalWorkspace,
+  sendToTerminal,
 } from './api/remote-client'
 import type { Workspace, TerminalSession } from './api/remote-client'
 import { MobileTerminalList } from './components/MobileTerminalList'
 import { MobileTerminalView } from './components/MobileTerminalView'
 import { MobileBugReport } from './components/MobileBugReport'
+import { basename, terminalTitle } from './terminal-title'
 
-type Route =
-  { view: 'list' } | { view: 'terminal'; sessionId: string; cwd: string } | { view: 'report' }
+type TerminalRoute = { view: 'terminal'; sessionId: string; cwd: string }
+type Route = { view: 'list' } | TerminalRoute | { view: 'report' }
 
 export function MobileApp() {
   const [route, setRoute] = useState<Route>({ view: 'list' })
@@ -27,7 +29,7 @@ export function MobileApp() {
       refreshTerminals()
       setRoute({ view: 'list' })
     }
-    return <MobileTerminalView sessionId={route.sessionId} cwd={route.cwd} onBack={handleBack} />
+    return <TerminalScreen route={route} terminals={terminals} onBack={handleBack} />
   }
 
   if (route.view === 'report') return <MobileBugReport onBack={() => setRoute({ view: 'list' })} />
@@ -43,8 +45,33 @@ export function MobileApp() {
         refreshTerminals()
       }}
       onReportBug={() => setRoute({ view: 'report' })}
+      onAnswer={(sessionId, number) => void answerAsk(sessionId, number).then(refreshTerminals)}
     />
   )
+}
+
+interface TerminalScreenProps {
+  route: TerminalRoute
+  terminals: TerminalSession[]
+  onBack: () => void
+}
+
+/** The open terminal, headed by its task; a terminal just made is not listed yet, so its folder heads it. */
+function TerminalScreen({ route, terminals, onBack }: TerminalScreenProps) {
+  const shown = terminals.find((t) => t.sessionId === route.sessionId)
+  return (
+    <MobileTerminalView
+      sessionId={route.sessionId}
+      title={shown ? terminalTitle(shown) : basename(route.cwd)}
+      branch={shown?.branch}
+      onBack={onBack}
+    />
+  )
+}
+
+/** A bare digit answers a numbered prompt, as the desktop's answer buttons send it. */
+async function answerAsk(sessionId: string, number: number): Promise<void> {
+  await sendToTerminal(sessionId, String(number)).catch(() => undefined)
 }
 
 /** A new terminal in the folder, or null when the server would not make one. */

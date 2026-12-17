@@ -3,19 +3,16 @@
   align-items: center;
   justify-content: center;
   height: 100%;
+  padding: 0 28px;
   background: var(--tm-bg-base);
 }
 
 .login__card {
-  background: var(--tm-bg-elevated);
-  border: 1px solid var(--tm-border-strong);
-  border-radius: var(--tm-radius-lg);
-  padding: 32px 28px 28px;
-  width: 320px;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
+  width: 100%;
+  max-width: 360px;
   animation: login-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -31,51 +28,68 @@
 }
 
 .login__title {
-  font-size: var(--tm-font-size-lg);
+  margin: 0;
+  font-family: var(--tm-font-ui);
+  font-size: var(--tm-font-size-headline);
   font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
   color: var(--tm-text-primary);
-  text-align: center;
-  letter-spacing: -0.01em;
-  margin-bottom: 4px;
 }
 
-.login__input {
-  width: 100%;
-  background: var(--tm-bg-input);
-  border: 1px solid var(--tm-border-strong);
-  border-radius: var(--tm-radius-sm);
-  padding: 9px 12px;
+.login__lede {
+  margin: 0;
   font-size: var(--tm-font-size-md);
-  font-family: var(--tm-font-ui);
-  color: var(--tm-text-primary);
-  outline: none;
+  line-height: 1.5;
+  color: var(--tm-text-secondary);
+}
+
+.login__field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--tm-border-strong);
+  border-radius: 8px;
+  background: var(--tm-bg-elevated);
+  color: var(--tm-text-muted);
   transition: border-color 0.15s;
 }
 
-.login__input:focus {
+.login__field:focus-within {
   border-color: var(--tm-accent);
 }
 
+.login__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-family: var(--tm-font-ui);
+  font-size: var(--tm-font-size-touch);
+  color: var(--tm-text-primary);
+}
+
 .login__error {
+  min-height: 16px;
   font-size: var(--tm-font-size-sm);
   color: var(--tm-danger);
-  text-align: center;
-  min-height: 16px;
 }
 
 .login__btn {
   width: 100%;
-  background: var(--tm-accent);
-  color: #fff;
+  height: 48px;
   border: none;
-  border-radius: var(--tm-radius-sm);
-  padding: 9px;
-  font-size: var(--tm-font-size-md);
+  border-radius: 8px;
+  background: var(--tm-text-primary);
+  color: var(--tm-bg-base);
   font-family: var(--tm-font-ui);
-  font-weight: 500;
+  font-size: var(--tm-font-size-touch);
+  font-weight: 550;
   cursor: pointer;
   transition: opacity 0.15s;
-  letter-spacing: 0.01em;
 }
 
 .login__btn:hover:not(:disabled) {

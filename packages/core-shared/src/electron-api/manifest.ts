@@ -31,6 +31,7 @@ import type {
   AgentContext,
   AgentQuestionsAsk,
   Branch,
+  ChoicePrompt,
   Extension,
   GlobalSettings,
   Issue,
@@ -370,6 +371,16 @@ export const ELECTRON_API_MANIFEST = [
     signature: signature<(sessionId: string, count: number) => void>(),
     toPayload: (sessionId, count) => ({ sessionId, count }),
     remote: 'stub',
+  }),
+  method({
+    // The numbered choice a session's screen shows, or null once it is gone, so
+    // the remote-control phone client can open on the ask.
+    path: 'terminal.reportChoicePrompt',
+    kind: 'send',
+    channel: 'terminal:choice-prompt',
+    signature: signature<(sessionId: string, prompt: ChoicePrompt | null) => void>(),
+    toPayload: (sessionId, prompt) => ({ sessionId, prompt }),
+    remote: 'omit',
   }),
   method({
     path: 'terminal.onOutput',

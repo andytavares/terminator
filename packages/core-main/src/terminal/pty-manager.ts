@@ -2,7 +2,11 @@ import * as pty from 'node-pty'
 import { existsSync, readFileSync, statSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { app } from 'electron'
-import type { SessionInfo, SpawnSessionOptions } from '@terminator/extension-sdk'
+import type {
+  SessionChoicePrompt,
+  SessionInfo,
+  SpawnSessionOptions,
+} from '@terminator/extension-sdk'
 
 // PtyManager is the single session authority: it owns the PTY processes, the
 // session metadata (origin, project, workspace, timestamps), and the data/exit
@@ -256,6 +260,11 @@ export class PtyManager {
     if (!session) return false
     session.info.workspaceId = workspaceId ?? undefined
     return true
+  }
+
+  setChoicePrompt(sessionId: string, prompt: SessionChoicePrompt | null): void {
+    const session = this.sessions.get(sessionId)
+    if (session) session.info.choicePrompt = prompt
   }
 
   resize(sessionId: string, cols: number, rows: number): void {

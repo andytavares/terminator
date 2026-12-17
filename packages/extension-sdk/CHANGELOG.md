@@ -6,6 +6,7 @@ Minor: additive.
 
 ### Added
 
+- `SessionInfo.choicePrompt`: the numbered choice a terminal's screen shows (`SessionChoicePrompt`, a question and its numbered options), or null once it is gone. The remote-control phone client opens on it.
 - `AgentConfigOption.options[].description`: the agent's own line about a choice, such as "Standard Claude Code agent", when it gives one.
 - `REVEAL_SESSION_COMMAND`: an ask whose `open` is `{ command: REVEAL_SESSION_COMMAND, args: { sessionId } }` brings that session forward, so Open on an ask can go to the agent working on it.
 - `parseTicketKey(text)`: the first ticket key in a branch name or title ("tav-20-pr-overview" gives "TAV-20"), or null.

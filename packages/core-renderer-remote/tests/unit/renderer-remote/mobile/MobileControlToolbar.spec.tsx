@@ -9,8 +9,8 @@ describe('MobileControlToolbar', () => {
     ['Ctrl+D', '\x04'],
     ['Tab', '\t'],
     ['Esc', '\x1b'],
-    ['↑', '\x1b[A'],
-    ['↓', '\x1b[B'],
+    ['Up', '\x1b[A'],
+    ['Down', '\x1b[B'],
   ])('sends the %s key sequence when its key is pressed', async (label, sequence) => {
     const user = userEvent.setup()
     const onKey = vi.fn()

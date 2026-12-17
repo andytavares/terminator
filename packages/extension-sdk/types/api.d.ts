@@ -184,6 +184,14 @@ export interface SessionInfo {
   projectId?: string
   tabTitle?: string
   workspaceId?: string
+  /** The numbered choice the session's screen shows, as the app read it; null once it is gone. */
+  choicePrompt?: SessionChoicePrompt | null
+}
+
+/** A numbered-choice question on a session's screen, its options numbered as shown. */
+export interface SessionChoicePrompt {
+  question: string
+  options: Array<{ number: number; label: string }>
 }
 
 export interface OpenTerminalTabInput {

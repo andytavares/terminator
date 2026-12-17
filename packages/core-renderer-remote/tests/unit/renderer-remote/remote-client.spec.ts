@@ -82,6 +82,46 @@ describe('getWsTicket', () => {
   })
 })
 
+/** A socket that records what it was sent and closes on request; the test opens it. */
+class FakeSocket extends EventTarget {
+  static last: FakeSocket | null = null
+  readonly sent: string[] = []
+  closed = false
+  constructor(readonly url: string) {
+    super()
+    FakeSocket.last = this
+  }
+  send(data: string) {
+    if (this.closed) throw new Error('sent on a closed socket')
+    this.sent.push(data)
+  }
+  close() {
+    this.closed = true
+  }
+}
+
+describe('sendToTerminal', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    FakeSocket.last = null
+  })
+
+  it('sends the keys over the terminal socket once it opens, then closes it', async () => {
+    vi.stubGlobal('WebSocket', FakeSocket)
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ ticket: 'ticket abc' }) })
+    const { sendToTerminal } = await import('../../../src/api/remote-client')
+
+    await sendToTerminal('s-ask', '1')
+    const socket = FakeSocket.last as FakeSocket
+    expect(socket.sent).toEqual([])
+    socket.dispatchEvent(new Event('open'))
+
+    expect(socket.url).toBe(`ws://${location.host}/ws/terminals/s-ask?ticket=ticket%20abc`)
+    expect(socket.sent).toEqual(['1'])
+    expect(socket.closed).toBe(true)
+  })
+})
+
 describe('listWorkspaces', () => {
   it('GET /api/workspaces returns workspace array', async () => {
     const workspaces = [

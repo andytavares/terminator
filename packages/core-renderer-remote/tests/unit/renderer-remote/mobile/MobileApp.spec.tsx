@@ -9,6 +9,7 @@ const mockListTerminals = vi.fn()
 const mockGetWsTicket = vi.fn()
 
 const mockAssignTerminalWorkspace = vi.fn()
+const mockSendToTerminal = vi.fn()
 
 vi.mock('../../../../src/api/remote-client', () => ({
   listWorkspaces: mockListWorkspaces,
@@ -16,34 +17,29 @@ vi.mock('../../../../src/api/remote-client', () => ({
   getWsTicket: mockGetWsTicket,
   createTerminal: vi.fn(),
   assignTerminalWorkspace: mockAssignTerminalWorkspace,
+  sendToTerminal: mockSendToTerminal,
 }))
 
 vi.mock('../../../../src/components/MobileTerminalList', () => ({
-  MobileTerminalList: ({
-    workspaces,
-    terminals,
-    onSelectTerminal,
-    onCreateTerminal,
-    onAssignWorkspace,
-    onReportBug,
-  }: ComponentProps<typeof MobileTerminalList>) => (
+  MobileTerminalList: (list: ComponentProps<typeof MobileTerminalList>) => (
     <div>
       <ul aria-label="workspaces">
-        {workspaces.map((w) => (
+        {list.workspaces.map((w) => (
           <li key={w.name}>{w.name}</li>
         ))}
       </ul>
       <ul aria-label="terminals">
-        {terminals.map((t) => (
+        {list.terminals.map((t) => (
           <li key={t.sessionId}>{t.sessionId}</li>
         ))}
       </ul>
-      <button onClick={() => onSelectTerminal({ sessionId: 's1', cwd: '/tmp' })}>
+      <button onClick={() => list.onSelectTerminal({ sessionId: 's1', cwd: '/tmp' })}>
         open terminal
       </button>
-      <button onClick={() => onCreateTerminal('w1', '/workspace')}>new terminal</button>
-      <button onClick={() => onAssignWorkspace('s1', 'w1')}>assign workspace</button>
-      <button onClick={onReportBug}>report a bug</button>
+      <button onClick={() => list.onCreateTerminal('w1', '/workspace')}>new terminal</button>
+      <button onClick={() => list.onAssignWorkspace('s1', 'w1')}>assign workspace</button>
+      <button onClick={list.onReportBug}>report a bug</button>
+      <button onClick={() => list.onAnswer('s1', 1)}>answer 1</button>
     </div>
   ),
 }))
@@ -81,6 +77,7 @@ beforeEach(() => {
   mockListTerminals.mockResolvedValue([])
   mockGetWsTicket.mockResolvedValue('ticket-xyz')
   mockAssignTerminalWorkspace.mockResolvedValue(undefined)
+  mockSendToTerminal.mockResolvedValue(undefined)
   vi.clearAllMocks()
 })
 
@@ -184,5 +181,20 @@ describe('MobileApp, bug report', () => {
     await user.click(screen.getByRole('button', { name: 'leave report' }))
 
     expect(screen.getByRole('button', { name: 'report a bug' })).toBeTruthy()
+  })
+})
+
+describe('MobileApp, an ask', () => {
+  it('types the chosen number into the asking terminal, then reads the terminals again', async () => {
+    const user = userEvent.setup()
+    mockListTerminals.mockResolvedValueOnce([terminal('s1')]).mockResolvedValue([terminal('s2')])
+    const { MobileApp } = await import('../../../../src/MobileApp')
+    render(<MobileApp />)
+    await screen.findByText('s1')
+
+    await user.click(screen.getByRole('button', { name: 'answer 1' }))
+
+    await screen.findByText('s2')
+    expect(mockSendToTerminal).toHaveBeenCalledWith('s1', '1')
   })
 })
