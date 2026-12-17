@@ -34,24 +34,23 @@ function channels() {
   return registry.invoke
 }
 
-const repo = { path: '' }
+let repoPath = ''
+const recent = () => channels()('git:recent-commits', { repoRoot: repoPath })
+
+beforeEach(() => {
+  bindRealShell(GIT_FREE_ENV)
+  repoPath = newRepo()
+  bindWorkspaceRoots(() => [repoPath])
+})
+afterEach(() => rmSync(repoPath, { recursive: true, force: true }))
 
 describe('git:recent-commits', () => {
-  beforeEach(() => {
-    bindRealShell(GIT_FREE_ENV)
-    repo.path = newRepo()
-    bindWorkspaceRoots(() => [repo.path])
-  })
-  afterEach(() => rmSync(repo.path, { recursive: true, force: true }))
-
   it('lists the newest commits first, each with its short hash and subject', async () => {
-    commit(repo.path, 'chore: scaffold rate-limits')
-    commit(repo.path, 'feat(limits): add the sliding window')
-    commit(repo.path, 'test(limits): cover the window reset')
-
-    const answer = await channels()('git:recent-commits', { repoRoot: repo.path })
-    const hash = runGitIn(repo.path, ['rev-parse', '--short', 'HEAD'])
-    expect(answer).toMatchObject({
+    commit(repoPath, 'chore: scaffold rate-limits')
+    commit(repoPath, 'feat(limits): add the sliding window')
+    commit(repoPath, 'test(limits): cover the window reset')
+    const hash = runGitIn(repoPath, ['rev-parse', '--short', 'HEAD'])
+    expect(await recent()).toMatchObject({
       commits: [
         { hash, subject: 'test(limits): cover the window reset' },
         { subject: 'feat(limits): add the sliding window' },
@@ -59,29 +58,13 @@ describe('git:recent-commits', () => {
       ],
     })
   })
-})
-
-describe('git:recent-commits, at its edges', () => {
-  beforeEach(() => {
-    bindRealShell(GIT_FREE_ENV)
-    repo.path = newRepo()
-    bindWorkspaceRoots(() => [repo.path])
-  })
-  afterEach(() => rmSync(repo.path, { recursive: true, force: true }))
 
   it('keeps to the last five', async () => {
-    for (const n of [1, 2, 3, 4, 5, 6]) commit(repo.path, `change ${'x'.repeat(n)}`)
-
-    const answer = (await channels()('git:recent-commits', { repoRoot: repo.path })) as {
-      commits: unknown[]
-    }
-
-    expect(answer.commits).toHaveLength(5)
+    for (const n of [1, 2, 3, 4, 5, 6]) commit(repoPath, `change ${'x'.repeat(n)}`)
+    expect(((await recent()) as { commits: unknown[] }).commits).toHaveLength(5)
   })
 
   it('answers no commits for a branch with none yet', async () => {
-    expect(await channels()('git:recent-commits', { repoRoot: repo.path })).toEqual({
-      commits: [],
-    })
+    expect(await recent()).toEqual({ commits: [] })
   })
 })
