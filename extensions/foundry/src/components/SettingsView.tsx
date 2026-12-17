@@ -53,16 +53,24 @@ export function SettingsView(): React.JSX.Element {
   return (
     <div className="fdry-settings">
       <h1 className="fdry-page-h">Foundry settings</h1>
-      <ModelSection models={models} saving={saver.saving} />
-      <AskModelSection ask={ask} saving={saver.saving} />
       {saver.problem !== null ? <p className="fdry-problem">{saver.problem}</p> : null}
-      <SensorsSection />
-      <RepositoryChecks />
-      <h2 className="settings-section__title">Everything else</h2>
-      <p className="settings-section__hint">
-        The records location, the autonomy dial, the budgets, tracker write-backs and your critical
-        paths are in the application&rsquo;s own settings, under Foundry.
-      </p>
+      <div className="fdry-settings__columns">
+        <div className="fdry-settings__column" role="group" aria-label="Models">
+          <ModelSection models={models} saving={saver.saving} />
+        </div>
+        <div className="fdry-settings__column" role="group" aria-label="Asks and the rest">
+          <AskModelSection ask={ask} saving={saver.saving} />
+          <h2 className="settings-section__title">Everything else</h2>
+          <p className="settings-section__hint">
+            The records location, the autonomy dial, the budgets, tracker write-backs and your
+            critical paths are in the application&rsquo;s own settings, under Foundry.
+          </p>
+        </div>
+        <div className="fdry-settings__column" role="group" aria-label="Sensors and checks">
+          <SensorsSection />
+          <RepositoryChecks />
+        </div>
+      </div>
     </div>
   )
 }

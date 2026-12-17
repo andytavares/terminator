@@ -2275,7 +2275,25 @@
 .fdry-settings {
   padding: var(--tm-space-6) var(--tm-space-4);
   color: var(--tm-text-primary);
-  max-width: 960px;
+  container-type: inline-size;
+}
+
+/* Models, asks, then sensors and checks, side by side; stacked when the page is narrow. */
+.fdry-settings__columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--tm-space-6);
+  align-items: start;
+}
+
+.fdry-settings__column > .settings-section__title:first-child {
+  margin-top: 0;
+}
+
+@container (max-width: 900px) {
+  .fdry-settings__columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .fdry-settings .settings-section__title {
