@@ -1,0 +1,23 @@
+packages/core-renderer/src/components/home/ScheduledView.css
+  s_ed288867370885::t_8d8de4a2be142e 11-19
+packages/core-renderer/src/components/usage/UsageScreen.css
+  s_ed288867370885::t_54967a52116625 13-16
+tests/e2e/git-integration-contrast.spec.ts
+  s_ed288867370885::t_92fd31ddae88b1 103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "14c4a5beefc2fc8c5e6295dd56513557f67358a7",
+  "prompts": {},
+  "sessions": {
+    "s_ed288867370885": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b81242c6-e21b-426a-8035-7b0a5c38a418",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
