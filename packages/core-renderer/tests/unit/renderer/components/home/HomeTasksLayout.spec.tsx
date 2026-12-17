@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { act, render, screen, within, waitFor } from '@testing-library/react'
+import { act, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fact } from '../../sidebar/fixtures/facts'
 import { installElectronApi } from '../../../../../../test-support/src/electron-api'
@@ -38,6 +38,7 @@ vi.mock('../../../../../src/components/home/StateGlyph', () => ({
   ),
 }))
 
+import { renderUnderTopBar } from './top-bar-host'
 import { HomeScreen } from '../../../../../src/components/home/HomeScreen'
 import { HOME_MEASURES } from '@terminator/extension-sdk/plain'
 import { useHomeFeedStore } from '../../../../../src/stores/home-feed.store'
@@ -123,7 +124,7 @@ vi.mock('../../../../../src/usage/record', () => ({ recordUse }))
 describe('Home — the layout setting', () => {
   it('draws Needs you above Tasks', () => {
     state.facts = [asking()]
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     const needsYou = screen.getByRole('region', { name: 'Needs you' })
     const tasks = screen.getByRole('region', { name: 'Tasks' })
     expect(needsYou.compareDocumentPosition(tasks) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -133,7 +134,7 @@ describe('Home — the layout setting', () => {
   it('draws the Tasks layout for a profile that still stores Classic', () => {
     useStoredHomeLayout('classic')
     state.facts = [asking()]
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     expect(screen.getByRole('region', { name: 'Needs you' })).toBeTruthy()
     expect(screen.getByRole('radio', { name: 'Today' })).toBeTruthy()
     expect(screen.queryByRole('region', { name: 'Your move' })).toBeNull()
@@ -148,7 +149,7 @@ describe('Home — the pulse line', () => {
       thread('b', 'running', 'working'),
       thread('c', 'quiet'),
     ]
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     const pulse = screen.getByRole('group', { name: 'Task states' })
     expect(within(pulse).getByRole('button', { name: '2 running' })).toBeTruthy()
     expect(within(pulse).getByRole('button', { name: '1 quiet' })).toBeTruthy()
@@ -161,32 +162,35 @@ describe('Home — the pulse line', () => {
       thread('a', 'needs-you', 'awaiting-input'),
       thread('b', 'needs-you', 'awaiting-input'),
     ]
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     const pulse = screen.getByRole('group', { name: 'Task states' })
     expect(within(pulse).getByRole('button', { name: '2 needs you' })).toBeTruthy()
     expect(needsYouCount()).toBe('2')
   })
 })
 
-describe('Home — the status line leads with the date and offers the plan', () => {
-  it('starts with the date, once, and the header holds none', () => {
-    render(<HomeScreen />)
+describe('Home — the headline leads with the date and the status line offers the plan', () => {
+  it('shows the date once, above the headline', () => {
+    renderUnderTopBar(<HomeScreen />)
     const day = new Date(NOW)
     const part = (options: Intl.DateTimeFormatOptions) => day.toLocaleDateString('en-GB', options)
     const date = `${part({ weekday: 'long' })} ${part({ day: 'numeric' })} ${part({ month: 'long' })}`
-    const pulse = screen.getByRole('group', { name: 'Task states' })
-    expect(pulse.firstElementChild?.textContent).toBe(date)
+    const [dateLine] = screen.getAllByText(date)
     expect(screen.getAllByText(date)).toHaveLength(1)
+    const headline = screen.getByRole('heading', { level: 1 })
+    expect(
+      dateLine.compareDocumentPosition(headline) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
   })
 
   it('says what Plan today is for, up to the focus limit', () => {
     state.threads = [thread('a', 'running', 'working')]
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     expect(screen.getByText('Pick up to 3 tasks to focus on today.')).toBeTruthy()
   })
 
   it('leaves the plan offer out when there are no tasks to pick from', () => {
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     expect(screen.queryByRole('button', { name: /^Plan today/ })).toBeNull()
     expect(screen.queryByText(/Pick up to 3 tasks/)).toBeNull()
   })
@@ -197,7 +201,7 @@ describe('Home — the pulse line as a filter', () => {
     const user = userEvent.setup()
     state.facts = [asking()]
     state.threads = [thread('a', 'running', 'working')]
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     const running = screen.getByRole('button', { name: '1 running' })
     await user.click(running)
     expect(running.getAttribute('aria-pressed')).toBe('true')
@@ -209,11 +213,10 @@ describe('Home — the pulse line as a filter', () => {
 })
 
 describe('Home — Needs you', () => {
-  it('draws an inferred ask with the inferred glyph and says why it is a guess', () => {
+  it('tags an inferred ask as guessed and says why it is a guess', () => {
     state.facts = [asking({ askInferred: true, askSignal: 'choice' })]
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     const queue = screen.getByRole('region', { name: 'Needs you' })
-    expect(within(queue).getByRole('img', { name: 'needs-you, inferred' })).toBeTruthy()
     expect(within(queue).getByText('Guessed from the screen')).toBeTruthy()
     expect(within(queue).getByTitle(/a numbered choice is on screen/)).toBeTruthy()
   })
@@ -236,7 +239,7 @@ const mcpAlert = {
 describe('Home — key hints are always listed', () => {
   it('lists the Needs you key hints without focus in the section', () => {
     state.facts = [asking()]
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     const queue = screen.getByRole('region', { name: 'Needs you' })
     expect(within(queue).getByText(/from anywhere/)).toBeTruthy()
   })
@@ -245,9 +248,9 @@ describe('Home — key hints are always listed', () => {
 describe("Home — Needs you keeps an extension's title", () => {
   it("keeps an extension's own title in front of its detail", () => {
     useHomeFeedStore.setState({ asks: [mcpAlert] } as never)
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     const queue = screen.getByRole('region', { name: 'Needs you' })
-    expect(within(queue).getByText('pants-mono#4 is ready to merge').tagName).toBe('B')
+    expect(within(queue).getByText('pants-mono#4 is ready to merge').tagName).toBe('H3')
     expect(within(queue).getByText(/All checks passed/)).toBeTruthy()
   })
 })
@@ -259,12 +262,12 @@ describe('Home — Needs you leads with the question', () => {
     sessions: [{ sessionId: 'a', state: 'awaiting-input' }],
   }
 
-  it('shows the question in bold, then the work item, the lane, the guess and the age', () => {
+  it('shows the question as the heading, then the work item, the lane, the guess and the age', () => {
     state.threads = [work]
     state.facts = [asking({ askInferred: true, askSignal: 'choice' })]
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     const queue = screen.getByRole('region', { name: 'Needs you' })
-    expect(within(queue).getByText('Run the migration against staging?').tagName).toBe('B')
+    expect(within(queue).getByText('Run the migration against staging?').tagName).toBe('H3')
     for (const part of ['Personal · main', 'Guessed from the screen', 'asked 4 min ago'])
       expect(within(queue).getByText(part)).toBeTruthy()
     expect(within(queue).getByText('Rate limits across services').tagName).toBe('B')
@@ -284,16 +287,16 @@ describe('Home — Needs you, a finished agent and the key hints', () => {
         description: 'Add the rate limiter',
       }),
     ]
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     const queue = screen.getByRole('region', { name: 'Needs you' })
-    expect(within(queue).getByText('Finished · Add the rate limiter').tagName).toBe('B')
+    expect(within(queue).getByText('Finished · Add the rate limiter').tagName).toBe('H3')
   })
 
   it('lists the keys that act on the queue in its header', () => {
     state.facts = [asking()]
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     const queue = screen.getByRole('region', { name: 'Needs you' })
-    act(() => within(queue).getByRole('button', { name: 'Open terminal' }).focus())
+    act(() => within(queue).getByRole('button', { name: 'T Terminal' }).focus())
     expect(within(queue).getByText(/answer/).textContent).toBe(
       '1–9 answer · R reply · T open terminal · H snooze'
     )
@@ -303,9 +306,9 @@ describe('Home — Needs you, a finished agent and the key hints', () => {
 describe('Home — Needs you, the shortcut from anywhere', () => {
   it('teaches the shortcut that jumps to the next waiting session from anywhere', () => {
     state.facts = [asking()]
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     const queue = screen.getByRole('region', { name: 'Needs you' })
-    act(() => within(queue).getByRole('button', { name: 'Open terminal' }).focus())
+    act(() => within(queue).getByRole('button', { name: 'T Terminal' }).focus())
     expect(within(queue).getByText(/from anywhere/).textContent).toBe('⌘⇧A from anywhere')
   })
 })
@@ -313,13 +316,13 @@ describe('Home — Needs you, the shortcut from anywhere', () => {
 describe('Home — Needs you, the reasons and the calm line', () => {
   it('says the terminal rang its bell for an ask that came from a bell', () => {
     state.facts = [asking({ askInferred: true, askSignal: 'bell' })]
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     expect(screen.getByTitle(/the terminal rang its bell/)).toBeTruthy()
   })
 
   it('draws a reported ask without a reason', () => {
     state.facts = [asking()]
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     expect(needsYouCount()).toBe('1')
     expect(screen.queryByText('Guessed from the screen')).toBeNull()
   })
@@ -327,7 +330,7 @@ describe('Home — Needs you, the reasons and the calm line', () => {
   it('opens the first ask with its answers and lists the rest on one line', async () => {
     const user = userEvent.setup()
     state.facts = [asking(), asking({ sessionId: 'b', lastActivityAt: NOW - 60_000 })]
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     expect(needsYouCount()).toBe('2')
     expect(screen.getAllByLabelText('Terminal excerpt')).toHaveLength(1)
     await pressOnHome(user, 'j')
@@ -344,7 +347,7 @@ describe('Home — the calm line', () => {
       },
       thread('b', 'running', 'working'),
     ]
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     expect(screen.queryByRole('region', { name: 'Needs you' })).toBeNull()
     expect(screen.getByText('Nothing needs you.')).toBeTruthy()
     expect(screen.getByText('2 tasks are running. Home tells you when one needs you.')).toBeTruthy()
@@ -355,13 +358,13 @@ describe('Home — the calm line', () => {
       thread('a', 'running', 'working'),
       { ...thread('b', 'running', 'working'), archived: true },
     ]
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     expect(screen.getByText('1 task is running. Home tells you when it needs you.')).toBeTruthy()
   })
 
   it('says one task runs in the singular', () => {
     state.threads = [thread('a', 'running', 'working')]
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     expect(screen.getByText('1 task is running. Home tells you when it needs you.')).toBeTruthy()
   })
 })
@@ -370,7 +373,7 @@ describe('Home — the plan', () => {
   it('shows Plan today in the tooltip of its button, and Skip today takes it away', async () => {
     const user = userEvent.setup()
     state.threads = [thread('a', 'running', 'working')]
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     expect(screen.getByRole('button', { name: /^Plan today/ }).title).toMatch(
       /pick up to 3 to focus on/
     )
@@ -383,7 +386,7 @@ describe('Home — the plan', () => {
 describe('Home — Plan today names its key without a key cap', () => {
   it('labels the button Plan today and keeps P in its shortcut and tooltip', () => {
     state.threads = [thread('a', 'running', 'working')]
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     const plan = screen.getByRole('button', { name: 'Plan today' })
     expect(plan.getAttribute('aria-keyshortcuts')).toBe('P')
     expect(plan.title).toMatch(/press P$/)
@@ -398,7 +401,7 @@ describe('Home — one status line', () => {
       } as never,
     })
     state.threads = [thread('a', 'running', 'working')]
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     const row = screen.getByRole('group', { name: 'Task states' })
     expect(await within(row).findByText('7 min')).toBeTruthy()
     expect(within(row).getByRole('button', { name: '1 running' })).toBeTruthy()
@@ -407,7 +410,7 @@ describe('Home — one status line', () => {
   })
 
   it('leaves the wait of the day out when nothing waited', () => {
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     expect(screen.queryByText(/Agents waited on you/)).toBeNull()
   })
 })
@@ -415,7 +418,7 @@ describe('Home — one status line', () => {
 describe('Home — the plan sheet', () => {
   it('opens the plan sheet with P and closes it with Escape', async () => {
     const user = userEvent.setup()
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     expect(screen.queryByRole('dialog', { name: 'Plan today' })).toBeNull()
     await pressOnHome(user, 'p')
     const sheet = await screen.findByRole('dialog', { name: 'Plan today' })
@@ -429,7 +432,7 @@ describe('Home — the plan sheet', () => {
   it('opens the plan sheet from the Plan button', async () => {
     const user = userEvent.setup()
     state.threads = [thread('a', 'running', 'working')]
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     await user.click(screen.getByRole('button', { name: /^Plan today/ }))
     expect(await screen.findByRole('dialog', { name: 'Plan today' })).toBeTruthy()
   })
@@ -443,7 +446,7 @@ describe('Home — the plan sheet picks tasks', () => {
       thread('Shipped already', 'done'),
     ]
     const user = userEvent.setup()
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     await pressOnHome(user, 'p')
     const sheet = await screen.findByRole('dialog', { name: 'Plan today' })
     const open = within(sheet).getByRole('list', { name: 'Open tasks' })
@@ -474,7 +477,7 @@ describe('Home — the plan sheet offers to archive', () => {
       { ...thread('Billing page copy', 'quiet'), lastActivity: NOW - DAY },
     ]
     const user = userEvent.setup()
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     await pressOnHome(user, 'p')
     const sheet = await screen.findByRole('dialog', { name: 'Plan today' })
     expect(within(sheet).getByText('quiet 3 days')).toBeTruthy()
@@ -486,7 +489,7 @@ describe('Home — the plan sheet offers to archive', () => {
 describe('Home — the plan sheet and trackers', () => {
   it('leaves out the tickets column when no tracker is connected', async () => {
     const user = userEvent.setup()
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     await pressOnHome(user, 'p')
     const sheet = await screen.findByRole('dialog', { name: 'Plan today' })
     expect(within(sheet).queryByText('Tickets column')).toBeNull()
@@ -498,7 +501,7 @@ describe('Home — the plan sheet and trackers', () => {
       connections: [{ tracker: 'linear', connected: true } as never],
     })
     const user = userEvent.setup()
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     await pressOnHome(user, 'p')
     const sheet = await screen.findByRole('dialog', { name: 'Plan today' })
     expect(within(sheet).getByText('Tickets column')).toBeTruthy()
@@ -510,7 +513,7 @@ describe('Home — the plan sheet, continued', () => {
   it('says how many agents already run across how many tasks', async () => {
     state.threads = [thread('a', 'running', 'working'), thread('b', 'running', 'working')]
     const user = userEvent.setup()
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     await pressOnHome(user, 'p')
     expect(await screen.findByText('Already running: 2 agents across 2 tasks.')).toBeTruthy()
   })
@@ -518,19 +521,19 @@ describe('Home — the plan sheet, continued', () => {
 
 describe('Home — the footer', () => {
   it('hides Settled and Archived tasks while they hold nothing', () => {
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     expect(screen.queryByRole('button', { name: /^Settled/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Archived tasks/ })).toBeNull()
   })
 
   it('is drawn once the week has a sentence to say', () => {
     useHomeFeedStore.setState({ measures: [{ id: HOME_MEASURES.shipped, value: 4 }] } as never)
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     expect(within(screen.getByRole('contentinfo')).getByText('This week: 4 shipped')).toBeTruthy()
   })
 
   it('is not drawn while it holds nothing, and never links to Insights', () => {
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     expect(screen.queryByRole('contentinfo')).toBeNull()
     expect(screen.queryByRole('button', { name: /Open Insights/ })).toBeNull()
   })
@@ -572,7 +575,7 @@ describe('Home — the Handoffs section', () => {
         handoff('approved', 'Approve the token', { status: 'done' }),
       ],
     })
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     const section = screen.getByRole('region', { name: 'Handoffs' })
     const needsYou = screen.getByRole('region', { name: 'Needs you' })
     expect(
@@ -593,7 +596,7 @@ describe('Home — no Handoffs section', () => {
     resetStore(useHandoffsStore, {
       handoffs: [handoff('approved', 'Approve the token', { status: 'done' })],
     })
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     expect(screen.queryByRole('region', { name: 'Handoffs' })).toBeNull()
   })
 })
@@ -602,7 +605,7 @@ describe('Home — the Handoffs See all link', () => {
   it('opens the Handoffs tab from See all', async () => {
     const user = userEvent.setup()
     resetStore(useHandoffsStore, { handoffs: [handoff('seed', 'Run the seed script')] })
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     await user.click(screen.getByRole('button', { name: 'See all' }))
     expect(useExtensionRegistry.getState().activeGlobalTabId).toBe('core.handoffs')
   })

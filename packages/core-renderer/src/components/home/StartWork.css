@@ -5,7 +5,7 @@
   max-width: 100%;
   background: var(--tm-bg-elevated);
   border: 1px solid var(--tm-border-strong);
-  border-radius: 12px;
+  border-radius: var(--tm-radius-lg);
   box-shadow: 0 30px 70px rgb(0 0 0 / 55%);
   overflow: hidden;
   color: var(--tm-text-primary);
@@ -203,9 +203,10 @@
   display: flex;
   align-items: flex-start;
   gap: var(--tm-space-2);
-  padding: var(--tm-space-3) var(--tm-space-4);
+  padding: var(--tm-space-4) var(--tm-space-5) var(--tm-space-3);
   border-bottom: 1px solid var(--tm-border);
   font-size: var(--tm-font-size-lg);
+  font-weight: 600;
 }
 
 .start-work__input > svg {
@@ -374,8 +375,8 @@
   display: flex;
   align-items: center;
   gap: var(--tm-space-3);
-  padding: var(--tm-space-3) var(--tm-space-4);
-  border-top: 1px solid var(--tm-border);
+  padding: var(--tm-space-3) var(--tm-space-5);
+  background: var(--tm-bg-base);
 }
 
 .start-work__receipt {

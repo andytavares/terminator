@@ -4,8 +4,8 @@ import { closeApp, createWorkspace, e2eTempDir, launchApp, projectGroup } from '
 import type { AppHandle } from './helpers'
 import { expectTerminalFocused, openHome } from './session-views'
 
-// Layout that only a rendered window shows: a task drawer whose terminal printed one long,
-// unbroken line (a shell prompt with a deep path) still fits its panel and never scrolls sideways.
+// Layout that only a rendered window shows: a task page whose terminal printed one long, unbroken
+// line (a shell prompt with a deep path) still fits the page and never scrolls sideways.
 
 const LONG_LINE = `/Users/someone/Desktop/${'artifactory-transfer-report-'.repeat(8)}end`
 
@@ -37,7 +37,7 @@ test.afterEach(async () => {
   await closeApp(handle)
 })
 
-test('a task drawer with a long terminal line never scrolls sideways', async () => {
+test('a task page with a long terminal line never scrolls sideways', async () => {
   const { page } = handle
   await createWorkspace(page, 'reports', gitFolder())
   await projectGroup(page, 'main').click()
@@ -47,7 +47,7 @@ test('a task drawer with a long terminal line never scrolls sideways', async () 
   await page.keyboard.type(`echo ${LONG_LINE}`)
   await openHome(page)
   await page.locator('.task-row__name', { hasText: 'main' }).first().click()
-  const drawer = page.locator('.tmui-drawer__panel')
+  const drawer = page.locator('.task-page')
   await expect(drawer.getByText(LONG_LINE.slice(0, 40)).first()).toBeVisible()
   // Only a box a person can scroll counts: the live preview clips its terminal on purpose.
   const scrollingSideways = () =>

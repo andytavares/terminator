@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest'
 import { render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TaskList } from '../../../../../src/components/home/TaskList'
+import { OpenThreadDrawer } from '../../../../../src/components/home/OpenThreadDrawer'
 import { useDeskSelection } from '../../../../../src/components/home/desk-selection'
 import { useParkedThreads } from '../../../../../src/components/home/parked-threads'
 import { useAddToTaskStore } from '../../../../../src/components/tasks/add-to-task'
@@ -374,9 +375,14 @@ describe('the task row menu — Remove worktree', () => {
 
 describe('the task drawer — Send to agent', () => {
   const openBuildingDrawer = async (user: User) => {
-    render(<TaskList />)
+    render(
+      <>
+        <TaskList />
+        <OpenThreadDrawer />
+      </>
+    )
     await user.click(rowNamed(BUILDING))
-    return screen.findByRole('dialog', { name: BUILDING })
+    return screen.findByRole('region', { name: BUILDING })
   }
 
   it('sends a failed check to an agent through the extension that published it', async () => {

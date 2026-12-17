@@ -1,192 +1,61 @@
-/* The Your move band, answering in place, and the Quiet desk (approved Home design). */
+/* Needs you: one amber ask sheet per open ask, and the quiet line when nothing asks. */
 
 .move {
-  margin: 14px 18px 0;
-  border: 1px solid var(--tm-border);
-  background: var(--tm-bg-card);
-  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-3);
 }
 .move__header {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 14px;
-  border-bottom: 1px solid var(--tm-border);
-}
-.move__header-icon {
-  width: 14px;
-  height: 14px;
+  align-items: baseline;
+  gap: var(--tm-space-2);
+  font-size: var(--tm-font-size-sm);
   color: var(--tm-text-secondary);
 }
 .move__title {
   margin: 0;
-  font-size: var(--tm-font-size-md);
+  font-size: var(--tm-font-size-sm);
   font-weight: 600;
   color: var(--tm-text-primary);
 }
 .move__count {
-  color: var(--tm-text-secondary);
-  font-size: var(--tm-font-size-sm);
+  color: var(--tm-text-muted);
 }
 .move__hint {
   margin-left: auto;
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: var(--tm-space-2);
   align-items: center;
   color: var(--tm-text-faint);
-  font-size: var(--tm-font-size-sm);
 }
-/* The screen's one amber region: an edge down the ask rows. */
 .move__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
-  box-shadow: inset 3px 0 0 var(--tm-warning);
 }
 .move__item {
   position: relative;
-  border-bottom: 1px solid var(--tm-border);
 }
-.move__item:last-child {
-  border-bottom: 0;
-}
-.mi {
-  display: grid;
-  grid-template-columns: 22px 1fr auto;
-  align-items: start;
-  gap: 12px;
-  padding: 8px 14px;
-  cursor: pointer;
-}
-.mi[data-expanded] {
-  grid-template-columns: 22px 1fr;
-}
-.mi[aria-current] {
-  background: var(--tm-overlay-soft);
-}
-.mi__icon {
-  display: grid;
-  place-items: center;
-  /* One text line tall, so the icon sits on the title's first line. */
-  height: 1lh;
-  color: var(--tm-warning);
-}
-.mi__icon svg {
-  width: 14px;
-  height: 14px;
-}
-.mi__icon--fix {
-  color: var(--tm-danger);
-}
-.mi__icon--review,
-.mi__icon--task {
-  color: var(--tm-accent-text);
-}
-.mi__icon--decide {
-  color: var(--tm-agent);
-}
-.mi__icon--finished {
-  color: var(--tm-success);
-}
-.mi__lead {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  align-self: first baseline;
-}
-.mi__question {
-  font-size: var(--tm-font-size-2xl);
-  font-weight: 600;
-  line-height: 1.25;
-}
-.mi__lead em {
-  font-style: normal;
-  color: var(--tm-text-secondary);
-}
-.mi__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  margin-top: 4px;
-  color: var(--tm-text-secondary);
-  font-size: var(--tm-font-size-sm);
-}
-.mi__meta b {
-  color: var(--tm-text-primary);
-  font-weight: 600;
-}
-.mi__where {
-  font-family: var(--tm-font-mono);
-}
-.mi__lead .mi__detail {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  color: var(--tm-text-secondary);
-}
-.mi[data-expanded] .mi__lead .mi__detail {
-  display: block;
-}
-/* An alert's message keeps the line breaks its steps were written with. */
-.mi__detail {
-  white-space: pre-wrap;
-}
-.mi__actions {
-  display: flex;
-  gap: 6px;
-}
-.mi__actions .tmui-button .tmui-kbd {
-  margin-right: 6px;
-}
-.mi__age {
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
-}
-.mi__age[data-hot] {
-  color: var(--tm-warning);
+.move__item[aria-current] .tmui-ask-sheet {
+  box-shadow:
+    0 0 0 2px var(--tm-bg-base),
+    0 0 0 4px var(--tm-ask);
 }
 
-.answer {
-  display: grid;
-  gap: 10px;
-  padding: 4px 14px 14px 48px;
-}
+/* The agent's last lines inside the sheet's dark terminal block. */
 .answer__term {
   margin: 0;
-  padding: 9px 11px;
-  border: 1px solid var(--tm-border);
-  border-radius: 7px;
-  background: var(--tm-bg-base);
-  color: var(--tm-text-primary);
-  font-family: var(--tm-font-mono);
-  font-size: var(--tm-font-size-sm);
-  line-height: 1.55;
-  white-space: pre;
-  overflow: hidden;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
-.answer__preview {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-.answer__preview .answer__term {
-  flex: 1;
-  min-width: 0;
-}
-.answer__side {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.answer__side .tmui-button .tmui-kbd {
-  margin-right: 6px;
-}
-.answer__more {
-  display: flex;
-  gap: 6px;
+.answer__preview .tmui-button {
+  margin-top: var(--tm-space-2);
+  color: var(--tm-term-fg);
 }
 
 .snooze-menu {
@@ -214,11 +83,6 @@
 }
 
 .quiet {
-  margin: 14px 18px 0;
-  border: 1px solid var(--tm-border);
-  background: var(--tm-bg-card);
-  border-radius: 10px;
-  padding: 12px 14px;
   display: flex;
   gap: 10px;
   align-items: center;

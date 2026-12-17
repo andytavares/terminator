@@ -35,7 +35,7 @@ const desk = { asks: [], allThreads: [], searching: false, now: 0 }
 const controller = { cursor: 0, handlers: {} } as never
 
 function renderBody(world: Partial<typeof desk> = {}): void {
-  render(<TasksBody desk={{ ...desk, ...world } as never} controller={controller} />)
+  render(<TasksBody desk={{ ...desk, ...world } as never} controller={controller} search={null} />)
 }
 
 beforeEach(() => {
@@ -92,11 +92,13 @@ const usesOfFirstTask = () =>
 describe('Home first run, the first task', () => {
   it('records a use when the first task appears after first run, and only once', () => {
     recordUse.mockClear()
-    const view = render(<TasksBody desk={desk as never} controller={controller} />)
+    const view = render(<TasksBody desk={desk as never} controller={controller} search={null} />)
     expect(usesOfFirstTask()).toHaveLength(0)
     const withTask = { ...desk, allThreads: [{ key: 'scratch:s-1' }] }
-    view.rerender(<TasksBody desk={withTask as never} controller={controller} />)
-    view.rerender(<TasksBody desk={{ ...withTask } as never} controller={controller} />)
+    view.rerender(<TasksBody desk={withTask as never} controller={controller} search={null} />)
+    view.rerender(
+      <TasksBody desk={{ ...withTask } as never} controller={controller} search={null} />
+    )
     expect(usesOfFirstTask()).toHaveLength(1)
   })
 })

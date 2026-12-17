@@ -5,12 +5,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin: 14px 18px 0;
-}
-.pulse__date {
-  margin-right: 8px;
-  color: var(--tm-text-secondary);
-  white-space: nowrap;
 }
 .pulse__count {
   display: inline-flex;
@@ -59,16 +53,10 @@
   font-size: var(--tm-font-size-sm);
 }
 
-.tasks-body > .quiet,
-.tasks-body > .move {
-  margin-top: 12px;
-}
-
 .home-foot {
   display: flex;
   align-items: center;
   gap: 16px;
-  margin: 16px 18px;
   color: var(--tm-text-secondary);
   font-size: var(--tm-font-size-sm);
 }
@@ -99,10 +87,6 @@
 /* A column's sticky title is painted the dialog's colour, not the Desk band's. */
 .plan-sheet__body .plan__title {
   background: var(--tm-bg-elevated);
-}
-
-.tasks-body > .task-list {
-  margin: 16px 18px 0;
 }
 
 .plan__list {
@@ -162,4 +146,174 @@
   color: var(--tm-text-secondary);
   font: inherit;
   cursor: pointer;
+}
+
+/* Today (home.png): the work on the left, live terminals and today's numbers on the right. */
+.today {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 316px;
+  gap: 26px;
+  padding: var(--tm-space-3) var(--tm-space-6) var(--tm-space-6);
+}
+.today__main,
+.today__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-4);
+  min-width: 0;
+}
+@container (max-width: 900px) {
+  .today {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.today-head__date {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tm-space-2) var(--tm-space-4);
+  color: var(--tm-text-secondary);
+}
+.today-head__date > span {
+  white-space: nowrap;
+}
+.today-head__date .hd__search {
+  flex: 0 1 280px;
+  width: auto;
+  margin-left: auto;
+}
+.today-head__title {
+  margin: var(--tm-space-1) 0 0;
+  font-size: var(--tm-font-size-headline);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.today-head__title > span {
+  display: block;
+}
+.today-head__title b {
+  font-weight: inherit;
+}
+.today-head__title .today-head__muted {
+  color: var(--tm-text-muted);
+}
+
+.today-sect {
+  display: flex;
+  align-items: baseline;
+  gap: var(--tm-space-2);
+}
+.today-sect h2 {
+  margin: 0;
+  font-size: var(--tm-font-size-sm);
+  font-weight: 600;
+}
+.today-sect__count {
+  color: var(--tm-text-muted);
+}
+.today-sect__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tm-text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+.today-sect__link svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* Terminals stay dark in the Day theme too. */
+.live-now {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.live-now__tile {
+  display: flex;
+  flex-direction: column;
+  height: 150px;
+  overflow: hidden;
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-radius-md);
+  background: var(--tm-term-bg);
+  color: var(--tm-term-fg);
+}
+.live-now__cap {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  min-width: 0;
+  padding: var(--tm-space-2) var(--tm-space-3);
+  border: 0;
+  background: transparent;
+  color: var(--tm-term-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.live-now__cap b {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live-now__cap span {
+  color: var(--tm-term-bright-black);
+  white-space: nowrap;
+}
+.live-now__preview {
+  flex: 1;
+  min-height: 0;
+}
+
+.today-card {
+  padding: var(--tm-space-3) var(--tm-space-4);
+  border-radius: var(--tm-radius-md);
+  background: var(--tm-bg-elevated);
+}
+.today-card__head {
+  margin: 0;
+  font-size: var(--tm-font-size-md);
+  font-weight: 600;
+}
+.today-card__metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 10px;
+}
+.today-card__metric {
+  display: flex;
+  flex-direction: column;
+  color: var(--tm-text-muted);
+}
+.today-card__metric b {
+  color: var(--tm-text-primary);
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-font-size-xl);
+  font-weight: 500;
+}
+.live-now__tile--example {
+  height: auto;
+  opacity: 0.5;
+}
+.live-now__example-lines {
+  margin: 0;
+  padding: 0 var(--tm-space-3) var(--tm-space-3);
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-font-size-xs);
+}
+.live-now__empty {
+  margin: 0;
+  color: var(--tm-text-muted);
+}
+.live-now > .tmui-button {
+  align-self: flex-start;
 }

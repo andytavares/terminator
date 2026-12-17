@@ -8,7 +8,15 @@
   display: grid;
   align-content: start;
   gap: 16px;
-  padding: 16px 18px 20px;
+  padding: var(--tm-space-4) var(--tm-space-6) var(--tm-space-6);
+}
+
+.ins__headline {
+  max-width: 900px;
+  margin: 0;
+  font-size: var(--tm-font-size-headline);
+  font-weight: 600;
+  line-height: 1.25;
 }
 
 .ins__bar {

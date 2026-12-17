@@ -47,7 +47,7 @@ function openTask(patch: Partial<ReturnType<typeof task>> = {}) {
   })
   useDeskSelection.getState().openThread(`task:${TASK_ID}`)
   render(<ThreadDrawer />)
-  return screen.getByRole('dialog', { name: 'Rate limits' })
+  return screen.getByRole('region', { name: 'Rate limits' })
 }
 
 beforeEach(() => {

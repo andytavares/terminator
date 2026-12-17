@@ -40,7 +40,7 @@ async function clickOnceDrawn(control: Locator): Promise<void> {
 }
 
 async function opensOnHomeWithNothingOpen(page: Page): Promise<void> {
-  await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Home', exact: true })).toBeVisible()
   const firstRun = page.getByRole('region', { name: 'Get started' })
   await expect(firstRun.getByRole('button', { name: 'Add workspace' })).toBeVisible()
   await expect(tasks(page)).toHaveCount(0)

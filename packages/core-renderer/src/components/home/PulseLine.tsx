@@ -14,14 +14,6 @@ const WORDS: Record<TaskState, string> = {
   done: 'done',
 }
 
-/** "Saturday 18 October". */
-function deskDate(now: number): string {
-  const day = new Date(now)
-  const formatPart = (options: Intl.DateTimeFormatOptions): string =>
-    day.toLocaleDateString('en-GB', options)
-  return `${formatPart({ weekday: 'long' })} ${formatPart({ day: 'numeric' })} ${formatPart({ month: 'long' })}`
-}
-
 /** Each state counts the open tasks in it. */
 export function pulseCounts(desk: Pick<DeskState, 'threads'>): Record<TaskState, number> {
   const live = desk.threads.filter((thread) => !thread.archived)
@@ -49,7 +41,7 @@ function PulseCount({ state, count }: { state: TaskState; count: number }): Reac
   )
 }
 
-/** The status line: the date, then every state that has tasks as a count that narrows Home to it,
+/** The status line: every state that has tasks as a count that narrows Home to it,
  *  then the wait of the day and the plan's offer, which needs tasks to pick from. */
 export function PulseLine({
   desk,
@@ -60,7 +52,6 @@ export function PulseLine({
   const withTasks = TASK_STATES.filter((state) => counts[state] > 0)
   return (
     <div className="pulse" role="group" aria-label="Task states">
-      <span className="pulse__date">{deskDate(desk.now)}</span>
       {withTasks.map((state) => (
         <PulseCount key={state} state={state} count={counts[state]} />
       ))}
