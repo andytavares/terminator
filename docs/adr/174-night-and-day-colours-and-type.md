@@ -6,7 +6,7 @@
 
 **Amends**: [ADR 140](140-each-background-token-has-one-role.md)
 
-**Amended by**: [ADR 177](177-a-primary-button-is-twilight.md) (a primary button is filled with the twilight accent)
+**Amended by**: [ADR 177](177-a-primary-button-is-twilight.md) (a primary button is filled with the twilight accent), [ADR 179](179-a-quiet-night.md) (quieter Night colours, narrow mono, weight tokens and size caps)
 
 ## Context
 
