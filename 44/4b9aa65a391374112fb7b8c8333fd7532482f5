@@ -1,0 +1,38 @@
+packages/extension-ui/src/TopBar.tsx
+  s_ed288867370885::t_56fbcfa9e3945f 67
+packages/extension-ui/src/DataTable.tsx
+  s_ed288867370885::t_5ee490360ef504 161-165,176-194,196
+  s_ed288867370885::t_b346d515d0efef 195,197
+extensions/task-vault/src/components/task-vault.css
+  s_ed288867370885::t_56fbcfa9e3945f 117-121
+packages/core-renderer/src/home/dismissals.ts
+  s_ed288867370885::t_3b4b294ae47a14 28
+extensions/git-integration/tests/unit/WorktreeManager.spec.tsx
+  s_ed288867370885::t_4bc30a3ce51e99 121,134-138,142-146,166-174
+  s_ed288867370885::t_cd3cec4d877804 87,100,103,139-141,327-329
+packages/core-renderer/src/components/home/WaitedOnYou.tsx
+  s_ed288867370885::t_5ee490360ef504 19,30
+extensions/git-integration/src/components/worktrees/WorktreeManager.tsx
+  s_ed288867370885::t_f5591051ff119d 643
+  s_ed288867370885::t_a6963f710dfac6 599-605,610-620,622-623,759
+packages/extension-ui/stories/TopBar.stories.tsx
+  s_ed288867370885::t_eab4a12bbe6bc5 58-60
+packages/core-renderer/tests/unit/renderer/shell/ShellTopBar.spec.tsx
+  s_ed288867370885::t_eab4a12bbe6bc5 27-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "444b9aa65a391374112fb7b8c8333fd7532482f5",
+  "prompts": {},
+  "sessions": {
+    "s_ed288867370885": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b81242c6-e21b-426a-8035-7b0a5c38a418",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
