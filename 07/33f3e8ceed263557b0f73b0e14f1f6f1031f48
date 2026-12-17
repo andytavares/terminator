@@ -1,0 +1,36 @@
+extensions/git-integration/tests/unit/WorktreeManager.spec.tsx
+  s_ed288867370885::t_96e1b5f3dd0d27 162-173,303-305
+  s_ed288867370885::t_3beb4c43eefb80 175
+  s_ed288867370885::t_a13794ee55efeb 158
+  s_ed288867370885::t_5e444cf50ea244 112,116,119,122-126,128-157,159-161,174,176-177,274,278,282-284,289-302,306-312,317,326,335,340-344
+packages/extension-ui/stories/DataTable.stories.tsx
+  s_ed288867370885::t_a5cf59e14f2799 1,73-103
+extensions/git-integration/src/components/worktrees/WorktreeManager.tsx
+  s_ed288867370885::t_0d49b17a1f943a 3,13,77-79,82-108,119-122,163-166,177-178,180,209-210,215,218,229,313-318
+  s_ed288867370885::t_d8b577f1f1917d 452-453,456-458,467-468,473-482,485-502,506,512,516-556,561-563,566-567,578-589,591-600,605-615,643-649,652-653,655-661,664-682,723,727,729-734,738-741,743-747,750-757,760,763-767,771,789,799
+packages/extension-ui/src/desk.css
+  s_ed288867370885::t_3124f7df2f4aa5 322-348
+packages/extension-ui/src/DataTable.tsx
+  s_ed288867370885::t_3124f7df2f4aa5 1-2,19-22,138-148,153-177
+  s_ed288867370885::t_93e1fd8a8f7697 178-180
+packages/extension-ui/tests/unit/data-table.spec.tsx
+  s_ed288867370885::t_438a41a91e9795 122,134,139-145,147-158
+  s_ed288867370885::t_96e1b5f3dd0d27 136-138
+  s_ed288867370885::t_5bf37533e265eb 118-121,123-133,135,146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0733f3e8ceed263557b0f73b0e14f1f6f1031f48",
+  "prompts": {},
+  "sessions": {
+    "s_ed288867370885": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b81242c6-e21b-426a-8035-7b0a5c38a418",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
