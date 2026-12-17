@@ -5,7 +5,7 @@
   flex-shrink: 0;
 }
 
-/* ── Primary tab bar (Terminal, Git, …) ───────────────────────── */
+/* ── Tab bar ──────────────────────────────────────────────────── */
 .tab-bar {
   display: flex;
   align-items: stretch;
@@ -20,14 +20,6 @@
   height: 0;
 }
 
-.tab-bar--primary {
-  flex-shrink: 0;
-  height: 26px;
-  border: 1px solid var(--tm-border);
-  border-radius: var(--tm-radius-sm);
-  background: transparent;
-}
-
 /* ── Top bar group: task lanes, then Terminal / extension tabs ── */
 .tab-bar-header {
   display: flex;
@@ -36,23 +28,13 @@
   min-width: 0;
 }
 
-/* A compact segmented switch in the top bar, so the stage holds one row of tabs. */
-.tab-bar--primary .tab-bar__tab {
-  min-width: 0;
-  padding: 0 10px;
-}
-
-.tab-bar--primary .tab-bar__tab:last-child {
-  border-right: none;
-}
-
-.tab-bar--primary .tab-bar__tab--active {
-  background: var(--tm-bg-elevated);
-}
-
 /* ── Session sub-tab bar ──────────────────────────────────────── */
+/* Tabs are set apart by space, never by a line between them. */
 .tab-bar--sessions {
   height: 36px;
+  align-items: center;
+  gap: var(--tm-space-1);
+  padding: 0 var(--tm-space-2);
   background: var(--tm-bg-base);
   border-bottom: 1px solid var(--tm-border);
 }
@@ -66,7 +48,6 @@
   min-width: 90px;
   max-width: 200px;
   cursor: pointer;
-  border-right: 1px solid var(--tm-border);
   background: transparent;
   color: var(--tm-text-muted);
   font-size: var(--tm-font-size-xs);
@@ -79,17 +60,14 @@
   position: relative;
 }
 
-/* Primary tabs: Terminal and the tabs extensions add to a branch. */
-.tab-bar--primary .tab-bar__tab {
-  font-size: var(--tm-font-size-sm);
-}
-
-/* Session sub-tabs: a terminal each, in the mono face. */
+/* Session sub-tabs: a terminal each, named in the UI face. */
 .tab-bar--sessions .tab-bar__tab {
-  font-family: var(--tm-font-mono);
-  font-size: var(--tm-font-size-xs);
+  font-family: var(--tm-font-ui);
+  font-size: var(--tm-font-size-sm);
   min-width: 100px;
-  padding: 0 12px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: var(--tm-radius-sm);
 }
 
 .tab-bar__tab:hover {
@@ -102,16 +80,9 @@
   font-weight: var(--tm-font-weight-medium);
 }
 
-/* The active terminal tab is marked by an ink underline, never a fill or a colour. */
-.tab-bar--sessions .tab-bar__tab--active::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 10px;
-  right: 10px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--tm-ink);
+/* The active terminal tab is a raised fill, never an underline or a colour. */
+.tab-bar--sessions .tab-bar__tab--active {
+  background: var(--tm-bg-card);
 }
 
 .tab-bar__title {
@@ -173,22 +144,7 @@
 
 /* ── New tab button ──────────────────────────────────────────── */
 .tab-bar__new-tab {
-  background: none;
-  border: none;
-  border-right: 1px solid var(--tm-border);
-  color: var(--tm-text-muted);
-  font-size: var(--tm-font-size-xl);
-  padding: 0 10px;
-  height: 100%;
-  line-height: 1;
-  transition:
-    background 0.1s,
-    color 0.1s;
   flex-shrink: 0;
-}
-
-.tab-bar__new-tab:hover {
-  color: var(--tm-text-primary);
 }
 
 /* ── Drag-over indicator on session tabs ─────────────────────── */
@@ -221,23 +177,6 @@
   padding: 1px 4px;
   outline: none;
   min-width: 0;
-}
-
-/* Whose terminals these are. The session tab bar is scoped to one branch, and
-   switching branches used to swap the whole row with nothing to mark it. */
-.tab-bar__scope {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  padding: 0 10px 0 12px;
-  font-size: var(--tm-font-size-xs);
-  letter-spacing: 0.04em;
-  color: var(--tm-text-muted);
-  border-right: 1px solid var(--tm-border);
-  max-width: 30%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* ── Per-terminal state on the tab (US3) ───────────────────────

@@ -284,10 +284,10 @@ async function runGitQuickAction(mnemonic: string): Promise<void> {
 
 async function commitQuickActionShowsTheMessageBox(): Promise<void> {
   await projectTab(handle.page, 'Terminal').click()
-  await expect(projectTab(handle.page, 'Terminal')).toHaveClass(/tab-bar__tab--active/)
+  await expect(projectTab(handle.page, 'Terminal')).toHaveAttribute('aria-checked', 'true')
   await runGitQuickAction('c')
   // Not openGitTab: its click on the tab would take the cursor out of the box.
-  await expect(projectTab(handle.page, 'Git')).toHaveClass(/tab-bar__tab--active/)
+  await expect(projectTab(handle.page, 'Git')).toHaveAttribute('aria-checked', 'true')
   const view = await gitView(handle, 'project')
   await expect(view.getByPlaceholder('Commit message…')).toBeFocused()
 }

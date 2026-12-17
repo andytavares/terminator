@@ -1,5 +1,5 @@
-/* Three columns: the start and the actions take what they need, the command field the middle.
-   In a narrow window the command field gives way first, down to its icon. */
+/* Three columns: the start and the actions take what they need, the command field the middle,
+   at its right end. In a narrow window the command field gives way first, down to its icon. */
 .tmui-top-bar {
   flex: none;
   display: grid;
@@ -9,6 +9,7 @@
   height: 52px;
   padding: 0 var(--tm-space-3) 0 var(--tm-space-4);
   min-width: 0;
+  border-bottom: 1px solid var(--tm-border);
 }
 
 .tmui-top-bar__start,
@@ -35,19 +36,19 @@
 }
 
 .tmui-top-bar__command {
-  justify-self: center;
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: var(--tm-space-2);
   width: 100%;
   min-width: 0;
-  max-width: 440px;
+  max-width: 360px;
   height: 32px;
   overflow: hidden;
   padding: 0 var(--tm-space-2) 0 var(--tm-space-3);
-  border: 1px solid var(--tm-border);
+  border: 1px solid var(--tm-border-strong);
   border-radius: var(--tm-radius-sm);
-  background: var(--tm-bg-elevated);
+  background: var(--tm-bg-surface);
   color: var(--tm-text-muted);
   font: inherit;
   font-size: var(--tm-font-size-md);
@@ -55,7 +56,7 @@
 }
 
 .tmui-top-bar__command:hover {
-  border-color: var(--tm-border-strong);
+  color: var(--tm-text-primary);
 }
 
 .tmui-top-bar__command > svg {

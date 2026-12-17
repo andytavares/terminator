@@ -72,7 +72,7 @@ export async function openRepo(handle: AppHandle, name: string, repo: string): P
 }
 
 export function projectTab(page: Page, label: string) {
-  return page.locator('.tab-bar--primary .tab-bar__tab').filter({ hasText: label }).first()
+  return page.getByRole('radiogroup', { name: 'Branch view' }).getByRole('radio', { name: label })
 }
 
 /** The Git Integration frame showing `view`, once loaded, as a view to drive. */
