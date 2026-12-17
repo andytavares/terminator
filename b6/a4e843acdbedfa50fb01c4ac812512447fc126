@@ -1,0 +1,64 @@
+extensions/git-integration/CLAUDE.md
+  s_9804c1d44c609f::t_0772a80343634b 66
+extensions/git-integration/README.md
+  s_9804c1d44c609f::t_96c35a022a5058 64
+extensions/git-integration/src/components/worktrees/worktrees.css
+  s_9804c1d44c609f::t_dd5fbef276ee79 1,8-9,11,16,18-25,27-32,35-39,42-44,48-57,60-70,74-89,100-102,106,112-115,118-121,124-129,132-141
+extensions/git-integration/tests/unit/worktree-status.spec.ts
+  s_9804c1d44c609f::t_3419cdc3815e22 34
+  s_9804c1d44c609f::t_3f18d6cc156f52 1-33,35-49
+extensions/git-integration/tests/unit/WorktreeManager.spec.tsx
+  s_9804c1d44c609f::t_b1d42b55f51b3f 5-161,164-171,174-176,180-185,187-188,190-200,204,213-267,275-276
+  s_9804c1d44c609f::t_a888af26c652ef 162-163
+  s_9804c1d44c609f::t_9d3a6200e19906 172-173,186,205-207
+  s_9804c1d44c609f::t_3419cdc3815e22 177-179,201-203,208-212
+  s_9804c1d44c609f::t_42511cdc16a6cb 268-274
+extensions/git-integration/src/renderer/App.tsx
+  s_9804c1d44c609f::t_53caffee7809fb 15-16,58
+tests/e2e/extension-smoke.spec.ts
+  s_9804c1d44c609f::t_ab4f08c61c3312 111
+  s_9804c1d44c609f::t_1eb317e6e583e9 69
+extensions/git-integration/src/components/worktrees/WorktreeManager.tsx
+  s_9804c1d44c609f::t_3419cdc3815e22 146-149,348
+  s_9804c1d44c609f::t_aed3b4b31e6817 208,210-214
+  s_9804c1d44c609f::t_30790489bd4488 2-145,150-207,209,215-347,349-602
+extensions/git-integration/src/components/worktrees/GitGlobalView.tsx
+  s_9804c1d44c609f::t_53caffee7809fb 2,4-7,9
+  s_9804c1d44c609f::t_6dd6102e94e608 1,3,8
+docs/user-guide/USER-GUIDE.md
+  s_9804c1d44c609f::t_8c363f2be16375 910
+  s_9804c1d44c609f::t_068f228b6e0ab4 896
+extensions/git-integration/tests/unit/renderer/App.spec.tsx
+  s_9804c1d44c609f::t_bd286bd4b297d3 4,21-29,74-82
+  s_9804c1d44c609f::t_297e2d94752ac8 83-85
+extensions/git-integration/src/components/worktrees/worktree-status.ts
+  s_9804c1d44c609f::t_c93ec8dc26a38e 22-41
+  s_9804c1d44c609f::t_f1c22311eeb10f 1-21,42
+extensions/git-integration/manifest.json
+  s_9804c1d44c609f::t_53caffee7809fb 20
+tests/e2e/review-agent.spec.ts
+  s_9804c1d44c609f::t_be49e55786ed9e 76
+extensions/git-integration/src/components/worktrees/WorkspaceGitView.tsx
+  s_9804c1d44c609f::t_c1014be305035b 4
+  s_9804c1d44c609f::t_6dd6102e94e608 8-12,20-21,26-32
+  s_9804c1d44c609f::t_50de6bd69d9922 33-35
+README.md
+  s_9804c1d44c609f::t_4485437c7f7b57 31
+  s_9804c1d44c609f::t_0b5659c30af1a7 29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b6a4e843acdbedfa50fb01c4ac812512447fc126",
+  "prompts": {},
+  "sessions": {
+    "s_9804c1d44c609f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fce3fe87-d3ff-480d-b952-41f63830137c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
