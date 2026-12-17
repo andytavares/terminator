@@ -95,15 +95,17 @@ function onBusy(sessionId: string, instance: TerminalInstance): void {
   const stamped = stampActivity(sessionId)
   const store = useSessionStore.getState()
   store.setSessionBusy(sessionId)
-  // Output moving means a question was answered or redrawn; the next
-  // settle reads it again. A session that never settles still gets its
-  // latest line refreshed, on the activity stamp's once-a-second beat.
+  // Output moving may be a redraw of the question or its answer: read the
+  // screen again, so a prompt still showing stays and a gone one clears. A
+  // session that never settles still gets its latest line refreshed, on the
+  // activity stamp's once-a-second beat.
   const session = store.sessions.get(sessionId)
   if (stamped || session?.choicePrompt !== undefined) {
+    const rows = instance.readVisibleRows()
     reportingChoicePrompt(sessionId, () =>
       store.setSessionScreen(sessionId, {
-        latestLine: latestLineOf(instance.readVisibleRows(), instance.cursorRow()),
-        choicePrompt: null,
+        latestLine: latestLineOf(rows, instance.cursorRow()),
+        choicePrompt: parseChoicePrompt(rows),
       })
     )
   }

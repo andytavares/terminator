@@ -516,6 +516,16 @@ describe('reading a choice prompt off the screen (054) — forgets the prompt as
   })
 })
 
+describe('reading a choice prompt off the screen — a redraw while the prompt is still up', () => {
+  it('keeps the prompt when the choice is still on screen after output moves', async () => {
+    await createTerminalSession(terminalRequest())
+    screenRows = PROMPT_ROWS
+    capturedCtorArgs[0].hooks!.onIdle!()
+    capturedCtorArgs[0].hooks!.onBusy!()
+    expect(sessionOf('session-123')!.choicePrompt).toEqual(PROMPT)
+  })
+})
+
 describe('reading a choice prompt off the screen (054) — refreshes the latest line of a session that never settles, once a second', () => {
   it('refreshes the latest line of a session that never settles, once a second', async () => {
     await createTerminalSession(terminalRequest())
@@ -544,11 +554,20 @@ describe('reading a choice prompt off the screen — tells main, so the phone ca
     await createTerminalSession(terminalRequest())
     screenRows = PROMPT_ROWS
     capturedCtorArgs[0].hooks!.onIdle!()
+    screenRows = ['⏺ Wrote 1 line to a.txt', '']
     capturedCtorArgs[0].hooks!.onBusy!()
     expect(terminalApi.reportChoicePrompt.mock.calls).toEqual([
       ['session-123', PROMPT],
       ['session-123', null],
     ])
+  })
+
+  it('reports nothing when output redraws the same prompt', async () => {
+    await createTerminalSession(terminalRequest())
+    screenRows = PROMPT_ROWS
+    capturedCtorArgs[0].hooks!.onIdle!()
+    capturedCtorArgs[0].hooks!.onBusy!()
+    expect(terminalApi.reportChoicePrompt).toHaveBeenCalledTimes(1)
   })
 
   it('reports nothing when the screen settles again on the same prompt', async () => {

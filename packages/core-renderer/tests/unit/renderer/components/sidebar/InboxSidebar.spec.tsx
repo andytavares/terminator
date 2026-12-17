@@ -17,7 +17,8 @@ import { installElectronApi } from '../../../../../../test-support/src/electron-
 import { eventually } from '../../../../../../test-support/src/eventually'
 import type { WorkThread } from '../../../../../src/home/work-threads'
 import type { TaskState } from '../../../../../src/home/task-state'
-import type { DeskAsk } from '../../../../../src/home/core-asks'
+import { coreAsksFrom, type DeskAsk } from '../../../../../src/home/core-asks'
+import { fact } from '../../sidebar/fixtures/facts'
 import { useAsksOnHome } from '../../../../../src/components/home/asks-on-home'
 
 const revealSession = vi.hoisted(() => vi.fn())
@@ -879,6 +880,52 @@ describe('InboxList — ask cards while Home is shown', () => {
     const card = within(cardFor('Rate limits'))
     expect(card.getByRole('button', { name: /Yes$/ })).toBeTruthy()
     expect(card.queryByText('Answer on Home')).toBeNull()
+  })
+})
+
+/** The asks `coreAsksFrom` builds for one asking session whose last activity was at `lastActivityAt`. */
+const asksAsOfActivity = (lastActivityAt: number): DeskAsk[] =>
+  coreAsksFrom(
+    [
+      fact({
+        sessionId: 's1',
+        state: 'awaiting-input',
+        askedAt: NOW - 4 * 60_000,
+        lastActivityAt,
+        choicePrompt: {
+          question: 'Run the migration?',
+          options: [
+            { number: 1, label: 'Yes' },
+            { number: 2, label: 'No' },
+          ],
+        } as never,
+      }),
+    ],
+    new Map()
+  )
+
+describe('InboxList — an ask card while Home is shown and the session stays busy', () => {
+  afterEach(() => useAsksOnHome.getState().show([]))
+
+  it('keeps "Answer on Home" when only the last activity moves, never drawing the choices', () => {
+    const [listed] = asksAsOfActivity(NOW - 60_000)
+    showHome([listed.id])
+    const { rerender } = renderInbox([askingThread()], NOW, [listed])
+    expect(within(cardFor('Rate limits')).getByText('Answer on Home')).toBeTruthy()
+
+    rerender(
+      <InboxList
+        threads={[askingThread()]}
+        asks={asksAsOfActivity(NOW - 1_000)}
+        now={NOW}
+        repos={repos}
+        openDialog={vi.fn()}
+        onSelectWorkspaceTab={onSelectWorkspaceTab}
+      />
+    )
+    const card = within(cardFor('Rate limits'))
+    expect(card.getByText('Answer on Home')).toBeTruthy()
+    expect(card.queryByRole('button', { name: /Yes$/ })).toBeNull()
   })
 })
 

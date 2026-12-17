@@ -77,8 +77,21 @@ describe('coreAsksFrom: since follows the start of the ask, not the output', () 
     expect(ask.since).toBe(new Date(4000).toISOString())
   })
 
-  it('keeps the ask id on lastActivityAt', () => {
-    const [ask] = coreAsksFrom([fact({ ...asking, sessionId: 's9', askedAt: 4000 })], titles)
+  it('keeps the ask id when output moves lastActivityAt, so the card does not remount', () => {
+    const idAt = (lastActivityAt: number) =>
+      coreAsksFrom([fact({ ...asking, sessionId: 's9', askedAt: 4000, lastActivityAt })], titles)[0]
+        .id
+    expect(idAt(9000)).toBe(idAt(10000))
+  })
+
+  it('gives a new ask after an answer a new id, because askedAt starts again', () => {
+    const idAsked = (askedAt: number) =>
+      coreAsksFrom([fact({ ...asking, sessionId: 's9', askedAt })], titles)[0].id
+    expect(idAsked(4000)).not.toBe(idAsked(8000))
+  })
+
+  it('keys the id on lastActivityAt when no start is known', () => {
+    const [ask] = coreAsksFrom([fact({ ...asking, sessionId: 's9', askedAt: null })], titles)
     expect(ask.id).toBe('core:answer:s9:9000')
   })
 

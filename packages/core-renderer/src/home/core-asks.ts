@@ -77,10 +77,11 @@ function baseAsk(facts: SessionFacts, titles: IssueTitles): Omit<DeskAsk, 'id' |
 function answerAsk(facts: SessionFacts, titles: IssueTitles): DeskAsk {
   const choices = facts.choicePrompt?.options ?? []
   const picks = choices.map((c) => ({ id: `choice-${c.number}`, label: c.label }))
+  const askedAt = facts.askedAt ?? facts.lastActivityAt
   return {
     ...baseAsk(facts, titles),
-    id: itemId('answer', facts, facts.lastActivityAt),
-    since: new Date(facts.askedAt ?? facts.lastActivityAt).toISOString(),
+    id: itemId('answer', facts, askedAt),
+    since: new Date(askedAt).toISOString(),
     kind: 'answer',
     title: 'Needs you',
     detail: facts.choicePrompt?.question ?? facts.askMessage ?? facts.latestLine,
