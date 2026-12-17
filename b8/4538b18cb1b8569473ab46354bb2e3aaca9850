@@ -1,0 +1,53 @@
+packages/core-renderer/tests/unit/renderer/components/ContextMenu.spec.tsx
+  s_7700bf67abda57::t_5e9a42cc707a05 27,30-36,41
+  s_7700bf67abda57::t_4c35a3a65be7b7 28-29,37-40,42
+packages/core-renderer/src/components/ContextMenu.tsx
+  s_7700bf67abda57::t_4d8beebc68d3c0 19-20,26,37,42-46
+packages/core-renderer/src/components/overview/WallTile.tsx
+  s_7700bf67abda57::t_7608d665b374be 2,109,112-114
+packages/core-renderer/src/components/sidebar/RepoHeader.tsx
+  s_7700bf67abda57::t_e6567effdb8f45 79,84-98,100
+  s_7700bf67abda57::t_50d3fbaca16c72 99,101
+packages/core-renderer/src/components/sidebar/TerminalRow.tsx
+  s_7700bf67abda57::t_7608d665b374be 2,73,133,135-136
+packages/core-renderer/tests/unit/renderer/components/BranchRow.spec.tsx
+  s_7700bf67abda57::t_4c35a3a65be7b7 3,276-282
+  s_7700bf67abda57::t_5e9a42cc707a05 283
+  s_7700bf67abda57::t_912e93c16aa259 284-286
+packages/core-renderer/src/components/sidebar/issue-menu-items.ts
+  s_7700bf67abda57::t_64fcc95567e09f 1,36-38,44,48-50
+packages/core-renderer/src/components/sidebar/workspace-menu.ts
+  s_7700bf67abda57::t_7608d665b374be 1,41-45,47-49
+packages/core-renderer/tests/unit/renderer/components/TerminalRow.spec.tsx
+  s_7700bf67abda57::t_11246999533ccb 158
+packages/core-renderer/src/components/terminal/TabBar.tsx
+  s_7700bf67abda57::t_7608d665b374be 3-16,589,602,607,612,616,625,648,655
+packages/core-renderer/src/components/sidebar/InboxWorkspaces.tsx
+  s_7700bf67abda57::t_7608d665b374be 2-10,146,228,232-237
+  s_7700bf67abda57::t_5e9a42cc707a05 225,244-253
+  s_7700bf67abda57::t_80be0d2145869c 254-255
+packages/core-renderer/src/components/home/InFlightMenu.tsx
+  s_7700bf67abda57::t_7608d665b374be 2-15,64,69-73,76,79,90-92,119,128,134,146,151,269-277
+  s_7700bf67abda57::t_5e9a42cc707a05 81-89,93-94
+packages/core-renderer/src/styles.css
+  s_7700bf67abda57::t_4d8beebc68d3c0 222-232
+packages/core-renderer/src/components/sidebar/BranchRow.tsx
+  s_7700bf67abda57::t_e6567effdb8f45 216-224,230
+  s_7700bf67abda57::t_64fcc95567e09f 2-14,129-131,192-194,198,206,234,240-246
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b84538b18cb1b8569473ab46354bb2e3aaca9850",
+  "prompts": {},
+  "sessions": {
+    "s_7700bf67abda57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "384aff1e-98ad-420d-9070-8da3515d5b3f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
