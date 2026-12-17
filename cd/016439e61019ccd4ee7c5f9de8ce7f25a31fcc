@@ -1,0 +1,19 @@
+packages/extension-ui/tests/unit/tokens.spec.ts
+  s_8a9a621cf03f04::t_a6e1ea1291ed09 95-138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cd016439e61019ccd4ee7c5f9de8ce7f25a31fcc",
+  "prompts": {},
+  "sessions": {
+    "s_8a9a621cf03f04": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "766b92fc-6229-41a1-b3d7-8f9e71564078",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
