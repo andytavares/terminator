@@ -92,3 +92,47 @@ describe('the type scale', () => {
     expect(matchesInStylesheets(/text-transform:\s*uppercase/gi)).toEqual([])
   })
 })
+
+/** Names, counts, ages and meters: chrome a user reads, never copies, so it stays in the UI face. */
+const UI_FACE_CHROME: Record<string, string[]> = {
+  'sidebar/BranchRow.css': ['.branch-row__name', '.branch-row__rename', '.branch-row__age'],
+  'sidebar/RepoHeader.css': ['.repo-header__count'],
+  'sidebar/UnifiedSidebar.css': ['.unified-sidebar__scratch-count'],
+  'sidebar/Deck.css': ['.deck-meter'],
+  'sidebar/AppBand.css': ['.app-band__count'],
+  'sidebar/TerminalRow.css': ['.terminal-row__bell'],
+  'sidebar/InboxSidebar.css': [
+    '.inbox-card__line',
+    '.inbox__workspaces-head .inbox__settled-toggle span',
+    '.inbox__workspace-count',
+  ],
+  'home/Tasks.css': ['.task-lane'],
+  'home/StartWork.css': ['.start-work__branch-input', '.workspace-picker__branch'],
+  'home/FirstRun.css': ['.first-run__number'],
+  'overview/WallTile.css': ['.wall-tile__where', '.wall-tile__age', '.wall-tile__metrics'],
+}
+
+/** Each listed selector whose own rule sets the mono face, as `file: selector`. */
+function chromeInTheMonoFace(): string[] {
+  return Object.entries(UI_FACE_CHROME).flatMap(([file, selectors]) => {
+    const css = readFileSync(join(CORE_DIRECTORY, 'components', file), 'utf8')
+    const monoRules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(([, , body]) =>
+      body.includes('var(--tm-font-mono)')
+    )
+    const monoSelectors = monoRules.flatMap(([, selectorList]) =>
+      selectorList
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .split(',')
+        .map((selector) => selector.trim())
+    )
+    return selectors
+      .filter((selector) => monoSelectors.includes(selector))
+      .map((selector) => `${file}: ${selector}`)
+  })
+}
+
+describe('the mono face', () => {
+  it('leaves names, counts, ages and meters in the UI face', () => {
+    expect(chromeInTheMonoFace()).toEqual([])
+  })
+})

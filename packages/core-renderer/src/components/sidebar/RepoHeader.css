@@ -99,7 +99,6 @@
   flex: 0 0 var(--sidebar-count-w);
   width: var(--sidebar-count-w);
   text-align: right;
-  font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
   font-weight: var(--tm-font-weight-regular);
   color: var(--tm-text-muted);

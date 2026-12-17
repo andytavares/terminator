@@ -404,7 +404,6 @@
   border-radius: var(--tm-radius-xs);
   background: var(--tm-bg-input);
   color: var(--tm-text-primary);
-  font-family: var(--tm-font-mono);
 }
 
 .start-work__error {
@@ -422,7 +421,6 @@
 
 .workspace-picker__branch {
   color: var(--tm-text-muted);
-  font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
 }
 

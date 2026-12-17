@@ -217,7 +217,6 @@
   grid-column: 2;
   overflow: hidden;
   color: var(--tm-text-muted);
-  font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -387,7 +386,6 @@
 }
 
 .inbox__workspaces-head .inbox__settled-toggle span {
-  font-family: var(--tm-font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -470,7 +468,6 @@
   flex: 0 0 24px;
   margin-left: auto;
   text-align: right;
-  font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
   color: var(--tm-text-muted);
   font-variant-numeric: tabular-nums;

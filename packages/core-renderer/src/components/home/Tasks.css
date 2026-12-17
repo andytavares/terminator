@@ -175,7 +175,6 @@
   border-radius: 5px;
   background: var(--tm-bg-elevated);
   color: var(--tm-text-secondary);
-  font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
   white-space: nowrap;
 }

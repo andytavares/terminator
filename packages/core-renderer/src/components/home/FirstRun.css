@@ -46,7 +46,6 @@
 }
 .first-run__number {
   color: var(--tm-text-muted);
-  font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
   font-style: normal;
 }

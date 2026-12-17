@@ -118,9 +118,7 @@
   display: block;
 }
 
-/* A machine fact: the name you would have to type exactly. */
 .branch-row__name {
-  font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-sm);
   color: var(--tm-text-primary);
   overflow: hidden;
@@ -139,7 +137,6 @@
   height: auto;
   padding: 0 4px;
   margin-left: 4px;
-  font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-sm);
 }
 
@@ -187,7 +184,6 @@
   width: var(--sidebar-count-w);
   text-align: right;
   white-space: nowrap;
-  font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
   font-weight: var(--tm-font-weight-regular);
   font-variant-numeric: tabular-nums;

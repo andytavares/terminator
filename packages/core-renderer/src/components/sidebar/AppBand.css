@@ -113,7 +113,6 @@
   padding: 0 4px;
   border-radius: var(--tm-radius-xs);
   background: var(--tm-bg-elevated);
-  font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
   line-height: 1.4;
   color: var(--tm-text-muted);
