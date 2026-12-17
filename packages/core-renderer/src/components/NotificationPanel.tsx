@@ -1,16 +1,31 @@
 import { useShallow } from 'zustand/react/shallow'
 import React, { useEffect } from 'react'
-import { Bell, Info, CheckCircle, AlertTriangle, XCircle } from 'lucide-react'
+import { Bell, Info, CheckCircle, AlertTriangle, CircleAlert, X, XCircle } from 'lucide-react'
 import { Button, RelativeTime } from '@terminator/extension-ui'
 import { useCloseOnEscape } from '../hooks/useCloseOnEscape'
 import { useNotificationStore, type Notification } from '../stores/notification.store'
 import { recordUse } from '../usage/record'
+import { AskAlert, useOpenAsks } from './AlertAsks'
+import { useNow } from './session/useNow'
+import type { DeskAsk } from '../home/core-asks'
 import './NotificationPanel.css'
 
 const TYPE_LABEL: Record<string, string> = {
   success: 'Success',
   warning: 'Warning',
   error: 'Error',
+}
+
+/** A row that waits on an answer: the ask or handoff glyph, the one amber mark in the list. */
+function NeedsYouIcon(): React.JSX.Element {
+  return (
+    <CircleAlert
+      size={13}
+      className="notif-item__type-icon notif-item__type-icon--ask"
+      role="img"
+      aria-label="Needs you"
+    />
+  )
 }
 
 function TypeIcon({ type }: { type: string }): React.JSX.Element {
@@ -80,9 +95,11 @@ function useNotificationActions(notification: Notification, onNavigate: () => vo
 
 function NotificationItem({
   notification,
+  needsYou,
   onNavigate,
 }: {
   notification: Notification
+  needsYou: boolean
   onNavigate: () => void
 }): React.JSX.Element {
   const { canOpen, handleClick, handleDismiss, handleAction } = useNotificationActions(
@@ -90,16 +107,27 @@ function NotificationItem({
     onNavigate
   )
   return (
-    <div
+    <li
       className={`notif-item${notification.read ? '' : ' notif-item--unread'}${canOpen ? ' notif-item--clickable' : ''}`}
       onClick={handleClick}
     >
-      <TypeIcon type={notification.type} />
+      {needsYou ? <NeedsYouIcon /> : <TypeIcon type={notification.type} />}
       <NotificationBody notification={notification} onAction={handleAction} />
-      <button className="notif-item__dismiss" onClick={handleDismiss} title="Dismiss">
-        ×
-      </button>
-    </div>
+      <DismissButton onDismiss={handleDismiss} />
+    </li>
+  )
+}
+
+function DismissButton({ onDismiss }: { onDismiss: (e: React.MouseEvent) => void }) {
+  return (
+    <button
+      className="notif-item__dismiss"
+      onClick={onDismiss}
+      title="Dismiss"
+      aria-label="Dismiss"
+    >
+      <X size={13} aria-hidden="true" />
+    </button>
   )
 }
 
@@ -169,17 +197,23 @@ function NotificationPanelInner(): React.JSX.Element {
       <div className="notif-backdrop" onClick={closePanel} />
       <div className="notif-panel" role="region" aria-label="Notifications">
         <div className="notif-panel__header">
-          <span className="notif-panel__title">Notifications</span>
+          <span className="notif-panel__title">Alerts</span>
           {notifications.length > 0 && (
             <ListActions onMarkAllRead={markAllRead} onClearAll={clearAll} />
           )}
-          <button className="notif-panel__close" onClick={closePanel} title="Close">
-            ×
-          </button>
+          <CloseButton onClose={closePanel} />
         </div>
         <NotificationList notifications={notifications} onNavigate={closePanel} />
       </div>
     </>
+  )
+}
+
+function CloseButton({ onClose }: { onClose: () => void }): React.JSX.Element {
+  return (
+    <button className="notif-panel__close" onClick={onClose} title="Close" aria-label="Close">
+      <X size={14} aria-hidden="true" />
+    </button>
   )
 }
 
@@ -209,19 +243,89 @@ function NotificationList({
   notifications: Notification[]
   onNavigate: () => void
 }): React.JSX.Element {
+  const asks = useOpenAsks()
+  const now = useNow()
   return (
     <div className="notif-panel__list">
-      {notifications.length === 0 ? (
+      {notifications.length === 0 && asks.length === 0 ? (
         <div className="notif-panel__empty">
           <Bell size={24} className="notif-panel__empty-icon" />
           <span>No notifications</span>
         </div>
       ) : (
-        notifications.map((n) => (
-          <NotificationItem key={n.id} notification={n} onNavigate={onNavigate} />
+        groupAlerts(notifications, asks, now).map((group) => (
+          <AlertGroup key={group.label} group={group} onNavigate={onNavigate} />
         ))
       )}
     </div>
+  )
+}
+
+interface AlertGroupData {
+  label: string
+  needsYou: boolean
+  asks: DeskAsk[]
+  notifications: Notification[]
+}
+
+const startOfDay = (now: number): number => new Date(now).setHours(0, 0, 0, 0)
+
+/** Needs you first: the agents' open questions, then any notification that carries actions, as a
+ * handoff does. The rest go under Earlier today or Before today, newest first as they arrive. */
+function groupAlerts(
+  notifications: Notification[],
+  asks: DeskAsk[],
+  now: number
+): AlertGroupData[] {
+  const acts = (n: Notification): boolean => (n.actions?.length ?? 0) > 0
+  const today = startOfDay(now)
+  const rest = notifications.filter((n) => !acts(n))
+  const groups: AlertGroupData[] = [
+    { label: 'Needs you', needsYou: true, asks, notifications: notifications.filter(acts) },
+    {
+      label: 'Earlier today',
+      needsYou: false,
+      asks: [],
+      notifications: rest.filter((n) => n.timestamp >= today),
+    },
+    {
+      label: 'Before today',
+      needsYou: false,
+      asks: [],
+      notifications: rest.filter((n) => n.timestamp < today),
+    },
+  ]
+  return groups.filter((group) => group.asks.length + group.notifications.length > 0)
+}
+
+function AlertGroup({
+  group,
+  onNavigate,
+}: {
+  group: AlertGroupData
+  onNavigate: () => void
+}): React.JSX.Element {
+  const headingClass = `notif-group__label${group.needsYou ? ' notif-group__label--ask' : ''}`
+  return (
+    <section className="notif-group" role="group" aria-label={group.label}>
+      <div className={headingClass}>
+        {group.label}
+        <span className="notif-group__count">{group.asks.length + group.notifications.length}</span>
+      </div>
+      <ul className="notif-group__list">
+        {group.asks.map((ask) => (
+          <AskAlert key={ask.id} ask={ask} onNavigate={onNavigate} />
+        ))}
+        {group.notifications.map((n) => (
+          <NotificationItem
+            key={n.id}
+            notification={n}
+            needsYou={group.needsYou}
+            onNavigate={onNavigate}
+          />
+        ))}
+      </ul>
+    </section>
   )
 }
 

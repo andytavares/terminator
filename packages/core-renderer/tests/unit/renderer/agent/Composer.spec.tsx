@@ -740,7 +740,7 @@ describe('Composer — what the agent view passes in', () => {
   })
 })
 
-describe('Composer — placeholder and usage', () => {
+describe('Composer — placeholder', () => {
   it('uses the placeholder it is given', async () => {
     render(
       <Composer
@@ -753,20 +753,6 @@ describe('Composer — placeholder and usage', () => {
     )
     await act(async () => {})
     expect(box().placeholder).toBe('Or tell the agent what to do instead')
-  })
-
-  it('shows the context used and the cost', async () => {
-    render(
-      <Composer
-        sessionId="agent-1"
-        running={false}
-        onShowSource={onShowSource}
-        commands={[]}
-        usage={{ used: 23, size: 100, cost: { amount: 0.42, currency: 'USD' } }}
-      />
-    )
-    await act(async () => {})
-    expect(within(composer()).getByText('23% context · $0.42')).toBeTruthy()
   })
 })
 

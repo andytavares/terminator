@@ -35,7 +35,7 @@ export function ConfirmDialog({
       title={title}
       onDismiss={onClose}
       actions={[
-        { label: 'Cancel', onSelect: onClose },
+        { label: 'Cancel', onSelect: onClose, cancel: true },
         {
           label: confirmLabel,
           tone: danger ? 'danger' : 'primary',

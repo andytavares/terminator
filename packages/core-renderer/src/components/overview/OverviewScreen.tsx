@@ -13,7 +13,13 @@ import { answersFor } from '../session/answers'
 import { SessionLinkDialog } from '../session/SessionLinkDialog'
 import { useNow } from '../session/useNow'
 import { matchesFilter } from '../../sidebar/session-filter'
-import { placeWall, type WallTask, type WallTaskBand } from '../../sidebar/wall-order'
+import {
+  placeWall,
+  plural,
+  wallHeadline,
+  type WallTask,
+  type WallTaskBand,
+} from '../../sidebar/wall-order'
 import {
   loadWallPrefs,
   saveWallPrefs,
@@ -23,6 +29,7 @@ import {
 } from '../../sidebar/wall-prefs'
 import type { SessionFacts } from '../../sidebar/session-facts'
 import { SESSION_ACTIONS } from '../session/session-actions'
+import { TopBarActions } from '../../shell/top-bar-slots'
 import type { ProcessMetrics } from '../../../../core-shared/src/types/index'
 import '../screen-chrome.css'
 import './OverviewScreen.css'
@@ -41,9 +48,9 @@ const THEN_BY: Array<{ value: WallThenBy; label: string }> = [
 ]
 
 /**
- * The Monitor wall: every open terminal as a tile large enough to read.
+ * The Wall: every open terminal as a tile large enough to read.
  *
- * Sessions that need the operator are pinned double-width at the top. Every
+ * Sessions that need the operator are pinned double-width first. Every
  * tile, and both band headings, are direct children of one grid and are placed
  * by CSS `order` — see placeWall for why a tile must never be re-parented.
  */
@@ -53,11 +60,12 @@ export function OverviewScreen(): React.JSX.Element {
   const [linking, setLinking] = useState<SessionFacts | null>(null)
   const { open, shown } = useWallSessions(text)
   const processes = useWallMetrics(open)
+  const tasks = useWallTasks()
 
   return (
-    <div className="wall">
+    <section className="wall" aria-label="Wall">
       <WallBar
-        openCount={open.length}
+        headline={wallHeadline(open, tasks)}
         prefs={prefs}
         update={update}
         text={text}
@@ -67,10 +75,10 @@ export function OverviewScreen(): React.JSX.Element {
         open={open}
         shown={shown}
         clearText={() => setText('')}
-        grid={{ prefs, processes, onLink: setLinking }}
+        grid={{ prefs, processes, tasks, onLink: setLinking }}
       />
       {linking !== null && <SessionLinkDialog facts={linking} onClose={() => setLinking(null)} />}
-    </div>
+    </section>
   )
 }
 
@@ -159,26 +167,25 @@ function useWallMetrics(open: SessionFacts[]) {
 }
 
 interface WallBarProps {
-  openCount: number
+  headline: string
   prefs: WallPrefs
   update: (patch: Partial<WallPrefs>) => void
   text: string
   setText: (text: string) => void
 }
 
-/** The title and count, New terminal, the arrangement controls and the filter. */
-function WallBar({ openCount, prefs, update, text, setText }: WallBarProps): React.JSX.Element {
+/** The headline and the filter; New terminal and the arrangement go to the top bar. */
+function WallBar({ headline, prefs, update, text, setText }: WallBarProps): React.JSX.Element {
   return (
     <div className="wall__bar">
-      <h2 className="wall__title">Overview</h2>
-      <span className="wall__meta">
-        {openCount} live {openCount === 1 ? 'terminal' : 'terminals'}
-      </span>
-      <NewSessionMenu
-        onStartInBranch={(projectId) => void startSessionInBranch(projectId)}
-        onStartScratch={() => void startScratchSession()}
-      />
-      <WallArrangement prefs={prefs} update={update} />
+      <h2 className="wall__title">{headline}</h2>
+      <TopBarActions>
+        <WallArrangement prefs={prefs} update={update} />
+        <NewSessionMenu
+          onStartInBranch={(projectId) => void startSessionInBranch(projectId)}
+          onStartScratch={() => void startScratchSession()}
+        />
+      </TopBarActions>
       <label className="wall__search">
         <Search aria-hidden="true" />
         <input
@@ -271,6 +278,7 @@ interface WallGridProps {
   shown: SessionFacts[]
   prefs: WallPrefs
   processes: Map<string, ProcessMetrics>
+  tasks: Map<string, WallTask>
   onLink: (facts: SessionFacts) => void
 }
 
@@ -288,10 +296,6 @@ function useWallTasks(): Map<string, WallTask> {
   )
 }
 
-function plural(count: number, noun: string): string {
-  return `${count} ${noun}${count === 1 ? '' : 's'}`
-}
-
 /** A task's name over its tiles, with how many repos and terminals they span. */
 function TaskBandHeading({ band }: { band: WallTaskBand }): React.JSX.Element {
   return (
@@ -305,8 +309,7 @@ function TaskBandHeading({ band }: { band: WallTaskBand }): React.JSX.Element {
 }
 
 /** The band headings and every tile, as siblings in one grid. */
-function WallGrid({ shown, prefs, processes, onLink }: WallGridProps): React.JSX.Element {
-  const tasks = useWallTasks()
+function WallGrid({ shown, prefs, processes, tasks, onLink }: WallGridProps): React.JSX.Element {
   const wall = useMemo(() => placeWall(shown, prefs, tasks), [shown, prefs, tasks])
   const factsById = new Map(shown.map((f) => [f.sessionId, f]))
   const now = useNow()
@@ -324,6 +327,7 @@ function WallGrid({ shown, prefs, processes, onLink }: WallGridProps): React.JSX
           key={placement.sessionId}
           facts={factsById.get(placement.sessionId)!}
           placement={placement}
+          taskTitle={tasks.get(placement.sessionId)?.title ?? null}
           metrics={processes.get(placement.sessionId) ?? null}
           now={now}
           onLink={onLink}

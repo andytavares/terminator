@@ -53,3 +53,11 @@ export function shortDay(dateStr: string): string {
   const weekday = new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short' })
   return `${weekday} ${d}`
 }
+
+/** What a day in the week strip carries: its open tasks, else what it finished. */
+export function weekDaySummary(rows: { status: string; count: number }[]): string {
+  if (rows.length === 0) return 'Nothing due'
+  const sum = (list: { count: number }[]) => list.reduce((total, row) => total + row.count, 0)
+  const open = sum(rows.filter((r) => UNFINISHED.has(r.status)))
+  return open > 0 ? `${open} open` : `${sum(rows)} done`
+}

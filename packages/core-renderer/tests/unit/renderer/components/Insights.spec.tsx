@@ -338,3 +338,24 @@ describe('Insights: looking back', () => {
     expect(within(card('Looking back')).getByText('Nothing to look back on yet.')).toBeTruthy()
   })
 })
+
+describe('Insights: the headline', () => {
+  it('states the median wait and the merged count as one sentence', async () => {
+    render(<Insights />)
+    await insightsRead()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+      'Agents waited on you for 6 minutes at the median. 7 pull requests merged.'
+    )
+  })
+
+  it('says no agent waited and leaves the merged count out when nothing measured it', async () => {
+    measuresCall.mockReset()
+    measuresCall.mockResolvedValue({
+      data: { ...attention, waitsOnYou: { count: 0, medianMinutes: 0, over30: 0 } },
+    })
+    seedFeed([])
+    render(<Insights />)
+    await insightsRead()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('No agent waited on you.')
+  })
+})

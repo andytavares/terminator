@@ -8,6 +8,7 @@ import {
   commitChanges,
   pushBranch,
   statusWatchRoots,
+  recentCommits,
 } from '../git/git-service.js'
 import { registerMergeFlowHandlers } from './merge-flow.ipc.js'
 import { RepoRoot } from './repo-root.js'
@@ -115,6 +116,13 @@ const GIT_CHANNELS: ChannelSpec[] = [
     schema: RepoRootPayload,
     invalid: VALIDATION_ERROR,
     run: async ({ repoRoot }) => ({ roots: await statusWatchRoots(repoRoot) }),
+    onError: errorEnvelope,
+  }),
+  defineChannel({
+    channel: 'git:recent-commits',
+    schema: RepoRootPayload,
+    invalid: VALIDATION_ERROR,
+    run: async ({ repoRoot }) => ({ commits: await recentCommits(repoRoot) }),
     onError: errorEnvelope,
   }),
   defineChannel({

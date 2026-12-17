@@ -3,6 +3,7 @@ import { Loader2 } from 'lucide-react'
 import { Button } from '@terminator/extension-ui'
 import type { PrLane, PrNote, PrRowText } from '../../review/pr-row-text'
 import { DiffSize } from './DiffSize'
+import { ReviewEffortText } from './ReviewEffortText'
 
 const LANE_LABEL: Record<PrLane, string> = {
   people: 'Asked by a teammate',
@@ -65,7 +66,7 @@ function RowAction({ row, onOpen }: { row: PrListRow; onOpen: () => void }): JSX
   return (
     <Button
       size="sm"
-      variant="primary"
+      variant="secondary"
       className="rd-row-action"
       icon={row.busy ? Loader2 : undefined}
       disabled={row.busy}
@@ -112,6 +113,7 @@ function PrListItem({ row }: { row: PrListRow }): JSX.Element {
       <span className="rd-side">
         {text.findings && <span className="rd-findings">{text.findings}</span>}
         <DiffSize additions={pr.additions} deletions={pr.deletions} fileCount={pr.fileCount} />
+        <ReviewEffortText size={pr} />
       </span>
       <span className="rd-actions">
         <RowAction row={row} onOpen={onOpen} />

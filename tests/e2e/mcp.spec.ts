@@ -82,12 +82,12 @@ async function alertShowsInNeedsYou(page: Page): Promise<void> {
 async function startWorkOpensAScratchTerminal(page: Page): Promise<void> {
   await callTool('start_work', { prompt: 'echo hello', runAs: 'claude-terminal' })
   await expect(page.getByRole('textbox', { name: 'Terminal input' }).first()).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeHidden()
+  await expect(page.getByRole('region', { name: 'Home', exact: true })).toBeHidden()
 }
 
 async function quickActionOpensSettings(page: Page): Promise<void> {
   await callTool('run_quick_action', { id: 'core.open-settings' })
-  const settings = page.getByRole('dialog', { name: 'Settings' })
+  const settings = page.getByRole('region', { name: 'Settings' })
   await expect(settings).toBeVisible()
   await openSettingsSection(page, 'Integrations')
   // A background run never registers with Claude Code, so the block says it is disconnected.

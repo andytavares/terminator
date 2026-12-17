@@ -1,19 +1,15 @@
 import React, { useMemo, useState } from 'react'
-import { Clock, SquareTerminal } from 'lucide-react'
 import { Button, Kbd } from '@terminator/extension-ui'
 import { PREVIEW_LINES, terminalExcerpt } from './desk-actions'
 import { recordUse } from '../../usage/record'
-import type { AskHandlers, DeskCursor } from './use-desk-controller'
 import type { DeskAsk } from '../../home/core-asks'
 
-export interface AnswerInPlaceProps {
-  ask: DeskAsk
-  cursor: DeskCursor
-  handlers: AskHandlers
-}
-
 /** The last 4 lines of the agent's screen, or all of it once asked for; the screen is read once. */
-function TerminalPreview({ sessionId }: { sessionId: string | undefined }): React.JSX.Element {
+export function TerminalPreview({
+  sessionId,
+}: {
+  sessionId: string | undefined
+}): React.JSX.Element {
   const screen = useMemo(() => terminalExcerpt(sessionId), [sessionId])
   const [whole, setWhole] = useState(false)
   const lines = whole ? screen : screen.slice(-PREVIEW_LINES)
@@ -27,27 +23,6 @@ function TerminalPreview({ sessionId }: { sessionId: string | undefined }): Reac
           Show the whole screen
         </Button>
       )}
-    </div>
-  )
-}
-
-/** The agent's last screen as text, then its numbered answers and a reply box, inside the band. */
-export function AnswerInPlace(props: AnswerInPlaceProps): React.JSX.Element {
-  const { ask, cursor, handlers } = props
-  return (
-    <div className="answer">
-      <TerminalPreview sessionId={ask.sessionId} />
-      <div className="answer__side">
-        <ChoiceList ask={ask} onChoose={(action) => handlers.act(ask, action)} />
-        <ReplyField
-          replying={cursor.replying}
-          onSend={(text) => {
-            recordUse('core.home.answer')
-            handlers.replyToAsk(ask, text)
-          }}
-        />
-        <GhostActions ask={ask} handlers={handlers} />
-      </div>
     </div>
   )
 }
@@ -73,25 +48,6 @@ export function ChoiceList(props: {
         </Button>
       ))}
     </>
-  )
-}
-
-function GhostActions(props: Pick<AnswerInPlaceProps, 'ask' | 'handlers'>): React.JSX.Element {
-  const { ask, handlers } = props
-  return (
-    <div className="answer__more">
-      <Button
-        size="sm"
-        variant="ghost"
-        icon={SquareTerminal}
-        onClick={() => handlers.openTerminal(ask)}
-      >
-        Open terminal
-      </Button>
-      <Button size="sm" variant="ghost" icon={Clock} onClick={() => handlers.openSnoozeMenu(ask)}>
-        Snooze
-      </Button>
-    </div>
   )
 }
 

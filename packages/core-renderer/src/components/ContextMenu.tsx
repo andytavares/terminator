@@ -1,8 +1,8 @@
 import React from 'react'
 import { createPortal } from 'react-dom'
-import { Menu, MenuItem } from '@terminator/extension-ui'
+import { Menu, MenuItem, type MenuItemProps } from '@terminator/extension-ui'
 
-export interface ContextMenuItem {
+export interface ContextMenuItem extends Pick<MenuItemProps, 'icon' | 'shortcut'> {
   label: string
   onSelect: () => void
   /** Renders the item in the destructive style. */
@@ -16,12 +16,14 @@ interface ContextMenuProps {
   y: number
   items: ContextMenuItem[]
   onDismiss: () => void
+  /** The thing the menu acts on: its name, shown above the items. */
+  title?: string
 }
 
 /** Drawn in the document body, so the row it opened from does not receive its clicks. The native
  * popover closes it on Escape or a click outside, and closes any other menu that was open. */
 export function ContextMenu(props: ContextMenuProps): React.JSX.Element {
-  const { x, y, items, onDismiss } = props
+  const { x, y, items, onDismiss, title } = props
   return createPortal(
     <div
       // The portal still bubbles through the React tree: the row behind must not act too.
@@ -32,11 +34,16 @@ export function ContextMenu(props: ContextMenuProps): React.JSX.Element {
           leave the shown popover for the browser to light-dismiss on that click's release. */}
       <Menu
         key={`${x},${y}`}
-        label="Actions"
+        label={title ?? 'Actions'}
         className="ctx-menu"
         at={{ x, y }}
         onDismiss={onDismiss}
       >
+        {title !== undefined && (
+          <div className="ctx-menu__title" aria-hidden="true">
+            {title}
+          </div>
+        )}
         <MenuItems items={items} />
       </Menu>
     </div>,
@@ -52,6 +59,8 @@ function MenuItems({ items }: { items: ContextMenuItem[] }): React.JSX.Element {
           {item.separatorBefore && <div role="separator" className="ctx-menu__separator" />}
           <MenuItem
             className={`ctx-menu__item${item.danger ? ' ctx-menu__item--danger' : ''}`}
+            icon={item.icon}
+            shortcut={item.shortcut}
             onSelect={item.onSelect}
           >
             {item.label}

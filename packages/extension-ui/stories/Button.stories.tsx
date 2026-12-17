@@ -17,9 +17,46 @@ type Story = StoryObj<typeof meta>
 
 const VARIANTS: ButtonVariant[] = ['primary', 'secondary', 'ghost', 'danger']
 
-export const Primary: Story = { args: { variant: 'primary' } }
-export const Secondary: Story = { args: { variant: 'secondary' } }
-export const Ghost: Story = { args: { variant: 'ghost' } }
+/** Paints `var(name)` on a probe and reads the colour back, as the browser resolves it. */
+function resolvedColour(canvasElement: HTMLElement, name: string): string {
+  const probe = document.createElement('div')
+  probe.style.color = `var(${name})`
+  canvasElement.append(probe)
+  const colour = getComputedStyle(probe).color
+  probe.remove()
+  return colour
+}
+
+// The twilight accent fills the primary button (ADR 177).
+export const Primary: Story = {
+  args: { variant: 'primary' },
+  play: async ({ canvasElement }) => {
+    const style = getComputedStyle(
+      within(canvasElement).getByRole('button', { name: 'Save brief' })
+    )
+    await expect(style.backgroundColor).toBe(resolvedColour(canvasElement, '--tm-accent'))
+    await expect(style.color).toBe(resolvedColour(canvasElement, '--tm-on-accent'))
+  },
+}
+// A secondary button sits on the raised card fill, so it reads as a button and not as loose text.
+export const Secondary: Story = {
+  args: { variant: 'secondary' },
+  play: async ({ canvasElement }) => {
+    const style = getComputedStyle(
+      within(canvasElement).getByRole('button', { name: 'Save brief' })
+    )
+    await expect(style.backgroundColor).toBe(resolvedColour(canvasElement, '--tm-bg-card'))
+  },
+}
+export const Ghost: Story = {
+  args: { variant: 'ghost' },
+  play: async ({ canvasElement }) => {
+    const style = getComputedStyle(
+      within(canvasElement).getByRole('button', { name: 'Save brief' })
+    )
+    await expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)')
+  },
+}
 export const Danger: Story = { args: { variant: 'danger', children: 'Delete note' } }
 export const Small: Story = { args: { variant: 'secondary', size: 'sm' } }
 export const WithIcon: Story = { args: { variant: 'primary', icon: Check, children: 'Done' } }
@@ -102,7 +139,8 @@ export const EveryVariantAndSize: Story = {
   ),
 }
 
-export const PrimaryLight = inLight(Primary)
+// Keeps its play: the accent is a theme token, so the light run checks a different fill.
+export const PrimaryLight: Story = { ...Primary, globals: { theme: 'light' } }
 export const SecondaryLight = inLight(Secondary)
 export const GhostLight = inLight(Ghost)
 export const DangerLight = inLight(Danger)

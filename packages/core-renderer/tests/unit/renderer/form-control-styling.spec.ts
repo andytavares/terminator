@@ -70,10 +70,10 @@ describe('checkbox styling — has a visible keyboard focus ring', () => {
     )
   })
 
-  it('defines --tm-on-accent in both themes, since the accent fill is the same colour in each', () => {
+  it('defines --tm-on-accent in each theme, since the accent is light in dark and deep in light', () => {
     const dark = TOKENS.slice(TOKENS.indexOf(':root {'), TOKENS.indexOf("[data-theme='light'] {"))
     const light = TOKENS.slice(TOKENS.indexOf("[data-theme='light'] {"))
-    expect(dark).toMatch(/--tm-on-accent:\s*#ffffff/)
+    expect(dark).toMatch(/--tm-on-accent:\s*#0c1020/)
     expect(light).toMatch(/--tm-on-accent:\s*#ffffff/)
   })
 })

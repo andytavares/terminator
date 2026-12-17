@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useDeskSelection, useOrderedThreadKeys } from './desk-selection'
 import { useHomeView } from './home-view'
-import { usePlanSheet } from './plan-sheet'
 import { openAsk, replyToSession, runAskAction } from './desk-actions'
 import type { DeskKeyCommand } from './use-desk-keys'
 import type { DeskState } from './useDeskModel'
@@ -169,7 +168,6 @@ export function useDeskController(desk: DeskState): DeskController {
       return moveSelection(command.step, { ...move, resetCursor: () => setCursor(() => NO_CURSOR) })
     }
     if (command.kind === 'view') return showView(command.view)
-    if (command.kind === 'plan') return usePlanSheet.getState().show()
     if (command.kind === 'open' && threadKey !== null)
       return useDeskSelection.getState().openThread(threadKey)
     if (command.kind === 'escape') return closeInnermost(cursor, handlers)
@@ -178,11 +176,13 @@ export function useDeskController(desk: DeskState): DeskController {
   return { cursor, handlers, onCommand }
 }
 
-/** Closes the snooze menu, else the opened ask, else the thread drawer. */
-function closeInnermost(cursor: DeskCursor, handlers: AskHandlers): void {
+/** Leaves an open task page, which hides Today's asks; else closes the snooze menu, else the
+ * opened ask. */
+export function closeInnermost(cursor: DeskCursor, handlers: AskHandlers): void {
+  const selection = useDeskSelection.getState()
+  if (selection.openThreadKey !== null) return selection.closeThread()
   if (cursor.snoozingId !== null) return handlers.closeSnoozeMenu()
-  if (cursor.expandedId !== null) return handlers.collapse()
-  useDeskSelection.getState().closeThread()
+  if (cursor.expandedId !== null) handlers.collapse()
 }
 
 /** What a key does to the selected ask. */

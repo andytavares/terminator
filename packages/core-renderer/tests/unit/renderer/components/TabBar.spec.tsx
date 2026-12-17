@@ -8,6 +8,7 @@ import { useSessionRecordsStore } from '../../../../src/stores/session-records.s
 import { useBreakoutStore } from '../../../../src/stores/breakout.store'
 import { useTabDragStore } from '../../../../src/terminal/tab-drag'
 import { TabBar } from '../../../../src/components/terminal/TabBar'
+import { TopBarHost } from '../shell/top-bar-host'
 import { SESSION_DRAG_TYPE } from '../../../../src/components/agent/session-drag'
 import type { ElectronAPI } from '../../../../../core-shared/src/electron-api/api-type'
 import type {
@@ -149,7 +150,8 @@ function renderTabBar(overrides: Partial<React.ComponentProps<typeof TabBar>> = 
       onSelectProjectTab={vi.fn()}
       onNewTab={mockOnNewTab}
       {...overrides}
-    />
+    />,
+    { wrapper: TopBarHost }
   )
 }
 
@@ -191,9 +193,16 @@ beforeEach(() => {
 })
 
 describe('TabBar', () => {
-  it('renders Terminal primary tab', () => {
-    renderTabBar()
-    expect(screen.getByText('Terminal')).toBeTruthy()
+  it('draws Terminal and the extension tabs in the top bar, and only terminals on the stage', () => {
+    renderTabBar({
+      projectTabs: [{ id: 'git', label: 'Git', component: () => null }],
+    })
+    const topBarTabs = screen.getByRole('group', { name: 'Top bar tabs' })
+    expect(within(topBarTabs).getByText('Terminal')).toBeTruthy()
+    expect(within(topBarTabs).getByText('Git')).toBeTruthy()
+    expect(screen.getAllByText('Terminal')).toHaveLength(1)
+    expect(screen.getByRole('tablist')).toBeTruthy()
+    expect(within(topBarTabs).queryByRole('tablist')).toBeNull()
   })
 
   it('renders extension-contributed tabs', () => {

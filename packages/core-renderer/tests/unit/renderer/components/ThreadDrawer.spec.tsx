@@ -231,11 +231,11 @@ describe('ThreadDrawer section names', () => {
     expect(names).toEqual([
       'Lanes',
       'Live terminal · zsh',
-      'Outputs · 2',
       'What is happening',
       'Agents and terminals · 1',
-      'Pull request #275',
       'Timeline',
+      'Outputs · 2',
+      'Pull request #275',
       'Task',
     ])
   })

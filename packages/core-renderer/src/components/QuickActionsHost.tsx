@@ -22,6 +22,7 @@ import {
   type QuickActionTarget,
 } from '../quick-actions/use-active-scope'
 import { useCoreQuickActions, type ShellCommands } from '../quick-actions/use-core-quick-actions'
+import { useWorkActions } from '../quick-actions/work-actions'
 import { useSettingsStore } from '../stores/settings.store'
 import { useIntegrationsStore } from '../stores/integrations.store'
 import { useSessionStore } from '../stores/session.store'
@@ -367,7 +368,7 @@ interface PaletteInput {
   props: PaletteInputs
 }
 
-/** Core actions, the open surfaces, extension commands and custom actions, in that order. */
+/** Core actions, open surfaces, extension commands, custom actions, then your work. */
 function usePaletteActions({ target, groups, surfaceOwner, props }: PaletteInput): QuickAction[] {
   const coreActions = useCoreQuickActions(target, props.shell)
   const extActions = useExtensionQuickActions(target, groups, surfaceOwner)
@@ -381,8 +382,9 @@ function usePaletteActions({ target, groups, surfaceOwner, props }: PaletteInput
       }),
     [surfaces, groups, activateSurface, coreActions, extActions]
   )
+  const workActions = useWorkActions()
   return useMemo(
-    () => [...coreActions, ...surfaceActions, ...extActions, ...customActions],
-    [coreActions, surfaceActions, extActions, customActions]
+    () => [...coreActions, ...surfaceActions, ...extActions, ...customActions, ...workActions],
+    [coreActions, surfaceActions, extActions, customActions, workActions]
   )
 }

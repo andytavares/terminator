@@ -5,7 +5,8 @@ import { dispatchNotification } from '../lib/notifications'
 import { latestLineOf } from '../sidebar/screen'
 import { isFocusReport } from '../../../core-shared/src/agent-sessions/ask'
 import { parseChoicePrompt, samePrompt } from '../sidebar/choice-prompt'
-import type { PaneSplitDirection } from '../../../core-shared/src/types/index'
+import { forgetActivity, recordActivity } from '../home/activity-history'
+import type { ChoicePrompt, PaneSplitDirection } from '../../../core-shared/src/types/index'
 
 // The single owner of "a live terminal tab": composes the store record, the
 // xterm instance, and the busy/bell/idle wiring. TerminalInstance is a pure
@@ -56,6 +57,7 @@ function clearPendingIdle(sessionId: string): void {
 function forgetTerminal(sessionId: string): void {
   clearPendingIdle(sessionId)
   lastStampedAt.delete(sessionId)
+  forgetActivity(sessionId)
 }
 
 /** Returns whether it stamped, so a caller can do its own throttled work on the same beat. */
@@ -65,7 +67,27 @@ function stampActivity(sessionId: string, force = false): boolean {
   if (!force && last !== undefined && at - last < ACTIVITY_STAMP_INTERVAL_MS) return false
   lastStampedAt.set(sessionId, at)
   useSessionStore.getState().stampActivity(sessionId, at)
+  recordActivity(sessionId, at)
   return true
+}
+
+function choicePromptOf(sessionId: string): ChoicePrompt | null {
+  return useSessionStore.getState().sessions.get(sessionId)?.choicePrompt ?? null
+}
+
+/**
+ * Runs a store write, then tells main when it changed the session's choice
+ * prompt, so the phone can open on the ask. Only a change is sent: the screen
+ * is read on every settle and once a second while output streams.
+ */
+function reportingChoicePrompt(sessionId: string, write: () => void): void {
+  const before = choicePromptOf(sessionId)
+  write()
+  const after = choicePromptOf(sessionId)
+  const unchanged =
+    (before === null && after === null) ||
+    (samePrompt(before, after) && before?.question === after?.question)
+  if (!unchanged) window.electronAPI.terminal.reportChoicePrompt(sessionId, after)
 }
 
 function onBusy(sessionId: string, instance: TerminalInstance): void {
@@ -78,15 +100,18 @@ function onBusy(sessionId: string, instance: TerminalInstance): void {
   // latest line refreshed, on the activity stamp's once-a-second beat.
   const session = store.sessions.get(sessionId)
   if (stamped || session?.choicePrompt !== undefined) {
-    store.setSessionScreen(sessionId, {
-      latestLine: latestLineOf(instance.readVisibleRows(), instance.cursorRow()),
-      choicePrompt: null,
-    })
+    reportingChoicePrompt(sessionId, () =>
+      store.setSessionScreen(sessionId, {
+        latestLine: latestLineOf(instance.readVisibleRows(), instance.cursorRow()),
+        choicePrompt: null,
+      })
+    )
   }
 }
 
 function onInput(sessionId: string, data: string): void {
-  if (!isFocusReport(data)) useSessionStore.getState().clearInferredAsk(sessionId)
+  if (isFocusReport(data)) return
+  reportingChoicePrompt(sessionId, () => useSessionStore.getState().clearInferredAsk(sessionId))
 }
 
 function onIdle(sessionId: string, instance: TerminalInstance): void {
@@ -97,10 +122,12 @@ function onIdle(sessionId: string, instance: TerminalInstance): void {
   // per output chunk across every live terminal. Needs-you detection must
   // not wait for the working-hold below.
   const rows = instance.readVisibleRows()
-  useSessionStore.getState().setSessionScreen(sessionId, {
-    latestLine: latestLineOf(rows, instance.cursorRow()),
-    choicePrompt: parseChoicePrompt(rows),
-  })
+  reportingChoicePrompt(sessionId, () =>
+    useSessionStore.getState().setSessionScreen(sessionId, {
+      latestLine: latestLineOf(rows, instance.cursorRow()),
+      choicePrompt: parseChoicePrompt(rows),
+    })
+  )
   clearPendingIdle(sessionId)
   pendingIdle.set(
     sessionId,
@@ -241,7 +268,12 @@ export function answerChoice(sessionId: string, number: number): boolean {
   const onScreen = parseChoicePrompt(instance.readVisibleRows())
   const offered = onScreen?.options.some((o) => o.number === number) === true
   if (!samePrompt(session.choicePrompt ?? null, onScreen) || !offered) {
-    store.setSessionScreen(sessionId, { latestLine: session.latestLine ?? '', choicePrompt: null })
+    reportingChoicePrompt(sessionId, () =>
+      store.setSessionScreen(sessionId, {
+        latestLine: session.latestLine ?? '',
+        choicePrompt: null,
+      })
+    )
     return false
   }
   window.electronAPI.terminal.input(sessionId, String(number))

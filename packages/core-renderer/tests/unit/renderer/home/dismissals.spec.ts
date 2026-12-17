@@ -32,17 +32,6 @@ describe('dismissals store', () => {
       signature: 'sig',
     })
   })
-
-  it('counts only items done on the same local day', async () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date(2026, 9, 17, 12))
-    const store = await freshStore()
-    store.getState().markDone('yesterday')
-    vi.setSystemTime(new Date(2026, 9, 18, 12))
-    store.getState().markDone('today-1')
-    store.getState().markDone('today-2')
-    expect(store.getState().doneToday(Date.now())).toBe(2)
-  })
 })
 
 describe('dismissals store: storage', () => {

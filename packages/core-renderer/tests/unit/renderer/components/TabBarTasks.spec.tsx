@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TabBar } from '../../../../src/components/terminal/TabBar'
+import { TopBarHost } from '../shell/top-bar-host'
 import { useWorkspaceStore } from '../../../../src/stores/workspace.store'
 import { useSessionStore } from '../../../../src/stores/session.store'
 import { useTaskStore } from '../../../../src/stores/task.store'
@@ -83,7 +84,8 @@ function renderTabBar() {
       projectTabs={[]}
       onSelectProjectTab={vi.fn()}
       onNewTab={vi.fn()}
-    />
+    />,
+    { wrapper: TopBarHost }
   )
 }
 

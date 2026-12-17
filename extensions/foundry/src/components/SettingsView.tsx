@@ -52,18 +52,25 @@ export function SettingsView(): React.JSX.Element {
   const ask = useAskModel(saver)
   return (
     <div className="fdry-settings">
-      <ModelSection models={models} saving={saver.saving} />
-      <AskModelSection ask={ask} saving={saver.saving} />
+      <h1 className="fdry-page-h">Foundry settings</h1>
       {saver.problem !== null ? <p className="fdry-problem">{saver.problem}</p> : null}
-      <SensorsSection />
-      <RepositoryChecks />
-      <h2 className="fdry-panel-h" style={{ marginTop: 20 }}>
-        Everything else
-      </h2>
-      <p className="fdry-note">
-        The records location, the autonomy dial, the budgets, tracker write-backs and your critical
-        paths are in the application&rsquo;s own settings, under Foundry.
-      </p>
+      <div className="fdry-settings__columns">
+        <div className="fdry-settings__column" role="group" aria-label="Models">
+          <ModelSection models={models} saving={saver.saving} />
+        </div>
+        <div className="fdry-settings__column" role="group" aria-label="Asks and the rest">
+          <AskModelSection ask={ask} saving={saver.saving} />
+          <h2 className="settings-section__title">Everything else</h2>
+          <p className="settings-section__hint">
+            The records location, the autonomy dial, the budgets, tracker write-backs and your
+            critical paths are in the application&rsquo;s own settings, under Foundry.
+          </p>
+        </div>
+        <div className="fdry-settings__column" role="group" aria-label="Sensors and checks">
+          <SensorsSection />
+          <RepositoryChecks />
+        </div>
+      </div>
     </div>
   )
 }
@@ -159,8 +166,8 @@ interface ModelSectionProps {
 function ModelSection({ models: { models, selected, choose }, saving }: ModelSectionProps) {
   return (
     <>
-      <h2 className="fdry-panel-h">Model</h2>
-      <p className="fdry-note">
+      <h2 className="settings-section__title">Model for every agent</h2>
+      <p className="settings-section__hint">
         What every agent runs on, unless its role asks for the fast tier — the scribe and the scout
         do. An alias never goes stale the way a pinned identifier does.
       </p>
@@ -218,10 +225,8 @@ interface AskModelSectionProps {
 function AskModelSection({ ask: { askModel, chooseAskModel }, saving }: AskModelSectionProps) {
   return (
     <>
-      <h2 className="fdry-panel-h" style={{ marginTop: 20 }}>
-        Answering asks
-      </h2>
-      <p className="fdry-note">
+      <h2 className="settings-section__title">Model for answering asks</h2>
+      <p className="settings-section__hint">
         What the architect runs on when it amends a drafted plan: an ask, an answer, or a failing
         check it closes on its own. The first draft stays on the model above.
       </p>
@@ -314,10 +319,8 @@ function SensorsSection() {
   const actions = useSensorActions(rows)
   return (
     <>
-      <h2 className="fdry-panel-h" style={{ marginTop: 20 }}>
-        Sensors
-      </h2>
-      <p className="fdry-note">
+      <h2 className="settings-section__title">Sensors</h2>
+      <p className="settings-section__hint">
         What reads the product&rsquo;s own signals back into the factory. A sensor proposes nothing
         by itself — the signals it finds show up in the Inbox, to promote or dismiss.
       </p>

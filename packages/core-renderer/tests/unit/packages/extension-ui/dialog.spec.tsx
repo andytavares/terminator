@@ -182,6 +182,37 @@ describe('Dialog — actions', () => {
   })
 })
 
+describe('Dialog — key hints in the footer', () => {
+  const cancelAndSubmit = [
+    { label: 'Cancel', onSelect: noop, cancel: true },
+    { label: 'Add workspace', tone: 'primary' as const, onSelect: noop, submit: true },
+  ]
+
+  it('shows Esc on the cancel action and ↵ on the submitting one, as key shortcuts', () => {
+    renderDialog({ actions: cancelAndSubmit })
+    const cancel = screen.getByRole('button', { name: 'Cancel' })
+    const submit = screen.getByRole('button', { name: 'Add workspace' })
+    expect([cancel.textContent, cancel.getAttribute('aria-keyshortcuts')]).toEqual([
+      'CancelEsc',
+      'Escape',
+    ])
+    expect([submit.textContent, submit.getAttribute('aria-keyshortcuts')]).toEqual([
+      'Add workspace↵',
+      'Enter',
+    ])
+  })
+
+  it('marks the ConfirmDialog Cancel with the Esc hint', () => {
+    render(<ConfirmDialog title="Remove branch?" onConfirm={noop} onClose={noop} />)
+    expect(screen.getByRole('button', { name: 'Cancel' }).textContent).toBe('CancelEsc')
+  })
+
+  it('shows no Esc hint while Escape is ignored', () => {
+    renderDialog({ actions: cancelAndSubmit, dismissible: false })
+    expect(screen.getByRole('button', { name: 'Cancel' }).textContent).toBe('Cancel')
+  })
+})
+
 describe('Dialog — renders the body it was given', () => {
   it('renders the body it was given', () => {
     renderDialog({ children: <p>This cannot be undone.</p> })

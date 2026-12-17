@@ -59,10 +59,18 @@ const recordUse = vi.hoisted(() => vi.fn())
 vi.mock('../../../../src/usage/record', () => ({ recordUse }))
 
 describe('SettingsPanel', () => {
-  // Opened as a native modal dialog, it takes focus from the terminal: tests/e2e/settings.spec.ts.
-  it('is a modal shell named Settings', () => {
+  // A page on the stage, not a dialog over it (ADR 175).
+  it('renders as a page region named Settings, not a dialog', () => {
     render(<SettingsPanel onClose={vi.fn()} />)
-    expect(screen.getByRole('dialog', { name: 'Settings' }).tagName).toBe('DIALOG')
+    expect(screen.getByRole('region', { name: 'Settings' })).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  // It takes focus from the terminal, so keys typed next land in Settings: tests/e2e/settings.spec.ts.
+  it('takes focus onto its open page in the nav', () => {
+    render(<SettingsPanel onClose={vi.fn()} />)
+    // eslint-disable-next-line testing-library/no-node-access -- focus is the behaviour under test
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Appearance' }))
   })
 
   it('opens on the Appearance page by default', () => {
@@ -124,7 +132,7 @@ describe('SettingsPanel — the workspace section and closing', () => {
     const user = userEvent.setup({ delay: null })
     const onClose = vi.fn()
     render(<SettingsPanel onClose={onClose} />)
-    await user.click(screen.getByText('✕'))
+    await user.click(screen.getByRole('button', { name: 'Close settings' }))
     expect(onClose).toHaveBeenCalled()
   })
 })
@@ -188,8 +196,10 @@ describe('ExtensionsSection', () => {
     render(<SettingsPanel onClose={vi.fn()} />)
     await user.click(screen.getByText('Extensions'))
     await screen.findByText('Test Extension')
-    expect(screen.getByText('v1.0.0')).toBeTruthy()
-    expect(screen.getByText('Enabled')).toBeTruthy()
+    expect(screen.getByText('1.0.0')).toBeTruthy()
+    expect(
+      screen.getByRole('switch', { name: 'Enable Test Extension' }).getAttribute('aria-checked')
+    ).toBe('true')
   })
 })
 
@@ -210,7 +220,9 @@ describe('ExtensionsSection — shows a failed extension as error, with why on i
     await user.click(screen.getByText('Extensions'))
     const status = await screen.findByText('Error')
     expect(status.getAttribute('title')).toBe('Extension host exited with code 134')
-    expect(screen.getByText('Enable')).toBeTruthy()
+    expect(
+      screen.getByRole('switch', { name: 'Enable Lost Ext' }).getAttribute('aria-checked')
+    ).toBe('false')
   })
 })
 
@@ -230,7 +242,7 @@ describe('ExtensionsSection — reads the list again when main says it changed',
     extension.list.mockResolvedValue({ extensions: [running] })
     render(<SettingsPanel onClose={vi.fn()} />)
     await user.click(screen.getByText('Extensions'))
-    await screen.findByText('Enabled')
+    await screen.findByRole('switch', { name: 'Enable Lost Ext' })
 
     const failed = extensionOf({
       ...running,
@@ -264,15 +276,16 @@ describe('ExtensionsSection — stops listening for list changes when it closes'
   })
 
   it.each([
-    ['enabled', 'Disable'],
-    ['disabled', 'Enable'],
-  ] as const)('offers %s extensions a %s button', async (status, button) => {
+    ['enabled', 'true'],
+    ['disabled', 'false'],
+  ] as const)('shows an %s extension with its switch checked: %s', async (status, checked) => {
     const ext = extensionOf({ id: 'com.test', name: 'Test Ext', version: '1.0.0', status })
     api.extension.list.mockResolvedValue({ extensions: [ext] })
     const user = userEvent.setup({ delay: null })
     render(<SettingsPanel onClose={vi.fn()} />)
     await user.click(screen.getByText('Extensions'))
-    expect(await screen.findByText(button)).toBeTruthy()
+    const toggle = await screen.findByRole('switch', { name: 'Enable Test Ext' })
+    expect(toggle.getAttribute('aria-checked')).toBe(checked)
   })
 })
 
@@ -293,7 +306,7 @@ describe('ExtensionsSection — installs extension and shows it in list', () => 
     api.extension.install.mockResolvedValue({ extension: newExt })
     render(<SettingsPanel onClose={vi.fn()} />)
     await user.click(screen.getByText('Extensions'))
-    await user.click(await screen.findByText('Install from Directory'))
+    await user.click(await screen.findByText('Install from a folder'))
     await screen.findByText('New Ext')
   })
 })
@@ -317,7 +330,7 @@ describe('ExtensionsSection — lists an installed extension once when the list 
     })
     render(<SettingsPanel onClose={vi.fn()} />)
     await user.click(screen.getByText('Extensions'))
-    await user.click(await screen.findByText('Install from Directory'))
+    await user.click(await screen.findByText('Install from a folder'))
     await waitFor(() => expect(mockDispatchNotification).toHaveBeenCalled())
     expect(screen.getAllByText('New Ext')).toHaveLength(1)
   })
@@ -334,7 +347,7 @@ describe('ExtensionsSection — shows toast on install error', () => {
     })
     render(<SettingsPanel onClose={vi.fn()} />)
     await user.click(screen.getByText('Extensions'))
-    await user.click(await screen.findByText('Install from Directory'))
+    await user.click(await screen.findByText('Install from a folder'))
     await waitFor(() =>
       expect(mockDispatchNotification).toHaveBeenCalledWith(
         expect.objectContaining({ type: 'error' })
@@ -360,7 +373,7 @@ describe('ExtensionsSection — toggles extension enable/disable', () => {
     })
     render(<SettingsPanel onClose={vi.fn()} />)
     await user.click(screen.getByText('Extensions'))
-    await user.click(await screen.findByText('Disable'))
+    await user.click(await screen.findByRole('switch', { name: 'Enable Test Ext' }))
     await waitFor(() => expect(api.extension.toggle).toHaveBeenCalledWith('com.test', false))
   })
 })
@@ -380,7 +393,7 @@ describe('ExtensionsSection — reloads extension and shows toast', () => {
     api.extension.reload.mockResolvedValue({ extension: { ...ext, version: '1.0.1' } })
     render(<SettingsPanel onClose={vi.fn()} />)
     await user.click(screen.getByText('Extensions'))
-    await user.click(await screen.findByText('Reload'))
+    await chooseFromMenu(user, 'Test Ext', 'Reload')
     await waitFor(() =>
       expect(mockDispatchNotification).toHaveBeenCalledWith(
         expect.objectContaining({ type: 'info' })
@@ -404,7 +417,7 @@ describe('ExtensionsSection — shows toast when reload fails', () => {
     api.extension.reload.mockResolvedValue({ error: 'RELOAD_FAILED' })
     render(<SettingsPanel onClose={vi.fn()} />)
     await user.click(screen.getByText('Extensions'))
-    await user.click(await screen.findByText('Reload'))
+    await chooseFromMenu(user, 'Test Ext', 'Reload')
     await waitFor(() =>
       expect(mockDispatchNotification).toHaveBeenCalledWith(
         expect.objectContaining({ type: 'error' })
@@ -428,7 +441,7 @@ describe('ExtensionsSection — uninstalls extension when confirm is accepted', 
     vi.stubGlobal('confirm', vi.fn().mockReturnValue(true))
     render(<SettingsPanel onClose={vi.fn()} />)
     await user.click(screen.getByText('Extensions'))
-    await user.click(await screen.findByText('Uninstall'))
+    await chooseFromMenu(user, 'Test Ext', 'Uninstall')
     await waitFor(() => expect(api.extension.uninstall).toHaveBeenCalledWith('com.test'))
     vi.unstubAllGlobals()
   })
@@ -450,7 +463,7 @@ describe('ExtensionsSection — does not uninstall when confirm is declined', ()
     vi.stubGlobal('confirm', declined)
     render(<SettingsPanel onClose={vi.fn()} />)
     await user.click(screen.getByText('Extensions'))
-    await user.click(await screen.findByText('Uninstall'))
+    await chooseFromMenu(user, 'Test Ext', 'Uninstall')
     // The handler asks before its first await, so the refusal has already been acted on.
     expect(declined).toHaveBeenCalledTimes(1)
     expect(api.extension.uninstall).not.toHaveBeenCalled()
@@ -476,7 +489,7 @@ describe('ExtensionsSection — upgrades extension via Browse + install', () => 
     api.extension.install.mockResolvedValue({ extension: upgraded })
     render(<SettingsPanel onClose={vi.fn()} />)
     await user.click(screen.getByText('Extensions'))
-    await user.click(await screen.findByText('Upgrade'))
+    await chooseFromMenu(user, 'Test Ext', 'Upgrade')
     await waitFor(() =>
       expect(mockDispatchNotification).toHaveBeenCalledWith(
         expect.objectContaining({ type: 'info' })
@@ -505,7 +518,7 @@ describe('ExtensionsSection — shows error toast when an upgrade step fails', (
     const user = userEvent.setup({ delay: null })
     render(<SettingsPanel onClose={vi.fn()} />)
     await user.click(screen.getByText('Extensions'))
-    await user.click(await screen.findByText('Upgrade'))
+    await chooseFromMenu(user, 'Test Ext', 'Upgrade')
     await waitFor(() =>
       expect(mockDispatchNotification).toHaveBeenCalledWith(
         expect.objectContaining({ type: 'error' })
@@ -529,7 +542,7 @@ describe('ExtensionsSection — skips upgrade when directory dialog is cancelled
     api.dialog.openDirectory.mockResolvedValue({ cancelled: true })
     render(<SettingsPanel onClose={vi.fn()} />)
     await user.click(screen.getByText('Extensions'))
-    await user.click(await screen.findByText('Upgrade'))
+    await chooseFromMenu(user, 'Test Ext', 'Upgrade')
     await waitFor(() => expect(api.dialog.openDirectory).toHaveBeenCalledTimes(1))
     await act(async () => {
       await api.dialog.openDirectory.mock.results[0].value
@@ -573,9 +586,12 @@ describe('ExtensionsSection — groups per-notification-kind boolean settings in
       'com.test.notify.taskCompleted.toast': booleanSetting('Task completed → Toast'),
     })
 
-    // One row for the notification kind, not three separate switch rows
+    // One row for the notification kind, not three separate switch rows: the one switch left
+    // turns the extension itself on and off.
     await screen.findByText('Task completed')
-    expect(screen.queryByRole('switch')).toBeNull()
+    expect(
+      screen.getAllByRole('switch').map((toggle) => toggle.getAttribute('aria-label'))
+    ).toEqual(['Enable Test Ext'])
 
     const checkboxes = screen.getAllByRole('checkbox')
     expect(checkboxes).toHaveLength(3)
@@ -591,7 +607,7 @@ describe('ExtensionsSection — toggleSettingsExpand collapses panel when clicke
     const user = userEvent.setup({ delay: null })
     await openSettingsOf({ 'com.test.key': { type: 'string', label: 'Key', default: 'val' } })
     await screen.findByText('Key')
-    await user.click(await screen.findByTitle('Configure'))
+    await chooseFromMenu(user, 'Test Ext', 'Hide settings')
     await waitFor(() => expect(screen.queryByText('Key')).toBeNull())
   })
 })
@@ -808,9 +824,11 @@ describe('ExtensionsSection — a refused toggle', () => {
     api.extension.toggle.mockResolvedValue({ error: 'TOGGLE_FAILED' })
     render(<SettingsPanel onClose={vi.fn()} />)
     await user.click(screen.getByText('Extensions'))
-    await user.click(await screen.findByText('Disable'))
+    await user.click(await screen.findByRole('switch', { name: 'Enable Test Ext' }))
     await waitFor(() => expect(api.extension.toggle).toHaveBeenCalledWith('com.test', false))
-    expect(screen.getByText('Disable')).toBeTruthy()
+    expect(
+      screen.getByRole('switch', { name: 'Enable Test Ext' }).getAttribute('aria-checked')
+    ).toBe('true')
     expect(recordUse).not.toHaveBeenCalledWith('core.extensions.toggle')
   })
 })
@@ -831,7 +849,7 @@ describe('ExtensionsSection — uninstall with error response shows error toast'
     vi.stubGlobal('confirm', vi.fn().mockReturnValue(true))
     render(<SettingsPanel onClose={vi.fn()} />)
     await user.click(screen.getByText('Extensions'))
-    await user.click(await screen.findByText('Uninstall'))
+    await chooseFromMenu(user, 'Test Ext', 'Uninstall')
     await waitFor(() =>
       expect(mockDispatchNotification).toHaveBeenCalledWith(
         expect.objectContaining({ type: 'error' })
@@ -853,6 +871,16 @@ describe('ExtensionsSection — folder-type setting shows Not set placeholder wh
   })
 })
 
+/** Opens an extension's one menu and picks `item` from it. */
+async function chooseFromMenu(
+  user: ReturnType<typeof userEvent.setup>,
+  name: string,
+  item: string
+) {
+  await user.click(await screen.findByRole('button', { name: `Actions for ${name}` }))
+  await user.click(screen.getByRole('menuitem', { name: item }))
+}
+
 type SettingDefs = Awaited<
   ReturnType<ExtensionApi['getSettingsSchemas']>
 >['schemas'][number]['properties']
@@ -873,7 +901,7 @@ async function openSettingsOf(
   const user = userEvent.setup({ delay: null })
   const view = render(<SettingsPanel onClose={vi.fn()} />)
   await user.click(screen.getByText('Extensions'))
-  await user.click(await screen.findByTitle('Configure'))
+  await chooseFromMenu(user, 'Test Ext', 'Configure')
   // expectSettingSaved jumps the save pause.
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   return view
@@ -1039,7 +1067,8 @@ describe('ExtensionsSection — partial answers from main', () => {
     render(<SettingsPanel onClose={vi.fn()} />)
     await user.click(screen.getByText('Extensions'))
     expect(await screen.findByText('Test Ext')).toBeTruthy()
-    expect(screen.queryByTitle('Configure')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Actions for Test Ext' }))
+    expect(screen.queryByRole('menuitem', { name: 'Configure' })).toBeNull()
   })
 })
 
@@ -1064,11 +1093,14 @@ describe('ExtensionsSection — partial answers from main — replaces only the 
     render(<SettingsPanel onClose={vi.fn()} />)
     await user.click(screen.getByText('Extensions'))
     await screen.findByText('Alpha')
-    await user.click(screen.getAllByText('Reload')[0])
-    await screen.findByText('v1.1.0')
-    await user.click(screen.getAllByText('Upgrade')[1])
-    await screen.findByText('v2.0.0')
-    expect(screen.getAllByText(/^v/).map((el) => el.textContent)).toEqual(['v1.1.0', 'v2.0.0'])
+    await chooseFromMenu(user, 'Alpha', 'Reload')
+    await screen.findByText('1.1.0')
+    await chooseFromMenu(user, 'Beta', 'Upgrade')
+    await screen.findByText('2.0.0')
+    expect(screen.getAllByText(/^\d+\.\d+\.\d+$/).map((el) => el.textContent)).toEqual([
+      '1.1.0',
+      '2.0.0',
+    ])
   })
 })
 

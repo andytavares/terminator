@@ -2,6 +2,7 @@ import React from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { SquareTerminal } from 'lucide-react'
 import { Menu, MenuItem } from '../../src/Menu'
 
 // Focus return, the top layer and light dismiss are a browser's; the Menu stories prove them in
@@ -32,6 +33,21 @@ describe('Menu', () => {
   it('opens on its first item', () => {
     renderMenu()
     expect(screen.getByRole('menuitem', { name: 'Rename' }).matches(':focus')).toBe(true)
+  })
+})
+
+describe('Menu — an item with an icon and a shortcut', () => {
+  it('is named by its label alone, shows the shortcut, and announces it as a key shortcut', () => {
+    render(
+      <Menu label="Actions" onDismiss={vi.fn()}>
+        <MenuItem icon={SquareTerminal} shortcut="T" onSelect={vi.fn()}>
+          Open terminal
+        </MenuItem>
+      </Menu>
+    )
+    const item = screen.getByRole('menuitem', { name: 'Open terminal' })
+    expect(item.getAttribute('aria-keyshortcuts')).toBe('T')
+    expect(item.textContent).toBe('Open terminalT')
   })
 })
 

@@ -5,6 +5,7 @@ import {
   mountExtension,
   openInBrowser,
   recordUsage,
+  useTopBarTabs,
 } from '@terminator/extension-sdk/renderer'
 import type { ElectronAPI } from '../types/renderer'
 
@@ -85,5 +86,74 @@ describe('recordUsage in a window of its own', () => {
     vi.stubGlobal('electronAPI', {})
 
     expect(() => recordUsage('review-comment')).not.toThrow()
+  })
+})
+
+const TABS = [
+  { id: 'forge', label: 'Forge', count: 2 },
+  { id: 'ledger', label: 'Ledger' },
+]
+
+function SectionView({ onSelect }: { onSelect: (tab: string) => void }) {
+  const inTopBar = useTopBarTabs({
+    label: 'Foundry surfaces',
+    tabs: TABS,
+    current: 'forge',
+    onSelect,
+  })
+  return <p>{inTopBar ? 'in the top bar' : 'own row'}</p>
+}
+
+function fromWindow(source: unknown, data: unknown): void {
+  act(() => {
+    const event = new MessageEvent('message', { data })
+    Object.defineProperty(event, 'source', { value: source })
+    window.dispatchEvent(event)
+  })
+}
+
+describe('useTopBarTabs in a frame', () => {
+  const parent = { postMessage: vi.fn() }
+  const onSelect = vi.fn()
+
+  beforeEach(async () => {
+    parent.postMessage.mockReset()
+    onSelect.mockReset()
+    vi.stubGlobal('parent', parent)
+    document.body.innerHTML = '<div id="app"></div>'
+    await act(async () => mountExtension(<SectionView onSelect={onSelect} />))
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    document.body.innerHTML = ''
+  })
+
+  it('declares its tabs to the app and keeps its own row until the app shows them', () => {
+    expect(parent.postMessage).toHaveBeenCalledWith(
+      { type: 'terminator:frame-tabs', label: 'Foundry surfaces', tabs: TABS, current: 'forge' },
+      '*'
+    )
+    expect(document.body.textContent).toBe('own row')
+    fromWindow(parent, { type: 'terminator:tabs-shown' })
+    expect(document.body.textContent).toBe('in the top bar')
+  })
+
+  it('selects the tab the app sends, and only from the app', () => {
+    fromWindow(window, { type: 'terminator:select-tab', tab: 'ledger' })
+    expect(onSelect).not.toHaveBeenCalled()
+    fromWindow(parent, { type: 'terminator:select-tab', tab: 'ledger' })
+    expect(onSelect).toHaveBeenCalledWith('ledger')
+  })
+})
+
+describe('useTopBarTabs in a window of its own', () => {
+  it('declares nothing and keeps its own row', async () => {
+    const post = vi.spyOn(window, 'postMessage')
+    document.body.innerHTML = '<div id="app"></div>'
+    await act(async () => mountExtension(<SectionView onSelect={vi.fn()} />))
+    expect(post).not.toHaveBeenCalled()
+    expect(document.body.textContent).toBe('own row')
+    document.body.innerHTML = ''
   })
 })

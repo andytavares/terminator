@@ -40,11 +40,12 @@ interface SettingsState {
   ) => Promise<void>
   markWelcomeSeen: () => Promise<void>
   updateShowMetricsBar: (show: boolean) => Promise<void>
-  updateHideSidebarOnHome: (hide: boolean) => Promise<void>
   updateShowUsageTab: (show: boolean) => Promise<void>
   updateNameSessionsFromPrompt: (on: boolean) => Promise<void>
   updateSidebarMode: (mode: SidebarMode) => Promise<void>
   updatePromptForName: (enabled: boolean) => Promise<void>
+  /** The terminals' font; empty hands them back the bundled mono face. */
+  updateTerminalFont: (fontFamily: string) => Promise<void>
   updateNotificationDefaultTargets: (targets: NotificationTarget[]) => Promise<void>
   updateNotificationOverride: (key: string, targets: NotificationTarget[]) => Promise<void>
   updateQuickActions: (patch: Partial<QuickActionsSettings>) => Promise<void>
@@ -184,6 +185,7 @@ function globalSlice(
   | 'updateWorktreeBaseDir'
   | 'updateBranchExcludePatterns'
   | 'updatePromptForName'
+  | 'updateTerminalFont'
   | 'updateNameSessionsFromPrompt'
 > {
   return {
@@ -193,6 +195,7 @@ function globalSlice(
     updateBranchExcludePatterns: (patterns) =>
       saveGlobal(set, { git: { branchExcludePatterns: patterns } }),
     updatePromptForName: (enabled) => saveGlobal(set, { terminal: { promptForName: enabled } }),
+    updateTerminalFont: (fontFamily) => saveGlobal(set, { terminal: { fontFamily } }),
     updateNameSessionsFromPrompt: (on) => saveGlobal(set, { ui: { nameSessionsFromPrompt: on } }),
   }
 }
@@ -203,7 +206,6 @@ function preferenceSlice(
 ): Slice<
   | 'markWelcomeSeen'
   | 'updateShowMetricsBar'
-  | 'updateHideSidebarOnHome'
   | 'updateShowUsageTab'
   | 'updateSidebarMode'
   | 'updateNotificationDefaultTargets'
@@ -214,7 +216,6 @@ function preferenceSlice(
   return {
     markWelcomeSeen: () => saveGlobal(set, { ui: { hasSeenWelcome: true } }),
     updateShowMetricsBar: (show) => saveGlobal(set, { ui: { showMetricsBar: show } }),
-    updateHideSidebarOnHome: (hide) => saveGlobal(set, { ui: { hideSidebarOnHome: hide } }),
     updateShowUsageTab: (show) => saveGlobal(set, { ui: { showUsageTab: show } }),
     updateSidebarMode: (mode) => saveGlobal(set, { ui: { sidebarMode: mode } }),
     updateNotificationDefaultTargets: (targets) =>

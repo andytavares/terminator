@@ -7,6 +7,7 @@
   padding: 4px 12px;
   font-size: var(--tm-font-size-sm);
   overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .lane-switcher__title {
@@ -32,12 +33,13 @@
 }
 
 .lane-switcher__lane:hover:not(:disabled) {
-  background: var(--tm-bg-card-hover);
+  color: var(--tm-text-primary);
 }
 
 .lane-switcher__lane--on {
   color: var(--tm-text-primary);
-  background: var(--tm-bg-card-hover);
+  background: var(--tm-bg-elevated);
+  border-color: var(--tm-border-strong);
 }
 
 .lane-switcher__lane:disabled {

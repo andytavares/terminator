@@ -1,9 +1,8 @@
 import React from 'react'
-import { MessageCircleQuestion, CircleCheck } from 'lucide-react'
+import { CircleCheck } from 'lucide-react'
 import { AskRow, QueueKeyHints } from './YourMove'
 import { threadOfAsk } from '../../home/ask-threads'
 import { useListedOnHome } from './asks-on-home'
-import { QuietHeadline } from './QuietDesk'
 import { pulseCounts } from './PulseLine'
 import type { AskHandlers, DeskCursor } from './use-desk-controller'
 import type { DeskState } from './useDeskModel'
@@ -22,22 +21,21 @@ function openCursor(desk: NeedsYouProps['desk'], cursor: DeskCursor): DeskCursor
   return { ...cursor, expandedId: cursor.expandedId ?? opened }
 }
 
-/** One calm line when nothing asks: status by exception, and how many tasks run meanwhile. */
-function NothingNeedsYou({ running }: { running: number }): React.JSX.Element {
+/** When nothing asks, the headline says so; this line says how many tasks run meanwhile. */
+function NothingNeedsYou({ running }: { running: number }): React.JSX.Element | null {
+  if (running === 0) return null
   return (
     <div className="quiet">
       <CircleCheck aria-hidden="true" className="quiet__icon" />
-      <QuietHeadline />
-      {running > 0 && (
-        <span>
-          {`${running} ${running === 1 ? 'task is' : 'tasks are'} running. Home tells you when ${running === 1 ? 'it needs' : 'one needs'} you.`}
-        </span>
-      )}
+      <span>
+        {`${running} ${running === 1 ? 'task is' : 'tasks are'} running. Home tells you when ${running === 1 ? 'it needs' : 'one needs'} you.`}
+      </span>
     </div>
   )
 }
 
-/** Everything waiting on the operator, across every task, reported asks before guessed ones. */
+/** Everything waiting on the operator, one amber sheet per ask: by kind, reported before guessed,
+ * then oldest first. */
 export function NeedsYou({ desk, cursor, handlers }: NeedsYouProps): React.JSX.Element {
   useListedOnHome(desk.asks)
   if (desk.asks.length === 0) return <NothingNeedsYou running={pulseCounts(desk).running} />
@@ -45,7 +43,6 @@ export function NeedsYou({ desk, cursor, handlers }: NeedsYouProps): React.JSX.E
   return (
     <section className="move" aria-label="Needs you">
       <header className="move__header">
-        <MessageCircleQuestion aria-hidden="true" className="move__header-icon" />
         <h2 className="move__title">Needs you</h2>
         <span className="move__count">{desk.asks.length}</span>
         <QueueKeyHints />

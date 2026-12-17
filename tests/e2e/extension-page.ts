@@ -27,6 +27,8 @@ export interface ExtensionView {
   waitForSelector: Frame['waitForSelector']
   frameLocator: Frame['frameLocator']
   url(): string
+  /** The app's own page, whose top bar holds the tabs a view hands it. */
+  readonly page: Page
   /** The host page's input, which lands in the frame once it holds focus. */
   readonly keyboard: Keyboard
   readonly mouse: Mouse
@@ -100,6 +102,7 @@ function extensionView(handle: AppHandle, urlPart: string, frame: Frame): Extens
   return {
     ...forwarded,
     url: () => frameNow().url(),
+    page,
     keyboard: page.keyboard,
     mouse: page.mouse,
     screenshot: (options) => iframe().screenshot(options),
@@ -140,7 +143,9 @@ export async function openFromAppBand(
   bandLabel: string,
   urlPart: string
 ): Promise<ExtensionView> {
-  const entry = handle.page.locator(`.app-band__entry[aria-label="${bandLabel}"]`)
+  const entry = handle.page
+    .getByRole('navigation', { name: 'Places' })
+    .getByRole('button', { name: bandLabel, exact: true })
   await expect(entry).toBeVisible()
   await treeSettled(handle.page)
   if ((await entry.getAttribute('aria-current')) !== 'page') await entry.click()

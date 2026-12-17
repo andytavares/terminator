@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { openSettingsSection } from './helpers'
 
-// An extension's own page in Settings → Extensions, opened with its ⚙ button,
+// An extension's own page in Settings → Extensions, opened from Configure in its menu,
 // and one setting's row on it, found by the label the extension declared.
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -26,13 +26,15 @@ export function settingRow(panel: Locator, label: string): Locator {
 export async function openExtensionSettings(page: Page, name: string): Promise<Locator> {
   await openSettingsSection(page, 'Extensions')
   const entry = extensionEntry(page, name)
-  const configure = entry.getByRole('button', { name: 'Configure', exact: true })
-  await expect(configure).toBeVisible()
-  // The button toggles its panel. Its own class flips with the click, while the panel mounts after
-  // the extension's schema has loaded, so a count of panels read now could miss one on its way.
-  const isOpen = await configure.evaluate((el) => el.classList.contains('ext-btn--settings-open'))
-  if (!isOpen) await configure.click()
-  await expect(configure).toHaveClass(/ext-btn--settings-open/)
-  await expect(entry.locator('.extension-settings-panel')).toBeVisible()
+  const panel = entry.locator('.extension-settings-panel')
+  // Configure toggles the panel, so it is picked only while the panel is shut. The panel mounts
+  // once the extension's schema has loaded, so the menu is read for which item it offers.
+  await entry.getByRole('button', { name: `Actions for ${name}` }).click()
+  const configure = page.getByRole('menuitem', { name: 'Configure', exact: true })
+  const hide = page.getByRole('menuitem', { name: 'Hide settings', exact: true })
+  await expect(configure.or(hide)).toBeVisible()
+  if (await configure.isVisible()) await configure.click()
+  else await page.keyboard.press('Escape')
+  await expect(panel).toBeVisible()
   return entry
 }

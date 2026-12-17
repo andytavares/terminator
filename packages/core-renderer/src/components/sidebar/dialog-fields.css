@@ -153,3 +153,53 @@
   margin-top: 4px;
   letter-spacing: 0.01em;
 }
+
+/* ── The folder card: the workspace's folder, typed or picked ── */
+.dialog__folder-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--tm-space-3);
+  padding: var(--tm-space-4);
+  border: 1px dashed var(--tm-border-strong);
+  border-radius: var(--tm-radius-md);
+}
+
+.dialog__folder-icon {
+  width: 24px;
+  height: 24px;
+  color: var(--tm-text-secondary);
+}
+
+.dialog__folder-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dialog__folder-path {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--tm-text-primary);
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-font-size-md);
+}
+
+.dialog__folder-path:focus-visible {
+  box-shadow: 0 1px 0 var(--tm-accent);
+}
+
+.dialog__folder-hint {
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-xs);
+}
+
+/* Name and tags share a row. */
+.dialog__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tm-space-3);
+}

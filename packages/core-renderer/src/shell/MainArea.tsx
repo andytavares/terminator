@@ -11,19 +11,36 @@ import { useActiveScope } from '../quick-actions/use-active-scope'
 import { TabBar } from '../components/terminal/TabBar'
 import { TerminalPane } from '../components/terminal/TerminalPane'
 import { HandoffBar } from '../components/handoffs/HandoffBar'
+import { ShellTopBar } from './ShellTopBar'
+import { AskDockHost } from './AskDockHost'
 
 /** What the main area can start, from its tab bar or its empty states. */
 export interface MainAreaActions {
   onNewTab: () => void
   onOpenQuickActions: () => void
   onOpenSettings: () => void
+  /** Set while the deck is hidden: the top bar then offers to show it. */
+  onShowDeck?: () => void
   /** Set for one render when a shortcut asks to edit that terminal's note. */
   editNoteSessionId: string | null
 }
 
-/** The area beside the sidebar: an app-level tab, a repo's tab, or the terminal (with any
- * extension panels open beside it). */
+/** The stage beside the deck: the top bar over an app-level tab, a repo's tab, or the terminal
+ * (with any extension panels open beside it), over the oldest open ask. */
 export function MainArea(actions: MainAreaActions): React.JSX.Element {
+  return (
+    <div className="app-stage">
+      <ShellTopBar
+        onOpenQuickActions={actions.onOpenQuickActions}
+        onShowDeck={actions.onShowDeck}
+      />
+      <StageContent {...actions} />
+      <AskDockHost />
+    </div>
+  )
+}
+
+function StageContent(actions: MainAreaActions): React.JSX.Element {
   const { GlobalTab, WorkspaceTab, anySurfaceTab } = useActiveSurfaceTabs()
   const { repoRoot } = useActiveScope()
   return (
@@ -174,7 +191,7 @@ function NothingOpen({ onOpenQuickActions, onOpenSettings }: MainAreaActions): R
       heading={
         activeWorkspaceId ? 'Select or create a project' : 'Select a workspace to get started'
       }
-      description="Pick one in the sidebar, or make one from quick actions."
+      description="Pick one in the deck, or make one from quick actions."
       actions={[quickActions]}
     />
   )

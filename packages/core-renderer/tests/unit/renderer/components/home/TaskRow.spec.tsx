@@ -11,6 +11,7 @@ import type { TaskLane } from '../../../../../../core-shared/src/schemas/tasks.s
 import { useTaskStore } from '../../../../../src/stores/task.store'
 import { installElectronApi } from '../../../../../../test-support/src/electron-api'
 import { task } from '../../home/fixtures'
+import { forgetActivity, recordActivity } from '../../../../../src/home/activity-history'
 
 const api = { repoRoot: '/code/api', branch: 'rate-limits' }
 const web = { repoRoot: '/code/web', branch: 'rate-limits' }
@@ -125,6 +126,28 @@ describe('TaskRow — drag feedback', () => {
     expect(rate.className).toContain('task-row--drop')
     leaveTo(document.body)
     expect(rate.className).not.toContain('task-row--drop')
+  })
+})
+
+describe('TaskRow — the activity line', () => {
+  const withSession = (thread: WorkThread): WorkThread => ({
+    ...thread,
+    lanes: thread.lanes.map((lane) => ({ ...lane, sessionIds: ['claude-1'] })),
+  })
+
+  beforeEach(() => forgetActivity('claude-1'))
+
+  it("draws the last half hour of output from the task's sessions", () => {
+    recordActivity('claude-1', Date.now())
+    const thread = withSession(rowThread('Rate limits', api, rateTask.id))
+    render(<TaskRow thread={thread} now={Date.now()} selected={false} />)
+    expect(screen.getByRole('img', { name: 'Output in the last 30 minutes' })).toBeTruthy()
+  })
+
+  it('draws nothing for a task with no output yet', () => {
+    const thread = withSession(rowThread('Rate limits', api, rateTask.id))
+    render(<TaskRow thread={thread} now={Date.now()} selected={false} />)
+    expect(screen.queryByRole('img', { name: 'Output in the last 30 minutes' })).toBeNull()
   })
 })
 

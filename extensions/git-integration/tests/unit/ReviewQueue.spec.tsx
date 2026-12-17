@@ -461,3 +461,16 @@ describe('ReviewQueue — a pull request that did not open', () => {
     expect(screen.queryByRole('button', { name: 'Open on GitHub' })).toBeNull()
   })
 })
+
+describe('ReviewQueue — how hard a row is to review', () => {
+  it('shows the risk grade and reading time from the pull request size', () => {
+    vi.mocked(usePrReviewStore).mockReturnValue({
+      ...defaultStoreState,
+      prQueue: [makePr({ number: 7, title: 'Rework limits', additions: 300, deletions: 150 })],
+    })
+    render(<ReviewQueue {...defaultProps} />)
+    const row = screen.getByRole('group', { name: '#7 Rework limits' })
+    expect(within(row).getByText('High risk')).toBeTruthy()
+    expect(within(row).getByText('~12 min read')).toBeTruthy()
+  })
+})

@@ -1,5 +1,18 @@
 import React, { useState } from 'react'
-import { Ellipsis } from 'lucide-react'
+import {
+  AppWindow,
+  Archive,
+  ArchiveRestore,
+  Check,
+  CircleCheckBig,
+  Ellipsis,
+  Layers,
+  Link,
+  Pencil,
+  SquareTerminal,
+  Trash2,
+  X,
+} from 'lucide-react'
 import { IconButton } from '@terminator/extension-ui'
 import { ContextMenu, type ContextMenuItem } from '../ContextMenu'
 import { afterClosing } from '../sidebar/row-events'
@@ -48,23 +61,37 @@ function sessionItems(thread: WorkThread, run: Run, actions: ItemActions): Conte
   if (lead) {
     items.push({
       label: 'Open terminal',
+      icon: SquareTerminal,
       onSelect: run(() => SESSION_ACTIONS.onOpen(lead.sessionId)),
     })
   }
   if (actions.openInApp) {
-    items.push({ label: actions.openInApp.label, onSelect: run(actions.openInApp.open) })
+    items.push({
+      label: actions.openInApp.label,
+      icon: AppWindow,
+      onSelect: run(actions.openInApp.open),
+    })
   }
   if (lead || thread.taskId !== null) {
-    items.push({ label: 'Rename…', onSelect: run(actions.onStartRename) })
+    items.push({ label: 'Rename…', icon: Pencil, onSelect: run(actions.onStartRename) })
   }
   if (lead && thread.ticketKey === undefined) {
-    items.push({ label: 'Link ticket…', onSelect: run(actions.onLink) })
+    items.push({ label: 'Link ticket…', icon: Link, onSelect: run(actions.onLink) })
   }
-  if (thread.lanes.length === 1) {
-    const [{ repoRoot, branch }] = thread.lanes
-    items.push({ label: 'Add to task…', onSelect: run(() => openAddToTask({ repoRoot, branch })) })
-  }
-  return items
+  return [...items, ...addToTaskItems(thread, run)]
+}
+
+/** Add to task…, for work on one branch. */
+function addToTaskItems(thread: WorkThread, run: Run): ContextMenuItem[] {
+  if (thread.lanes.length !== 1) return []
+  const [{ repoRoot, branch }] = thread.lanes
+  return [
+    {
+      label: 'Add to task…',
+      icon: Layers,
+      onSelect: run(() => openAddToTask({ repoRoot, branch })),
+    },
+  ]
 }
 
 /** Settles the row, as the Inbox does, and offers Undo in a toast. */
@@ -89,6 +116,7 @@ function rowItems(thread: WorkThread, run: Run): ContextMenuItem[] {
       : [
           {
             label: thread.doneAt === null ? 'Mark done' : 'Restore',
+            icon: thread.doneAt === null ? Check : ArchiveRestore,
             separatorBefore: true,
             onSelect: run(() => void toggleDone(thread)),
           },
@@ -97,11 +125,13 @@ function rowItems(thread: WorkThread, run: Run): ContextMenuItem[] {
     ...done,
     {
       label: thread.archived ? 'Restore' : 'Archive',
+      icon: thread.archived ? ArchiveRestore : Archive,
       separatorBefore: true,
       onSelect: run(() => toggleArchived(thread)),
     },
     {
       label: 'Settle',
+      icon: CircleCheckBig,
       onSelect: run(() => settleWithUndo(thread)),
     },
   ]
@@ -113,11 +143,12 @@ function endItems(thread: WorkThread, run: Run, actions: ItemActions): ContextMe
   const items: ContextMenuItem[] = []
   if (openSessions.length > 0) {
     const closeAll = (): void => openSessions.forEach((s) => SESSION_ACTIONS.onCloseSession?.(s))
-    items.push({ label: 'Close sessions', onSelect: run(closeAll) })
+    items.push({ label: 'Close sessions', icon: X, onSelect: run(closeAll) })
   }
   if (leadSessionOf(thread) && isWorktreeThread(thread)) {
     items.push({
       label: 'Remove worktree…',
+      icon: Trash2,
       separatorBefore: true,
       danger: true,
       onSelect: run(actions.onRemoveWorktree),
@@ -235,7 +266,15 @@ export function InFlightMenu({
   return (
     <span className="desk-tr__controls" onClick={(e) => e.stopPropagation()}>
       <WorkMenuButton onOpen={openWorkMenu} />
-      {menu && <ContextMenu x={menu.x} y={menu.y} items={items} onDismiss={closeWorkMenu} />}
+      {menu && (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          items={items}
+          onDismiss={closeWorkMenu}
+          title={thread.title}
+        />
+      )}
       <MenuDialogs thread={thread} {...dialogs} />
     </span>
   )

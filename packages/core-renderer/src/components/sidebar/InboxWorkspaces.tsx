@@ -1,5 +1,13 @@
 import React, { useState } from 'react'
-import { ChevronRight, Ellipsis, Plus } from 'lucide-react'
+import {
+  AppWindow,
+  ChevronRight,
+  Ellipsis,
+  GitBranch,
+  ListFilter,
+  Plus,
+  Settings,
+} from 'lucide-react'
 import { Button, IconButton } from '@terminator/extension-ui'
 import { useExtensionRegistry } from '../../extensions/registry'
 import { readStoredJson, writeStoredJson } from '../../home/local-storage'
@@ -135,6 +143,7 @@ function WorkspaceRow(props: RowProps): React.JSX.Element {
           y={menu.y}
           onDismiss={closeMenu}
           items={rowMenuItems(props, { filtered, toggleFilter }, closeMenu)}
+          title={repo.name}
         />
       )}
     </li>
@@ -168,16 +177,17 @@ function WorkspaceButton({ repo, threads, filtered, onClick }: ButtonProps): Rea
     >
       <span className="inbox__workspace-swatch" aria-hidden="true" />
       <span className="inbox__workspace-name">{repo.name}</span>
-      {here.some((t) => asksIn(t, repo.root)) ? (
-        <NeedsYouMarker />
-      ) : (
-        <span className="inbox__workspace-state">
-          {runsIn(here, repo.root) ? 'running' : 'idle'}
-        </span>
-      )}
-      <span className="inbox__workspace-count">{here.length}</span>
+      <WorkspaceState here={here} root={repo.root} />
+      {here.length > 0 && <span className="inbox__workspace-count">{here.length}</span>}
     </button>
   )
+}
+
+/** The needs-you marker, else "running" while work runs here; an idle workspace says nothing. */
+function WorkspaceState({ here, root }: { here: WorkThread[]; root: string }) {
+  if (here.some((t) => asksIn(t, root))) return <NeedsYouMarker />
+  if (!runsIn(here, root)) return null
+  return <span className="inbox__workspace-state">running</span>
 }
 
 /** Whether a lane of this repo is the one that asks. An ask no lane claims, such as an
@@ -213,21 +223,35 @@ function rowMenuItems(
   if (!workspace) return []
   const handlers = workspaceDialogActions(workspace, openDialog)
   const { open, manage } = workspaceMenuItems({ ...handlers, editorName }, closeMenu)
-  const tabs = [...useExtensionRegistry.getState().workspaceTabs.values()].map((tab) => ({
-    label: tab.label,
-    onSelect: () => onSelectWorkspaceTab(workspace.id, tab.id),
-  }))
+  const tabs = workspaceTabItems(workspace.id, onSelectWorkspaceTab)
   const settings = {
     label: 'Workspace settings',
+    icon: Settings,
     onSelect: () => useSettingsPanel.getState().open('workspace', workspace.id),
   }
   return [
-    { label: filtered ? 'Show all workspaces' : `Filter to ${repo.name}`, onSelect: toggleFilter },
-    { label: 'New branch', onSelect: handlers.onAddBranch },
+    {
+      label: filtered ? 'Show all workspaces' : `Filter to ${repo.name}`,
+      icon: ListFilter,
+      onSelect: toggleFilter,
+    },
+    { label: 'New branch', icon: GitBranch, onSelect: handlers.onAddBranch },
     ...open,
     ...setApart(tabs),
     ...setApart([settings, ...manage]),
   ].map((item) => ({ ...item, onSelect: afterClosing(closeMenu, item.onSelect) }))
+}
+
+/** One item per extension tab a workspace offers. */
+function workspaceTabItems(
+  workspaceId: string,
+  onSelectWorkspaceTab: RowProps['onSelectWorkspaceTab']
+): ContextMenuItem[] {
+  return [...useExtensionRegistry.getState().workspaceTabs.values()].map((tab) => ({
+    label: tab.label,
+    icon: AppWindow,
+    onSelect: () => onSelectWorkspaceTab(workspaceId, tab.id),
+  }))
 }
 
 /** The items, with a separator above the first. */

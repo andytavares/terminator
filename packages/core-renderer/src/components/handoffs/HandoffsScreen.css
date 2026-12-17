@@ -39,7 +39,7 @@
 .handoffs-screen__rows {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 6px;
+  padding: 0 var(--tm-space-3) var(--tm-space-3) var(--tm-space-4);
   overflow-y: auto;
 }
 
@@ -80,4 +80,17 @@
   padding: 10px;
   color: var(--tm-text-muted);
   font-size: var(--tm-font-size-sm);
+}
+
+/* The empty page: a full-width greyed example row above the one action, centred. */
+.handoffs-screen__empty {
+  display: grid;
+  align-content: start;
+  gap: var(--tm-space-4);
+  padding: 0 var(--tm-space-6);
+}
+
+.handoffs-screen__empty > .tmui-empty {
+  justify-self: center;
+  max-width: 520px;
 }

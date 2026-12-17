@@ -1067,10 +1067,22 @@ function StripActions({ forge }: ForgeProp) {
   )
 }
 
+// Checks, not steps: each is a question the order passes or not, so the list
+// leads with how many it passes.
 function StepRail({ forge }: ForgeProp) {
+  const { steps } = forge.r
+  const passed = steps.filter((each) => each.state === 'done').length
   return (
     <nav aria-label="Steps" className="fdry-rail">
-      {forge.r.steps.map((each, position) => (
+      <h2 className="fdry-rail-h">
+        Does this order compile?<span className="fdry-cnt">{`${passed} of ${steps.length}`}</span>
+      </h2>
+      <span className="fdry-rail-bar" aria-hidden="true">
+        {steps.map((each) => (
+          <span key={each.id} className={`fdry-rail-bar--${STEP_STATE_CLASS[each.state]}`} />
+        ))}
+      </span>
+      {steps.map((each, position) => (
         <RailStep key={each.id} forge={forge} each={each} position={position} />
       ))}
     </nav>

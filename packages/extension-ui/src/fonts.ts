@@ -5,10 +5,6 @@
  * extension view, which inherits nothing from the core. The bundler copies the
  * font files next to the view's script, so nothing is fetched (Principle XIII).
  */
-import '@fontsource/ibm-plex-mono/300.css'
-import '@fontsource/ibm-plex-mono/400.css'
-import '@fontsource/ibm-plex-mono/500.css'
-import '@fontsource/ibm-plex-mono/600.css'
-import '@fontsource/ibm-plex-sans/400.css'
-import '@fontsource/ibm-plex-sans/500.css'
-import '@fontsource/ibm-plex-sans/600.css'
+import '@fontsource-variable/instrument-sans'
+// The width axis as well as weight: code is set narrower than the default width.
+import '@fontsource-variable/martian-mono/wdth.css'

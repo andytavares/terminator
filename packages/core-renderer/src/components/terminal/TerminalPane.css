@@ -1,7 +1,8 @@
+/* The terminal palette stays dark in both themes, so the pane reads as inset in the stage. */
 .terminal-pane {
   flex: 1;
   overflow: hidden;
-  background: var(--tm-bg-base);
+  background: var(--tm-term-bg);
   position: relative;
 }
 
@@ -11,6 +12,7 @@
 }
 
 .terminal-pane--empty {
+  background: var(--tm-bg-base);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -26,7 +28,7 @@
 
 .terminal-pane__container .xterm {
   height: 100%;
-  padding: 6px 12px;
+  padding: 12px 18px;
 }
 
 .terminal-pane__open-error {

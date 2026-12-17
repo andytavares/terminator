@@ -179,8 +179,8 @@ async function paddingIsTheTerminalsColour(): Promise<void> {
         padding: getComputedStyle(xterm.querySelector('.xterm-viewport')!).backgroundColor,
       }
     })
-  // XTERM_THEMES.dark.background behind a clear viewport: the padding shows the cells' colour.
-  await expect.poll(colours).toEqual({ surround: 'rgb(25, 25, 29)', padding: 'rgba(0, 0, 0, 0)' })
+  // --tm-term-bg behind a clear viewport: the padding shows the cells' colour.
+  await expect.poll(colours).toEqual({ surround: 'rgb(11, 13, 20)', padding: 'rgba(0, 0, 0, 0)' })
 }
 
 /** A flow's steps in order, each titled for the behaviour it checks. */

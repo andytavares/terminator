@@ -67,6 +67,16 @@ async function openPanelWithNoNoteOpen() {
   await eventually(() => expect(bridge.calls('terminator.notepad:folders.list')).toHaveLength(1))
 }
 
+describe('NotepadView, empty', () => {
+  it('shows a greyed example note on the empty screen, hidden from assistive technology', () => {
+    const { container } = render(<NotepadView />)
+    const example = container.innerHTML
+    expect(example.includes('notepad-example')).toBe(true)
+    expect(example.includes('aria-hidden="true"')).toBe(true)
+    expect(screen.getByText('Standup, Tuesday', { exact: false })).toBeTruthy()
+  })
+})
+
 describe('NotepadView loading', () => {
   it('loads the note, diagram and folder lists, and offers to start when there are none', async () => {
     render(<NotepadView />)

@@ -77,15 +77,18 @@ let invoke: ReturnType<typeof vi.fn>
 let bus = createChangeBus()
 
 /** What each channel answers; `over` replaces the record's query fields and any answer. */
-function ledgerReplies(over: Record<string, unknown>): Record<string, () => unknown> {
+function ledgerReplies(
+  over: Record<string, unknown>
+): Record<string, (payload?: { since?: string; actor?: string }) => unknown> {
   return {
-    'foundry:ledger.query': () => ({
+    'foundry:ledger.query': (payload) => ({
       entries: ENTRIES,
       total: 2,
       actors: ['operator', 'rule:budget.exceeded'],
       actions: ['gate.decided', 'gate.default'],
       orders: ['WO-1', 'WO-2'],
       ...over,
+      ...weekTotal(over.week as WeekTotals | undefined, payload),
     }),
     'foundry:rules.propose': () => ({ proposals: over.proposals ?? [] }),
     'foundry:rules.decide': () => over.decide ?? { ok: true, accepted: true },
@@ -95,6 +98,17 @@ function ledgerReplies(over: Record<string, unknown>): Record<string, () => unkn
   }
 }
 
+interface WeekTotals {
+  all: number
+  yours: number
+}
+
+/** The record's week answers `since` with the decisions it holds, or the operator's alone. */
+function weekTotal(week: WeekTotals | undefined, payload?: { since?: string; actor?: string }) {
+  if (week === undefined || payload?.since === undefined) return {}
+  return { total: payload.actor === 'operator' ? week.yours : week.all }
+}
+
 let recordUsage = vi.fn()
 let onOpenForge = vi.fn()
 
@@ -102,7 +116,9 @@ function mount(over: Record<string, unknown> = {}) {
   recordUsage = vi.fn()
   bus = createChangeBus()
   const replies = ledgerReplies(over)
-  invoke = vi.fn(async (channel: string) => (channel in replies ? replies[channel]() : {}))
+  invoke = vi.fn(async (channel: string, payload?: { since?: string; actor?: string }) =>
+    channel in replies ? replies[channel](payload) : {}
+  )
   Object.assign(window, {
     electronAPI: {
       usage: { record: recordUsage },
@@ -115,8 +131,22 @@ function mount(over: Record<string, unknown> = {}) {
 
 beforeEach(() => vi.clearAllMocks())
 
+describe('the headline', () => {
+  it("counts this week's decisions and how many of them were yours", async () => {
+    mount({ week: { all: 41, yours: 9 } })
+    await screen.findByRole('heading', { name: '41 decisions this week. You made 9 of them.' })
+  })
+
+  it('says so when no decision was made this week', async () => {
+    mount({ week: { all: 0, yours: 0 } })
+    await screen.findByRole('heading', { name: 'No decisions this week.' })
+  })
+})
+
 describe('the record while it is open', () => {
-  const queries = () => invoke.mock.calls.filter((c) => c[0] === 'foundry:ledger.query').length
+  /** The record's own reads, not the headline's counts of the week. */
+  const queries = () =>
+    invoke.mock.calls.filter((c) => c[0] === 'foundry:ledger.query' && !c[1]?.since).length
 
   it('is read again when an entry is appended, and not when only a gate changes', async () => {
     mount()
@@ -157,12 +187,13 @@ function whoDecidedTests() {
     expect(recordUsage).toHaveBeenCalledExactlyOnceWith('ledger')
   })
 
-  it('shows who decided, what, about what and why', async () => {
+  it('shows who decided, what in plain words, about what and why', async () => {
     mount()
     await screen.findByText('G-1')
     const [first] = rowText()
     expect(first).toContain('operator')
-    expect(first).toContain('gate.decided')
+    expect(first).toContain('Gate decided')
+    expect(first).not.toContain('gate.decided')
     expect(first).toContain('G-1')
     expect(first).toContain('not constant time')
   })

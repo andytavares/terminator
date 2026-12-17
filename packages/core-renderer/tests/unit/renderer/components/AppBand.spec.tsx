@@ -1,185 +1,140 @@
 import React from 'react'
-import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest'
-import { isInaccessible, render, screen } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { isInaccessible, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AppBand } from '../../../../src/components/sidebar/AppBand'
+import { useExtensionRegistry } from '../../../../src/extensions/registry'
+import { useSettingsPanel } from '../../../../src/stores/settings-panel.store'
+import { useNotificationStore } from '../../../../src/stores/notification.store'
 
 const noop = () => null
 
-const globalTabs = [
-  {
-    id: 'core.overview',
-    label: 'Overview',
-    component: noop,
-    icon: <svg data-testid="i-overview" />,
-  },
-  // Extensions' tabs sort after core's: the loader gives them sortOrder 1.
-  {
-    id: 'notes',
-    label: 'Notes',
-    component: noop,
-    sortOrder: 1,
-    icon: <svg data-testid="i-notes" />,
-  },
-  { id: 'vault', label: 'Task Vault', component: noop, sortOrder: 1 },
-]
+const showPlaces = (activeGlobalTabId: string | null) =>
+  useExtensionRegistry.setState({
+    activeGlobalTabId,
+    globalTabs: new Map([
+      // Inserted out of order: the band sorts core's places before the extensions'.
+      [
+        'notes',
+        {
+          id: 'notes',
+          label: 'Notes',
+          component: noop,
+          sortOrder: 1,
+          icon: <svg data-testid="i-notes" />,
+        },
+      ],
+      [
+        'core.home',
+        { id: 'core.home', label: 'Home', component: noop, badge: 2, badgeLabel: '2 need you' },
+      ],
+      ['core.envs', { id: 'core.envs', label: 'Environments', caption: 'Envs', component: noop }],
+      ['secret', { id: 'secret', label: 'Secret', component: noop, hidden: true }],
+    ]),
+  })
 
-let onSelect: Mock<(id: string) => void>
+const renderBand = (
+  handlers: { onOpenQuickActions?: () => void; onOpenSettings?: () => void } = {}
+) =>
+  render(
+    <AppBand
+      onOpenQuickActions={handlers.onOpenQuickActions ?? vi.fn()}
+      onOpenSettings={handlers.onOpenSettings ?? vi.fn()}
+    />
+  )
+
+const places = () => within(screen.getByRole('navigation', { name: 'Places' }))
 
 beforeEach(() => {
-  vi.clearAllMocks()
-  onSelect = vi.fn()
+  useSettingsPanel.getState().close()
+  useNotificationStore.setState({ panelOpen: false, unreadCount: 0 })
 })
 
-function renderBand(props: Partial<React.ComponentProps<typeof AppBand>> = {}) {
-  return render(<AppBand globalTabs={globalTabs} activeId={null} onSelect={onSelect} {...props} />)
-}
-
-describe('AppBand — one labelled home for app-level surfaces (US4)', () => {
-  it('names every entry as a reachable button and writes its label under the icon (ADR 161)', () => {
+describe('AppBand — the places', () => {
+  it("lists every shown place by its caption, core's first, and marks the current one", () => {
+    showPlaces('core.envs')
     renderBand()
-    const entries = screen
+    const entries = places()
       .getAllByRole('button')
-      .map((el) => [el.getAttribute('aria-label'), el.title, el.textContent, el.tabIndex])
+      .map((button) => [
+        button.getAttribute('aria-label'),
+        button.textContent,
+        button.getAttribute('aria-current'),
+      ])
     expect(entries).toEqual([
-      ['Overview', 'Overview', 'Overview', 0],
-      ['Notes', 'Notes', 'Notes', 0],
-      ['Task Vault', 'Task Vault', 'Task Vault', 0],
+      ['Home, 2 need you', 'Home2', null],
+      ['Environments', 'Envs', 'page'],
+      ['Notes', 'Notes', null],
     ])
   })
 
-  it('hides the icon from assistive technology — the label carries it', () => {
+  it('hides the icon from assistive technology, because the label carries it', () => {
+    showPlaces(null)
     renderBand()
-    expect(isInaccessible(screen.getByTestId('i-overview'))).toBe(true)
     expect(isInaccessible(screen.getByTestId('i-notes'))).toBe(true)
   })
-
-  it('draws the puzzle glyph when a contribution supplies no icon', () => {
-    renderBand()
-    // eslint-disable-next-line testing-library/no-node-access -- the glyph is an aria-hidden SVG with no role, name or test id
-    const icon = screen.getByRole('button', { name: 'Task Vault' }).querySelector('svg')
-    expect(icon?.classList.contains('lucide-puzzle')).toBe(true)
-  })
 })
 
-describe('AppBand — short captions under the icon (ADR 169)', () => {
-  it('writes the short labels Actions and Alerts while keeping their full names', () => {
-    renderBand({ globalTabs: [], onOpenQuickActions: vi.fn(), onBellClick: vi.fn() })
-    expect(screen.getByRole('button', { name: 'Quick actions (⌘P)' }).textContent).toBe('Actions')
-    expect(screen.getByRole('button', { name: 'Notifications' }).textContent).toBe('Alerts')
-  })
-
-  it("writes a tab's caption under its icon while its label stays the name and tooltip", () => {
-    const environments = { id: 'env', label: 'Environments', caption: 'Envs', component: noop }
-    renderBand({ globalTabs: [environments] })
-    const entry = screen.getByRole('button', { name: 'Environments' })
-    expect([entry.title, entry.textContent]).toEqual(['Environments', 'Envs'])
-  })
-})
-
-const precedes = (first: Element, second: Element): boolean =>
-  (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
-
-describe('AppBand — core and extension groups', () => {
-  it('puts core tabs first and a separator before the extension tabs', () => {
-    renderBand({ globalTabs: [globalTabs[1], globalTabs[0], globalTabs[2]] })
-    const separator = screen.getByRole('separator')
-    const names = screen.getAllByRole('button').map((el) => el.getAttribute('aria-label'))
-    expect(names).toEqual(['Overview', 'Notes', 'Task Vault'])
-    expect(precedes(screen.getByRole('button', { name: 'Overview' }), separator)).toBe(true)
-    expect(precedes(separator, screen.getByRole('button', { name: 'Notes' }))).toBe(true)
-  })
-
-  it('keeps a tab that asked for an earlier place in the first group', () => {
-    const early = { id: 'early', label: 'Early', component: noop, sortOrder: -1 }
-    renderBand({ globalTabs: [early, ...globalTabs] })
-    const separator = screen.getByRole('separator')
-    expect(precedes(screen.getByRole('button', { name: 'Early' }), separator)).toBe(true)
-  })
-
-  it('draws no separator when only core tabs are contributed', () => {
-    renderBand({ globalTabs: [globalTabs[0]] })
-    expect(screen.queryByRole('separator')).toBeNull()
-  })
-})
-
-describe('AppBand — selection', () => {
-  it('selects a global tab by id', async () => {
+describe('AppBand — choosing a place', () => {
+  it('shows the place chosen in the band', async () => {
     const user = userEvent.setup()
+    showPlaces(null)
     renderBand()
-    await user.click(screen.getByRole('button', { name: 'Notes' }))
-    expect(onSelect).toHaveBeenCalledWith('notes')
+    await user.click(places().getByRole('button', { name: 'Notes' }))
+    expect(useExtensionRegistry.getState().activeGlobalTabId).toBe('notes')
   })
 
-  it('marks only the active global tab as the current page', () => {
-    renderBand({ activeId: 'notes' })
-    const current = screen.getAllByRole('button').map((el) => el.getAttribute('aria-current'))
-    expect(current).toEqual([null, 'page', null])
-  })
-
-  it('omits a global tab that asked to be hidden', () => {
-    renderBand({
-      globalTabs: [...globalTabs, { id: 'secret', label: 'Secret', component: noop, hidden: true }],
-    })
-    expect(screen.getAllByRole('button')).toHaveLength(3)
-    expect(screen.queryByText('Secret')).toBeNull()
-  })
-
-  it('renders nothing at all when nothing is contributed', () => {
-    const { container } = renderBand({ globalTabs: [] })
-    expect(container.innerHTML).toBe('')
+  it('leaves the current place when it is chosen again', async () => {
+    const user = userEvent.setup()
+    showPlaces('notes')
+    renderBand()
+    await user.click(places().getByRole('button', { name: 'Notes' }))
+    expect(useExtensionRegistry.getState().activeGlobalTabId).toBeNull()
   })
 })
 
-describe('AppBand — quick actions', () => {
-  it('renders the band for this entry alone', () => {
-    const onOpenQuickActions = vi.fn()
-    renderBand({ globalTabs: [], onOpenQuickActions })
-    expect(screen.getByRole('button', { name: 'Quick actions (⌘P)' })).toBeTruthy()
+describe('AppBand — over Settings', () => {
+  it('marks no place current while Settings covers the stage', () => {
+    showPlaces('notes')
+    useSettingsPanel.getState().open()
+    renderBand()
+    const notes = places().getByRole('button', { name: 'Notes' })
+    expect(notes.hasAttribute('aria-current')).toBe(false)
   })
 
-  it('calls the handler on click', async () => {
+  it('leaves Settings for the place chosen, even the one Settings covered', async () => {
     const user = userEvent.setup()
+    showPlaces('notes')
+    useSettingsPanel.getState().open()
+    renderBand()
+    await user.click(places().getByRole('button', { name: 'Notes' }))
+    expect(useSettingsPanel.getState().section).toBeNull()
+    expect(useExtensionRegistry.getState().activeGlobalTabId).toBe('notes')
+  })
+})
+
+describe('AppBand — its foot', () => {
+  it('opens Quick actions', async () => {
     const onOpenQuickActions = vi.fn()
+    showPlaces(null)
     renderBand({ onOpenQuickActions })
-    await user.click(screen.getByRole('button', { name: 'Quick actions (⌘P)' }))
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Quick actions (⌘P)' }))
     expect(onOpenQuickActions).toHaveBeenCalledOnce()
   })
 
-  it('sits before the notification bell', () => {
-    renderBand({ onOpenQuickActions: vi.fn(), onBellClick: vi.fn() })
-    const names = [...screen.getAllByRole('button')].map((el) => el.getAttribute('aria-label'))
-    expect(names.indexOf('Quick actions (⌘P)')).toBeLessThan(names.indexOf('Notifications'))
+  it('opens Settings', async () => {
+    const onOpenSettings = vi.fn()
+    showPlaces(null)
+    renderBand({ onOpenSettings })
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Settings (⌘,)' }))
+    expect(onOpenSettings).toHaveBeenCalledOnce()
   })
 
-  it('draws the icon with no inline colour', () => {
-    renderBand({ onOpenQuickActions: vi.fn() })
-    // eslint-disable-next-line testing-library/no-node-access -- the glyph is an aria-hidden SVG with no role, name or test id
-    const icon = screen.getByRole('button', { name: 'Quick actions (⌘P)' }).querySelector('svg')!
-    expect(icon.getAttribute('style')).toBeNull()
-  })
-})
-
-describe('AppBand — a tab badge', () => {
-  it('counts on the entry and names the count for a reader', () => {
-    renderBand({
-      globalTabs: [
-        { id: 'core.home', label: 'Home', component: noop, badge: 2, badgeLabel: '2 need you' },
-      ],
-    })
-    const entry = screen.getByRole('button', { name: 'Home, 2 need you' })
-    expect(entry.textContent).toContain('2')
-  })
-
-  it('caps the count at 9+', () => {
-    renderBand({ globalTabs: [{ id: 'core.home', label: 'Home', component: noop, badge: 12 }] })
-    expect(screen.getByRole('button', { name: 'Home' }).textContent).toContain('9+')
-  })
-
-  it('draws nothing for a zero count', () => {
-    renderBand({
-      globalTabs: [{ id: 'core.home', label: 'Home', component: noop, badge: 0, badgeLabel: 'x' }],
-    })
-    expect(screen.getByRole('button', { name: 'Home' }).textContent).toBe('Home')
+  it('opens the notifications and names the unread count', async () => {
+    useNotificationStore.setState({ unreadCount: 3 })
+    showPlaces(null)
+    renderBand()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Notifications (3 unread)' }))
+    expect(useNotificationStore.getState().panelOpen).toBe(true)
   })
 })

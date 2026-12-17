@@ -454,6 +454,23 @@ describe('PtyManager session authority — unknown sessions and workspaces', () 
   })
 })
 
+describe('PtyManager session authority — the open choice prompt', () => {
+  useCapturedCallbacks()
+
+  it('setChoicePrompt shows the prompt on the session, and null clears it', async () => {
+    const mgr = await makeManager()
+    mgr.spawnSession({ sessionId: 's4', cwd: '/', shell: '/bin/sh', type: 'agent', origin: 'app' })
+    const prompt = {
+      question: 'Do you want to create a.txt?',
+      options: [{ number: 1, label: 'Yes' }],
+    }
+    mgr.setChoicePrompt('s4', prompt)
+    expect(mgr.listSessions()[0].choicePrompt).toEqual(prompt)
+    mgr.setChoicePrompt('s4', null)
+    expect(mgr.getSession('s4')?.choicePrompt).toBeNull()
+  })
+})
+
 describe('PtyManager session authority — listing', () => {
   useCapturedCallbacks()
 

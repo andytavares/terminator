@@ -54,7 +54,7 @@ test.afterEach(async () => {
 
 /** A fresh agent tab, in its own session, after the agent sent what `scenario` names. */
 async function openView(
-  scenario: 'questions' | 'commands' | 'reply' | 'long' | 'queued'
+  scenario: 'questions' | 'commands' | 'skills' | 'reply' | 'long' | 'queued'
 ): Promise<void> {
   await page.evaluate((name) => window.__MOUNT__(name), scenario)
 }
@@ -247,4 +247,21 @@ test('a prompt and a reply draw their Markdown, and the prompt keeps its line br
   await expect.poll(() => log.getByText('line one').innerText()).toBe('line one\nline two')
   await expect(log.getByRole('button', { name: 'Copy code' })).toBeVisible()
   await expect(log.getByText('const', { exact: true })).toHaveClass('hljs-keyword')
+})
+
+test('a new chat with long skills keeps the message box on screen and scrolls its greeting', async () => {
+  await page.setViewportSize({ width: 1034, height: 713 })
+  await openView('skills')
+  const greeting = page.locator('.chat-greeting')
+  const box = page.getByLabel('Message the agent')
+  await expect(page.getByRole('heading', { name: 'What do you want to work on?' })).toBeVisible()
+  await expect(box).toBeInViewport({ ratio: 1 })
+  await expect.poll(() => greeting.evaluate((g) => g.scrollWidth - g.clientWidth)).toBe(0)
+
+  await page.setViewportSize({ width: 800, height: 468 })
+  await expect(box).toBeInViewport({ ratio: 1 })
+  await page.getByRole('heading', { name: 'What do you want to work on?' }).hover()
+  await page.mouse.wheel(0, 2000)
+  await expect.poll(() => greeting.evaluate((g) => g.scrollTop)).toBeGreaterThan(0)
+  await expect(box).toBeInViewport({ ratio: 1 })
 })

@@ -1,0 +1,11 @@
+/* A page's controls lay out as the top bar's own items, in its one row. */
+.shell-top-bar__slot {
+  display: contents;
+}
+
+/* The count after a frame tab's label (frame-top-bar-tabs.tsx): the inbox's items. */
+.frame-tab__count {
+  color: var(--tm-text-muted);
+  font-family: var(--tm-font-mono);
+  font-weight: 500;
+}

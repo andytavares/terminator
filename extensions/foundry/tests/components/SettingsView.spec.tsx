@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import React from 'react'
 import { SettingsView } from '../../src/components/SettingsView.js'
@@ -80,6 +80,30 @@ function mount(over: Record<string, unknown> = {}) {
 }
 
 beforeEach(() => vi.clearAllMocks())
+
+describe('the settings page', () => {
+  it('names the page in one headline, with a titled section per setting', async () => {
+    mount()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Foundry settings' })).toBeTruthy()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 2, name: 'Model for every agent' })).toBeTruthy()
+  })
+
+  it('sets out the models, the asks and the sensors and checks as three columns', async () => {
+    mount()
+    await screen.findByRole('heading', { level: 1, name: 'Foundry settings' })
+    const titles = screen.getAllByRole('group').map((column) =>
+      within(column)
+        .getAllByRole('heading', { level: 2 })
+        .map((heading) => heading.textContent)
+    )
+    expect(titles).toEqual([
+      ['Model for every agent'],
+      ['Model for answering asks', 'Everything else'],
+      ['Sensors', 'Repository checks'],
+    ])
+  })
+})
 
 describe('the sensors panel', () => {
   describe('enabling', settingsViewEnablingTests)

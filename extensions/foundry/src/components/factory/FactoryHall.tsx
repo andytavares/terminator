@@ -1265,7 +1265,9 @@ function HallHud(props: HallHudProps): JSX.Element {
       <HudLinks view={view} standing={standing} />
       {note !== null ? <span className="fdry-hall-hud__note">{note}</span> : null}
       {!replaying && waitingCount > 0 ? (
-        <span className="fdry-hall-hud__needs">{waitingCount} need you</span>
+        <span className="fdry-hall-hud__needs">
+          {waitingCount} {waitingCount === 1 ? 'needs' : 'need'} you
+        </span>
       ) : null}
       <HudAlert standing={standing} waitingCount={waitingCount} onOpenInList={props.onOpenInList} />
     </div>

@@ -1,9 +1,8 @@
 import React, { useRef, useState } from 'react'
+import { ArrowUp, Bug, Plus, Search } from 'lucide-react'
 import type { Workspace, TerminalSession } from '../api/remote-client'
-
-function basename(p: string): string {
-  return p.split('/').filter(Boolean).pop() ?? p
-}
+import { basename, terminalTitle } from '../terminal-title'
+import { MobileAskSheet } from './MobileAskSheet'
 
 interface ContextMenuState {
   sessionId: string
@@ -18,6 +17,8 @@ interface Props {
   onCreateTerminal: (workspaceId: string, folderPath: string) => void
   onAssignWorkspace: (sessionId: string, workspaceId: string | null) => void
   onReportBug: () => void
+  /** Answers the numbered question open in the terminal. */
+  onAnswer: (sessionId: string, number: number) => void
 }
 
 interface TerminalButtonProps {
@@ -59,8 +60,17 @@ function TerminalButton({
       onTouchEnd={onTouchEnd}
       onTouchMove={onTouchMove}
     >
-      <span className="mobile-list__terminal-label">{label ?? basename(t.cwd)}</span>
+      <TerminalText title={label ?? terminalTitle(t)} branch={t.branch} />
     </button>
+  )
+}
+
+function TerminalText({ title, branch }: { title: string; branch?: string }) {
+  return (
+    <span className="mobile-list__terminal-text">
+      <span className="mobile-list__terminal-label">{title}</span>
+      {branch && <span className="mobile-list__terminal-branch">{branch}</span>}
+    </span>
   )
 }
 
@@ -112,6 +122,28 @@ function groupTerminals(workspaces: Workspace[], terminals: TerminalSession[]) {
   return { groups, scratch: terminals.filter((t) => !assigned.has(t.sessionId)) }
 }
 
+/** True when the search is empty, or one of the texts contains it, ignoring case. */
+function matchesSearch(search: string, texts: (string | undefined)[]): boolean {
+  const wanted = search.trim().toLowerCase()
+  return texts.some((text) => text?.toLowerCase().includes(wanted))
+}
+
+/** The groups and scratch terminals with only the terminals the search matches. A workspace's
+ * name matches all of its terminals; a workspace left with none is dropped while searching. */
+function searchTerminals(grouped: ReturnType<typeof groupTerminals>, search: string) {
+  if (search.trim() === '') return grouped
+  const groups = grouped.groups
+    .map(({ ws, terminals }) => ({
+      ws,
+      terminals: terminals.filter((t) =>
+        matchesSearch(search, [ws.name, terminalTitle(t), t.branch])
+      ),
+    }))
+    .filter((group) => group.terminals.length > 0)
+  const scratch = grouped.scratch.filter((t) => matchesSearch(search, [terminalTitle(t), t.branch]))
+  return { groups, scratch }
+}
+
 type ListHandlers = Pick<Props, 'onSelectTerminal' | 'onCreateTerminal' | 'onAssignWorkspace'>
 
 interface WorkspaceGroupsProps {
@@ -135,14 +167,96 @@ function WorkspaceGroups({ groups, handlers, consumeLongPress }: WorkspaceGroups
   )
 }
 
-export function MobileTerminalList({ workspaces, terminals, onReportBug, ...handlers }: Props) {
+export function MobileTerminalList({ terminals, onAnswer, onReportBug, ...rows }: Props) {
+  const [search, setSearch] = useState('')
+  return (
+    <div className="mobile-list">
+      <ListHeadline terminals={terminals} />
+      <SearchField value={search} onChange={setSearch} />
+      <OpenAsk grouped={groupTerminals(rows.workspaces, terminals)} onAnswer={onAnswer} />
+      <TerminalRows {...rows} terminals={terminals} search={search} />
+      <BottomBar
+        workspaces={rows.workspaces}
+        onCreateTerminal={rows.onCreateTerminal}
+        onReportBug={onReportBug}
+      />
+    </div>
+  )
+}
+
+type BottomBarProps = Pick<Props, 'workspaces' | 'onCreateTerminal' | 'onReportBug'>
+
+/** The thumb's bar: back to the top, a new terminal in a workspace, and the bug report. */
+function BottomBar({ workspaces, onCreateTerminal, onReportBug }: BottomBarProps) {
+  const [picking, setPicking] = useState(false)
+  return (
+    <nav className="mobile-bar" aria-label="Phone">
+      <button
+        type="button"
+        aria-label="Back to the top"
+        onClick={(e) => e.currentTarget.closest('.mobile-list')?.scrollTo({ top: 0 })}
+      >
+        <ArrowUp size={20} aria-hidden />
+      </button>
+      <button type="button" aria-label="New terminal in…" onClick={() => setPicking(true)}>
+        <Plus size={20} aria-hidden />
+      </button>
+      <button type="button" aria-label="Report a bug" onClick={onReportBug}>
+        <Bug size={20} aria-hidden />
+      </button>
+      {picking && (
+        <WorkspacePick
+          workspaces={workspaces}
+          onPick={(ws) => onCreateTerminal(ws.id, ws.folderPath)}
+          onClose={() => setPicking(false)}
+        />
+      )}
+    </nav>
+  )
+}
+
+interface WorkspacePickProps {
+  workspaces: Workspace[]
+  onPick: (ws: Workspace) => void
+  onClose: () => void
+}
+
+function WorkspacePick({ workspaces, onPick, onClose }: WorkspacePickProps) {
+  return (
+    <>
+      <div className="mobile-context-menu-backdrop" onClick={onClose} />
+      <div className="mobile-context-menu mobile-bar__pick">
+        <p className="mobile-context-menu__label">New terminal in</p>
+        {workspaces.map((ws) => (
+          <MenuItem
+            key={ws.id}
+            label={ws.name}
+            onSelect={() => {
+              onPick(ws)
+              onClose()
+            }}
+          />
+        ))}
+        {workspaces.length === 0 && (
+          <span className="mobile-context-menu__empty">No workspaces</span>
+        )}
+      </div>
+    </>
+  )
+}
+
+interface TerminalRowsProps extends ListHandlers, Pick<Props, 'workspaces' | 'terminals'> {
+  search: string
+}
+
+/** The terminals the search matches, by workspace and then scratch, with the menu that moves one. */
+function TerminalRows({ workspaces, terminals, search, ...handlers }: TerminalRowsProps) {
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null)
   const openTerminalMenu: OpenMenu = (sessionId, x, y) => setContextMenu({ sessionId, x, y })
   const longPress = useLongPress(openTerminalMenu)
-  const { groups, scratch } = groupTerminals(workspaces, terminals)
-
+  const { groups, scratch } = searchTerminals(groupTerminals(workspaces, terminals), search)
   return (
-    <div className="mobile-list">
+    <>
       <WorkspaceGroups
         groups={groups}
         handlers={handlers}
@@ -160,10 +274,68 @@ export function MobileTerminalList({ workspaces, terminals, onReportBug, ...hand
         onAssignWorkspace={handlers.onAssignWorkspace}
         onClose={() => setContextMenu(null)}
       />
-      <button type="button" className="mobile-list__report-bug" onClick={onReportBug}>
-        Report a bug
-      </button>
-    </div>
+    </>
+  )
+}
+
+/** How many agents ask, or else how many terminals run, as a sentence. */
+function headline(terminals: TerminalSession[]): string {
+  const asking = terminals.filter((t) => t.choicePrompt).length
+  if (asking === 1) return 'One agent needs you.'
+  if (asking > 1) return `${asking} agents need you.`
+  if (terminals.length === 1) return 'One terminal running.'
+  return `${terminals.length === 0 ? 'No' : terminals.length} terminals running.`
+}
+
+function ListHeadline({ terminals }: { terminals: TerminalSession[] }) {
+  const today = new Date().toLocaleDateString(undefined, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
+  return (
+    <header className="mobile-list__header">
+      <p className="mobile-list__date">{today}</p>
+      <h1 className="mobile-list__headline">{headline(terminals)}</h1>
+    </header>
+  )
+}
+
+function SearchField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  return (
+    <label className="mobile-list__search">
+      <Search size={16} aria-hidden />
+      <input
+        type="search"
+        aria-label="Search terminals"
+        placeholder="Search terminals"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </label>
+  )
+}
+
+interface OpenAskProps extends Pick<Props, 'onAnswer'> {
+  grouped: ReturnType<typeof groupTerminals>
+}
+
+/** The first terminal with an open question, as a sheet to answer it from; nothing when none asks. */
+function OpenAsk({ grouped, onAnswer }: OpenAskProps) {
+  const placed = [
+    ...grouped.groups.flatMap(({ ws, terminals }) => terminals.map((t) => ({ t, ws: ws.name }))),
+    ...grouped.scratch.map((t) => ({ t, ws: undefined })),
+  ]
+  const asking = placed.find(({ t }) => t.choicePrompt)
+  if (!asking?.t.choicePrompt) return null
+  const { t, ws } = asking
+  const place = [ws, t.branch].filter(Boolean).join(' / ') || terminalTitle(t)
+  return (
+    <MobileAskSheet
+      place={place}
+      prompt={asking.t.choicePrompt}
+      onAnswer={(number) => onAnswer(t.sessionId, number)}
+    />
   )
 }
 
@@ -182,7 +354,7 @@ function WorkspaceGroup({
 }: WorkspaceGroupProps) {
   return (
     <div className="mobile-list__workspace">
-      <p className="mobile-list__workspace-name">{ws.name}</p>
+      <WorkspaceHeading name={ws.name} count={terminals.length} />
       {terminals.map((t) => (
         <TerminalButton
           key={t.sessionId}
@@ -196,8 +368,18 @@ function WorkspaceGroup({
         type="button"
         onClick={() => onCreateTerminal(ws.id, ws.folderPath)}
       >
-        + New Terminal
+        <Plus size={14} aria-hidden />
+        New Terminal
       </button>
+    </div>
+  )
+}
+
+function WorkspaceHeading({ name, count }: { name: string; count: number }) {
+  return (
+    <div className="mobile-list__workspace-heading">
+      <p className="mobile-list__workspace-name">{name}</p>
+      <span className="mobile-list__workspace-count">{count}</span>
     </div>
   )
 }

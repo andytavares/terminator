@@ -4,18 +4,20 @@ import '@xterm/xterm/css/xterm.css'
 import { FitAddon } from '@xterm/addon-fit'
 import { useReconnect, type ConnectionStatus } from '../hooks/useReconnect'
 import { MobileControlToolbar } from './MobileControlToolbar'
-import { getWsTicket, resizeTerminal } from '../api/remote-client'
+import { ArrowLeft } from 'lucide-react'
+import { getWsTicket, resizeTerminal, terminalSocketUrl } from '../api/remote-client'
 
 interface Props {
   sessionId: string
-  cwd: string
+  title: string
+  branch?: string
   onBack: () => void
 }
 
 type SocketRef = MutableRefObject<WebSocket | null>
 type TerminalRef = MutableRefObject<Terminal | null>
 
-export function MobileTerminalView({ sessionId, cwd, onBack }: Props) {
+export function MobileTerminalView({ sessionId, title, branch, onBack }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<Terminal | null>(null)
   const wsRef = useRef<WebSocket | null>(null)
@@ -32,9 +34,12 @@ export function MobileTerminalView({ sessionId, cwd, onBack }: Props) {
     <div className="mobile-terminal-wrapper">
       <div className="mobile-terminal-header">
         <button className="mobile-terminal-header__back" aria-label="Back" onClick={onBack}>
-          ←
+          <ArrowLeft size={20} aria-hidden />
         </button>
-        <span className="mobile-terminal-header__title">{cwd}</span>
+        <div className="mobile-terminal-header__text">
+          <h1 className="mobile-terminal-header__title">{title}</h1>
+          {branch && <span className="mobile-terminal-header__branch">{branch}</span>}
+        </div>
       </div>
 
       <div className="mobile-terminal-container" ref={containerRef} />
@@ -77,10 +82,7 @@ function useTerminalSocket(sessionId: string, wsRef: SocketRef, termRef: Termina
 
 async function connectTerminalSocket(sessionId: string, termRef: TerminalRef): Promise<WebSocket> {
   const ticket = await getWsTicket(sessionId)
-  const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
-  const socket = new WebSocket(
-    `${protocol}//${location.host}/ws/terminals/${sessionId}?ticket=${encodeURIComponent(ticket)}`
-  )
+  const socket = new WebSocket(terminalSocketUrl(sessionId, ticket))
   socket.addEventListener('message', (event) => {
     if (termRef.current) writeKeepingScroll(termRef.current, event.data)
   })
@@ -116,7 +118,9 @@ function useMobileTerminal(
   useEffect(() => {
     if (!containerRef.current) return
 
-    const term = new Terminal({ fontSize: 14, fontFamily: 'IBM Plex Mono, monospace' })
+    // xterm draws on a canvas, so it takes the font as a name rather than from CSS.
+    const fontFamily = getComputedStyle(document.documentElement).getPropertyValue('--tm-font-mono')
+    const term = new Terminal({ fontSize: 13, fontFamily: fontFamily || 'monospace' })
     const fitAddon = new FitAddon()
     term.loadAddon(fitAddon)
     term.open(containerRef.current)

@@ -17,7 +17,9 @@ let handle: AppHandle
 test.beforeAll(async () => {
   handle = await launchApp()
   await createWorkspace(handle.page, 'terminator', process.cwd())
-  await expect(handle.page.locator('.app-band__entry').first()).toBeVisible()
+  await expect(
+    handle.page.getByRole('navigation', { name: 'Places' }).getByRole('button').first()
+  ).toBeVisible()
 })
 
 test.afterAll(async () => {
@@ -31,7 +33,7 @@ interface Surface {
 }
 
 const NOTES: Surface = { id: 'terminator.notepad', label: 'Notes', part: 'notepad' }
-const TASK_VAULT: Surface = { id: 'terminator.task-vault', label: 'Task Vault', part: 'task-vault' }
+const TASK_VAULT: Surface = { id: 'terminator.task-vault', label: 'Vault', part: 'task-vault' }
 /** Run `script` inside the extension frame whose URL contains `part`. */
 async function inView<T>(part: string, script: string): Promise<T> {
   const frame = extensionFrame(handle, part)
@@ -178,11 +180,11 @@ async function quickActionsDrawsOverTheFrame(): Promise<void> {
   const { page } = handle
   await showPanel(TASK_VAULT)
   const frameBox = await taskVaultFrameBox()
-  expect(frameBox, 'the Task Vault iframe has no box').not.toBeNull()
+  expect(frameBox, 'the Vault iframe has no box').not.toBeNull()
   await page.keyboard.press('ControlOrMeta+p')
   const dialog = page.getByRole('dialog', { name: 'Quick actions' })
   await expect(dialog).toBeVisible()
-  await expectCentredInWindow(dialog, 'Quick actions over Task Vault')
+  await expectCentredInWindow(dialog, 'Quick actions over Vault')
   await expect
     .poll(() => taskVaultFrameBox(), { message: 'the frame was resized or hidden for the modal' })
     .toEqual(frameBox)

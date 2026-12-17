@@ -69,6 +69,19 @@ beforeEach(() => {
   resetStore(useSessionRecordsStore)
 })
 
+describe('HandoffsScreen, the headline', () => {
+  it('heads the page with the one open handoff, leaving out the done ones', () => {
+    resetStore(useHandoffsStore, {
+      handoffs: [
+        handoff('install', 'Install iron-proxy'),
+        handoff('old', 'Approve the token', { status: 'done', doneAt: '2026-12-12T07:00:00.000Z' }),
+      ],
+    })
+    render(<HandoffsScreen />)
+    expect(screen.getByRole('heading', { level: 1, name: '1 handoff waits on you.' })).toBeTruthy()
+  })
+})
+
 describe('HandoffsScreen, the queue', () => {
   it('lists open handoffs in the order to do them, and counts the ones that wait on another', () => {
     resetStore(useHandoffsStore, {
@@ -82,7 +95,8 @@ describe('HandoffsScreen, the queue', () => {
       ],
     })
     render(<HandoffsScreen />)
-    expect(screen.getByText('2 to do, 1 waits on another')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: '2 handoffs wait on you.' })).toBeTruthy()
+    expect(screen.getByText('1 waits on another')).toBeTruthy()
     expect(queueTitles()).toEqual(['Install iron-proxy', 'Merge PR #488'])
     expect(screen.getByText('After 1')).toBeTruthy()
   })
@@ -258,7 +272,10 @@ describe('HandoffsScreen, empty', () => {
       handoffs: [handoff('old', 'Approve the token', { status: 'done', doneAt: null })],
     })
     render(<HandoffsScreen />)
-    expect(screen.getByRole('heading', { name: 'No handoffs to do' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Nothing waits on you.' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'No handoffs to do' })).toBeNull()
+    expect(screen.getByText('Example')).toBeTruthy()
+    expect(screen.queryByRole('radio', { name: 'Order' })).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Show done (1)' }))
     expect(queueTitles()).toEqual(['Approve the token'])
   })

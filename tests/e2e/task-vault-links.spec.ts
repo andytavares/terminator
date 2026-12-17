@@ -8,7 +8,13 @@ import {
   projectGroup,
 } from './helpers'
 import { invokeChannel, type ExtensionView } from './extension-page'
-import { chooseRowMenuItem, openVault, storedTask, type StoredTask } from './task-vault-harness'
+import {
+  chooseRowMenuItem,
+  goToSection,
+  openVault,
+  storedTask,
+  type StoredTask,
+} from './task-vault-harness'
 
 // Linking tasks and projects to terminal sessions, and jumping from a task to
 // the terminal it is linked to. The steps run in order on one task and one
@@ -71,10 +77,7 @@ async function linkProjectToTerminal(): Promise<void> {
   // The jump test left the terminal on screen; the vault's frame unmounted
   // with its global tab, so this is a new frame at the same URL.
   vault = await openVault(handle)
-  await vault
-    .locator('.vault-sidebar')
-    .getByRole('button', { name: 'Projects', exact: true })
-    .click()
+  await goToSection(vault, 'Projects')
   const card = vault.locator('.projects-browser__card', { hasText: 'Release' })
   await card.getByRole('button', { name: 'More actions' }).click()
   await vault.getByRole('menuitem', { name: 'Link to terminal…' }).click()

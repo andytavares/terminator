@@ -16,7 +16,7 @@ export interface WallPrefs {
 export const WALL_PREFS_KEY = 'terminator.wall.prefs'
 
 /** @internal */
-export const DEFAULT_WALL_PREFS: WallPrefs = { size: 'm', pinNeeds: true, thenBy: 'state' }
+export const DEFAULT_WALL_PREFS: WallPrefs = { size: 'm', pinNeeds: true, thenBy: 'task' }
 
 function wallPrefsFrom(raw: unknown): WallPrefs | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null

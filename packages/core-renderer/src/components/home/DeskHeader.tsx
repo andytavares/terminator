@@ -1,11 +1,11 @@
-import React, { forwardRef } from 'react'
+import React from 'react'
 import { MessageSquare, Plus } from 'lucide-react'
 import { Button, Kbd, SegmentedControl } from '@terminator/extension-ui'
-import { DeskSearch } from './DeskSearch'
 import { useStartWorkStore } from './start-work'
 import { startChat } from '../../terminal/chat'
 import { useHomeView, type HomeViewName } from './home-view'
 import { InsightsBar } from './InsightsBar'
+import { TopBarActions, TopBarTabs } from '../../shell/top-bar-slots'
 
 const VIEWS = [
   { value: 'desk', label: 'Today' },
@@ -15,51 +15,53 @@ const VIEWS = [
 
 const openStartWork = (): void => useStartWorkStore.getState().openLauncher()
 
-/** Search, New chat and Start work on the Desk; the time window and repo filter on Insights; a new run on
- * Scheduled. */
-const DeskHeaderTools = forwardRef<HTMLInputElement, { view: HomeViewName }>(
-  function DeskHeaderTools({ view }, searchRef) {
-    if (view === 'insights') return <InsightsBar />
-    if (view === 'scheduled')
-      return (
-        <Button
-          variant="primary"
-          icon={Plus}
-          onClick={() => useStartWorkStore.getState().openScheduledRun()}
-        >
-          New scheduled run
-        </Button>
-      )
+/** New chat and Start work on Today; the time window and repo filter on Insights; a new run on
+ * Scheduled. First run has its own steps, so it shows none. */
+function DeskHeaderTools({ view, firstRun }: { view: HomeViewName; firstRun: boolean }) {
+  if (view === 'insights') return <InsightsBar />
+  if (view === 'scheduled')
     return (
-      <>
-        <DeskSearch ref={searchRef} />
-        <Button icon={MessageSquare} onClick={() => void startChat()}>
-          New chat <Kbd>⌘⌥N</Kbd>
-        </Button>
-        <Button variant="primary" icon={Plus} className="hd__start" onClick={openStartWork}>
-          Start work <Kbd>⌘N</Kbd>
-        </Button>
-      </>
+      <Button
+        variant="primary"
+        icon={Plus}
+        onClick={() => useStartWorkStore.getState().openScheduledRun()}
+      >
+        New scheduled run
+      </Button>
     )
-  }
-)
+  if (firstRun) return null
+  return (
+    <>
+      <Button variant="ghost" icon={MessageSquare} onClick={() => void startChat()}>
+        New chat <Kbd>⌘⌥N</Kbd>
+      </Button>
+      <Button variant="primary" icon={Plus} className="hd__start" onClick={openStartWork}>
+        Start work <Kbd>⌘N</Kbd>
+      </Button>
+    </>
+  )
+}
 
-/** Home's title, the Today | Insights | Scheduled switch, and the view's own tools. */
-export const DeskHeader = forwardRef<HTMLInputElement>(function DeskHeader(_props, searchRef) {
+/** Home's Today | Insights | Scheduled switch and the view's own tools, in the app's top bar. */
+export function DeskHeader({ firstRun }: { firstRun: boolean }): React.JSX.Element {
   const view = useHomeView((s) => s.view)
   const show = useHomeView((s) => s.show)
   return (
-    <header className="hd">
-      <h1 className="hd__title">Home</h1>
-      <SegmentedControl<HomeViewName>
-        label="View"
-        options={VIEWS}
-        value={view}
-        onChange={show}
-        size="sm"
-      />
-      <span className="hd__spacer" />
-      <DeskHeaderTools view={view} ref={searchRef} />
-    </header>
+    <>
+      <TopBarTabs>
+        <SegmentedControl<HomeViewName>
+          label="View"
+          options={VIEWS}
+          value={view}
+          onChange={show}
+          size="sm"
+        />
+      </TopBarTabs>
+      <TopBarActions>
+        <span className="hd">
+          <DeskHeaderTools view={view} firstRun={firstRun} />
+        </span>
+      </TopBarActions>
+    </>
   )
-})
+}

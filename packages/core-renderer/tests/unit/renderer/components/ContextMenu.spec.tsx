@@ -2,6 +2,7 @@ import React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { SquareTerminal } from 'lucide-react'
 import { ContextMenu } from '../../../../src/components/ContextMenu'
 
 let onDismiss: Mock<() => void>
@@ -23,10 +24,34 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+describe('ContextMenu — its title', () => {
+  it('names itself, and heads its items, after the thing it acts on', () => {
+    render(
+      <ContextMenu
+        x={0}
+        y={0}
+        items={items}
+        onDismiss={onDismiss}
+        title="Rate limits across services"
+      />
+    )
+    const menu = screen.getByRole('menu', { name: 'Rate limits across services' })
+    expect(menu.textContent?.startsWith('Rate limits across services')).toBe(true)
+  })
+})
+
 describe('ContextMenu', () => {
   it('renders one item per entry', () => {
     render(<ContextMenu x={0} y={0} items={items} onDismiss={onDismiss} />)
     expect(screen.getAllByRole('menuitem')).toHaveLength(3)
+  })
+
+  it('passes an item its icon and shortcut', () => {
+    const open = { label: 'Open terminal', onSelect: vi.fn(), icon: SquareTerminal, shortcut: 'T' }
+    render(<ContextMenu x={0} y={0} items={[open]} onDismiss={onDismiss} />)
+    const item = screen.getByRole('menuitem', { name: 'Open terminal' })
+    expect(item.getAttribute('aria-keyshortcuts')).toBe('T')
+    expect(item.textContent).toBe('Open terminalT')
   })
 
   it('invokes onSelect when an item is clicked', async () => {

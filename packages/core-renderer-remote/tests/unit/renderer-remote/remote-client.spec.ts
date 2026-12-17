@@ -82,6 +82,24 @@ describe('getWsTicket', () => {
   })
 })
 
+describe('answerTerminal', () => {
+  it('POSTs the chosen number to the terminal, which types it once', async () => {
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ ok: true }) })
+    const { answerTerminal } = await import('../../../src/api/remote-client')
+    await answerTerminal('s-ask', 2)
+    const [url, opts] = mockFetch.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('/api/terminals/s-ask/answer')
+    expect(opts.method).toBe('POST')
+    expect(JSON.parse(opts.body as string)).toEqual({ number: 2 })
+  })
+
+  it('rejects when the desktop refuses the answer, as for a question already answered', async () => {
+    mockFetch.mockResolvedValueOnce({ ok: false, status: 409 })
+    const { answerTerminal } = await import('../../../src/api/remote-client')
+    await expect(answerTerminal('s-ask', 2)).rejects.toThrow('409')
+  })
+})
+
 describe('listWorkspaces', () => {
   it('GET /api/workspaces returns workspace array', async () => {
     const workspaces = [

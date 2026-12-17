@@ -2,8 +2,6 @@ import React from 'react'
 import { TASK_STATES, type TaskState } from '../../home/task-state'
 import { useDeskFilter } from './desk-filter'
 import { StateGlyph } from './StateGlyph'
-import { PlanStrip } from './PlanStrip'
-import { WaitedOnYou } from './WaitedOnYou'
 import type { DeskState } from './useDeskModel'
 
 const WORDS: Record<TaskState, string> = {
@@ -12,14 +10,6 @@ const WORDS: Record<TaskState, string> = {
   waiting: 'waiting on others',
   quiet: 'quiet',
   done: 'done',
-}
-
-/** "Saturday 18 October". */
-function deskDate(now: number): string {
-  const day = new Date(now)
-  const formatPart = (options: Intl.DateTimeFormatOptions): string =>
-    day.toLocaleDateString('en-GB', options)
-  return `${formatPart({ weekday: 'long' })} ${formatPart({ day: 'numeric' })} ${formatPart({ month: 'long' })}`
 }
 
 /** Each state counts the open tasks in it. */
@@ -49,23 +39,16 @@ function PulseCount({ state, count }: { state: TaskState; count: number }): Reac
   )
 }
 
-/** The status line: the date, then every state that has tasks as a count that narrows Home to it,
- *  then the wait of the day and the plan's offer, which needs tasks to pick from. */
-export function PulseLine({
-  desk,
-}: {
-  desk: Pick<DeskState, 'threads' | 'now'>
-}): React.JSX.Element {
+/** The status line: every open state that has tasks as a count that narrows Home to it. Done
+ *  tasks are counted in the headline instead. */
+export function PulseLine({ desk }: { desk: Pick<DeskState, 'threads'> }): React.JSX.Element {
   const counts = pulseCounts(desk)
-  const withTasks = TASK_STATES.filter((state) => counts[state] > 0)
+  const withTasks = TASK_STATES.filter((state) => state !== 'done' && counts[state] > 0)
   return (
     <div className="pulse" role="group" aria-label="Task states">
-      <span className="pulse__date">{deskDate(desk.now)}</span>
       {withTasks.map((state) => (
         <PulseCount key={state} state={state} count={counts[state]} />
       ))}
-      <WaitedOnYou now={desk.now} className="pulse__fact" />
-      {withTasks.length > 0 && <PlanStrip now={desk.now} />}
     </div>
   )
 }

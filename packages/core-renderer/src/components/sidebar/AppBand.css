@@ -1,27 +1,21 @@
 /*
- * App-level surfaces: one narrow rail down the window's left edge.
+ * The places: one narrow rail down the window's left edge (ADR 178).
  *
- * A rail rather than a row across the sidebar's top, because these are the
- * app's destinations and not part of the repo list: they keep their place when
- * the sidebar is hidden, and a vertical strip grows with the number of
- * extensions instead of competing with the list for horizontal room.
+ * A rail rather than a list in the deck, because these are the app's
+ * destinations and not part of the work: they keep their place when ⌘B hides
+ * the deck, and the deck opens on the work.
  *
- * Each icon has its caption written under it, at 11px rather than the old 8px
- * (ADR 161, amending the feature-034 density change). Icons alone could not be
- * named without hovering once the band reached eight entries. A caption wraps at
- * spaces to two lines, then ends in an ellipsis; a tab may give a short caption
- * such as "Envs" (ADR 169). The entry's 4px side padding keeps the 3px active
- * bar off the text. The accessible name and tooltip still carry the full name.
+ * Each icon has its caption written under it (ADR 161, 169). A caption wraps at
+ * spaces to two lines, then ends in an ellipsis. The accessible name and
+ * tooltip still carry the full name.
  */
 .app-band {
   flex: none;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 2px;
-  width: 64px;
+  width: var(--band-w);
   box-sizing: border-box;
-  padding: 7px 2px;
+  padding: var(--tm-space-2) 2px;
   background: var(--tm-bg-surface);
   border-right: 1px solid var(--tm-border);
   overflow-y: auto;
@@ -32,18 +26,18 @@
   display: none;
 }
 
-/* Pushes the bell to the far end: it is a notification, not a destination. */
-.app-band__spacer {
-  flex: 1 1 auto;
-  min-height: 4px;
+.app-band__places,
+.app-band__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-/* Core's tabs above, the extensions' below. */
-.app-band__separator {
-  flex: none;
-  height: 1px;
-  margin: 4px 8px;
-  background: var(--tm-border);
+/* Quick actions, the notifications and Settings sit at the far end: they open things, they
+   are not places. */
+.app-band__foot {
+  margin-top: auto;
+  padding-top: var(--tm-space-2);
 }
 
 .app-band__entry {
@@ -55,7 +49,7 @@
   min-width: 0;
   padding: 6px 4px 5px;
   border: 0;
-  border-radius: var(--tm-radius-xs, 4px);
+  border-radius: var(--tm-radius-sm);
   background: transparent;
   color: var(--tm-text-secondary);
   cursor: pointer;
@@ -71,13 +65,13 @@
   outline-offset: -2px;
 }
 
-.app-band__entry--active {
-  background: var(--tm-bg-card);
+.app-band__entry--current {
+  background: var(--tm-bg-elevated);
   color: var(--tm-text-primary);
 }
 
 /* The current entry's marker: a bar on the left edge rather than an accent fill. */
-.app-band__entry--active::before {
+.app-band__entry--current::before {
   content: '';
   position: absolute;
   left: 0;
@@ -112,8 +106,33 @@
   line-height: 1.2;
 }
 
-.app-band__badge {
+.app-band__count {
   position: absolute;
   top: 1px;
-  right: 6px;
+  right: 4px;
+  padding: 0 4px;
+  border-radius: var(--tm-radius-xs);
+  background: var(--tm-bg-elevated);
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-font-size-xs);
+  line-height: 1.4;
+  color: var(--tm-text-muted);
+}
+
+/* Amber marks an ask: Home's count is the work waiting on the operator. */
+.app-band__count--ask {
+  background: var(--tm-ask);
+  color: var(--tm-on-ask);
+  font-weight: 700;
+}
+
+.app-band__dot {
+  position: absolute;
+  top: 5px;
+  right: 14px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tm-warning);
+  pointer-events: none;
 }

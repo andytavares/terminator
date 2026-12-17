@@ -453,6 +453,22 @@ describe('UnifiedSidebar — a click here dismisses what covers the terminal', (
     await user.click(resizeHandle())
     expect(useExtensionRegistry.getState().activeGlobalTabId).toBe('core.home')
   })
+
+  it('leaves the Wall showing when a deck footer button opens a panel over it', async () => {
+    const user = userEvent.setup()
+    useExtensionRegistry.getState().setActiveGlobalTab('core.overview')
+    renderSidebar({ bottom: <button type="button">Quick actions (⌘P)</button> })
+    await user.click(screen.getByRole('button', { name: 'Quick actions (⌘P)' }))
+    expect(useExtensionRegistry.getState().activeGlobalTabId).toBe('core.overview')
+  })
+
+  it('leaves the Wall showing after a click on the deck head', async () => {
+    const user = userEvent.setup()
+    useExtensionRegistry.getState().setActiveGlobalTab('core.overview')
+    renderSidebar({ top: <button type="button">Hide deck (⌘B)</button> })
+    await user.click(screen.getByRole('button', { name: 'Hide deck (⌘B)' }))
+    expect(useExtensionRegistry.getState().activeGlobalTabId).toBe('core.overview')
+  })
 })
 
 describe('UnifiedSidebar — branch actions', () => {
@@ -706,7 +722,7 @@ describe('UnifiedSidebar — shell behaviour preserved — opens the workspace e
     const user = userEvent.setup()
     renderSidebar()
     await user.dblClick(resizeHandle())
-    expect(localStorage.getItem('terminator.sidebar.width')).toBe('300')
+    expect(localStorage.getItem('terminator.sidebar.width')).toBe('252')
   })
 
   it('loads projects for a workspace that has not been fetched', async () => {
@@ -721,7 +737,7 @@ describe('UnifiedSidebar — shell behaviour preserved — opens at the stored w
   it.each([
     { stored: '333', width: '333px' },
     { stored: '9999', width: '480px' },
-    { stored: 'wide', width: '300px' },
+    { stored: 'wide', width: '252px' },
   ])('opens at $width when the stored width is $stored', ({ stored, width }) => {
     localStorage.setItem('terminator.sidebar.width', stored)
     renderSidebar()
@@ -730,7 +746,7 @@ describe('UnifiedSidebar — shell behaviour preserved — opens at the stored w
 
   it('opens at the default width when nothing is stored', () => {
     renderSidebar()
-    expect(sidebar().style.width).toBe('300px')
+    expect(sidebar().style.width).toBe('252px')
   })
 })
 
@@ -744,8 +760,8 @@ describe('UnifiedSidebar — shell behaviour preserved — persists a new width 
       { coords: { clientX: 150 } },
       { keys: '[/MouseLeft]' },
     ])
-    // 50px of drag from the 300px default.
-    expect(localStorage.getItem('terminator.sidebar.width')).toBe('350')
+    // 50px of drag from the 252px default.
+    expect(localStorage.getItem('terminator.sidebar.width')).toBe('302')
   })
 
   it('reorders workspaces on drop', () => {

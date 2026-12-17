@@ -1,0 +1,73 @@
+/* Three columns: the start and the actions take what they need, the command field the middle.
+   In a narrow window the command field gives way first, down to its icon. */
+.tmui-top-bar {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(36px, 1fr) minmax(0, auto);
+  align-items: center;
+  gap: var(--tm-space-4);
+  height: 52px;
+  padding: 0 var(--tm-space-3) 0 var(--tm-space-4);
+  min-width: 0;
+}
+
+.tmui-top-bar__start,
+.tmui-top-bar__tabs,
+.tmui-top-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  min-width: 0;
+}
+
+.tmui-top-bar__actions {
+  justify-content: flex-end;
+}
+
+.tmui-top-bar__title {
+  margin: 0 var(--tm-space-1) 0 var(--tm-space-1);
+  font-size: var(--tm-font-size-lg);
+  font-weight: 600;
+  color: var(--tm-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tmui-top-bar__command {
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  width: 100%;
+  min-width: 0;
+  max-width: 440px;
+  height: 32px;
+  overflow: hidden;
+  padding: 0 var(--tm-space-2) 0 var(--tm-space-3);
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-radius-sm);
+  background: var(--tm-bg-elevated);
+  color: var(--tm-text-muted);
+  font: inherit;
+  font-size: var(--tm-font-size-md);
+  text-align: left;
+}
+
+.tmui-top-bar__command:hover {
+  border-color: var(--tm-border-strong);
+}
+
+.tmui-top-bar__command > svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+
+.tmui-top-bar__placeholder {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

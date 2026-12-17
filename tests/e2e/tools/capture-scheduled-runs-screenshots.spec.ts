@@ -127,7 +127,7 @@ async function startWorkWithGlobalRepeat(page: Page): Promise<void> {
 }
 
 test('capture Home Scheduled and Start work with Global', async () => {
-  handle = await launchApp(undefined, {}, { hideSidebarOnHome: true })
+  handle = await launchApp()
   const { page } = handle
   await page.setViewportSize({ width: 1440, height: 900 })
   await runQuickActionFromPanel(page, 'Toggle sidebar')

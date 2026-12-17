@@ -1,5 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
-import { ConnectedDeviceRegistry, deviceLabel } from '../../src/server/connected-devices'
+import {
+  ConnectedDeviceRegistry,
+  deviceLabel,
+  watchedTerminal,
+} from '../../src/server/connected-devices'
 
 // The server always knew who was connected; nothing surfaced it. A stale list
 // is worse than none here — this is the surface that says who currently has
@@ -13,6 +17,9 @@ const clock = () => {
 }
 
 describe('ConnectedDeviceRegistry', deviceRegistryTests)
+
+// A phone watching a terminal is named by its task and branch, never its folder.
+describe('watchedTerminal', watchedTerminalTests)
 
 // "Disconnect" in the view has to reach the socket, or the button is decoration.
 describe('disconnecting', deviceDisconnectTests)
@@ -202,5 +209,48 @@ function deviceDisconnectFailureTests() {
     registry.remove('a')
     expect(registry.disconnect('a')).toBe(false)
     expect(close).not.toHaveBeenCalled()
+  })
+}
+
+const SESSION = {
+  sessionId: 'ses-1',
+  cwd: '/Users/dev/src/web-console/.worktrees/fix-flaky-login',
+  type: 'human' as const,
+  origin: 'app' as const,
+  createdAt: '2026-12-16T09:00:00.000Z',
+  pid: 4242,
+}
+const PROJECTS = [
+  { id: 'p-1', workspaceId: 'w-1', name: 'fix/flaky-login' },
+  { id: 'p-2', workspaceId: 'w-1', name: 'main' },
+]
+
+function watchedTerminalTests() {
+  it('names the terminal by its tab title and its project, not its folder', () => {
+    const session = { ...SESSION, tabTitle: 'Fix flaky login test', projectId: 'p-1' }
+    expect(watchedTerminal(session, PROJECTS)).toEqual({
+      title: 'Fix flaky login test',
+      branch: 'fix/flaky-login',
+    })
+  })
+
+  it('falls back to the project name when the tab has no title', () => {
+    const session = { ...SESSION, projectId: 'p-2' }
+    expect(watchedTerminal(session, PROJECTS)).toEqual({ title: 'main', branch: 'main' })
+  })
+
+  it('calls a terminal with no title and no project untitled', () => {
+    expect(watchedTerminal(SESSION, PROJECTS)).toEqual({
+      title: 'Untitled terminal',
+      branch: null,
+    })
+  })
+
+  it('records what a device watches beside its session id', () => {
+    const registry = new ConnectedDeviceRegistry(clock())
+    const watching = { title: 'Fix flaky login test', branch: 'fix/flaky-login' }
+    const device = registry.add({ id: 'a', userAgent: 'iPhone', viewing: 'ses-1', watching })
+    expect(registry.list()).toEqual([device])
+    expect(device.watching).toEqual(watching)
   })
 }

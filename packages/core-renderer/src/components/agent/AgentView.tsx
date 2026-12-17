@@ -5,7 +5,6 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
-  Circle,
   CircleAlert,
   CircleDot,
   CircleSlash,
@@ -28,7 +27,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { Button, Checkbox, Chip, DiffSurface, Markdown, ToolCard } from '@terminator/extension-ui'
+import { Button, Checkbox, Chip, DiffSurface, Kbd, ToolCard } from '@terminator/extension-ui'
 import { plural } from '@terminator/extension-sdk/plain'
 import type { AgentPermissionAsk } from '@terminator/extension-sdk'
 import { useSessionStore } from '../../stores/session.store'
@@ -38,6 +37,7 @@ import { useEnvironmentsStore } from '../../stores/environments.store'
 import { AgentEnvironmentLine } from '../environments/AgentEnvironmentLine'
 import { devcontainerFields, environmentSetupPrompt } from './environment-setup-prompt'
 import {
+  changesOf,
   diffLinesOf,
   environmentStep,
   inputSummary,
@@ -76,6 +76,7 @@ import {
   type AgentExit,
 } from './use-agent-transcript'
 import { QuestionsBand } from './QuestionsBand'
+import { ContextRail, LineCounts, useWorkspaceName } from './ContextRail'
 import { ChatFolders, ChatGreeting } from './ChatContext'
 import { AgentMarkdown } from './AgentMarkdown'
 import { SentImages } from './SentImages'
@@ -136,11 +137,14 @@ function askKeys(ask: AgentPermissionAsk) {
   return { allow, reject }
 }
 
-/** ↵ allows and Esc rejects, only while focus is in the band; a focused button keeps its own ↵. */
+/** 1 to 9 pick the option of that number, ↵ allows and Esc rejects, only while focus is in the
+ *  band; a focused button keeps its own ↵. */
 const answerOnKey =
-  (keys: ReturnType<typeof askKeys>, onAnswer: (optionId: string) => void) =>
+  (ask: AgentPermissionAsk, onAnswer: (optionId: string) => void) =>
   (e: React.KeyboardEvent): void => {
-    const pressed = e.key === 'Escape' ? keys.reject : undefined
+    const keys = askKeys(ask)
+    const numbered = /^[1-9]$/.test(e.key) ? ask.options[Number(e.key) - 1] : undefined
+    const pressed = e.key === 'Escape' ? keys.reject : numbered
     const option =
       e.key === 'Enter' && !(e.target instanceof HTMLButtonElement) ? keys.allow : pressed
     if (option === undefined) return
@@ -192,14 +196,15 @@ function AskBand({ ask, onAnswer, mayFocus, workspace }: AskBandProps) {
       aria-label={words.title}
       tabIndex={-1}
       className="agent-ask"
-      onKeyDown={answerOnKey(keys, onAnswer)}
+      onKeyDown={answerOnKey(ask, onAnswer)}
     >
       <AskText words={words} />
       <div className="agent-ask__options">
-        {ask.options.map((option) => (
+        {ask.options.map((option, i) => (
           <AskButton
             key={option.optionId}
             option={option}
+            number={i + 1}
             keys={keys}
             words={words}
             onAnswer={onAnswer}
@@ -212,13 +217,15 @@ function AskBand({ ask, onAnswer, mayFocus, workspace }: AskBandProps) {
 
 interface AskButtonProps {
   option: AskOption
+  /** The key, 1 to 9, that picks it. */
+  number: number
   keys: ReturnType<typeof askKeys>
   words: AskWords
   onAnswer: (optionId: string) => void
 }
 
 /** Allow is the one primary button, an always-allow option is secondary, reject is quiet. */
-function AskButton({ option, keys, words, onAnswer }: AskButtonProps): React.JSX.Element {
+function AskButton({ option, number, keys, words, onAnswer }: AskButtonProps) {
   const isAllow = option === keys.allow
   const isReject = option === keys.reject
   const variant = isAllow ? 'primary' : isReject ? 'ghost' : 'secondary'
@@ -228,23 +235,17 @@ function AskButton({ option, keys, words, onAnswer }: AskButtonProps): React.JSX
       className={isReject ? 'agent-ask__end' : undefined}
       onClick={() => onAnswer(option.optionId)}
     >
+      {number <= 9 && (
+        <span aria-hidden="true">
+          <Kbd>{number}</Kbd>
+        </span>
+      )}
       {(isAllow && words.allow) || option.name}
-      {(isAllow || isReject) && <kbd aria-hidden="true">{isAllow ? '↵' : 'Esc'}</kbd>}
     </Button>
   )
 }
 
 type DiffEntry = Extract<ToolEntry['output'][number], { kind: 'diff' }>
-
-/** "+3 −2"; nothing removed shows no removed count. */
-function LineCounts({ added, removed }: { added: number; removed: number }): React.JSX.Element {
-  return (
-    <>
-      <span className="agent-changes__added">{`+${added}`}</span>
-      {removed > 0 && <span className="agent-changes__removed">{`−${removed}`}</span>}
-    </>
-  )
-}
 
 interface FileChangeProps {
   file: Turn['changes'][number]
@@ -381,6 +382,19 @@ function shownStatus(tool: ToolEntry, at: StepPlace): ToolStatus {
 const textOf = (tool: ToolEntry): string =>
   tool.output.flatMap((out) => (out.kind === 'text' ? [out.text] : [])).join('\n')
 
+/** "+3 −2" at the end of an edit's row; a step that changed no file shows none. */
+function StepCounts({ tool }: { tool: ToolEntry }): React.JSX.Element | null {
+  const changes = changesOf([tool])
+  if (changes.length === 0) return null
+  const added = changes.reduce((sum, file) => sum + file.added, 0)
+  const removed = changes.reduce((sum, file) => sum + file.removed, 0)
+  return (
+    <span className="agent-step__counts">
+      <LineCounts added={added} removed={removed} />
+    </span>
+  )
+}
+
 /** One quiet line per tool call, which unfolds to its output. */
 function ToolStep({ tool, at }: { tool: ToolEntry; at: StepPlace }): React.JSX.Element {
   const environment = environmentStep(tool)
@@ -392,16 +406,19 @@ function ToolStep({ tool, at }: { tool: ToolEntry; at: StepPlace }): React.JSX.E
   const Icon = KIND_ICON[tool.toolKind ?? ''] ?? Wrench
   const { title, detail } = toolLabel(tool, at.cwd)
   return (
-    <ToolCard
-      icon={<Icon />}
-      title={title}
-      detail={detail}
-      status={status}
-      result={testResultOf(textOf(tool))}
-      folded
-      density="row"
-      {...toolOutput(tool)}
-    />
+    <div className="agent-step">
+      <ToolCard
+        icon={<Icon />}
+        title={title}
+        detail={detail}
+        status={status}
+        result={testResultOf(textOf(tool))}
+        folded
+        density="row"
+        {...toolOutput(tool)}
+      />
+      <StepCounts tool={tool} />
+    </div>
   )
 }
 
@@ -631,37 +648,6 @@ function ChangedFiles({ turn, cwd, fold, onShowAll }: ChangedFilesProps): React.
         </button>
       )}
     </>
-  )
-}
-
-const PLAN_ICON: Record<string, LucideIcon> = { completed: Check, in_progress: LoaderCircle }
-
-/** The agent's plan as a checklist, headed by how much of it is done. */
-function PlanList({ plan }: { plan: NonNullable<Transcript['plan']> }): React.JSX.Element {
-  const done = plan.filter((item) => item.status === 'completed').length
-  return (
-    <div className="agent-plan">
-      <p className="agent-plan__head">
-        <span>Plan</span>
-        <span>{`${done} of ${plan.length} done`}</span>
-      </p>
-      <ul className="agent-plan__items" aria-label="Plan">
-        {plan.map((item, i) => {
-          const Icon = PLAN_ICON[item.status] ?? Circle
-          return (
-            <li key={i} className={`agent-plan__item agent-plan__item--${item.status}`}>
-              <Icon
-                aria-hidden="true"
-                className={item.status === 'in_progress' ? 'tmui-spin' : undefined}
-              />
-              <Markdown inline fetchesNothing onOpenLink={openLinkExternally}>
-                {item.content}
-              </Markdown>
-            </li>
-          )
-        })}
-      </ul>
-    </div>
   )
 }
 
@@ -1071,8 +1057,6 @@ function SetupOffer({ onFill }: { onFill: (text: string) => void }): React.JSX.E
 interface TurnViewProps {
   turn: Turn
   state: TurnState
-  /** The agent's plan, on the session's running turn only. */
-  plan: Transcript['plan']
   updatedAt: number | null
   asks: AgentAsk[]
   cwd: string
@@ -1098,7 +1082,6 @@ function TurnView(props: TurnViewProps) {
       <div className="agent-turn__body" data-state={state}>
         {state === 'running' && <RunningLine {...props} />}
         {state === 'needs-you' && <NeedsYouLine {...props} />}
-        {props.plan && <PlanList plan={props.plan} />}
         <TurnParts parts={parts} source={source} {...props} />
         {turn.changes.length > 0 && <ChangesCard turn={turn} cwd={cwd} />}
         {foundNoSpec(turn) && <SetupOffer onFill={props.onFill} />}
@@ -1182,7 +1165,6 @@ function TranscriptTurns(
             key={i}
             turn={turn}
             state={turnState(turn, { running, last, exited, asks: waits })}
-            plan={running && last ? transcript.plan : null}
             updatedAt={transcript.updatedAt}
             asks={asks}
             cwd={props.cwd}
@@ -1222,15 +1204,6 @@ interface AskDockProps {
   sessionId: string
   asks: AgentAsk[]
   mayFocus: () => boolean
-}
-
-/** The name of the workspace of the tab's project; null when the project is in none. */
-function useWorkspaceName(sessionId: string): string | null {
-  const projectId = useSessionStore((s) => s.sessions.get(sessionId)?.projectId ?? null)
-  return useWorkspaceStore((s) => {
-    const project = [...s.projectsByWorkspaceId.values()].flat().find((p) => p.id === projectId)
-    return s.workspaces.find((w) => w.id === project?.workspaceId)?.name ?? null
-  })
 }
 
 /** Each open ask, as a permission band or a questions card, docked above the composer and
@@ -1400,14 +1373,24 @@ function useTabPlace(sessionId: string) {
   return { running, cwd, worktree: useWorktree(sessionId) }
 }
 
+/** Above the transcript: the find bar while open, the work's links and the chat's folders. */
+function ViewTop({ sessionId, controls }: { sessionId: string; controls: FindControls }) {
+  return (
+    <>
+      {controls.find && <FindBar find={controls.find} controls={controls} />}
+      <WorkLinks sessionId={sessionId} />
+      <ChatFolders sessionId={sessionId} />
+    </>
+  )
+}
+
 export function AgentView({ sessionId }: { sessionId: string }): React.JSX.Element {
   const { transcript, asks, exited } = useAgentTranscript(sessionId)
   const { running, cwd, worktree } = useTabPlace(sessionId)
   const controls = useFind()
   useEffect(() => recordUse('core.agent.view', 'shown'), [sessionId])
   const { composer, view, log, onFill, mayFocus } = useViewHandles()
-  const onShowSource = showSourceWith(controls)
-  const marks = { find: controls.find ?? noFind, onShowSource }
+  const marks = { find: controls.find ?? noFind, onShowSource: showSourceWith(controls) }
   const transcriptProps = { transcript, running, asks, cwd, worktree, log, marks, onFill }
   return (
     <section
@@ -1416,17 +1399,18 @@ export function AgentView({ sessionId }: { sessionId: string }): React.JSX.Eleme
       aria-label="Agent session"
       onKeyDown={openFindOnKey(controls)}
     >
-      {controls.find && <FindBar find={controls.find} controls={controls} />}
-      <WorkLinks sessionId={sessionId} />
-      <ChatFolders sessionId={sessionId} />
-      <TranscriptLog {...transcriptProps} exited={!!exited} onMatchCount={controls.setTotal} />
-      <CiteLayer log={log} tabId={sessionId} />
-      {transcript.entries.length === 0 && <ChatGreeting sessionId={sessionId} />}
-      <AskDock sessionId={sessionId} asks={asks} mayFocus={mayFocus} />
-      <ComposerOrExit
-        {...{ sessionId, running, exited, transcript, onShowSource, worktree, composer, onFill }}
-        asking={asks.length > 0}
-      />
+      <div className="agent-view__main">
+        <ViewTop sessionId={sessionId} controls={controls} />
+        <TranscriptLog {...transcriptProps} exited={!!exited} onMatchCount={controls.setTotal} />
+        <CiteLayer log={log} tabId={sessionId} />
+        <ChatGreeting sessionId={sessionId} transcript={transcript} onPick={onFill} />
+        <AskDock sessionId={sessionId} asks={asks} mayFocus={mayFocus} />
+        <ComposerOrExit
+          {...{ sessionId, running, exited, transcript, marks, worktree, composer, onFill }}
+          asking={asks.length > 0}
+        />
+      </div>
+      <ContextRail {...{ sessionId, transcript, cwd, running }} />
     </section>
   )
 }
@@ -1436,7 +1420,7 @@ interface ComposerOrExitProps {
   running: boolean
   exited: AgentExit | null
   transcript: Transcript
-  onShowSource: (quote: string) => void
+  marks: Pick<TranscriptMarks, 'onShowSource'>
   worktree: string | null
   asking: boolean
   composer: React.Ref<ComposerHandle>
@@ -1457,8 +1441,7 @@ function ComposerOrExit({ composer, ...props }: ComposerOrExitProps): React.JSX.
       ref={composer}
       sessionId={sessionId}
       running={props.running}
-      onShowSource={props.onShowSource}
-      usage={transcript.usage ?? undefined}
+      onShowSource={props.marks.onShowSource}
       commands={transcript.commands}
       actions={
         <>

@@ -308,6 +308,7 @@ async function registerApi(parts: RemoteServerParts): Promise<ServerConnections>
     ticketStore,
     subscriberManager: parts.subscriberManager,
     deviceRegistry: parts.deviceRegistry,
+    listProjects: deps.listProjects,
     getMaxSubscribers: deps.getMaxSubscribers,
   })
   const bridgeCleanup = await registerBridgeRoute(fastify, {

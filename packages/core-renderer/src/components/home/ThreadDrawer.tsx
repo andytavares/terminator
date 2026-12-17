@@ -1,6 +1,6 @@
-import React, { useEffect } from 'react'
-import { GitBranch } from 'lucide-react'
-import { Button, Drawer } from '@terminator/extension-ui'
+import React, { useEffect, useRef } from 'react'
+import { ArrowLeft, GitBranch } from 'lucide-react'
+import { Button } from '@terminator/extension-ui'
 import { SESSION_ACTIONS } from '../session/session-actions'
 import { useNow } from '../session/useNow'
 import { recordUse } from '../../usage/record'
@@ -64,33 +64,69 @@ function DrawerActions({ thread }: { thread: WorkThread }): React.JSX.Element {
   )
 }
 
+/** The first lane's repo and branch, over the title. */
+function TaskPlace({ thread }: { thread: WorkThread }): React.JSX.Element {
+  const lane = thread.lanes[0]
+  return (
+    <div className="desk-dr-h__top">
+      <span className="desk-sw" style={{ background: lane?.repoColor ?? undefined }} />
+      {lane?.repoName}
+      {lane && (
+        <>
+          <span>·</span>
+          <GitBranch aria-hidden="true" />
+          <span className="desk-dr-h__branch">{lane.branch}</span>
+        </>
+      )}
+    </div>
+  )
+}
+
 function ThreadDrawerHeader({
   thread,
   now,
+  onBack,
 }: {
   thread: WorkThread
   now: number
+  onBack: () => void
 }): React.JSX.Element {
   return (
     <div className="desk-dr-h">
-      <div className="desk-dr-h__top">
-        <span className="desk-sw" style={{ background: thread.lanes[0]?.repoColor ?? undefined }} />
-        {thread.lanes[0]?.repoName}
-        {thread.lanes[0] && (
-          <>
-            <span>·</span>
-            <GitBranch aria-hidden="true" />
-            <span className="desk-dr-h__branch">{thread.lanes[0].branch}</span>
-          </>
-        )}
-      </div>
-      <h4>
+      <Button size="sm" variant="ghost" icon={ArrowLeft} onClick={onBack}>
+        Home
+      </Button>
+      <TaskPlace thread={thread} />
+      <h1>
         <StateGlyph state={thread.state} inferred={thread.inferred} />{' '}
         {thread.ticketKey && <span className="desk-dr-h__key">{thread.ticketKey}</span>}{' '}
         {thread.title}
-      </h4>
+      </h1>
       <p className="task-summary">{taskFactsOf(thread, now)}</p>
       <DrawerActions thread={thread} />
+    </div>
+  )
+}
+
+/** The lanes side by side, then what is happening beside the outputs and the task's actions. */
+function TaskPageBody({ thread, now }: { thread: WorkThread; now: number }): React.JSX.Element {
+  return (
+    <div className="desk-dr-b">
+      <OpenAskSection thread={thread} />
+      <LanesSection thread={thread} />
+      <TerminalSection thread={thread} />
+      <div className="task-page__columns">
+        <div className="task-page__main">
+          <SummarySection thread={thread} />
+          <AgentsSection thread={thread} now={now} />
+          <TimelineSection thread={thread} now={now} />
+        </div>
+        <div className="task-page__side">
+          <OutputsSection thread={thread} />
+          <PullRequestSection thread={thread} />
+          <TaskActions thread={thread} />
+        </div>
+      </div>
     </div>
   )
 }
@@ -108,7 +144,16 @@ function useReturnFocusToRow(key: string | undefined): void {
   }, [key])
 }
 
-/** The open work thread: what it is, what is happening, its agents, pull request and timeline. */
+/** The pressed row leaves with Today, so the page takes focus: Home's Escape then closes it. */
+function usePageFocus(key: string | undefined): React.RefObject<HTMLElement | null> {
+  const page = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (key !== undefined) page.current?.focus({ preventScroll: true })
+  }, [key])
+  return page
+}
+
+/** The open task as a page: its lanes side by side, then what is happening beside its outputs. */
 export function ThreadDrawer(): React.JSX.Element | null {
   const openKey = useDeskSelection((s) => s.openThreadKey)
   const closeThread = useDeskSelection((s) => s.closeThread)
@@ -116,25 +161,16 @@ export function ThreadDrawer(): React.JSX.Element | null {
   const now = useNow(MINUTE_MS)
   const thread = threads.find((t) => t.key === openKey)
   useReturnFocusToRow(thread?.key)
+  const page = usePageFocus(thread?.key)
   const openedKey = thread?.key
   useEffect(() => {
     if (openedKey !== undefined) recordUse('core.home.thread-drawer', 'click')
   }, [openedKey])
   if (!thread) return null
   return (
-    <Drawer label={thread.title} onDismiss={closeThread}>
-      <ThreadDrawerHeader thread={thread} now={now} />
-      <div className="desk-dr-b">
-        <OpenAskSection thread={thread} />
-        <LanesSection thread={thread} />
-        <TerminalSection thread={thread} />
-        <OutputsSection thread={thread} />
-        <SummarySection thread={thread} />
-        <AgentsSection thread={thread} now={now} />
-        <PullRequestSection thread={thread} />
-        <TimelineSection thread={thread} now={now} />
-        <TaskActions thread={thread} />
-      </div>
-    </Drawer>
+    <section className="desk__body task-page" aria-label={thread.title} tabIndex={-1} ref={page}>
+      <ThreadDrawerHeader thread={thread} now={now} onBack={closeThread} />
+      <TaskPageBody thread={thread} now={now} />
+    </section>
   )
 }

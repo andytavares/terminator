@@ -109,26 +109,6 @@
   color: var(--tm-text-muted);
 }
 
-.agent-composer__usage {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--tm-space-2);
-}
-
-.agent-composer__meter {
-  width: 28px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--tm-bg-card-hover);
-  overflow: hidden;
-}
-
-.agent-composer__meter-fill {
-  display: block;
-  height: 100%;
-  background: var(--tm-text-secondary);
-}
-
 .agent-composer__stop.tmui-icon-button {
   border-radius: 50%;
   background: var(--tm-text-primary);

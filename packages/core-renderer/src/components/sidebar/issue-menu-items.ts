@@ -1,3 +1,4 @@
+import { Copy, ExternalLink, Link, Link2, Unlink } from 'lucide-react'
 import type { ContextMenuItem } from '../ContextMenu'
 
 // The issue actions on a project, defined once.
@@ -32,17 +33,20 @@ export function issueMenuItems(actions: IssueMenuActions, dismiss: () => void): 
   }
 
   if (issueKey == null) {
-    return [{ label: 'Link ticket…', separatorBefore: true, onSelect: run(onLinkIssue) }]
+    return [
+      { label: 'Link ticket…', icon: Link, separatorBefore: true, onSelect: run(onLinkIssue) },
+    ]
   }
 
   return [
     {
       label: `Open ${issueKey} in tracker`,
+      icon: ExternalLink,
       separatorBefore: true,
       onSelect: run(onOpenIssue),
     },
-    { label: 'Copy ticket key', onSelect: run(onCopyIssueKey) },
-    { label: 'Change linked ticket…', onSelect: run(onLinkIssue) },
-    { label: `Unlink ${issueKey}`, onSelect: run(onUnlinkIssue) },
+    { label: 'Copy ticket key', icon: Copy, onSelect: run(onCopyIssueKey) },
+    { label: 'Change linked ticket…', icon: Link2, onSelect: run(onLinkIssue) },
+    { label: `Unlink ${issueKey}`, icon: Unlink, onSelect: run(onUnlinkIssue) },
   ]
 }

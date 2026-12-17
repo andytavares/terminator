@@ -1,6 +1,19 @@
 import { useShallow } from 'zustand/react/shallow'
 import React, { useEffect, useRef, useState } from 'react'
-import { Play, Circle, Pause, CircleX } from 'lucide-react'
+import {
+  Play,
+  Circle,
+  Pause,
+  CircleX,
+  FolderInput,
+  Layers,
+  Link,
+  Link2,
+  NotebookPen,
+  Pencil,
+  Unlink,
+  X,
+} from 'lucide-react'
 import { useSessionStore } from '../../stores/session.store'
 import { useBreakoutStore } from '../../stores/breakout.store'
 import { breakOut } from '../../terminal/breakout'
@@ -30,6 +43,7 @@ import { moved } from '../../hooks/useDragReorder'
 import type { SessionFacts } from '../../sidebar/session-facts'
 import type { TerminalSession } from '../../../../core-shared/src/types/index'
 import { recordUse } from '../../usage/record'
+import { TopBarTabs } from '../../shell/top-bar-slots'
 import { SESSION_DRAG_TYPE } from '../agent/session-drag'
 
 /**
@@ -199,15 +213,20 @@ export function TabBar(props: Props): React.JSX.Element {
   )
 }
 
-/** In a multi-repo task the lanes and the Terminal / extension tabs share one row; otherwise the
- * tabs are the row. */
+/** Drawn in the top bar, so the stage keeps one row of terminal tabs. In a multi-repo task the
+ * lanes and the Terminal / extension tabs share one group; otherwise the tabs are the group. */
 function BranchHeader(props: Props & { laneSwitch: LaneSwitch | null }): React.JSX.Element {
-  if (props.laneSwitch === null) return <PrimaryTabs {...props} />
   return (
-    <div className="tab-bar-header" role="group" aria-label="Task header">
-      <LaneSwitcher switcher={props.laneSwitch} />
-      <PrimaryTabs {...props} />
-    </div>
+    <TopBarTabs>
+      {props.laneSwitch === null ? (
+        <PrimaryTabs {...props} />
+      ) : (
+        <div className="tab-bar-header" role="group" aria-label="Task header">
+          <LaneSwitcher switcher={props.laneSwitch} />
+          <PrimaryTabs {...props} />
+        </div>
+      )}
+    </TopBarTabs>
   )
 }
 
@@ -567,7 +586,7 @@ function TabCtxMenu({ menus, editing, factsById, sessions }: TabMenusProps): Rea
   const facts = factsById.get(sessionId)
   const session = sessions.find((s) => s.id === sessionId)
   const items = tabMenuItems({ sessionId, session, facts, menus, editing, then })
-  return <ContextMenu {...{ x, y, items }} onDismiss={close} />
+  return <ContextMenu {...{ x, y, items }} onDismiss={close} title={session?.tabTitle} />
 }
 
 interface TabMenuItemsInput extends IssueItemsInput {
@@ -580,18 +599,21 @@ function tabMenuItems(input: TabMenuItemsInput): ContextMenuItem[] {
   return [
     {
       label: 'Rename',
+      icon: Pencil,
       onSelect: then(() => editing.rename.start(sessionId, session?.tabTitle ?? '')),
     },
     {
       label: facts?.description ? 'Edit description…' : 'Add description…',
+      icon: NotebookPen,
       onSelect: then(() => editing.note.start(sessionId, facts?.description ?? '')),
     },
     {
       label: 'Move to branch…',
+      icon: FolderInput,
       separatorBefore: true,
       onSelect: then(() => menus.setMoveDialogSessionId(sessionId)),
     },
-    { label: 'Add to task…', onSelect: then(() => addBranchToTask(session)) },
+    { label: 'Add to task…', icon: Layers, onSelect: then(() => addBranchToTask(session)) },
     ...issueItems(input),
     closeItem(sessionId, then),
   ]
@@ -600,6 +622,7 @@ function tabMenuItems(input: TabMenuItemsInput): ContextMenuItem[] {
 function closeItem(sessionId: string, then: IssueItemsInput['then']): ContextMenuItem {
   return {
     label: 'Close tab',
+    icon: X,
     danger: true,
     separatorBefore: true,
     onSelect: then(() => {
@@ -622,12 +645,14 @@ function issueItems(input: IssueItemsInput): ContextMenuItem[] {
   const hasLink = ownLinkKey(facts) !== null
   const link: ContextMenuItem = {
     label: hasLink ? 'Change linked ticket…' : 'Link ticket…',
+    icon: hasLink ? Link2 : Link,
     separatorBefore: true,
     onSelect: then(() => menus.setLinkSessionId(sessionId)),
   }
   if (!hasLink) return [link]
   const remove: ContextMenuItem = {
     label: 'Remove session link',
+    icon: Unlink,
     danger: true,
     onSelect: then(
       () => facts && void useSessionRecordsStore.getState().setLink(facts.snapshot, null)

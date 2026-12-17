@@ -99,13 +99,22 @@ interface BarProps {
   maxRunning: number
 }
 
+/** "2 environments are up.": the page's headline. */
+function headlineWords(environments: Environment[]): string {
+  const up = environments.filter((e) => e.state === 'up').length
+  if (up === 0) return 'No environment is up.'
+  return up === 1 ? '1 environment is up.' : `${up} environments are up.`
+}
+
 function EnvironmentsBar({ view, onView, maxRunning }: BarProps): React.JSX.Element {
   const environments = useEnvironmentsStore((s) => s.environments)
   const active = environments.filter((e) => e.state !== 'down').length
   return (
-    <div className="wall__bar">
-      <h2 className="wall__title">Environments</h2>
-      <SlotMeter environments={environments} maxRunning={maxRunning} />
+    <header className="wall__head">
+      <div className="wall__head-text">
+        <h1 className="wall__headline">{headlineWords(environments)}</h1>
+        <SlotMeter environments={environments} maxRunning={maxRunning} />
+      </div>
       <SegmentedControl
         label="Show"
         size="sm"
@@ -116,8 +125,8 @@ function EnvironmentsBar({ view, onView, maxRunning }: BarProps): React.JSX.Elem
           { value: 'all', label: `All ${environments.length}` },
         ]}
       />
-      <StopAllButton disabled={!environments.some(isRunningEnvironment)} />
-    </div>
+      {environments.some(isRunningEnvironment) && <StopAllButton />}
+    </header>
   )
 }
 
@@ -153,11 +162,11 @@ function SlotMeter(props: { environments: Environment[]; maxRunning: number }) {
 }
 
 /** Stops every environment after asking once. */
-function StopAllButton({ disabled }: { disabled: boolean }): React.JSX.Element {
+function StopAllButton(): React.JSX.Element {
   const [asking, setAsking] = useState(false)
   return (
     <>
-      <Button variant="danger" icon={Square} disabled={disabled} onClick={() => setAsking(true)}>
+      <Button variant="danger" icon={Square} onClick={() => setAsking(true)}>
         Stop all
       </Button>
       {asking && (
@@ -177,6 +186,21 @@ function StopAllButton({ disabled }: { disabled: boolean }): React.JSX.Element {
   )
 }
 
+/** A greyed environment row that shows what runs here. */
+function ExampleEnvironment(): React.JSX.Element {
+  return (
+    <div
+      className="wall__example wall__example-row environments-screen__example"
+      aria-hidden="true"
+    >
+      <b className="environments-screen__branch">feat/rate-limits</b>
+      <span className="environments-screen__muted">Up 3h 12m</span>
+      <span className="environments-screen__link">localhost:3000</span>
+      <Chip>Example</Chip>
+    </div>
+  )
+}
+
 function EmptyEnvironments(props: { settings: EnvironmentsSettings; onShowAll: () => void }) {
   const { settings, onShowAll } = props
   const stopped = useEnvironmentsStore((s) => s.environments.length)
@@ -185,13 +209,15 @@ function EmptyEnvironments(props: { settings: EnvironmentsSettings; onShowAll: (
       ? { label: `Show all (${stopped} stopped)`, onSelect: onShowAll }
       : { label: 'Open settings', onSelect: openEnvironmentSettings }
   return (
-    <EmptyState
-      icon={Box}
-      heading="No environment is running"
-      description="An environment starts from a worktree's .devcontainer/devcontainer.json, from the line above an agent's chat box."
-      actions={[action]}
-      hint={`Each one gets ${settings.cpus} CPU and ${settings.memoryGb} GB, and up to ${settings.maxRunning} run at once.`}
-    />
+    <div className="environments-screen__empty">
+      <ExampleEnvironment />
+      <EmptyState
+        icon={Box}
+        description="An environment starts from a worktree's .devcontainer/devcontainer.json, from the line above an agent's chat box."
+        actions={[action]}
+        hint={`Each one gets ${settings.cpus} CPU and ${settings.memoryGb} GB, and up to ${settings.maxRunning} run at once.`}
+      />
+    </div>
   )
 }
 

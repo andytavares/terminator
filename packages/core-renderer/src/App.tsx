@@ -2,14 +2,14 @@ import { type JSX, useCallback, useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { UnifiedSidebar } from './components/sidebar/UnifiedSidebar'
 import { AppBand } from './components/sidebar/AppBand'
+import { DeckHead } from './components/sidebar/DeckChrome'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { GlobalMetricsBar } from './components/AppShellParts'
 import type { ShellCommands } from './quick-actions/use-core-quick-actions'
 import { useWorkspaceStore } from './stores/workspace.store'
 import { useSettingsStore } from './stores/settings.store'
-import { useSettingsPanel } from './stores/settings-panel.store'
+import { closeSettingsOnNavigation, useSettingsPanel } from './stores/settings-panel.store'
 import { useSessionStore } from './stores/session.store'
-import { useNotificationStore } from './stores/notification.store'
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
 import { useExtensionEscapeExit } from './hooks/useExtensionEscapeExit'
 import { useExtensionRegistry } from './extensions/registry'
@@ -39,29 +39,31 @@ import { MainArea } from './shell/MainArea'
 import { useShownInMain } from './components/sidebar/useShownInMain'
 import { useSidebarVisibility } from './shell/useSidebarVisibility'
 import { ShellOverlays } from './shell/ShellOverlays'
+import { TopBarSlotsProvider } from './shell/top-bar-slots'
 import { useTrackSurfaces } from './usage/track-surfaces'
 
 export function App(): JSX.Element {
   const { windows, palette, launch, note, overlays } = useShellParts()
-  const showMetricsBar = useMetricsBar()
   return (
     <ErrorBoundary>
-      <div className="app-layout">
-        <div className="app-body">
-          {/* App-level destinations own the window's left edge, full height, so
-              they stay put whether or not the sidebar is showing. */}
-          <ShellBand onOpenQuickActions={palette.open} />
-          <ShellSidebar visible={windows.sidebarVisible} onNewScratch={launch.newScratch} />
-          <MainArea
-            onNewTab={launch.newTab}
-            onOpenQuickActions={palette.open}
-            onOpenSettings={windows.openSettings}
-            editNoteSessionId={note.editNoteSessionId}
-          />
-          <ShellOverlays {...overlays} />
+      <TopBarSlotsProvider>
+        <div className="app-layout">
+          <div className="app-body">
+            {/* The places own the window's left edge, full height, so they stay put whether or
+                not the deck is showing (ADR 178). */}
+            <AppBand onOpenQuickActions={palette.open} onOpenSettings={windows.openSettings} />
+            <ShellDeck windows={windows} onNewScratch={launch.newScratch} />
+            <MainArea
+              onNewTab={launch.newTab}
+              onOpenQuickActions={palette.open}
+              onOpenSettings={windows.openSettings}
+              onShowDeck={windows.sidebarVisible ? undefined : windows.toggleSidebar}
+              editNoteSessionId={note.editNoteSessionId}
+            />
+            <ShellOverlays {...overlays} />
+          </div>
         </div>
-        {showMetricsBar && <GlobalMetricsBar />}
-      </div>
+      </TopBarSlotsProvider>
     </ErrorBoundary>
   )
 }
@@ -156,7 +158,7 @@ function useNoteEditing() {
 type NoteEditing = ReturnType<typeof useNoteEditing>
 type TerminalLaunch = ReturnType<typeof useTerminalLaunch>
 
-/** Opens Overview, or closes it when it is what is showing. */
+/** Opens the Wall, or closes it when it is what is showing. */
 function toggleOverview(): void {
   const registry = useExtensionRegistry.getState()
   registry.setActiveGlobalTab(
@@ -217,6 +219,7 @@ function useShellEffects({ windows, palette, surfaces, showSurface }: EffectsInp
   usePanelsAroundProjectTabs(openPanels, activeProjectTabId)
   useCoreTabs(palette.open)
   useBridgeEvents(surfaces, showSurface)
+  useEffect(closeSettingsOnNavigation, [])
 }
 
 interface CommandsInput {
@@ -244,45 +247,18 @@ function useShellCommands({ windows, launch, note }: CommandsInput): ShellComman
   )
 }
 
-/** App-level destinations in a stable order: core's first, then contributed ones, unless a
- * registration asked for a place of its own. */
-function ShellBand({ onOpenQuickActions }: { onOpenQuickActions: () => void }): JSX.Element {
-  const { globalTabs, activeGlobalTabId } = useExtensionRegistry(
-    useShallow((s) => ({ globalTabs: s.globalTabs, activeGlobalTabId: s.activeGlobalTabId }))
-  )
-  const { unreadCount, togglePanel } = useNotificationStore(
-    useShallow((s) => ({ unreadCount: s.unreadCount, togglePanel: s.togglePanel }))
-  )
-  const sorted = useMemo(() => {
-    const weight = (t: { id: string; sortOrder?: number }) =>
-      t.sortOrder !== undefined ? t.sortOrder : t.id.startsWith('core.') ? 0 : 1
-    return Array.from(globalTabs.values()).sort((a, b) => weight(a) - weight(b))
-  }, [globalTabs])
-  return (
-    <AppBand
-      globalTabs={sorted}
-      activeId={activeGlobalTabId}
-      onSelect={(id) =>
-        useExtensionRegistry.getState().setActiveGlobalTab(id === activeGlobalTabId ? null : id)
-      }
-      unreadNotifications={unreadCount}
-      onBellClick={togglePanel}
-      onOpenQuickActions={onOpenQuickActions}
-    />
-  )
-}
-
-interface ShellSidebarProps {
-  visible: boolean
+interface ShellDeckProps {
+  windows: ShellWindows
   onNewScratch: () => void
 }
 
-/** The sidebar, wired to the registry's tabs and the scratch view. */
-function ShellSidebar({ visible, onNewScratch }: ShellSidebarProps): JSX.Element {
+/** The deck: the work, wired to the registry's tabs and the scratch view. */
+function ShellDeck({ windows, onNewScratch }: ShellDeckProps): JSX.Element {
   const activeWorkspaceTabId = useExtensionRegistry((s) => s.activeWorkspaceTabId)
   // No `sessions` here: they change every second while a terminal prints.
   const shown = useShownInMain()
   const activeScratchSessionId = shown?.projectId === SCRATCH_PROJECT_ID ? shown.sessionId : null
+  const showMetrics = useMetricsBar()
   return (
     <UnifiedSidebar
       activeWorkspaceTabId={activeWorkspaceTabId}
@@ -291,7 +267,9 @@ function ShellSidebar({ visible, onNewScratch }: ShellSidebarProps): JSX.Element
       onNewScratch={onNewScratch}
       activeScratchSessionId={activeScratchSessionId}
       onSelectScratchSession={(sessionId) => revealSession(sessionId)}
-      visible={visible}
+      visible={windows.sidebarVisible}
+      top={<DeckHead onHide={windows.toggleSidebar} />}
+      bottom={showMetrics && <GlobalMetricsBar />}
     />
   )
 }

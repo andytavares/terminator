@@ -115,6 +115,47 @@ describe('DataTable — rows', () => {
   })
 })
 
+const foldable = (collapsed: boolean, onToggle: () => void) => [
+  { ...GROUPS[0], collapsed, onToggle },
+  GROUPS[1],
+]
+
+const renderFoldable = (collapsed: boolean, onToggle: () => void = () => {}) =>
+  render(
+    <DataTable
+      label="Fruit"
+      columns={COLUMNS}
+      groups={foldable(collapsed, onToggle)}
+      rowKey={(r) => r.name}
+    />
+  )
+
+describe('DataTable — folding groups', () => {
+  it('hides a collapsed group’s rows and keeps its heading and the other groups', () => {
+    renderFoldable(true)
+    expect(
+      screen.getByRole('button', { name: 'Orchard · 2 of 3' }).getAttribute('aria-expanded')
+    ).toBe('false')
+    expect(screen.queryByRole('row', { name: /Fig/ })).toBeNull()
+    expect(screen.getByRole('row', { name: /Lime/ })).toBeDefined()
+  })
+
+  it('calls the group’s toggle from its fold button, which says the group is open', async () => {
+    const user = userEvent.setup()
+    const onToggle = vi.fn()
+    renderFoldable(false, onToggle)
+    const fold = screen.getByRole('button', { name: 'Orchard · 2 of 3', expanded: true })
+    await user.click(fold)
+    expect(onToggle).toHaveBeenCalledOnce()
+    expect(screen.getByRole('row', { name: /Fig/ })).toBeDefined()
+  })
+
+  it('has no fold button on a group without a toggle', () => {
+    render(<DataTable label="Fruit" columns={COLUMNS} groups={GROUPS} rowKey={(r) => r.name} />)
+    expect(screen.queryByRole('button', { name: 'Orchard · 2 of 3' })).toBeNull()
+  })
+})
+
 describe('ShareBar', () => {
   it('names the bar and each share for assistive technology', () => {
     render(

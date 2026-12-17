@@ -1,6 +1,6 @@
 /* The modal shell (a native dialog) draws the backdrop and centres it in the window. */
 .qa-panel {
-  width: 560px;
+  width: 800px;
   max-width: calc(100vw - 48px);
   background: var(--tm-bg-elevated);
   border: 1px solid var(--tm-border-strong);
@@ -117,14 +117,25 @@
   gap: 1px;
 }
 
-.qa-list--cols {
-  grid-template-columns: 1fr 1fr;
-  gap: 2px 6px;
+/* The top level's three columns: Groups, Go, then the context group with pinned and recent. */
+.qa-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--tm-space-4);
+  padding: 0 var(--tm-space-2);
 }
 
-@media (max-width: 480px) {
-  .qa-list--cols {
-    grid-template-columns: 1fr;
+.qa-column {
+  display: grid;
+  align-content: start;
+  gap: var(--tm-space-1);
+  min-width: 0;
+}
+
+/* Too narrow for three columns side by side: they stack, so nothing scrolls sideways. */
+@media (max-width: 760px) {
+  .qa-columns {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -199,17 +210,6 @@
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
-}
-
-.qa-row__shortcut {
-  font-family: var(--tm-font-mono, ui-monospace, Menlo, monospace);
-  font-size: var(--tm-font-size-xs);
-  padding: 2px 6px;
-  border: 1px solid var(--tm-border-strong, rgba(255, 255, 255, 0.1));
-  border-radius: 4px;
-  color: var(--tm-text-muted, rgba(255, 255, 255, 0.4));
-  background: var(--tm-bg-card, rgba(255, 255, 255, 0.04));
-  white-space: nowrap;
 }
 
 .qa-pin-indicator {

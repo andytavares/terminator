@@ -305,7 +305,8 @@ export function diffLinesOf(out: DiffOutput): ReturnType<typeof linesFromTexts> 
   return lines
 }
 
-function changesOf(entries: TranscriptEntry[]): ChangedFile[] {
+/** One row per file the entries changed, however many edits touched it. */
+export function changesOf(entries: TranscriptEntry[]): ChangedFile[] {
   const byPath = new Map<string, ChangedFile>()
   for (const entry of entries) {
     if (entry.kind !== 'tool') continue

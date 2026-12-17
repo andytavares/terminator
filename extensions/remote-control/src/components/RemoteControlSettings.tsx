@@ -1,6 +1,5 @@
 import React, { useEffect, useId, useState } from 'react'
 import { Button } from '@terminator/extension-ui'
-import { PasswordField } from './PasswordField'
 
 interface RemoteStatus {
   enabled?: boolean
@@ -27,7 +26,6 @@ interface StoredSettings {
 interface SettingsForm {
   port: number
   maxSubscribers: number
-  hasPassword: boolean
   ngrokTokenInput: string
 }
 
@@ -36,7 +34,6 @@ type FormUpdate = (patch: Partial<SettingsForm>) => void
 const DEFAULT_FORM: SettingsForm = {
   port: 7681,
   maxSubscribers: 5,
-  hasPassword: false,
   ngrokTokenInput: '',
 }
 
@@ -62,13 +59,12 @@ const ADDRESS_ROW_STYLE: React.CSSProperties = {
   marginTop: 6,
 }
 
-const WARNING_COLOR = 'var(--accent-warn, #e6a817)'
+const WARNING_COLOR = 'var(--tm-warning)'
 
 function formFromSettings(s: StoredSettings): SettingsForm {
   return {
     port: s.port ?? 7681,
     maxSubscribers: s.maxSubscribers ?? 5,
-    hasPassword: s.hasPassword === true,
     ngrokTokenInput: s.ngrokAuthToken ?? '',
   }
 }
@@ -126,10 +122,6 @@ export function RemoteControlSettings({
       <AccountTokenField form={form} updateRemoteForm={updateRemoteForm} />
       <PortField form={form} updateRemoteForm={updateRemoteForm} />
       <ViewersField form={form} updateRemoteForm={updateRemoteForm} onSaved={onViewersSaved} />
-      <PasswordField
-        hasPassword={form.hasPassword}
-        onChanged={() => updateRemoteForm({ hasPassword: true })}
-      />
       {status.enabled && <Addresses status={status} port={form.port} />}
     </div>
   )

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { Lock } from 'lucide-react'
 import './Login.css'
 import { forgetLegacyToken } from './api/remote-client'
 
@@ -22,7 +23,12 @@ export function App(): React.JSX.Element {
   return (
     <div className="login">
       <form className="login__card" onSubmit={(e) => void handleLogin(e)}>
-        <h1 className="login__title">Terminator Remote</h1>
+        <h1 className="login__title">
+          Your terminals,
+          <br />
+          from here.
+        </h1>
+        <p className="login__lede">Terminator Remote</p>
         <PasswordInput value={password} onChange={setPassword} />
         <div className="login__error">{error}</div>
         <LoginButton loading={loading} />
@@ -39,14 +45,17 @@ function PasswordInput({
   onChange: (value: string) => void
 }): React.JSX.Element {
   return (
-    <input
-      className="login__input"
-      type="password"
-      placeholder="Password"
-      value={value}
-      autoFocus
-      onChange={(e) => onChange(e.target.value)}
-    />
+    <label className="login__field">
+      <Lock size={16} aria-hidden />
+      <input
+        className="login__input"
+        type="password"
+        placeholder="Password"
+        value={value}
+        autoFocus
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </label>
   )
 }
 

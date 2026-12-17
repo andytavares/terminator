@@ -56,6 +56,8 @@ export const GlobalSettingsSchema = z.object({
     scrollbackLimit: z.number().int().min(1000).max(100000),
     defaultShell: z.string().min(1),
     promptForName: z.boolean().default(false),
+    /** The user's own terminal font; absent or empty uses the bundled mono face. */
+    fontFamily: z.string().trim().optional(),
   }),
   git: z.object({
     worktreeBaseDir: z.string(),
@@ -65,8 +67,6 @@ export const GlobalSettingsSchema = z.object({
     .object({
       hasSeenWelcome: z.boolean(),
       showMetricsBar: z.boolean().optional(),
-      /** Home lists all work itself, so the project tree stays out of its way; ⌘B shows it. */
-      hideSidebarOnHome: z.boolean().default(true),
       /** A session is named from its first prompt (session-names.ts, sessions/session-namer.ts). */
       nameSessionsFromPrompt: z.boolean().default(true),
       showUsageTab: z.boolean().default(true),
@@ -81,7 +81,6 @@ export const GlobalSettingsSchema = z.object({
     .default({
       hasSeenWelcome: false,
       editor: '',
-      hideSidebarOnHome: true,
       nameSessionsFromPrompt: true,
       showUsageTab: true,
       sidebarMode: 'tree',

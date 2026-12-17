@@ -482,7 +482,6 @@ function AddAreaTask({ area, tasks }: { area: AreaData; tasks: AreaTasks }): Rea
         disabled={adding}
       />
       <Button
-        variant="primary"
         className="area-detail__add-btn"
         onClick={add}
         disabled={adding || !newTaskText.trim()}

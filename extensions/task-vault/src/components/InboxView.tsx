@@ -135,7 +135,7 @@ function CaptureRow(props: CaptureProps): React.JSX.Element {
         placeholder="Capture a thought"
       />
       <span className="inbox-view__capture-hint">@project +context #area due:</span>
-      <Button variant="primary" onClick={handleCapture} disabled={adding || !newTaskText.trim()}>
+      <Button onClick={handleCapture} disabled={adding || !newTaskText.trim()}>
         {adding ? '…' : 'Capture'}
       </Button>
     </div>

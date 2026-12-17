@@ -92,13 +92,14 @@ function taskVaultActivateQuickActionsTests() {
   })
 
   describe('registering', taskVaultActivateQuickActionsRegisteringTests)
+  describe('its name', taskVaultNameTests)
   describe('running', taskVaultActivateQuickActionsRunningTests)
   describe('without a shortcut', taskVaultActivateQuickActionsWithoutShortcutTests)
   describe('disposing', taskVaultActivateQuickActionsDisposingTests)
 }
 
 function taskVaultActivateQuickActionsRegisteringTests() {
-  it('registers the capture command exactly as the manifest declares it, in the Task Vault group', async () => {
+  it('registers the capture command exactly as the manifest declares it, in the Vault group', async () => {
     const manifest = JSON.parse(readFileSync(join(__dirname, '../manifest.json'), 'utf-8')) as {
       contributes: {
         quickActions: { group: { mnemonic: string; label: string } }
@@ -113,8 +114,32 @@ function taskVaultActivateQuickActionsRegisteringTests() {
 
     await activate(api)
 
-    expect(manifest.contributes.quickActions.group).toEqual({ mnemonic: 'v', label: 'Task Vault' })
+    expect(manifest.contributes.quickActions.group).toEqual({ mnemonic: 'v', label: 'Vault' })
     expect(api.commands.register).toHaveBeenCalledWith(declared, expect.any(Function))
+  })
+}
+
+function taskVaultNameTests() {
+  it('calls itself Vault in its tab, its open command and its settings', async () => {
+    const manifest = JSON.parse(readFileSync(join(__dirname, '../manifest.json'), 'utf-8')) as {
+      name: string
+      contributes: { globalTab: { label: string }; commands: { id: string; label: string }[] }
+    }
+    const { api } = makeApi()
+    const { activate } = await import('../src/index.ts')
+
+    await activate(api)
+
+    expect(manifest.name).toBe('Vault')
+    expect(manifest.contributes.globalTab.label).toBe('Vault')
+    expect(manifest.contributes.commands.find((c) => c.id === 'task-vault:open')?.label).toBe(
+      'Open Vault'
+    )
+    expect(api.commands.register).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'task-vault:open', label: 'Open Vault' }),
+      expect.any(Function)
+    )
+    expect(api.settings.register).toHaveBeenCalledWith(expect.objectContaining({ label: 'Vault' }))
   })
 }
 

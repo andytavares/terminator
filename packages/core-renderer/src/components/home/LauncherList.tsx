@@ -1,5 +1,5 @@
 import React from 'react'
-import { Bot, GitBranch, Layers, SquareTerminal, Ticket } from 'lucide-react'
+import { Bot, GitBranch, SquareTerminal, Ticket } from 'lucide-react'
 import { Button, Chip } from '@terminator/extension-ui'
 import { useSettingsPanel } from '../../stores/settings-panel.store'
 import { useIntegrationsStore } from '../../stores/integrations.store'
@@ -165,16 +165,15 @@ interface OrOpenProps {
   onMode: (mode: LauncherMode) => void
 }
 
-/** Terminals and the several-workspaces start, which are not a prompt, ticket or branch. */
+/** Terminals, which are not a prompt, ticket or branch. */
 export function OrOpen({ mode, workspaceName, onMode }: OrOpenProps): React.JSX.Element {
-  const choices: Array<{ mode: LauncherMode; label: string; icon: typeof Layers }> = [
+  const choices: Array<{ mode: LauncherMode; label: string; icon: typeof SquareTerminal }> = [
     {
       mode: 'terminal',
       label: `Terminal in ${workspaceName ?? 'a workspace'}`,
       icon: SquareTerminal,
     },
     { mode: 'scratch', label: 'Scratch terminal', icon: SquareTerminal },
-    { mode: 'across', label: 'Same task in several workspaces', icon: Layers },
   ]
   return (
     <div className="start-work__alt">

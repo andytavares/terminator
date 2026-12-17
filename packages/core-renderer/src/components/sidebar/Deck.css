@@ -1,0 +1,43 @@
+/* The deck: the work, then the system meter (ADR 175, 178). */
+.deck-head {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  height: 40px;
+  padding: 0 var(--tm-space-2);
+}
+
+.deck-work-heading {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tm-space-2);
+  margin-top: var(--tm-space-3);
+  padding: 0 var(--tm-space-2) 0 17px;
+}
+
+.deck-work-heading h2 {
+  font-size: var(--tm-font-size-xs);
+  font-weight: 600;
+  color: var(--tm-text-muted);
+}
+
+/* The system meter closes the deck, while the metrics setting is on. */
+.deck-meter {
+  flex: none;
+  display: block;
+  padding: var(--tm-space-2) var(--tm-space-3);
+  border-top: 1px solid var(--tm-border);
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-faint);
+  white-space: nowrap;
+}
+
+/* Only a click in the work dismisses the shown place, since the head and the meter do not
+   choose work. A click target only: the rows lay out in the deck's own column. */
+.deck-work {
+  display: contents;
+}

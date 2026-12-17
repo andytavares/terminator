@@ -10,12 +10,14 @@ import { StagingArea } from './StagingArea'
 import { FileDiffView, type DiffEmptyCase } from './FileDiffView'
 import { PrDialog } from './PrDialog'
 import { PrCreatedNotice } from './PrCreatedNotice'
+import { RecentCommits } from './RecentCommits'
 import type { FileDiff, PullRequest } from '../schemas/git.schema'
 import { gitAPI, type CommitResult } from '../api/git'
 import { MergeFlowView } from './merge-flow/MergeFlowView'
 import { choose, COMMIT_ERRORS } from './text'
 import { requestDraft } from '../hooks/requestDraft'
 import { recordUsage } from '@terminator/extension-sdk/renderer'
+import { plural } from '@terminator/extension-sdk'
 
 interface Props {
   repoRoot: string | null
@@ -545,6 +547,7 @@ function ChangesPane(props: ChangesPaneProps) {
         stagedCount={stagedCount}
         onOpenPr={props.pr.handleOpenPr}
       />
+      <RecentCommits repoRoot={repoRoot} />
     </div>
   )
 }
@@ -566,7 +569,7 @@ function OpenPrDialog({ repoRoot, pr }: { repoRoot: string; pr: PrDialogState })
 
 function useGitFullView(repoRoot: string | null) {
   const refreshStatus = useGitStatus(repoRoot)
-  const resize = useResizePanel(300, { min: 160, max: 600 }, -1)
+  const resize = useResizePanel(300, { min: 160, max: 600 })
   const { status, disabled, view, setView } = useGitStore(
     useShallow((s) => ({
       status: s.status,
@@ -591,6 +594,15 @@ function useGitFullView(repoRoot: string | null) {
   }
 }
 
+/** "feature · 3 files changed": the branch and its changed files, over both panes. */
+function BranchHeadline() {
+  const status = useGitStore((s) => s.status)
+  if (!status) return null
+  const count = status.files.length
+  const files = choose(count === 0, 'no files', `${count} ${plural(count, 'file')}`)
+  return <p className="git-full-view__headline">{`${status.branch} · ${files} changed`}</p>
+}
+
 /** What the view says instead of the changes: no project, or the workspace switched it off. */
 function emptyNotice(repoRoot: string | null, disabled: boolean): string | null {
   if (!repoRoot) return 'No project selected.'
@@ -608,18 +620,21 @@ export function GitFullView({ repoRoot }: Props): React.JSX.Element {
   }
   return (
     <div className="git-full-view">
-      <div className="git-full-view__diff-pane">
-        <FileDiffView empty={g.emptyDiff} diff={g.selectedDiff} />
+      <BranchHeadline />
+      <div className="git-full-view__body">
+        <ChangesPane
+          repoRoot={repoRoot}
+          commitMessageRef={g.commitMessageRef}
+          width={g.resize.size}
+          flow={g.flow}
+          pr={g.pr}
+          onFileSelect={g.handleFileSelect}
+        />
+        <div className="git-resize-handle" onMouseDown={g.resize.handleMouseDown} />
+        <div className="git-full-view__diff-pane">
+          <FileDiffView empty={g.emptyDiff} diff={g.selectedDiff} />
+        </div>
       </div>
-      <div className="git-resize-handle" onMouseDown={g.resize.handleMouseDown} />
-      <ChangesPane
-        repoRoot={repoRoot}
-        commitMessageRef={g.commitMessageRef}
-        width={g.resize.size}
-        flow={g.flow}
-        pr={g.pr}
-        onFileSelect={g.handleFileSelect}
-      />
       <OpenPrDialog repoRoot={repoRoot} pr={g.pr} />
     </div>
   )

@@ -76,15 +76,26 @@ export function RepoHeader(props: RepoHeaderProps): React.JSX.Element {
       >
         <RepoHeaderContent {...props} />
       </div>
-      {menu && (
-        <ContextMenu
-          x={menu.x}
-          y={menu.y}
-          onDismiss={closeMenu}
-          items={repoMenuItems(props, closeMenu)}
-        />
-      )}
+      {menu && <RepoHeaderMenu header={props} at={menu} onClose={closeMenu} />}
     </>
+  )
+}
+
+interface RepoHeaderMenuProps {
+  header: RepoHeaderProps
+  at: { x: number; y: number }
+  onClose: () => void
+}
+
+function RepoHeaderMenu({ header, at, onClose }: RepoHeaderMenuProps): React.JSX.Element {
+  return (
+    <ContextMenu
+      x={at.x}
+      y={at.y}
+      onDismiss={onClose}
+      items={repoMenuItems(header, onClose)}
+      title={header.group.label}
+    />
   )
 }
 

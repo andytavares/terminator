@@ -101,9 +101,10 @@ function menuPastSidebar(): { overhangs: boolean; onTop: boolean } {
   }
 }
 
-/** Run in the page: the height of the chrome above the first repo header. SC-002 allows 99px. */
+/** Run in the page: the height of the work list's chrome above its first repo header. SC-002
+ * allows 99px. The deck's places sit above the work (ADR 175), so the measure starts at its heading. */
 function chromeAboveFirstRow(): number {
-  const sidebar = document.querySelector('.unified-sidebar')!.getBoundingClientRect()
+  const sidebar = document.querySelector('.deck-work-heading')!.getBoundingClientRect()
   const firstRow = document.querySelector('.repo-header')!.getBoundingClientRect()
   return Math.round(firstRow.top - sidebar.top)
 }

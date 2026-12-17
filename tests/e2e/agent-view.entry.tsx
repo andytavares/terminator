@@ -2,6 +2,7 @@
  * Client entry for agent-view.spec.ts: mounts the real AgentView behind a stub `electronAPI`, so
  * plain Chromium can lay it out and take keys without Electron. `window.__MOUNT__` shows a fresh
  * view, in its own session, of what the agent has sent: ten open questions, its skills and commands,
+ * a new chat offered three long skills,
  * one reply, a long transcript, or a long message queued after the turn. `window.__PUSH__` delivers one more update, as main pushes it.
  */
 import React from 'react'
@@ -10,6 +11,7 @@ import type { AgentUpdate } from '@terminator/extension-sdk'
 import type { AgentQuestionsAsk } from '../../packages/core-shared/src/types/index'
 import { AgentView } from '../../packages/core-renderer/src/components/agent/AgentView'
 import { useSessionStore } from '../../packages/core-renderer/src/stores/session.store'
+import { useChatContextStore } from '../../packages/core-renderer/src/stores/chat-context.store'
 import { terminalSessionOf } from '../../packages/test-support/src/renderer-stores'
 import { electronApiOf } from '../../packages/test-support/src/electron-api'
 
@@ -21,7 +23,7 @@ declare global {
   }
 }
 
-type Scenario = 'questions' | 'commands' | 'reply' | 'long' | 'queued'
+type Scenario = 'questions' | 'commands' | 'skills' | 'reply' | 'long' | 'queued'
 
 /** Ten single-choice questions with a free-text field each, as Claude's adapter sends them. */
 const questions: AgentQuestionsAsk = {
@@ -63,6 +65,16 @@ const commands: AgentUpdate = {
   ],
 }
 
+/** Three skills with descriptions as long as Claude Code sends, each ending in its source tag. */
+const longSkills: AgentUpdate = {
+  sessionUpdate: 'available_commands_update',
+  availableCommands: ['anatomy', 'archify', 'archify-pr'].map((name) => ({
+    name,
+    description: 'Draws a figure that explains a technical idea. '.repeat(20) + '(user)',
+    input: null,
+  })),
+}
+
 /** A question and the agent's answer, as text a person can select. */
 const reply: AgentUpdate[] = [
   { sessionUpdate: 'user_message_chunk', content: { type: 'text', text: 'Which store?' } },
@@ -94,7 +106,14 @@ const sent = <Input, Reply>(input: Input, reply: Reply) => {
 let scenario: Scenario = 'questions'
 const asking = (): boolean => scenario === 'questions'
 const historyOf = (): AgentUpdate[] =>
-  ({ questions: [], commands: [commands], reply, long: longTranscript, queued: reply })[scenario]
+  ({
+    questions: [],
+    commands: [commands],
+    skills: [longSkills],
+    reply,
+    long: longTranscript,
+    queued: reply,
+  })[scenario]
 const QUEUED_TEXT =
   'include fixes for environments they never start and produce no logs also the icons in this screen look awful they are huge'
 const queueOf = () => (scenario === 'queued' ? [{ text: QUEUED_TEXT.repeat(2) }] : [])
@@ -143,6 +162,7 @@ window.__MOUNT__ = (next) => {
       ],
     ]),
   })
+  if (next === 'skills') useChatContextStore.getState().open(sessionId)
   root = createRoot(document.getElementById('app')!)
   root.render(<AgentView sessionId={sessionId} />)
   let position = historyOf().length

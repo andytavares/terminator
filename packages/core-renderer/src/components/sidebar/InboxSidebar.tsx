@@ -179,10 +179,10 @@ function InboxCards({ sections, askOf, marks, now }: CardsProps): React.JSX.Elem
           <AskCard key={thread.key} thread={thread} ask={askOf.get(thread.key)} now={now} />
         )}
       </InboxSection>
-      <InboxSection title="Running" threads={sections.running}>
+      <InboxSection title="Working" threads={sections.running}>
         {rowOf}
       </InboxSection>
-      <InboxSection title="Other work" threads={sections.other}>
+      <InboxSection title="Quiet" threads={sections.other}>
         {rowOf}
       </InboxSection>
     </ul>
@@ -383,6 +383,13 @@ function cardWhereOf(thread: WorkThread): string | null {
   return lane.branch === thread.title ? lane.repoName : `${lane.repoName} · ${lane.branch}`
 }
 
+/** The repo's colour, as a swatch at the head of the card's meta line. */
+function RepoSwatch({ thread }: { thread: WorkThread }): React.JSX.Element | null {
+  const color = askingLaneOf(thread)?.repoColor
+  if (!color) return null
+  return <i className="inbox-card__swatch" aria-hidden="true" style={{ background: color }} />
+}
+
 interface TerminalLine {
   /** What a click does with a terminal: show an open one, bring back a stopped one, or neither. */
   kind: 'open' | 'resume' | 'none'
@@ -415,8 +422,8 @@ function openTitleOf(thread: WorkThread, line: TerminalLine, openInApp: OpenInAp
   return `${thread.title}. Opens details on Home.`
 }
 
-/** The glyph and title; under them the lane, its terminal, then what the work does now. The
- *  terminal stays so two cards in one workspace never read as the same work. */
+/** The glyph and title; under them the repo's swatch, the lane, its terminal, then what the work
+ *  does now. The terminal stays so two cards in one workspace never read as the same work. */
 function CardBody({ thread, line }: { thread: WorkThread; line: TerminalLine }): React.JSX.Element {
   const second = [cardWhereOf(thread), line.text, thread.nowLine].filter(Boolean).join(' · ')
   return (
@@ -427,7 +434,10 @@ function CardBody({ thread, line }: { thread: WorkThread; line: TerminalLine }):
         reason={thread.nowLine || undefined}
       />
       <span className="inbox-card__title">{thread.title}</span>
-      <span className="inbox-card__line">{second}</span>
+      <span className="inbox-card__line">
+        <RepoSwatch thread={thread} />
+        {second}
+      </span>
     </>
   )
 }

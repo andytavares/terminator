@@ -12,10 +12,8 @@ import type { HomeAsk } from '../../../../../core-shared/src/schemas/home-feed.s
 const state = vi.hoisted(() => ({
   facts: [] as SessionFacts[],
   threads: [] as unknown[],
-  tickets: [] as unknown[],
 }))
 const answer = vi.hoisted(() => vi.fn(() => true))
-const reveal = vi.hoisted(() => vi.fn())
 const startChat = vi.hoisted(() => vi.fn())
 
 vi.mock('../../../../src/components/session/useSessionFacts', () => ({
@@ -30,11 +28,8 @@ vi.mock('../../../../src/components/home/useWorkThreads', () => ({
     settledThreads: [],
   }),
 }))
-vi.mock('../../../../src/components/home/start-work-model', () => ({
-  useMyTickets: () => state.tickets,
-}))
 vi.mock('../../../../src/terminal/session-controller', () => ({ answerChoice: answer }))
-vi.mock('../../../../src/terminal/navigate-to-session', () => ({ revealSession: reveal }))
+vi.mock('../../../../src/terminal/navigate-to-session', () => ({ revealSession: vi.fn() }))
 vi.mock('../../../../src/terminal/chat', () => ({ startChat }))
 vi.mock('../../../../src/components/home/TaskList', () => ({
   TaskList: () => null,
@@ -49,6 +44,7 @@ vi.mock('../../../../src/components/home/InsightsBar', () => ({
   InsightsBar: () => <div>Insights window</div>,
 }))
 
+import { renderUnderTopBar } from './home/top-bar-host'
 import { HomeScreen } from '../../../../src/components/home/HomeScreen'
 import { HomeBadge } from '../../../../src/components/AppShellParts'
 import { useHomeFeedStore } from '../../../../src/stores/home-feed.store'
@@ -57,7 +53,6 @@ import { useDeskSelection } from '../../../../src/components/home/desk-selection
 import { useDismissalsStore } from '../../../../src/home/dismissals'
 import { useDeskFilter } from '../../../../src/components/home/desk-filter'
 import { useStartWorkStore } from '../../../../src/components/home/start-work'
-import { useFocusStore } from '../../../../src/home/focus-store'
 import { useSessionStore } from '../../../../src/stores/session.store'
 import { useExtensionRegistry } from '../../../../src/extensions/registry'
 
@@ -102,7 +97,6 @@ beforeEach(() => {
   localStorage.clear()
   state.facts = []
   state.threads = []
-  state.tickets = []
   useDeskFilter.getState().clear()
   input = vi.fn()
   installElectronApi({
@@ -116,7 +110,6 @@ beforeEach(() => {
   useDeskSelection.setState({ selectedThreadKey: null, openThreadKey: null })
   useDismissalsStore.setState({ entries: {} })
   useStartWorkStore.setState({ open: false })
-  useFocusStore.setState({ days: {} })
   resetStore(useExtensionRegistry)
   useSessionStore.setState({
     getTerminalInstance: () =>
@@ -134,7 +127,7 @@ vi.mock('../../../../src/usage/record', () => ({ recordUse }))
 describe('HomeScreen — New chat', () => {
   it('starts a new chat from the header button left of Start work', async () => {
     const user = userEvent.setup()
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     const newChat = screen.getByRole('button', { name: 'New chat ⌘⌥N' })
     const startWork = screen.getAllByRole('button', { name: /Start work/ })[0]
     expect(newChat.compareDocumentPosition(startWork)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
@@ -143,39 +136,24 @@ describe('HomeScreen — New chat', () => {
   })
 })
 
-describe('HomeScreen — keys — search', () => {
-  it('moves focus to the search field on Command K', async () => {
-    const user = userEvent.setup()
-    render(<HomeScreen />)
-    expect(home().matches(':focus-within')).toBe(true)
-    await user.keyboard('{Meta>}k{/Meta}')
-    expect(screen.getByRole('searchbox', { name: 'Search work' }).matches(':focus')).toBe(true)
-  })
-
-  it('invites a search or a prompt in words that fit the field', () => {
-    render(<HomeScreen />)
-    expect(screen.getByPlaceholderText('Search tasks, or type to start work')).toBeTruthy()
+describe('HomeScreen — one search', () => {
+  it('draws no search field, since the top bar holds the one search', () => {
+    renderUnderTopBar(<HomeScreen />)
+    expect(screen.queryByPlaceholderText('Search tasks, or type to start work')).toBeNull()
+    expect(screen.queryByRole('searchbox', { name: 'Search work' })).toBeNull()
   })
 })
 
-const bareThread = {
-  sessions: [],
-  facets: [],
-  archived: false,
-  state: 'running',
-  lanes: [],
-}
 describe('HomeScreen — Desk and Insights', () => {
   it('shows Insights in place of the Desk, and G then D brings the Desk back', async () => {
     const user = userEvent.setup()
     useHomeFeedStore.setState({ asks: [homeFeedAsk({ id: 'r1' })] })
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     await user.click(screen.getByRole('radio', { name: 'Insights' }))
     expect(await screen.findByText('Insights view')).toBeTruthy()
     expect(screen.getByText('Insights window')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Start work/ })).toBeNull()
     expect(screen.queryByRole('region', { name: 'Needs you' })).toBeNull()
-    expect(home().matches(':focus-within')).toBe(true)
     await user.keyboard('g')
     await user.keyboard('d')
     expect(screen.queryByText('Insights view')).toBeNull()
@@ -186,11 +164,10 @@ describe('HomeScreen — Desk and Insights', () => {
 describe('HomeScreen — Scheduled', () => {
   it('shows the Scheduled view from its segment and from G then S', async () => {
     const user = userEvent.setup()
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     await user.click(screen.getByRole('radio', { name: 'Scheduled' }))
     expect(await screen.findByText('Scheduled view')).toBeTruthy()
     expect(screen.queryByRole('searchbox', { name: 'Search work' })).toBeNull()
-    expect(home().matches(':focus-within')).toBe(true)
     await user.keyboard('g')
     await user.keyboard('d')
     expect(screen.queryByText('Scheduled view')).toBeNull()
@@ -202,7 +179,7 @@ describe('HomeScreen — Scheduled', () => {
   it('opens Start work for a new scheduled run on a repeat from the header', async () => {
     const user = userEvent.setup()
     useHomeView.setState({ view: 'scheduled' })
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     await user.click(screen.getByRole('button', { name: 'New scheduled run' }))
     expect(useStartWorkStore.getState()).toMatchObject({ open: true, repeat: true, editing: null })
   })
@@ -225,96 +202,6 @@ describe('HomeBadge', () => {
   })
 })
 
-const searchFor = async (user: ReturnType<typeof userEvent.setup>, text: string) => {
-  const searchbox = screen.getByRole('searchbox', { name: 'Search work' })
-  await user.clear(searchbox)
-  await user.type(searchbox, text)
-}
-
-describe('HomeScreen — search', () => {
-  it('narrows the band to the asks that match what was typed', async () => {
-    const user = userEvent.setup()
-    useHomeFeedStore.setState({
-      asks: [
-        homeFeedAsk({ id: 'r1' }),
-        homeFeedAsk({ id: 'r2', detail: 'Fix the tests', title: 'Check failed' }),
-      ],
-    })
-    render(<HomeScreen />)
-    await searchFor(user, 'offline')
-    expect(askRows()).toHaveLength(1)
-    expect(screen.getByText('Add offline cache')).toBeTruthy()
-  })
-})
-
-function seedRateMatches(): void {
-  state.threads = [
-    {
-      ...bareThread,
-      key: 't1',
-      title: 'Rate limit',
-      ticketKey: 'TAV-31',
-      lanes: [{ repoName: 'cli', branch: 'rl' }],
-    },
-  ]
-  state.facts = [fact({ sessionId: 's9', name: 'rate shell', branch: 'rl' })]
-  state.tickets = [{ key: 'TAV-40', title: 'Rate card', tracker: 'linear' }]
-}
-
-const pickResult = async (user: ReturnType<typeof userEvent.setup>, name: RegExp) => {
-  const results = within(screen.getByRole('listbox', { name: 'Search results' }))
-  await user.click(results.getByRole('button', { name }))
-}
-
-describe('HomeScreen — search results', () => {
-  it('opens a matching session in its terminal', async () => {
-    const user = userEvent.setup()
-    seedRateMatches()
-    render(<HomeScreen />)
-    await searchFor(user, 'rate')
-    await pickResult(user, /rate shell/)
-    expect(reveal).toHaveBeenCalledWith('s9')
-  })
-
-  it('opens a matching thread on the Desk', async () => {
-    const user = userEvent.setup()
-    seedRateMatches()
-    render(<HomeScreen />)
-    await searchFor(user, 'rate')
-    await pickResult(user, /Rate limit/)
-    expect(useDeskSelection.getState().openThreadKey).toBe('t1')
-  })
-
-  it('starts work on a matching ticket', async () => {
-    const user = userEvent.setup()
-    seedRateMatches()
-    render(<HomeScreen />)
-    await searchFor(user, 'rate')
-    await pickResult(user, /Rate card/)
-    expect(useStartWorkStore.getState().prefill).toBe('TAV-40')
-  })
-})
-
-describe('HomeScreen — search results, continued', () => {
-  it('leaves out a ticket a thread already covers', async () => {
-    const user = userEvent.setup()
-    state.threads = [{ ...bareThread, key: 't1', title: 'Rate limit', ticketKey: 'TAV-31' }]
-    state.tickets = [{ key: 'TAV-31', title: 'Rate limit ticket', tracker: 'linear' }]
-    render(<HomeScreen />)
-    await searchFor(user, 'rate')
-    expect(screen.queryByRole('button', { name: /Rate limit ticket/ })).toBeNull()
-  })
-
-  it('offers Start work on the text as the last row, and Enter takes it when nothing matches', async () => {
-    const user = userEvent.setup()
-    render(<HomeScreen />)
-    await searchFor(user, 'zzz nothing')
-    await user.type(screen.getByRole('searchbox', { name: 'Search work' }), '{Enter}')
-    expect(useStartWorkStore.getState().open).toBe(true)
-    expect(useStartWorkStore.getState().prefill).toBe('zzz nothing')
-  })
-})
-
 // Home loads lazily, so it can mount after the person has already reached for a menu.
 const outsideHome: HTMLElement[] = []
 
@@ -334,13 +221,13 @@ function focusedOutside(attributes: Record<string, string>): HTMLElement {
 describe('focus when Home mounts', () => {
   it('takes focus from a plain button, so its keys work at once', () => {
     focusedOutside({})
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     expect(home().matches(':focus')).toBe(true)
   })
 
   it('leaves focus on a menu button', () => {
     const trigger = focusedOutside({ 'aria-haspopup': 'menu' })
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     expect(trigger.matches(':focus')).toBe(true)
   })
 })
@@ -356,7 +243,7 @@ describe('focus when Home mounts inside a popover', () => {
     const item = document.createElement('button')
     surface.append(item)
     item.focus()
-    render(<HomeScreen />)
+    renderUnderTopBar(<HomeScreen />)
     expect(item.matches(':focus')).toBe(true)
   })
 })

@@ -212,6 +212,39 @@ describe('PrOverviewPanel — the header', () => {
     expect(bar.getByText('feature/x → main')).toBeTruthy()
     expect(bar.getByRole('button', { name: 'Start review' })).toBeTruthy()
   })
+
+  it('grades the risk and reading time of the whole pull request in the decision bar', () => {
+    renderPanel()
+    const bar = within(screen.getByRole('region', { name: 'Decision bar' }))
+    expect(bar.getByText('Medium risk')).toBeTruthy()
+    expect(bar.getByText('~3 min read')).toBeTruthy()
+  })
+
+  it('states the size of the change as a sentence with its real numbers', () => {
+    renderPanel()
+    expect(screen.getByText('3 files change, +85 −32, in 1 chapter.')).toBeTruthy()
+  })
+})
+
+describe('PrOverviewPanel — the checks', () => {
+  it('lists each check by name with a dot that says its state', () => {
+    renderPanel({
+      statusChecks: [
+        { name: 'ci / test', state: 'pass' },
+        { name: 'ci / lint', state: 'fail' },
+      ],
+    })
+    const list = screen.getByRole('list', { name: 'Checks' })
+    const rows = within(list).getAllByRole('listitem')
+    expect(rows.map((row) => row.textContent)).toEqual(['ci / test', 'ci / lint'])
+    expect(within(rows[0]).getByRole('img', { name: 'Passed' })).toBeTruthy()
+    expect(within(rows[1]).getByRole('img', { name: 'Failed' })).toBeTruthy()
+  })
+
+  it('leaves the list out when the pull request has no checks', () => {
+    renderPanel({ statusChecks: [] })
+    expect(screen.queryByRole('list', { name: 'Checks' })).toBeNull()
+  })
 })
 
 describe('PrOverviewPanel — the header actions', () => {

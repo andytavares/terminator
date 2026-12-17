@@ -33,6 +33,8 @@ beforeEach(async () => {
     ticketStore,
     subscriberManager,
     deviceRegistry,
+    listProjects: (workspaceId) =>
+      workspaceId === 'ws-1' ? [{ id: 'p-1', workspaceId: 'ws-1', name: 'fix/flaky-login' }] : [],
     getMaxSubscribers: () => maxSubscribers,
   })
   await app.ready()
@@ -95,6 +97,87 @@ describe('GET /api/terminals', () => {
     expect(appSession.cwd).toBe('/native')
     expect(appSession.workspaceId).toBe('ws-1')
     expect(appSession.createdAt).toBeTruthy()
+  })
+})
+
+describe('GET /api/terminals, for the phone', () => {
+  it("names each session by its tab title and its project's branch, for the phone", async () => {
+    ptyManager.addSession({
+      sessionId: 'app-1',
+      cwd: '/Users/dev/src/web-console/.worktrees/fix-flaky-login',
+      tabTitle: 'Fix flaky login test',
+      projectId: 'p-1',
+      workspaceId: 'ws-1',
+    })
+    const res = await app.inject({ method: 'GET', url: '/api/terminals' })
+    expect(JSON.parse(res.body)).toEqual([
+      expect.objectContaining({
+        sessionId: 'app-1',
+        tabTitle: 'Fix flaky login test',
+        branch: 'fix/flaky-login',
+      }),
+    ])
+  })
+})
+
+describe('GET /api/terminals, an open ask', () => {
+  it('carries the choice prompt a session shows, so the phone can open on it', async () => {
+    const choicePrompt = {
+      question: 'Do you want to create a.txt?',
+      options: [
+        { number: 1, label: 'Yes' },
+        { number: 2, label: 'No' },
+      ],
+    }
+    ptyManager.addSession({ sessionId: 'app-1', cwd: '/repo', choicePrompt })
+    const res = await app.inject({ method: 'GET', url: '/api/terminals' })
+    expect(JSON.parse(res.body)).toEqual([expect.objectContaining({ choicePrompt })])
+  })
+})
+
+const ASK = {
+  question: 'Do you want to create a.txt?',
+  options: [
+    { number: 1, label: 'Yes' },
+    { number: 2, label: 'No' },
+  ],
+}
+
+const answer = (sessionId: string, number: unknown) =>
+  app.inject({
+    method: 'POST',
+    url: `/api/terminals/${sessionId}/answer`,
+    payload: { number },
+  })
+
+describe('POST /api/terminals/:sessionId/answer', () => {
+  it('types the number of an offered answer into the terminal, once', async () => {
+    ptyManager.addSession({ sessionId: 'app-1', cwd: '/repo', choicePrompt: ASK })
+    const res = await answer('app-1', 2)
+    expect(res.statusCode).toBe(200)
+    expect(ptyManager.write).toHaveBeenCalledTimes(1)
+    expect(ptyManager.write).toHaveBeenCalledWith('app-1', '2')
+  })
+
+  it('refuses a number the open question does not offer, and types nothing', async () => {
+    ptyManager.addSession({ sessionId: 'app-1', cwd: '/repo', choicePrompt: ASK })
+    expect((await answer('app-1', 3)).statusCode).toBe(409)
+    expect(ptyManager.write).not.toHaveBeenCalled()
+  })
+
+  it('refuses when the terminal has no open question, as after it was answered', async () => {
+    ptyManager.addSession({ sessionId: 'app-1', cwd: '/repo' })
+    expect((await answer('app-1', 1)).statusCode).toBe(409)
+    expect(ptyManager.write).not.toHaveBeenCalled()
+  })
+
+  it('answers 400 for a payload that is not a number from 1 to 9', async () => {
+    ptyManager.addSession({ sessionId: 'app-1', cwd: '/repo', choicePrompt: ASK })
+    expect((await answer('app-1', '1; rm -rf ~')).statusCode).toBe(400)
+  })
+
+  it('answers 404 for an unknown terminal', async () => {
+    expect((await answer('missing', 1)).statusCode).toBe(404)
   })
 })
 

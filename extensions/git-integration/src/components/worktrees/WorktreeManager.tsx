@@ -1,6 +1,6 @@
 import { plural } from '@terminator/extension-sdk/plain'
 import React, { useCallback, useEffect, useState } from 'react'
-import { Lock, RefreshCw, Trash2 } from 'lucide-react'
+import { LoaderCircle, Lock, RefreshCw, Trash2 } from 'lucide-react'
 import {
   Button,
   Checkbox,
@@ -10,6 +10,7 @@ import {
   EmptyState,
   IconButton,
   RelativeTime,
+  SegmentedControl,
   type DataTableColumn,
   type DataTableGroup,
 } from '@terminator/extension-ui'
@@ -18,7 +19,13 @@ import { gitAPI } from '../../api/git'
 import type { LocalInventoryRow } from '../../git/local-inventory'
 import type { RemoveItem, RemoveResult } from '../../git/remove-local'
 import type { CleanupReport } from '../../ipc/worktrees.ipc'
-import { changeCount, worktreeStatus, type SessionInfo, type ViewRow } from './worktree-status'
+import {
+  changeCount,
+  worktreeStatus,
+  worktreeVerdict,
+  type SessionInfo,
+  type ViewRow,
+} from './worktree-status'
 import './worktrees.css'
 
 /** One workspace's repository, or every workspace the app knows. */
@@ -51,7 +58,6 @@ interface RemovalNote {
 interface Selection {
   selected: ReadonlySet<string>
   toggle: (key: string, checked: boolean) => void
-  add: (keys: string[]) => void
   clear: () => void
 }
 
@@ -67,9 +73,37 @@ interface GroupsState {
   groups: WorktreeGroup[]
   report: ReportState
   setReport: (report: ReportState) => void
-  /** Reloads the groups of `repoRoots`, or every group without it. */
-  reload: (repoRoots?: string[]) => Promise<void>
+  /** Reloads the groups of `repoRoots`, or every group without it; `runRules: false` skips the
+   *  cleanup rules, as after a cleanup that just ran them. */
+  reload: (repoRoots?: string[], options?: ReloadOptions) => Promise<void>
 }
+
+interface ReloadOptions {
+  runRules: boolean
+}
+
+/** A running "Clean up now": the workspace count and, per finished workspace, the count it removed. */
+interface CleanupProgress {
+  total: number
+  removed: Readonly<Record<string, number>>
+}
+
+interface CleanupState {
+  progress: CleanupProgress | null
+  run: (repoRoots: string[]) => void
+}
+
+/** The workspaces whose rows are hidden; kept while the view is open. */
+interface Folding {
+  folded: ReadonlySet<string>
+  toggle: (repoRoot: string) => void
+  setAll: (repoRoots: string[]) => void
+}
+
+/** The verdict the table shows, or every row. */
+type VerdictFilter = 'all' | 'Safe to remove' | 'Has changes' | 'In use'
+
+const VERDICT_FILTERS = ['Safe to remove', 'Has changes', 'In use'] as const
 
 const rowKey = (row: ViewRow): string =>
   `${row.repoRoot}\n${row.branch ?? `detached:${row.worktreePath}`}`
@@ -81,9 +115,10 @@ function isBlockedRow(row: ViewRow): boolean {
   return row.isMain || row.isCurrent || row.session !== null
 }
 
-function isStaleRow(row: ViewRow): boolean {
-  return !isBlockedRow(row) && (row.merged || row.upstreamGone || row.prunable)
-}
+const hasVerdict = (row: ViewRow, verdict: string): boolean =>
+  worktreeVerdict(row)?.text === verdict
+
+const isSafeRow = (row: ViewRow): boolean => hasVerdict(row, 'Safe to remove')
 
 function relativePath(repoRoot: string, path: string): string {
   return path.startsWith(`${repoRoot}/`) ? path.slice(repoRoot.length + 1) : path
@@ -124,10 +159,10 @@ function mergeReports(reports: ReportState[]): ReportState {
   }
 }
 
-/** Runs the cleanup rules, then loads the rows they left; the report is kept only when a rule acted.
- *  Null when git cannot list the workspace's worktrees. */
-async function cleanAndLoad(workspace: Workspace): Promise<LoadedGroup | null> {
-  const report = await gitAPI.cleanupRun(workspace.repoRoot).catch(() => null)
+/** Runs the cleanup rules unless told not to, then loads the rows they left; the report is kept
+ *  only when a rule acted. Null when git cannot list the workspace's worktrees. */
+async function cleanAndLoad(workspace: Workspace, runRules: boolean): Promise<LoadedGroup | null> {
+  const report = runRules ? await gitAPI.cleanupRun(workspace.repoRoot).catch(() => null) : null
   const acted = (report?.removed?.length ?? 0) + (report?.kept?.length ?? 0) > 0
   try {
     const rows = await loadRows(workspace.repoRoot)
@@ -138,9 +173,10 @@ async function cleanAndLoad(workspace: Workspace): Promise<LoadedGroup | null> {
 }
 
 async function loadGroups(
-  workspaces: Workspace[]
+  workspaces: Workspace[],
+  runRules: boolean
 ): Promise<{ groups: WorktreeGroup[]; report: ReportState }> {
-  const loaded = await Promise.all(workspaces.map(cleanAndLoad))
+  const loaded = await Promise.all(workspaces.map((ws) => cleanAndLoad(ws, runRules)))
   const found = loaded.filter((entry): entry is LoadedGroup => entry !== null)
   return {
     groups: found.map((entry) => entry.group),
@@ -169,15 +205,16 @@ function replaceGroups(
   )
 }
 
-/** The groups, loaded on mount and reloaded on demand; each load runs the cleanup rules first. */
+/** The groups, loaded on mount and reloaded on demand; a load runs the cleanup rules first unless
+ *  the reload says not to. */
 function useWorktreeGroups(allWorkspaces: boolean, repoRoot: string | null): GroupsState {
   const [groups, setGroups] = useState<WorktreeGroup[]>([])
   const [report, setReport] = useState<ReportState>(null)
   const reload = useCallback(
-    async (repoRoots?: string[]) => {
+    async (repoRoots?: string[], options: ReloadOptions = { runRules: true }) => {
       const all = await workspacesOf(allWorkspaces, repoRoot)
       const targets = repoRoots ? all.filter((ws) => repoRoots.includes(ws.repoRoot)) : all
-      const loaded = await loadGroups(targets)
+      const loaded = await loadGroups(targets, options.runRules)
       setGroups((current) =>
         repoRoots ? replaceGroups(current, repoRoots, loaded.groups) : loaded.groups
       )
@@ -188,7 +225,7 @@ function useWorktreeGroups(allWorkspaces: boolean, repoRoot: string | null): Gro
   useEffect(() => {
     let alive = true
     void workspacesOf(allWorkspaces, repoRoot)
-      .then(loadGroups)
+      .then((workspaces) => loadGroups(workspaces, true))
       .then((loaded) => {
         if (!alive) return
         setGroups(loaded.groups)
@@ -272,7 +309,12 @@ function RemoveDialog(props: RemoveDialogProps): React.JSX.Element {
       onDismiss={props.onCancel}
       actions={[
         { label: 'Cancel', onSelect: props.onCancel },
-        { label: `Remove ${count}`, tone: 'danger', onSelect: confirm, disabled: removing },
+        {
+          label: removing ? 'Removing…' : `Remove ${count}`,
+          tone: 'danger',
+          onSelect: confirm,
+          disabled: removing,
+        },
       ]}
     >
       <ul className="wt-loss-list">
@@ -374,6 +416,12 @@ function WorktreeCell(props: { row: ViewRow }): React.JSX.Element {
   )
 }
 
+function VerdictCell({ row }: { row: ViewRow }): React.JSX.Element | null {
+  const verdict = worktreeVerdict(row)
+  if (!verdict) return null
+  return <Chip tone={verdict.tone}>{verdict.text}</Chip>
+}
+
 function columnsFor(
   selection: Selection,
   openRemoval: (rows: ViewRow[]) => void
@@ -381,6 +429,7 @@ function columnsFor(
   return [
     { id: 'select', header: '', render: (row) => <SelectCell row={row} selection={selection} /> },
     { id: 'worktree', header: 'Worktree', render: (row) => <WorktreeCell row={row} /> },
+    { id: 'verdict', header: 'Clean up says', render: (row) => <VerdictCell row={row} /> },
     {
       id: 'actions',
       header: '',
@@ -399,12 +448,13 @@ function columnsFor(
 
 interface GroupSummaryProps {
   group: WorktreeGroup
-  onSelectStale: (group: WorktreeGroup) => void
+  /** "Checking" or "Removed N" while "Clean up now" runs; null otherwise. */
+  cleanupPhase: string | null
 }
 
-/** The workspace's name, folder, worktree count and "K can go". */
-function GroupSummary({ group, onSelectStale }: GroupSummaryProps): React.JSX.Element {
-  const stale = group.rows.filter(isStaleRow).length
+/** The workspace's name, folder, worktree count, "N safe" and the cleanup's phase in it. */
+function GroupSummary({ group, cleanupPhase }: GroupSummaryProps): React.JSX.Element {
+  const safe = group.rows.filter(isSafeRow).length
   const { name, repoRoot } = group.workspace
   return (
     <div role="group" aria-label={name} className="wt-group">
@@ -413,37 +463,107 @@ function GroupSummary({ group, onSelectStale }: GroupSummaryProps): React.JSX.El
         {repoRoot}
       </span>
       <span className="wt-muted">{`${group.rows.length} ${plural(group.rows.length, 'worktree')}`}</span>
-      {stale > 0 && (
-        <Button variant="secondary" size="sm" onClick={() => onSelectStale(group)}>
-          {`${stale} can go`}
-        </Button>
-      )}
+      {safe > 0 && <Chip tone="good">{`${safe} safe`}</Chip>}
+      {cleanupPhase !== null && <Chip tone="neutral">{cleanupPhase}</Chip>}
     </div>
   )
 }
 
-function tableGroups(groups: WorktreeGroup[], selection: Selection): DataTableGroup<ViewRow>[] {
-  const onSelectStale = (group: WorktreeGroup): void =>
-    selection.add(group.rows.filter(isStaleRow).map(rowKey))
-  return groups.map((group) => ({
-    id: group.workspace.repoRoot,
-    summary: <GroupSummary group={group} onSelectStale={onSelectStale} />,
-    rows: group.rows,
-  }))
+function cleanupPhase(progress: CleanupProgress | null, repoRoot: string): string | null {
+  if (!progress) return null
+  const removed = progress.removed[repoRoot]
+  return removed === undefined ? 'Checking' : `Removed ${removed}`
 }
 
-/** "N worktrees in M workspaces. K can go.", without the workspaces for one repository. */
+interface TableView {
+  filter: VerdictFilter
+  folding: Folding
+  progress: CleanupProgress | null
+}
+
+/** A table group per workspace with a row the filter keeps. */
+function tableGroups(groups: WorktreeGroup[], view: TableView): DataTableGroup<ViewRow>[] {
+  const { filter, folding, progress } = view
+  return groups
+    .map((group) => {
+      const id = group.workspace.repoRoot
+      return {
+        id,
+        summary: <GroupSummary group={group} cleanupPhase={cleanupPhase(progress, id)} />,
+        rows: filter === 'all' ? group.rows : group.rows.filter((row) => hasVerdict(row, filter)),
+        collapsed: folding.folded.has(id),
+        onToggle: () => folding.toggle(id),
+      }
+    })
+    .filter((group) => group.rows.length > 0 || filter === 'all')
+}
+
+/** "N worktrees in M workspaces.", without the workspaces for one repository. */
 function summarySentence(groups: WorktreeGroup[], allWorkspaces: boolean): string {
   const rows = groups.flatMap((group) => group.rows)
   const where = allWorkspaces ? ` in ${groups.length} ${plural(groups.length, 'workspace')}` : ''
-  return `${rows.length} ${plural(rows.length, 'worktree')}${where}. ${rows.filter(isStaleRow).length} can go.`
+  return `${rows.length} ${plural(rows.length, 'worktree')}${where}.`
+}
+
+/** "2 of 7 worktrees are safe to remove.": the page's headline, from each row's verdict. */
+function safeSentence(groups: WorktreeGroup[]): string {
+  const rows = groups.flatMap((group) => group.rows)
+  const safe = rows.filter(isSafeRow).length
+  return `${safe} of ${rows.length} ${plural(rows.length, 'worktree')} ${plural(safe, 'is', 'are')} safe to remove.`
+}
+
+interface VerdictFilterBarProps {
+  rows: ViewRow[]
+  value: VerdictFilter
+  onChange: (value: VerdictFilter) => void
+}
+
+/** "All N" and a choice per verdict with its count. */
+function VerdictFilterBar({ rows, value, onChange }: VerdictFilterBarProps): React.JSX.Element {
+  const options = [
+    { value: 'all' as const, label: `All ${rows.length}` },
+    ...VERDICT_FILTERS.map((verdict) => ({
+      value: verdict,
+      label: `${verdict} ${rows.filter((row) => hasVerdict(row, verdict)).length}`,
+    })),
+  ]
+  return (
+    <SegmentedControl label="Show" size="sm" options={options} value={value} onChange={onChange} />
+  )
+}
+
+/** "Clean up now", or while it runs a spinner and "Cleaning up, X of Y workspaces". */
+function CleanupButton(props: {
+  progress: CleanupProgress | null
+  onCleanup: () => void
+}): React.JSX.Element {
+  const { progress } = props
+  if (!progress)
+    return (
+      <Button variant="primary" size="sm" icon={Trash2} onClick={props.onCleanup}>
+        Clean up now
+      </Button>
+    )
+  const done = Object.keys(progress.removed).length
+  return (
+    <Button variant="primary" size="sm" disabled aria-busy="true">
+      <LoaderCircle aria-hidden="true" className="tmui-button__icon tmui-spin" />
+      {`Cleaning up, ${done} of ${progress.total} ${plural(progress.total, 'workspace')}`}
+    </Button>
+  )
 }
 
 interface ToolbarProps {
+  headline: string
   summary: string
   selectedCount: number
+  safeCount: number
+  allFolded: boolean
+  progress: CleanupProgress | null
   onCleanup: () => void
   onRemove: () => void
+  onRemoveSafe: () => void
+  onToggleAll: () => void
   onRefresh: () => void
 }
 
@@ -451,22 +571,63 @@ function Toolbar(props: ToolbarProps): React.JSX.Element {
   return (
     <div className="wt-toolbar">
       <div className="wt-heading">
-        <h2 className="wt-title">Worktrees</h2>
         <span className="wt-muted">{props.summary}</span>
+        <h1 className="wt-title">{props.headline}</h1>
       </div>
-      <div className="wt-actions">
-        <Button variant="primary" size="sm" icon={Trash2} onClick={props.onCleanup}>
-          Clean up now
-        </Button>
-        {props.selectedCount > 0 && (
-          <Button variant="danger" size="sm" onClick={props.onRemove}>
-            {`Remove ${props.selectedCount}`}
-          </Button>
-        )}
-        <IconButton icon={RefreshCw} label="Refresh" size="sm" onClick={props.onRefresh} />
-      </div>
+      <ToolbarActions {...props} />
     </div>
   )
+}
+
+function ToolbarActions(props: ToolbarProps): React.JSX.Element {
+  return (
+    <div className="wt-actions">
+      <CleanupButton progress={props.progress} onCleanup={props.onCleanup} />
+      {props.safeCount > 0 && (
+        <Button variant="secondary" size="sm" onClick={props.onRemoveSafe}>
+          {`Remove ${props.safeCount} safe`}
+        </Button>
+      )}
+      {props.selectedCount > 0 && (
+        <Button variant="danger" size="sm" onClick={props.onRemove}>
+          {`Remove ${props.selectedCount}`}
+        </Button>
+      )}
+      <Button variant="ghost" size="sm" onClick={props.onToggleAll}>
+        {props.allFolded ? 'Expand all' : 'Collapse all'}
+      </Button>
+      <IconButton
+        icon={RefreshCw}
+        label="Refresh"
+        size="sm"
+        disabled={props.progress !== null}
+        onClick={props.onRefresh}
+      />
+    </div>
+  )
+}
+
+const FOLDED_KEY = 'worktrees.folded'
+
+function loadFolded(): ReadonlySet<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(FOLDED_KEY) ?? '[]') as string[])
+  } catch {
+    return new Set()
+  }
+}
+
+/** Which workspaces are folded, kept in localStorage so a fold outlives the view. */
+function useFolding(): Folding {
+  const [folded, setFolded] = useState<ReadonlySet<string>>(loadFolded)
+  useEffect(() => localStorage.setItem(FOLDED_KEY, JSON.stringify([...folded])), [folded])
+  const toggle = (repoRoot: string): void =>
+    setFolded((current) => {
+      const next = new Set(current)
+      if (!next.delete(repoRoot)) next.add(repoRoot)
+      return next
+    })
+  return { folded, toggle, setAll: (repoRoots) => setFolded(new Set(repoRoots)) }
 }
 
 function useSelection(): Selection {
@@ -478,9 +639,8 @@ function useSelection(): Selection {
       else next.delete(key)
       return next
     })
-  const add = (keys: string[]): void => setSelected((current) => new Set([...current, ...keys]))
   const clear = (): void => setSelected(new Set())
-  return { selected, toggle, add, clear }
+  return { selected, toggle, clear }
 }
 
 function useRemoval(clear: () => void, reload: GroupsState['reload']): RemovalState {
@@ -496,17 +656,46 @@ function useRemoval(clear: () => void, reload: GroupsState['reload']): RemovalSt
   return { removing, note, open: setRemoving, close: () => setRemoving(null), onRemoved }
 }
 
-/** "Clean up now": runs the rules in every group, counts the use, shows what happened and reloads. */
+interface CleanupAfter {
+  setReport: (report: ReportState) => void
+  reload: GroupsState['reload']
+}
+
+/** "Clean up now": runs the rules in every group, tells `onRan` as each ends, counts the use, shows
+ *  what happened and reloads without running the rules again. */
 async function cleanNow(
   repoRoots: string[],
-  setReport: (report: ReportState) => void,
-  reload: () => Promise<void>
+  onRan: (repoRoot: string, report: CleanupReport | null) => void,
+  after: CleanupAfter
 ): Promise<void> {
-  const reports = await Promise.all(repoRoots.map((r) => gitAPI.cleanupRun(r).catch(() => null)))
+  const reports = await Promise.all(
+    repoRoots.map(async (repoRoot) => {
+      const report = await gitAPI.cleanupRun(repoRoot).catch(() => null)
+      onRan(repoRoot, report)
+      return report
+    })
+  )
   const report = mergeReports(reports)
   recordUsage('worktree-cleanup', report ? {} : { failed: true })
-  if (report) setReport(report)
-  await reload()
+  if (report) after.setReport(report)
+  await after.reload(undefined, { runRules: false })
+}
+
+function useCleanup(after: CleanupAfter): CleanupState {
+  const [progress, setProgress] = useState<CleanupProgress | null>(null)
+  const onRan = (repoRoot: string, report: CleanupReport | null): void =>
+    setProgress(
+      (current) =>
+        current && {
+          ...current,
+          removed: { ...current.removed, [repoRoot]: report?.removed?.length ?? 0 },
+        }
+    )
+  const run = (repoRoots: string[]): void => {
+    setProgress({ total: repoRoots.length, removed: {} })
+    void cleanNow(repoRoots, onRan, after).finally(() => setProgress(null))
+  }
+  return { progress, run }
 }
 
 function ReportRow(props: { entry: CleanupReport['kept'][number]; removed: boolean }) {
@@ -547,32 +736,52 @@ interface ManagerViewProps {
   report: ReportState
   selection: Selection
   removal: RemovalState
-  onCleanup: () => void
+  cleanup: CleanupState
   onRefresh: () => void
 }
 
-/** The toolbar, the notes, the grouped table and the removal dialog. */
-function ManagerView(props: ManagerViewProps): React.JSX.Element {
+function toolbarProps(props: ManagerViewProps, folding: Folding): ToolbarProps {
   const { groups, selection, removal } = props
-  const selectedRows = groups
-    .flatMap((group) => group.rows)
-    .filter((row) => selection.selected.has(rowKey(row)))
-  const toolbar = {
+  const rows = groups.flatMap((group) => group.rows)
+  const selectedRows = rows.filter((row) => selection.selected.has(rowKey(row)))
+  const safeRows = rows.filter(isSafeRow)
+  const repoRoots = groups.map((group) => group.workspace.repoRoot)
+  const allFolded = repoRoots.length > 0 && repoRoots.every((id) => folding.folded.has(id))
+  return {
+    headline: safeSentence(groups),
     summary: summarySentence(groups, props.allWorkspaces),
     selectedCount: selectedRows.length,
-    onCleanup: props.onCleanup,
+    safeCount: safeRows.length,
+    allFolded,
+    progress: props.cleanup.progress,
+    onCleanup: () => props.cleanup.run(repoRoots),
     onRemove: () => removal.open(selectedRows),
+    onRemoveSafe: () => removal.open(safeRows),
+    onToggleAll: () => folding.setAll(allFolded ? [] : repoRoots),
     onRefresh: props.onRefresh,
   }
+}
+
+/** The toolbar, the notes, the verdict filter, the grouped table and the removal dialog. */
+function ManagerView(props: ManagerViewProps): React.JSX.Element {
+  const { groups, selection, removal } = props
+  const [filter, setFilter] = useState<VerdictFilter>('all')
+  const folding = useFolding()
+  const view = { filter, folding, progress: props.cleanup.progress }
   return (
     <div className="wt-view">
-      <Toolbar {...toolbar} />
+      <Toolbar {...toolbarProps(props, folding)} />
       {removal.note !== null && <RemovalNoteView note={removal.note} />}
       {props.report !== null && <CleanupReportView report={props.report} />}
+      <VerdictFilterBar
+        rows={groups.flatMap((group) => group.rows)}
+        value={filter}
+        onChange={setFilter}
+      />
       <DataTable
         label="Worktrees"
         columns={columnsFor(selection, removal.open)}
-        groups={tableGroups(groups, selection)}
+        groups={tableGroups(groups, view)}
         rowKey={rowKey}
       />
       {removal.removing !== null && (
@@ -590,6 +799,7 @@ export function WorktreeManager(props: WorktreeManagerProps): React.JSX.Element 
   const { groups, report, setReport, reload } = useWorktreeGroups(allWorkspaces, repoRoot)
   const selection = useSelection()
   const removal = useRemoval(selection.clear, reload)
+  const cleanup = useCleanup({ setReport, reload })
   if (!allWorkspaces && !repoRoot)
     return (
       <EmptyState
@@ -598,9 +808,7 @@ export function WorktreeManager(props: WorktreeManagerProps): React.JSX.Element 
         actions={[{ label: 'OK', onSelect: () => {} }]}
       />
     )
-  const repoRoots = groups.map((group) => group.workspace.repoRoot)
   const onRefresh = (): void => void reload()
-  const onCleanup = (): void => void cleanNow(repoRoots, setReport, () => reload())
-  const view = { groups, allWorkspaces, report, selection, removal, onCleanup, onRefresh }
+  const view = { groups, allWorkspaces, report, selection, removal, cleanup, onRefresh }
   return <ManagerView {...view} />
 }

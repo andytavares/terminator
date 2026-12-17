@@ -97,13 +97,67 @@ describe('TaskVaultView import', importTests)
 describe('CaptureModal', captureTests)
 describe('TaskVaultView sidebar', sidebarTests)
 describe('TaskVaultView sidebar actions', sidebarActionTests)
+describe('TaskVaultView this week rail', weekRailTests)
+describe('TaskVaultView in the app frame', topBarTabTests)
+
+function fromApp(source: unknown, data: unknown): void {
+  act(() => {
+    const event = new MessageEvent('message', { data })
+    Object.defineProperty(event, 'source', { value: source })
+    window.dispatchEvent(event)
+  })
+}
+
+function topBarTabTests() {
+  const app = { postMessage: vi.fn() }
+  beforeEach(() => vi.stubGlobal('parent', app))
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('hands its sections to the top bar and keeps only its tools', async () => {
+    await renderVaultView()
+    expect(app.postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'terminator:frame-tabs',
+        label: 'Vault sections',
+        current: 'daily',
+      }),
+      '*'
+    )
+    fromApp(app, { type: 'terminator:tabs-shown' })
+    const nav = within(screen.getByRole('navigation', { name: 'Vault' }))
+    expect(nav.queryByRole('button', { name: /^Inbox/ })).toBeNull()
+    expect(nav.getByRole('button', { name: 'Data tools' })).toBeTruthy()
+  })
+
+  it('opens the section picked in the top bar', async () => {
+    await renderVaultView()
+    fromApp(app, { type: 'terminator:select-tab', tab: 'projects' })
+    expect(useVaultNavStore.getState().activeView).toBe('projects')
+  })
+}
+
+function weekRailTests() {
+  it('puts the week and the inbox in a rail beside the day', async () => {
+    await renderVaultView()
+    const rail = screen.getByRole('complementary', { name: 'This week' })
+    expect(within(rail).getByRole('navigation', { name: 'This week' })).toBeTruthy()
+    expect(within(rail).getByRole('button', { name: '1 to process in the Inbox' })).toBeTruthy()
+  })
+
+  it('opens the inbox from the rail', async () => {
+    const user = userEvent.setup()
+    await renderVaultView()
+    await user.click(screen.getByRole('button', { name: '1 to process in the Inbox' }))
+    expect(useVaultNavStore.getState().activeView).toBe('inbox')
+  })
+}
 
 function viewLoadingTests() {
   it('loads today, the inbox count, contexts, and someday tasks', async () => {
     await renderVaultView()
     expect(useVaultDataStore.getState().inboxCount).toBe(1)
     expect(seen.daily.isToday).toBe(true)
-    expect(screen.getByTestId('calendar')).toBeTruthy()
+    expect(screen.queryByTestId('calendar')).toBeNull()
   })
 
   it('gives the daily log the stale threshold the vault answers with', async () => {
@@ -300,11 +354,11 @@ function toolbarTests() {
     expect(filter.textContent).toContain('All contexts')
   })
 
-  it('hides the calendar when its toolbar button is pressed', async () => {
+  it('opens the month calendar when its toolbar button is pressed', async () => {
     const user = userEvent.setup()
     await renderVaultView()
     await user.click(screen.getByRole('button', { name: 'Calendar' }))
-    expect(screen.queryByTestId('calendar')).toBeNull()
+    expect(screen.getByTestId('calendar')).toBeTruthy()
   })
 
   it('says when there are no contexts to filter by', async () => {
@@ -429,14 +483,14 @@ function sidebarTests() {
     }
     await renderVaultView()
     await screen.findByText('3')
-    const nav = within(screen.getByRole('navigation', { name: 'Task Vault' }))
+    const nav = within(screen.getByRole('navigation', { name: 'Vault' }))
     expect(nav.getByRole('button', { name: /^Today\s*2$/ })).toBeTruthy()
     expect(nav.getByRole('button', { name: /^Inbox\s*3$/ })).toBeTruthy()
   })
 
   it('drops the Today count while another day is on screen', async () => {
     await renderVaultView()
-    const nav = within(screen.getByRole('navigation', { name: 'Task Vault' }))
+    const nav = within(screen.getByRole('navigation', { name: 'Vault' }))
     await nav.findByRole('button', { name: /^Today\s*2$/ })
     act(() => useVaultNavStore.setState({ viewingDate: '2020-01-01' }))
     expect(nav.getByRole('button', { name: /^Today$/ })).toBeTruthy()
@@ -448,7 +502,7 @@ function sidebarActionTests() {
     const user = userEvent.setup()
     await renderVaultView()
     act(() => useVaultNavStore.setState({ activeView: 'archive' }))
-    const nav = within(screen.getByRole('navigation', { name: 'Task Vault' }))
+    const nav = within(screen.getByRole('navigation', { name: 'Vault' }))
     await user.click(nav.getByRole('button', { name: 'Data tools' }))
     expect(screen.getByRole('dialog', { name: 'Data tools' })).toBeTruthy()
   })

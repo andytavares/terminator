@@ -60,6 +60,7 @@ import {
 const terminalApi = {
   create: vi.fn<Window['electronAPI']['terminal']['create']>(),
   input: vi.fn<Window['electronAPI']['terminal']['input']>(),
+  reportChoicePrompt: vi.fn<Window['electronAPI']['terminal']['reportChoicePrompt']>(),
 }
 
 const sessionOf = (id: string): TerminalSession | undefined =>
@@ -535,6 +536,45 @@ describe('reading a choice prompt off the screen (054) — refreshes the latest 
     screenCursor = 2
     capturedCtorArgs[0].hooks!.onIdle!()
     expect(sessionOf('session-123')!.latestLine).toBe('14 passed, 2 failed')
+  })
+})
+
+describe('reading a choice prompt off the screen — tells main, so the phone can open on the ask', () => {
+  it('reports the prompt when the screen settles on one, and null once output moves', async () => {
+    await createTerminalSession(terminalRequest())
+    screenRows = PROMPT_ROWS
+    capturedCtorArgs[0].hooks!.onIdle!()
+    capturedCtorArgs[0].hooks!.onBusy!()
+    expect(terminalApi.reportChoicePrompt.mock.calls).toEqual([
+      ['session-123', PROMPT],
+      ['session-123', null],
+    ])
+  })
+
+  it('reports nothing when the screen settles again on the same prompt', async () => {
+    await createTerminalSession(terminalRequest())
+    screenRows = PROMPT_ROWS
+    capturedCtorArgs[0].hooks!.onIdle!()
+    capturedCtorArgs[0].hooks!.onIdle!()
+    expect(terminalApi.reportChoicePrompt).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('reading a choice prompt off the screen — tells main only of a change', () => {
+  it('reports nothing for a screen that never showed a prompt', async () => {
+    await createTerminalSession(terminalRequest())
+    screenRows = ['$ pnpm test', '']
+    capturedCtorArgs[0].hooks!.onIdle!()
+    capturedCtorArgs[0].hooks!.onBusy!()
+    expect(terminalApi.reportChoicePrompt).not.toHaveBeenCalled()
+  })
+
+  it('reports null when a keystroke answers the prompt', async () => {
+    await createTerminalSession(terminalRequest())
+    screenRows = PROMPT_ROWS
+    capturedCtorArgs[0].hooks!.onIdle!()
+    capturedCtorArgs[0].hooks!.onInput!('1')
+    expect(terminalApi.reportChoicePrompt).toHaveBeenLastCalledWith('session-123', null)
   })
 })
 

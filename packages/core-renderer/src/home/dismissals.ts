@@ -11,7 +11,6 @@ interface DismissalsState {
   markDone: (id: string) => void
   snooze: (id: string, until: number, signature: string) => void
   /** How many items were marked done on the local day of `now`. */
-  doneToday: (now: number) => number
 }
 
 function unexpired(entries: Dismissals, now: number): Dismissals {
@@ -20,17 +19,13 @@ function unexpired(entries: Dismissals, now: number): Dismissals {
   )
 }
 
-function sameLocalDay(a: number, b: number): boolean {
-  return new Date(a).toDateString() === new Date(b).toDateString()
-}
-
 function rememberDismissal(entries: Dismissals, id: string, entry: Dismissal): Dismissals {
   const next = unexpired({ ...entries, [id]: entry }, entry.at)
   writeStoredJson(DISMISSALS_KEY, next)
   return next
 }
 
-export const useDismissalsStore = create<DismissalsState>((set, get) => ({
+export const useDismissalsStore = create<DismissalsState>((set) => ({
   entries: unexpired(readStoredJson<Dismissals>(DISMISSALS_KEY, {}), Date.now()),
   markDone: (id) =>
     set((s) => ({ entries: rememberDismissal(s.entries, id, { kind: 'done', at: Date.now() }) })),
@@ -43,6 +38,4 @@ export const useDismissalsStore = create<DismissalsState>((set, get) => ({
         signature,
       }),
     })),
-  doneToday: (now) =>
-    Object.values(get().entries).filter((e) => e.kind === 'done' && sameLocalDay(e.at, now)).length,
 }))

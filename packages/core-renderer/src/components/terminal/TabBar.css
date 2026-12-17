@@ -21,49 +21,38 @@
 }
 
 .tab-bar--primary {
-  height: 36px;
+  flex-shrink: 0;
+  height: 26px;
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-radius-sm);
+  background: transparent;
 }
 
-/* ── Lane header: task lanes left, Terminal / extension tabs right ── */
+/* ── Top bar group: task lanes, then Terminal / extension tabs ── */
 .tab-bar-header {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding-right: 8px;
-  background: var(--tm-bg-base);
-  border-bottom: 1px solid var(--tm-border);
-  flex-shrink: 0;
+  min-width: 0;
 }
 
-/* A compact segmented switch, so the header stays one row. */
-.tab-bar-header .tab-bar--primary {
-  height: 24px;
-  flex-shrink: 0;
-  border: 1px solid var(--tm-border);
-  border-radius: var(--tm-radius-sm);
-}
-
-.tab-bar-header .tab-bar--primary .tab-bar__tab {
+/* A compact segmented switch in the top bar, so the stage holds one row of tabs. */
+.tab-bar--primary .tab-bar__tab {
   min-width: 0;
   padding: 0 10px;
-  font-size: var(--tm-font-size-xs);
 }
 
-.tab-bar-header .tab-bar--primary .tab-bar__tab:last-child {
+.tab-bar--primary .tab-bar__tab:last-child {
   border-right: none;
 }
 
-.tab-bar-header .tab-bar--primary .tab-bar__tab--active {
-  background: var(--tm-bg-card-hover);
-}
-
-.tab-bar-header .tab-bar--primary .tab-bar__tab--active::before {
-  display: none;
+.tab-bar--primary .tab-bar__tab--active {
+  background: var(--tm-bg-elevated);
 }
 
 /* ── Session sub-tab bar ──────────────────────────────────────── */
 .tab-bar--sessions {
-  height: 30px;
+  height: 36px;
   background: var(--tm-bg-base);
   border-bottom: 1px solid var(--tm-border);
 }
@@ -79,7 +68,7 @@
   cursor: pointer;
   border-right: 1px solid var(--tm-border);
   background: transparent;
-  color: var(--tm-text-secondary);
+  color: var(--tm-text-muted);
   font-size: var(--tm-font-size-xs);
   letter-spacing: 0.01em;
   white-space: nowrap;
@@ -90,50 +79,39 @@
   position: relative;
 }
 
-/* Primary tabs are slightly bolder */
+/* Primary tabs: Terminal and the tabs extensions add to a branch. */
 .tab-bar--primary .tab-bar__tab {
   font-size: var(--tm-font-size-sm);
-  font-weight: 500;
-  min-width: 80px;
 }
 
-/* Session sub-tabs are smaller */
+/* Session sub-tabs: a terminal each, in the mono face. */
 .tab-bar--sessions .tab-bar__tab {
+  font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
   min-width: 100px;
-  padding: 0 10px;
+  padding: 0 12px;
 }
 
 .tab-bar__tab:hover {
-  background: var(--tm-bg-elevated);
   color: var(--tm-text-primary);
 }
 
 .tab-bar__tab--active {
-  background: var(--tm-bg-base);
+  background: transparent;
   color: var(--tm-text-primary);
+  font-weight: 550;
 }
 
-/* Active indicator: top accent on primary tabs */
-.tab-bar--primary .tab-bar__tab--active::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: var(--ws-color, var(--tm-accent));
-}
-
-/* Active indicator: bottom accent on session sub-tabs */
+/* The active terminal tab is marked by an ink underline, never a fill or a colour. */
 .tab-bar--sessions .tab-bar__tab--active::after {
   content: '';
   position: absolute;
   bottom: 0;
-  left: 0;
-  right: 0;
+  left: 10px;
+  right: 10px;
   height: 2px;
-  background: var(--ws-color, var(--tm-accent));
+  border-radius: 1px;
+  background: var(--tm-ink);
 }
 
 .tab-bar__title {
@@ -211,7 +189,6 @@
 
 .tab-bar__new-tab:hover {
   color: var(--tm-text-primary);
-  background: var(--tm-bg-elevated);
 }
 
 /* ── Drag-over indicator on session tabs ─────────────────────── */
@@ -299,7 +276,7 @@
    tabs existed. It scrolls now, and the edge is shaded so it reads as cut off. */
 .tab-bar--scrollable {
   overflow-x: auto;
-  scrollbar-width: thin;
+  scrollbar-width: none;
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
   mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
 }

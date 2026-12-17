@@ -32,9 +32,11 @@ import { ReviewPlan } from './ReviewPlan'
 import { useReviewGuide } from '../../hooks/useReviewGuide'
 import { PropertiesRail } from './PropertiesRail'
 import { overviewTotals } from './overview-signals'
+import { ReviewEffortText } from './ReviewEffortText'
 import './pr-overview.css'
 import type { PrReviewDetail, IssueComment } from '../../schemas/pr-review.schema'
 import { choose } from '../text'
+import { checkState } from '../../review/review-state'
 
 interface Props {
   repoRoot: string
@@ -293,7 +295,12 @@ function OverviewHeader(header: HeaderProps) {
     <DecisionBar
       title={pr.title}
       prNumber={pr.number}
-      states={<StateTag state="neutral" label={STATE_LABEL[state]} />}
+      states={
+        <>
+          <StateTag state="neutral" label={STATE_LABEL[state]} />
+          <ReviewEffortText size={overviewTotals(pr)} />
+        </>
+      }
       branch={`${pr.headRefName} → ${pr.baseRefName}`}
       actions={
         <>
@@ -306,6 +313,19 @@ function OverviewHeader(header: HeaderProps) {
       onClose={header.props.onClose}
       closeLabel="Close"
     />
+  )
+}
+
+/** "3 files change, +85 −32, in 1 chapter.": the size of the change, as the page's headline. */
+function OverviewHeadline({ pr }: { pr: PrReviewDetail }) {
+  const { fileCount, additions, deletions } = overviewTotals(pr)
+  const chapters = pr.chapters.length
+  return (
+    <p className="pr-overview-headline">
+      {fileCount.toLocaleString('en-US')} {plural(fileCount, 'file')} change, +
+      {additions.toLocaleString('en-US')} −{deletions.toLocaleString('en-US')}, in {chapters}{' '}
+      {plural(chapters, 'chapter')}.
+    </p>
   )
 }
 
@@ -360,6 +380,43 @@ function Reading({ text, className, expandLabel }: ReadingProps) {
   )
 }
 
+type CheckState = NonNullable<PrReviewDetail['statusChecks']>[number]['state']
+
+const CHECK_WORDS: Record<CheckState, string> = {
+  pass: 'Passed',
+  fail: 'Failed',
+  pending: 'Running',
+  skipped: 'Skipped',
+  unknown: 'Unknown',
+}
+
+/** Each check on its own hairline row: a dot for its state, then its name. */
+function ChecksSection({ pr }: { pr: PrReviewDetail }) {
+  const checks = pr.statusChecks ?? []
+  if (checks.length === 0) return null
+  return (
+    <section className="pr-overview-section">
+      <div className="pr-overview-section-head">
+        <h2>Checks</h2>
+        <span className="pr-overview-byline">{checks.length}</span>
+      </div>
+      <ul className="pr-overview-checks" aria-label="Checks">
+        {checks.map((check) => (
+          <li key={check.name}>
+            <span
+              className="rd-dot"
+              data-state={checkState(check.state)}
+              role="img"
+              aria-label={CHECK_WORDS[check.state]}
+            />
+            {check.name}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 function DescriptionSection({ pr }: { pr: PrReviewDetail }) {
   return (
     <section className="pr-overview-section">
@@ -403,6 +460,7 @@ function ChangeContent(props: OverviewBodyProps & { summary: Summary }) {
         onStartAt={props.onStartReview}
       />
       <DescriptionSection pr={pr} />
+      <ChecksSection pr={pr} />
     </div>
   )
 }
@@ -590,6 +648,7 @@ export function PrOverviewPanel(props: Props) {
   return (
     <div className="pr-overview">
       <OverviewHeader props={props} actions={actions} label={label} />
+      <OverviewHeadline pr={pr} />
       <PrStatusStrip pr={pr} actions={actions} />
       <OverviewBody
         key={pr.number}

@@ -2,11 +2,10 @@ import type React from 'react'
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 
 const SIDEBAR_WIDTH_KEY = 'terminator.sidebar.width'
-// The branch row carries name, state, worktree marker and change statistics.
-// 260px truncated a 30-character branch name to uselessness, which is the
-// ambiguity this feature exists to remove (research R3).
-const DEFAULT_WIDTH = 300
-const MIN_WIDTH = 200
+// The deck's width in the "Night and day" design (ADR 175); dragging it wider
+// still gives a long branch name room.
+const DEFAULT_WIDTH = 252
+const MIN_WIDTH = 220
 const MAX_WIDTH = 480
 
 const clampWidth = (width: number): number => Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, width))
@@ -41,6 +40,8 @@ export function useSidebarWidth() {
 
   useEffect(() => {
     widthRef.current = width
+    // What sits beside the deck, like the Alerts panel, lines up with it through this variable.
+    document.documentElement.style.setProperty('--sidebar-w', `${width}px`)
   }, [width])
 
   const commit = useCallback((next: number) => {

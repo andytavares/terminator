@@ -155,7 +155,7 @@ describe('TerminalRow — work item — dismissing the menu', () => {
     const onLinkIssue = vi.fn()
     renderRow({}, { onLinkIssue })
     fireEvent.contextMenu(row())
-    expect(screen.getByRole('menu', { name: 'Actions' })).toBeTruthy()
+    expect(screen.getByRole('menu', { name: 'Terminal 1' })).toBeTruthy()
     await user.click(document.body)
     expect(screen.queryByRole('menu')).toBeNull()
     expect(onLinkIssue).not.toHaveBeenCalled()

@@ -54,7 +54,6 @@ const DEFAULT_SETTINGS: GlobalSettings = {
   ui: {
     hasSeenWelcome: false,
     editor: '',
-    hideSidebarOnHome: true,
     nameSessionsFromPrompt: true,
     showUsageTab: true,
     sidebarMode: 'tree',
@@ -255,7 +254,6 @@ const GLOBAL_SAVES = [
   ['updateWorktreeBaseDir', ['/my/worktrees'], { git: { worktreeBaseDir: '/my/worktrees' } }],
   ['markWelcomeSeen', [], { ui: { hasSeenWelcome: true } }],
   ['updateShowMetricsBar', [true], { ui: { showMetricsBar: true } }],
-  ['updateHideSidebarOnHome', [false], { ui: { hideSidebarOnHome: false } }],
   ['updateShowUsageTab', [false], { ui: { showUsageTab: false } }],
   ['updateSidebarMode', ['inbox'], { ui: { sidebarMode: 'inbox' } }],
   ['updatePromptForName', [true], { terminal: { promptForName: true } }],

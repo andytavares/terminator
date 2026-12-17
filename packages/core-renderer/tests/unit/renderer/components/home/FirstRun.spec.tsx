@@ -20,7 +20,7 @@ vi.mock('../../../../../src/components/home/HomeFooter', () => ({
 }))
 vi.mock('../../../../../src/components/sidebar/CreateWorkspaceDialog', () => ({
   CreateWorkspaceDialog: (props: { onClose: () => void }) => (
-    <div role="dialog" aria-label="Create Workspace">
+    <div role="dialog" aria-label="Add a workspace">
       <button onClick={props.onClose}>Close dialog</button>
     </div>
   ),
@@ -74,7 +74,7 @@ describe('Home first run actions', () => {
   it('opens the Create workspace dialog from Add workspace and closes it again', async () => {
     renderBody()
     await userEvent.click(screen.getByRole('button', { name: 'Add workspace' }))
-    expect(screen.getByRole('dialog', { name: 'Create Workspace' })).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'Add a workspace' })).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Close dialog' }))
     expect(screen.queryByRole('dialog')).toBeNull()
   })

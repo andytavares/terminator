@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { dayLoadLabel, isOverdue, shortDay, weekOf } from '../../src/state/calendar-load'
+import {
+  dayLoadLabel,
+  isOverdue,
+  shortDay,
+  weekDaySummary,
+  weekOf,
+} from '../../src/state/calendar-load'
 
 // The cell said only its own date, which the grid already shows — so a month of
 // dots could not be read without clicking into every day.
@@ -73,5 +79,30 @@ describe('shortDay', () => {
   it('names the day and its number, without the year', () => {
     expect(shortDay('2026-09-05')).toMatch(/^Sat\b/)
     expect(shortDay('2026-09-05')).not.toContain('2026')
+  })
+})
+
+describe('weekDaySummary', () => {
+  it('says nothing is due on an empty day', () => {
+    expect(weekDaySummary([])).toBe('Nothing due')
+  })
+
+  it('counts the open tasks of a day, by their counts', () => {
+    expect(
+      weekDaySummary([
+        { status: 'open', count: 2 },
+        { status: 'blocked', count: 1 },
+        { status: 'done', count: 4 },
+      ])
+    ).toBe('3 open')
+  })
+
+  it('counts a finished day as done', () => {
+    expect(
+      weekDaySummary([
+        { status: 'done', count: 3 },
+        { status: 'migrated', count: 1 },
+      ])
+    ).toBe('4 done')
   })
 })

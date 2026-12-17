@@ -170,12 +170,11 @@ describe('ReviewDashboard', () => {
 })
 
 describe('ReviewDashboard — decision bar, lanes and legend', () => {
-  it('states how many need you in the decision bar, in place of the need-you banner', async () => {
+  it('states how many need you once, as the page headline', async () => {
     mockInvoke({ prs: [pr210, pr212], login: 'andytavares', fetchedAt: new Date().toISOString() })
     render(<ReviewDashboard />)
     await screen.findByTestId('row-210')
-    const bar = screen.getByTestId('dashboard-bar')
-    expect(within(bar).getByText('2 pull requests need you')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('2 pull requests need you')
     expect(screen.getAllByText(/need you$/)).toHaveLength(1)
   })
 
@@ -261,6 +260,25 @@ describe('ReviewDashboard — repository name on the second line', () => {
     render(<ReviewDashboard />)
     const single = await screen.findByTestId('row-210')
     expect(within(single).getByTestId('pr-meta').textContent).not.toContain('terminator')
+  })
+})
+
+describe('ReviewDashboard — the repository filter', () => {
+  const apiPr = makePr({
+    repo: 'acme/api',
+    localRepoRoot: '/repo/api',
+    number: 400,
+    title: 'Other repo PR',
+  })
+
+  it('narrows the rows to the repository chosen in the filter', async () => {
+    const user = userEvent.setup()
+    mockInvoke({ prs: [pr210, apiPr], login: 'a', fetchedAt: new Date().toISOString() })
+    render(<ReviewDashboard />)
+    await screen.findByTestId('row-210')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Repository' }), 'acme/api')
+    expect(screen.queryByTestId('row-210')).toBeNull()
+    expect(screen.getByTestId('row-400')).toBeTruthy()
   })
 })
 
