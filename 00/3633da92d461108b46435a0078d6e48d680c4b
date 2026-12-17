@@ -1,0 +1,211 @@
+packages/core-renderer/src/components/terminal/LaneSwitcher.css
+  s_8a9a621cf03f04::t_f888f5ce708549 14
+extensions/git-integration/src/components/pr-review/agent-panel.css
+  s_8a9a621cf03f04::t_f888f5ce708549 19
+packages/core-renderer-remote/src/Login.css
+  s_8a9a621cf03f04::t_f888f5ce708549 84
+packages/extension-ui/src/settings-fields.css
+  s_8a9a621cf03f04::t_f888f5ce708549 9,17,39
+packages/core-renderer/src/components/settings/QuickActionsSettings.css
+  s_8a9a621cf03f04::t_f888f5ce708549 31
+packages/extension-ui/src/ask-sheet.css
+  s_8a9a621cf03f04::t_f888f5ce708549 37,54,105,148
+packages/core-renderer-remote/src/components/MobileTerminalList.tsx
+  s_8a9a621cf03f04::t_4779d785bb1d6d 6,300
+extensions/foundry/src/components/factory/hall.css
+  s_8a9a621cf03f04::t_f888f5ce708549 44
+  s_8a9a621cf03f04::t_0a7b446f74765a 42
+packages/core-renderer/src/components/AlertBadge.css
+  s_8a9a621cf03f04::t_f888f5ce708549 12
+  s_8a9a621cf03f04::t_0a7b446f74765a 9-10
+packages/core-renderer/src/components/home/StartWork.css
+  s_8a9a621cf03f04::t_f888f5ce708549 209,244,265,272,396
+packages/core-renderer/src/components/NotificationPanel.css
+  s_8a9a621cf03f04::t_f888f5ce708549 39,127,203,214
+packages/core-renderer/src/components/agent/Composer.css
+  s_8a9a621cf03f04::t_f888f5ce708549 140,154
+packages/core-renderer/src/components/screen-chrome.css
+  s_8a9a621cf03f04::t_f888f5ce708549 28,139
+packages/extension-ui/tests/unit/tokens.spec.ts
+  s_8a9a621cf03f04::t_c7c91c051af0c1 84-85
+  s_8a9a621cf03f04::t_2eb4952d1b7e85 83,86-90
+packages/core-renderer/src/components/sidebar/UnifiedSidebar.css
+  s_8a9a621cf03f04::t_f888f5ce708549 130,153
+extensions/git-integration/src/components/git-integration.css
+  s_8a9a621cf03f04::t_f888f5ce708549 174,213,238,387,585,618,638
+extensions/git-integration/src/components/pr-review/review-stream.css
+  s_8a9a621cf03f04::t_f888f5ce708549 40,45
+packages/core-renderer/src/components/environments/AgentEnvironmentLine.css
+  s_8a9a621cf03f04::t_f888f5ce708549 47
+packages/core-renderer/src/components/usage/UsageScreen.css
+  s_8a9a621cf03f04::t_f888f5ce708549 42,114,159,187
+packages/extension-ui/src/ask-dock.css
+  s_8a9a621cf03f04::t_f888f5ce708549 59,77
+packages/core-renderer/src/components/sidebar/Deck.css
+  s_8a9a621cf03f04::t_f888f5ce708549 23
+packages/core-renderer/src/components/sidebar/SidebarMenu.css
+  s_8a9a621cf03f04::t_f888f5ce708549 53
+extensions/foundry/src/components/foundry.css
+  s_8a9a621cf03f04::t_f888f5ce708549 17,101,129,167,229,278,352,423,485,522,532,584,697,802,1039,1059,1333,1394,1415,1433,1534,1590,1689,1729,1802,1974,2008,2066,2138,2336,2371,2462,2550,2649,2777,3124,3220,3320,3382,3402,3999,4162
+packages/core-renderer/src/components/session/StateChip.css
+  s_8a9a621cf03f04::t_f888f5ce708549 63
+packages/core-renderer/src/components/sidebar/BranchRow.css
+  s_8a9a621cf03f04::t_f888f5ce708549 167,192
+packages/core-renderer/src/components/handoffs/HandoffsScreen.css
+  s_8a9a621cf03f04::t_f888f5ce708549 54,59
+extensions/task-vault/src/components/task-vault.css
+  s_8a9a621cf03f04::t_f888f5ce708549 72,159,242,348,414,534,561,649,677,723,867,926,965,1017,1040,1086,1095,1152,1181,1312,1323,1330,1344,1414,1422,1441,1463,1522,1682,1698,1784,1797,1829,1906,1950,2027,2079,2145,2196,2343,2418,2504,2728,2741,2789,2796,2829,3057,3070,3109,3115,3146,3218,3260,3328,3374,3564,3594,3602,3710,3968
+packages/core-renderer/src/components/overview/OverviewScreen.css
+  s_8a9a621cf03f04::t_f888f5ce708549 104,117
+packages/core-renderer/src/components/QuickActions.css
+  s_8a9a621cf03f04::t_f888f5ce708549 59,106,267
+packages/core-renderer/src/components/agent/ContextRail.css
+  s_8a9a621cf03f04::t_f888f5ce708549 27,32
+packages/core-renderer/src/components/agent/QuestionsBand.css
+  s_8a9a621cf03f04::t_f888f5ce708549 16,32,37,67
+packages/core-renderer/src/components/settings/ExtensionsSection.tsx
+  s_8a9a621cf03f04::t_596738800dd438 204
+extensions/git-integration/src/components/pr-review/inline-comment.css
+  s_8a9a621cf03f04::t_f888f5ce708549 21,49
+packages/core-renderer/src/components/sidebar/dialog-fields.css
+  s_8a9a621cf03f04::t_f888f5ce708549 11
+packages/core-renderer-remote/src/mobile.css
+  s_8a9a621cf03f04::t_596738800dd438 124-126
+  s_8a9a621cf03f04::t_f888f5ce708549 38,84,93,128,183,192,216,230,330,419
+extensions/git-integration/src/components/pr-review/review-header.css
+  s_8a9a621cf03f04::t_f888f5ce708549 38
+extensions/git-integration/src/components/pr-review/review-chrome.css
+  s_8a9a621cf03f04::t_f888f5ce708549 21,126
+packages/core-renderer/src/components/environments/EnvironmentsScreen.css
+  s_8a9a621cf03f04::t_f888f5ce708549 53,119
+packages/core-renderer/src/components/tasks/AddToTaskDialog.css
+  s_8a9a621cf03f04::t_f888f5ce708549 26
+extensions/git-integration/src/components/pr-review/brief-card.css
+  s_8a9a621cf03f04::t_f888f5ce708549 25
+packages/core-renderer/src/components/settings/IntegrationsSettings.css
+  s_8a9a621cf03f04::t_f888f5ce708549 53
+extensions/git-integration/src/components/pr-review/diff-pane/file-header.css
+  s_8a9a621cf03f04::t_f888f5ce708549 43,88
+packages/core-renderer/src/shell/ShellTopBar.css
+  s_8a9a621cf03f04::t_f888f5ce708549 10
+extensions/notepad/src/editor/NoteEditor.tsx
+  s_8a9a621cf03f04::t_c48e0365296e8d 89-90
+  s_8a9a621cf03f04::t_1b56c05202501e 43,91
+  s_8a9a621cf03f04::t_c7c91c051af0c1 80-88
+extensions/git-integration/src/components/worktrees/worktrees.css
+  s_8a9a621cf03f04::t_f888f5ce708549 32,70
+packages/core-renderer/src/components/home/ScheduledView.css
+  s_8a9a621cf03f04::t_f888f5ce708549 30,49,71
+extensions/git-integration/src/components/pr-review/pr-review.css
+  s_8a9a621cf03f04::t_f888f5ce708549 181,209,293,369,471
+packages/core-renderer/src/components/integrations/LinkIssueDialog.css
+  s_8a9a621cf03f04::t_f888f5ce708549 40
+packages/core-renderer-remote/src/headline.css
+  s_8a9a621cf03f04::t_4779d785bb1d6d 1-9
+packages/core-renderer/src/components/handoffs/HandoffReader.css
+  s_8a9a621cf03f04::t_f888f5ce708549 24,166,214,287
+packages/core-renderer/src/components/overview/WallTile.css
+  s_8a9a621cf03f04::t_f888f5ce708549 72
+extensions/git-integration/src/components/pr-review/DecisionBar.tsx
+  s_8a9a621cf03f04::t_596738800dd438 29
+extensions/git-integration/src/components/pr-review/review-inspector.css
+  s_8a9a621cf03f04::t_f888f5ce708549 23,67,74,110,141
+extensions/notepad/src/components/notepad.css
+  s_8a9a621cf03f04::t_f888f5ce708549 205,543,653,791,916,923,963,1020,1098,1130,1186,1196,1248,1406,1715,1791,2011,2045,2072
+extensions/git-integration/src/components/pr-review/review-plan.css
+  s_8a9a621cf03f04::t_f888f5ce708549 10,93,98
+packages/extension-ui/src/top-bar.css
+  s_8a9a621cf03f04::t_f888f5ce708549 30
+packages/core-renderer/src/components/settings/SettingsPanel.css
+  s_8a9a621cf03f04::t_f888f5ce708549 40,103,298,449,604
+packages/core-renderer/src/components/home/TasksBody.css
+  s_8a9a621cf03f04::t_f888f5ce708549 24,86,104,157
+packages/core-renderer/src/components/home/ThreadDrawer.css
+  s_8a9a621cf03f04::t_f888f5ce708549 34,41,51,86,189,253
+packages/core-renderer/src/components/terminal/TabBar.css
+  s_8a9a621cf03f04::t_f888f5ce708549 102,139
+packages/core-renderer/src/components/agent/AgentView.css
+  s_8a9a621cf03f04::t_f888f5ce708549 178,337,800,1183
+extensions/notepad/src/components/NoteWindowView.tsx
+  s_8a9a621cf03f04::t_596738800dd438 211
+packages/core-renderer/src/components/ErrorBoundary.tsx
+  s_8a9a621cf03f04::t_c48e0365296e8d 80
+  s_8a9a621cf03f04::t_c7c91c051af0c1 81-85
+packages/core-renderer/src/components/sidebar/InboxSidebar.css
+  s_8a9a621cf03f04::t_f888f5ce708549 73,77,268
+packages/core-renderer/src/components/integrations/issue-sections.css
+  s_8a9a621cf03f04::t_f888f5ce708549 24,55
+extensions/remote-control/src/components/remote-control-view.css
+  s_8a9a621cf03f04::t_f888f5ce708549 24,114,231,286
+extensions/git-integration/src/components/contributions/contributions.css
+  s_8a9a621cf03f04::t_f888f5ce708549 25,161
+extensions/git-integration/src/components/pr-review/readiness-strip.css
+  s_8a9a621cf03f04::t_f888f5ce708549 49,91,95
+extensions/git-integration/src/components/pr-review/review-dashboard.css
+  s_8a9a621cf03f04::t_f888f5ce708549 24,44,163,208,224,229,320,430,436
+packages/core-renderer/src/components/environments/EnvironmentPanel.css
+  s_8a9a621cf03f04::t_f888f5ce708549 45,60,134
+packages/core-renderer/src/components/home/FirstRun.css
+  s_8a9a621cf03f04::t_f888f5ce708549 18,63,77
+packages/core-renderer/src/components/sidebar/RepoHeader.css
+  s_8a9a621cf03f04::t_f888f5ce708549 31,104
+extensions/git-integration/src/components/merge-flow/merge-flow.css
+  s_8a9a621cf03f04::t_f888f5ce708549 69,121,149,155,189,252,361,518,523,640,697,775,816,829,929,952,970
+  s_8a9a621cf03f04::t_1b56c05202501e 882
+packages/core-renderer-remote/src/App.tsx
+  s_8a9a621cf03f04::t_4779d785bb1d6d 4,27
+extensions/git-integration/src/components/pr-review/pr-overview.css
+  s_8a9a621cf03f04::t_f888f5ce708549 22,134,220,228,259,268,338
+packages/core-renderer/src/components/sidebar/MoveSessionDialog.css
+  s_8a9a621cf03f04::t_f888f5ce708549 24
+packages/extension-ui/src/desk.css
+  s_8a9a621cf03f04::t_1b56c05202501e 172
+  s_8a9a621cf03f04::t_f888f5ce708549 139,162,167,178,295,317
+packages/core-renderer/src/styles.css
+  s_8a9a621cf03f04::t_f888f5ce708549 228
+packages/extension-ui/src/extension-ui.css
+  s_8a9a621cf03f04::t_596738800dd438 1308-1314
+  s_8a9a621cf03f04::t_f888f5ce708549 102,209,379,736,801,877,933,1012,1071,1276
+packages/core-renderer/src/components/sidebar/AppBand.css
+  s_8a9a621cf03f04::t_f888f5ce708549 126
+packages/extension-ui/src/tool-card.css
+  s_8a9a621cf03f04::t_f888f5ce708549 39,92
+packages/core-renderer/src/components/home/Tasks.css
+  s_8a9a621cf03f04::t_f888f5ce708549 32,56,124,135
+packages/core-renderer/src/components/AboutDialog.css
+  s_8a9a621cf03f04::t_f888f5ce708549 21,48,62
+packages/core-renderer/src/components/handoffs/HandoffRow.css
+  s_8a9a621cf03f04::t_f888f5ce708549 45,76
+packages/core-renderer/src/components/home/Insights.css
+  s_8a9a621cf03f04::t_f888f5ce708549 18,86,104
+packages/core-renderer/src/components/agent/ChatContext.css
+  s_8a9a621cf03f04::t_f888f5ce708549 19,63,82
+packages/core-renderer/src/components/home/YourMove.css
+  s_8a9a621cf03f04::t_f888f5ce708549 18,93
+extensions/git-integration/src/components/shared-chrome.css
+  s_8a9a621cf03f04::t_f888f5ce708549 20,40
+extensions/git-integration/src/components/pr-review/properties-rail.css
+  s_8a9a621cf03f04::t_f888f5ce708549 21,28
+packages/core-renderer/src/components/task-switcher/TaskSwitcher.css
+  s_8a9a621cf03f04::t_f888f5ce708549 35,55
+packages/core-renderer/src/components/LogWindow.css
+  s_8a9a621cf03f04::t_0a7b446f74765a 97,101,122,125,128,139,142
+  s_8a9a621cf03f04::t_1b56c05202501e 7,102,119
+  s_8a9a621cf03f04::t_f888f5ce708549 37,113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "003633da92d461108b46435a0078d6e48d680c4b",
+  "prompts": {},
+  "sessions": {
+    "s_8a9a621cf03f04": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "766b92fc-6229-41a1-b3d7-8f9e71564078",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
