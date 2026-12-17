@@ -1,0 +1,111 @@
+extensions/task-vault/src/components/WeekStrip.tsx
+  s_7700bf67abda57::t_b0b90a7e6d4103 1-3,5-34,36-71
+  s_7700bf67abda57::t_25f2129e743e2d 35
+  s_7700bf67abda57::t_5220d2ce65f669 4
+extensions/task-vault/src/components/calendar-data.ts
+  s_7700bf67abda57::t_5220d2ce65f669 1-38
+extensions/notepad/src/components/NoteList.tsx
+  s_7700bf67abda57::t_4e8ad9afe2570d 424
+extensions/remote-control/tests/unit/renderer/RemoteControlView.spec.tsx
+  s_7700bf67abda57::t_30d4bbb095e0ab 304,317,329-357,365-371
+  s_7700bf67abda57::t_12a3badb9573f5 294,326-328
+  s_7700bf67abda57::t_ef54609402c88f 319
+  s_7700bf67abda57::t_ebeaee34ace1d4 284-291,307-308,318
+extensions/task-vault/tests/components/calendar-load.spec.ts
+  s_7700bf67abda57::t_ba16dde5c9e4f2 2-8,84-107
+  s_7700bf67abda57::t_606d01d562891e 108
+extensions/remote-control/src/server/connected-devices.ts
+  s_7700bf67abda57::t_88fbae50ad6c35 1-2,17,19-20,24-38,77,102,107
+extensions/remote-control/src/server/remote-server.ts
+  s_7700bf67abda57::t_ae4c6a07f6d2b0 311
+extensions/notepad/manifest.json
+  s_7700bf67abda57::t_3b0d0f0583fe76 13
+extensions/remote-control/src/server/routes/terminal.routes.ts
+  s_7700bf67abda57::t_ae4c6a07f6d2b0 7,10,38-39,308-312,331-335,351
+  s_7700bf67abda57::t_163eb6466d78aa 161-162
+  s_7700bf67abda57::t_e35c27bed65d5f 163
+extensions/task-vault/src/components/TaskVaultView.tsx
+  s_7700bf67abda57::t_9d386b8896bf41 31,783
+  s_7700bf67abda57::t_bc474c779a25cd 710,714-715,717-718
+  s_7700bf67abda57::t_25f2129e743e2d 38
+  s_7700bf67abda57::t_4036602b321391 711-713,716,762
+  s_7700bf67abda57::t_ebf57371506ce1 719-721
+extensions/task-vault/src/components/CalendarDrawer.tsx
+  s_7700bf67abda57::t_b0b90a7e6d4103 265
+  s_7700bf67abda57::t_5220d2ce65f669 9,11
+extensions/notepad/tests/unit/global-tab-manifest.spec.ts
+  s_7700bf67abda57::t_f9495eaf2420fd 5-6,9
+extensions/remote-control/src/components/RemoteControlView.tsx
+  s_7700bf67abda57::t_e2bbf5adc843cf 259-268,271,276-277,280-308,310-314,334,368,380-392,419
+  s_7700bf67abda57::t_12a3badb9573f5 4-12,59,114-121,148,230-252,257-258,400-409,417-418
+  s_7700bf67abda57::t_533f55e5cfa679 393-395,420-422
+extensions/task-vault/manifest.json
+  s_7700bf67abda57::t_3b0d0f0583fe76 3,11,13,30,37
+extensions/task-vault/tests/index.spec.ts
+  s_7700bf67abda57::t_12a3badb9573f5 95,102,117,122
+  s_7700bf67abda57::t_7c7baba7a09bf6 123-145
+extensions/notepad/src/components/notepad.css
+  s_7700bf67abda57::t_390bee267af0bc 39-40,174,537
+  s_7700bf67abda57::t_b2a1a15a3f51e6 14,23,856-859
+extensions/task-vault/src/components/task-vault.css
+  s_7700bf67abda57::t_9c7f746661c02a 9-18,1122,3471-3472,3474,3905-3974
+  s_7700bf67abda57::t_de265992d9a4dc 1,21,29,1084-1085,1087,1089,1091-1094,1097,1102,1104,1106-1109,1216,1219,1234-1235,1238-1239,3610-3612,3614,3617,3624
+extensions/task-vault/tests/components/WeekStrip.spec.tsx
+  s_7700bf67abda57::t_ba16dde5c9e4f2 1-2,4-38,40-55
+  s_7700bf67abda57::t_bc474c779a25cd 3,39
+extensions/notepad/tests/unit/editor/editorColumn.spec.ts
+  s_7700bf67abda57::t_55e13a57e9107d 1-31
+extensions/remote-control/tests/unit/terminal.routes.spec.ts
+  s_7700bf67abda57::t_7a782d32ac1d5e 36-37,104-119
+  s_7700bf67abda57::t_bc474c779a25cd 103
+  s_7700bf67abda57::t_64b2c446c613e8 123-134
+  s_7700bf67abda57::t_c5a62f0bef224d 120-122,135-137
+extensions/task-vault/src/state/calendar-load.ts
+  s_7700bf67abda57::t_b0b90a7e6d4103 56-63
+extensions/task-vault/src/components/VaultNav.tsx
+  s_7700bf67abda57::t_9d386b8896bf41 1-50,55,60-66
+  s_7700bf67abda57::t_7850a4feeb4e56 59
+  s_7700bf67abda57::t_66d5739489dad9 51-54,56-58
+extensions/remote-control/tests/unit/connected-devices.spec.ts
+  s_7700bf67abda57::t_30d4bbb095e0ab 2-6,21-23,214-256
+extensions/remote-control/src/components/remote-control-view.css
+  s_7700bf67abda57::t_64bbd8f861a5f2 31-34,36,41,43,54,96-110,113,115,131-163,166,169,171,174-175,217,224-225,230,240-247,250,260,265-282,289-296,305
+extensions/task-vault/index.html
+  s_7700bf67abda57::t_854231bff84572 6
+extensions/task-vault/package.json
+  s_7700bf67abda57::t_690650dd10da6e 5
+extensions/task-vault/src/components/DailyLog.tsx
+  s_7700bf67abda57::t_122ad9fc471e91 240,439
+extensions/task-vault/src/components/InboxView.tsx
+  s_7700bf67abda57::t_f329aa6ace3e5b 138
+extensions/task-vault/src/home/feed.ts
+  s_7700bf67abda57::t_92b9a97ee4512c 27,51
+extensions/task-vault/src/home/publisher.ts
+  s_7700bf67abda57::t_2ce6843125949f 56
+extensions/task-vault/src/index.ts
+  s_7700bf67abda57::t_4dd1be761e8bfb 194,258,286,315
+extensions/task-vault/src/utils/notify.ts
+  s_7700bf67abda57::t_9c06c05eed0db4 30
+extensions/task-vault/tests/components/CalendarDrawerMonths.spec.tsx
+  s_7700bf67abda57::t_39b052e3b6faf0 99,103
+extensions/task-vault/tests/components/TaskVaultView.spec.tsx
+  s_7700bf67abda57::t_a51fe64677f16d 432,439,451
+extensions/task-vault/tests/home/feed.spec.ts
+  s_7700bf67abda57::t_c4c98783dd038d 37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1a5ac537cfd38b78eb7ee9157f5a35644424d2c9",
+  "prompts": {},
+  "sessions": {
+    "s_7700bf67abda57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "384aff1e-98ad-420d-9070-8da3515d5b3f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
