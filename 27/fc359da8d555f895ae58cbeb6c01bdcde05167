@@ -1,0 +1,39 @@
+extensions/git-integration/src/components/pr-review/review-layout.css
+  s_7700bf67abda57::t_2d2847a95f72d7 22-24
+extensions/git-integration/src/components/pr-review/NotesRail.tsx
+  s_7700bf67abda57::t_bac95d74b31baa 12,148
+extensions/git-integration/src/components/pr-review/diff-pane/annotations.tsx
+  s_7700bf67abda57::t_bac95d74b31baa 161
+extensions/git-integration/src/components/pr-review/AgentNote.tsx
+  s_7700bf67abda57::t_bac95d74b31baa 4,6,8-17,20-23,27,30-38,40-41
+extensions/git-integration/src/components/pr-review/PrReviewView.tsx
+  s_7700bf67abda57::t_2d2847a95f72d7 485-490
+  s_7700bf67abda57::t_18c8f5a7e6c9ff 14,473-476,481-483,493,497
+extensions/git-integration/src/components/pr-review/review-chrome.css
+  s_7700bf67abda57::t_2d2847a95f72d7 122-166
+extensions/git-integration/tests/unit/PrReviewView.spec.tsx
+  s_7700bf67abda57::t_c41822746f4443 360-369
+extensions/git-integration/src/components/pr-review/KeyboardHelp.tsx
+  s_7700bf67abda57::t_18c8f5a7e6c9ff 8,23,34-45
+  s_7700bf67abda57::t_ee3d456cedda1a 46-47
+extensions/git-integration/tests/unit/ReviewDiffPane.spec.tsx
+  s_7700bf67abda57::t_af65d91b0bba43 804-806,808-818
+  s_7700bf67abda57::t_8c3d009961bc89 780-782,789-791,794,802-803,807
+  s_7700bf67abda57::t_5ce4bdde1432b5 819-820
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "27fc359da8d555f895ae58cbeb6c01bdcde05167",
+  "prompts": {},
+  "sessions": {
+    "s_7700bf67abda57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "384aff1e-98ad-420d-9070-8da3515d5b3f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
