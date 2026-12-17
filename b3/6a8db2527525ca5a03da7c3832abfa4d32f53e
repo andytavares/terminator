@@ -1,0 +1,23 @@
+extensions/git-integration/src/components/worktrees/WorktreeManager.tsx
+  s_9804c1d44c609f::t_ef5fb480f2c27d 231-234,350-352,415
+  s_9804c1d44c609f::t_2fb569db299ca4 1,271,310,438-439,529
+extensions/git-integration/src/git/cleanup-plan.ts
+  s_9804c1d44c609f::t_2fb569db299ca4 1,82
+  s_9804c1d44c609f::t_ef5fb480f2c27d 72-74,83-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b36a8db2527525ca5a03da7c3832abfa4d32f53e",
+  "prompts": {},
+  "sessions": {
+    "s_9804c1d44c609f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fce3fe87-d3ff-480d-b952-41f63830137c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
