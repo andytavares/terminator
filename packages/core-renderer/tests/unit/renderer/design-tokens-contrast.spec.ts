@@ -80,6 +80,7 @@ describe.each([
     ['--tm-ask-text', '--tm-bg-base'],
     ['--tm-ask-text', '--tm-bg-surface'],
     ['--tm-ask-text', '--tm-bg-card-hover'],
+    ['--tm-ask-text', '--tm-bg-card'],
   ])('%s on %s', (text, fill) => {
     expect(contrast(resolved(block, text), resolved(block, fill))).toBeGreaterThanOrEqual(AA_NORMAL)
   })
