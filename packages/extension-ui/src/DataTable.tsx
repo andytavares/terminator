@@ -1,4 +1,5 @@
-import React, { useState } from 'react'
+import React, { useId, useState } from 'react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import './desk.css'
 
 export interface DataTableColumn<Row> {
@@ -15,6 +16,10 @@ export interface DataTableGroup<Row> {
   /** A line above the group's rows. Without it the group has no heading row. */
   summary?: React.ReactNode
   rows: readonly Row[]
+  /** Hides the group's rows; its heading row stays. */
+  collapsed?: boolean
+  /** Puts a fold button, named by the summary, on the heading row; a press calls it. */
+  onToggle?: () => void
 }
 
 export interface DataTableSort {
@@ -130,23 +135,46 @@ function GroupRows<Row>({
 }: GroupRowsProps<Row>): React.JSX.Element {
   return (
     <tbody>
-      {group.summary !== undefined && (
-        <tr className="tmui-data-table__group">
-          <th scope="rowgroup" colSpan={columns.length}>
-            {group.summary}
-          </th>
-        </tr>
-      )}
-      {rows.map((row) => (
-        <BodyRow
-          key={rowKey(row)}
-          row={row}
-          columns={columns}
-          selected={selectedKey === rowKey(row)}
-          onClick={onRowClick}
-        />
-      ))}
+      {group.summary !== undefined && <GroupHeading group={group} span={columns.length} />}
+      {!group.collapsed &&
+        rows.map((row) => (
+          <BodyRow
+            key={rowKey(row)}
+            row={row}
+            columns={columns}
+            selected={selectedKey === rowKey(row)}
+            onClick={onRowClick}
+          />
+        ))}
     </tbody>
+  )
+}
+
+function GroupHeading<Row>(props: { group: DataTableGroup<Row>; span: number }): React.JSX.Element {
+  const { group } = props
+  const summaryId = useId()
+  const Chevron = group.collapsed ? ChevronRight : ChevronDown
+  return (
+    <tr className="tmui-data-table__group">
+      <th scope="rowgroup" colSpan={props.span}>
+        <div className="tmui-data-table__group-heading">
+          {group.onToggle && (
+            <button
+              type="button"
+              className="tmui-data-table__fold"
+              aria-expanded={!group.collapsed}
+              aria-labelledby={summaryId}
+              onClick={group.onToggle}
+            >
+              <Chevron aria-hidden="true" />
+            </button>
+          )}
+          <span id={summaryId} className="tmui-data-table__summary">
+            {group.summary}
+          </span>
+        </div>
+      </th>
+    </tr>
   )
 }
 

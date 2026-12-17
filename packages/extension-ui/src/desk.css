@@ -319,6 +319,33 @@ button.tmui-checkbox {
   font-size: var(--tm-font-size-sm);
   font-weight: 400;
 }
+.tmui-data-table__group-heading {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.tmui-data-table__summary {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.tmui-data-table__fold {
+  display: inline-flex;
+  flex: none;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--tm-radius-sm);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.tmui-data-table__fold svg {
+  width: 14px;
+  height: 14px;
+}
+.tmui-data-table__fold:focus-visible {
+  outline: 2px solid var(--tm-accent);
+}
 .tmui-data-table__row[tabindex] {
   cursor: pointer;
 }

@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, within } from 'storybook/test'
 import { DataTable, type DataTableColumn } from '../src/DataTable'
@@ -70,3 +70,34 @@ export const Clickable: Story = {
   args: { onRowClick: () => {}, selectedKey: 'Notes' },
 }
 export const ClickableLight = inLight(Clickable)
+
+/** A group folds from the chevron on its heading; the caller keeps which groups are folded. */
+function FoldableTable(args: React.ComponentProps<typeof DataTable<Feature>>): React.JSX.Element {
+  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set(['notepad']))
+  const toggle = (id: string): void =>
+    setFolded((current) => {
+      const next = new Set(current)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+  const groups = args.groups.map((group) => ({
+    ...group,
+    collapsed: folded.has(group.id),
+    onToggle: () => toggle(group.id),
+  }))
+  return <DataTable {...args} groups={groups} />
+}
+
+export const Foldable: Story = {
+  render: (args) => <FoldableTable {...args} />,
+  play: async ({ canvasElement }) => {
+    const table = within(canvasElement)
+    await expect(table.queryByRole('row', { name: /Notes/ })).toBeNull()
+    await userEvent.click(table.getByRole('button', { name: 'Core · 2 of 3 used', expanded: true }))
+    await expect(table.queryByRole('row', { name: /Home/ })).toBeNull()
+    await expect(
+      table.getByRole('button', { name: 'Core · 2 of 3 used', expanded: false })
+    ).toBeVisible()
+  },
+}
+export const FoldableLight = inLight(Foldable)

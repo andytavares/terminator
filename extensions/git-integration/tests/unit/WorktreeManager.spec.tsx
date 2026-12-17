@@ -109,22 +109,72 @@ describe('WorktreeManager — every workspace', () => {
     const terminator = screen.getByRole('group', { name: 'terminator' })
     expect(within(terminator).getByText('/work/terminator')).toBeDefined()
     expect(within(terminator).getByText('4 worktrees')).toBeDefined()
-    expect(within(terminator).getByRole('button', { name: '1 can go' })).toBeDefined()
+    expect(within(terminator).getByText('1 safe')).toBeDefined()
     const fluent = screen.getByRole('group', { name: 'fluent' })
     expect(within(fluent).getByText('3 worktrees')).toBeDefined()
     expect(screen.queryByRole('group', { name: 'notes' })).toBeNull()
-    expect(screen.getByText('7 worktrees in 2 workspaces. 2 can go.')).toBeDefined()
+    expect(screen.getByText('7 worktrees in 2 workspaces.')).toBeDefined()
   })
 
-  it('"K can go" selects only that group’s stale rows', async () => {
+  it('"Remove N safe" selects every safe row and asks about exactly those', async () => {
     const user = userEvent.setup()
     await renderAllWorkspaces()
-    const terminator = screen.getByRole('group', { name: 'terminator' })
-    await user.click(within(terminator).getByRole('button', { name: '1 can go' }))
-    expect(checkbox('feature-merged')!.getAttribute('aria-checked')).toBe('true')
-    expect(checkbox('feature-gone')!.getAttribute('aria-checked')).toBe('false')
+    await user.click(screen.getByRole('button', { name: 'Remove 2 safe' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Remove 2 worktrees?')).toBeDefined()
+    expect(within(dialog).getByText('feature-merged')).toBeDefined()
+    expect(within(dialog).getByText('feature-gone')).toBeDefined()
     expect(checkbox('feature-locked')!.getAttribute('aria-checked')).toBe('false')
-    expect(screen.getByRole('button', { name: 'Remove 1' })).toBeDefined()
+    expect(checkbox('feature-idle')!.getAttribute('aria-checked')).toBe('false')
+  })
+})
+
+describe('WorktreeManager — folding a workspace', () => {
+  it('hides the rows of a folded workspace and keeps the others', async () => {
+    const user = userEvent.setup()
+    await renderAllWorkspaces()
+    await user.click(screen.getByRole('button', { name: 'terminator', expanded: true }))
+    expect(screen.queryByRole('row', { name: /feature-merged/ })).toBeNull()
+    expect(screen.getByRole('row', { name: /feature-gone/ })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'terminator', expanded: false })).toBeDefined()
+  })
+
+  it('folds every workspace from "Collapse all", then opens them from "Expand all"', async () => {
+    const user = userEvent.setup()
+    await renderAllWorkspaces()
+    await user.click(screen.getByRole('button', { name: 'Collapse all' }))
+    expect(screen.queryByRole('row', { name: /feature-/ })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Expand all' }))
+    expect(screen.getByRole('row', { name: /feature-merged/ })).toBeDefined()
+    expect(screen.getByRole('row', { name: /feature-gone/ })).toBeDefined()
+  })
+})
+
+describe('WorktreeManager — the verdict filter', () => {
+  it('counts each verdict and, on "Safe to remove", shows only the safe rows', async () => {
+    const user = userEvent.setup()
+    await renderAllWorkspaces()
+    expect(screen.getByRole('radio', { name: 'All 7' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('radio', { name: 'In use 4' })).toBeDefined()
+    await user.click(screen.getByRole('radio', { name: 'Safe to remove 2' }))
+    expect(screen.getByRole('row', { name: /feature-merged/ })).toBeDefined()
+    expect(screen.getByRole('row', { name: /feature-gone/ })).toBeDefined()
+    expect(
+      screen.queryByRole('row', { name: /feature-idle|feature-locked|feature-open/ })
+    ).toBeNull()
+  })
+
+  it('hides a workspace with no row left by the filter', async () => {
+    const user = userEvent.setup()
+    await renderAllWorkspaces({
+      rows: {
+        ...TWO_REPOS,
+        '/work/fluent': [inventoryRow({ branch: 'feature-gone', upstreamGone: true })],
+      },
+    })
+    await user.click(screen.getByRole('radio', { name: 'In use 3' }))
+    expect(screen.getByRole('group', { name: 'terminator' })).toBeDefined()
+    expect(screen.queryByRole('group', { name: 'fluent' })).toBeNull()
   })
 })
 
@@ -221,20 +271,42 @@ const CLEANUP_REPORT = {
 }
 
 describe('WorktreeManager — Clean up now', () => {
-  it('runs the cleanup rules in every workspace, then shows the report', async () => {
+  it('runs the cleanup rules once in every workspace, then shows the report', async () => {
     const user = userEvent.setup()
     await renderAllWorkspaces()
-    const runsIn = (repoRoot: string) =>
-      mockInvoke.mock.calls.filter(([c, p]) => c === 'git:cleanup-run' && p.repoRoot === repoRoot)
-        .length
-    const before = { terminator: runsIn('/work/terminator'), fluent: runsIn('/work/fluent') }
     stubChannels({ rows: TWO_REPOS, cleanup: CLEANUP_REPORT })
+    mockInvoke.mockClear()
     await user.click(screen.getByRole('button', { name: 'Clean up now' }))
     const report = await screen.findByRole('region', { name: 'Cleanup report' })
     expect(within(report).getAllByText('feat/rate-limit').length).toBeGreaterThan(0)
-    expect(runsIn('/work/terminator')).toBeGreaterThan(before.terminator)
-    expect(runsIn('/work/fluent')).toBeGreaterThan(before.fluent)
+    await screen.findByRole('button', { name: 'Clean up now' })
+    const runs = mockInvoke.mock.calls.filter(([c]) => c === 'git:cleanup-run')
+    expect(runs.map(([, p]) => p.repoRoot).sort()).toEqual(['/work/fluent', '/work/terminator'])
     expect(mockRecordUsage).toHaveBeenCalledExactlyOnceWith('worktree-cleanup', {})
+  })
+})
+
+describe('WorktreeManager — Clean up now while it runs', () => {
+  it('shows progress, takes no second press and marks each workspace as it finishes', async () => {
+    const user = userEvent.setup()
+    await renderAllWorkspaces()
+    let finishTerminator: (report: unknown) => void = () => {}
+    mockInvoke.mockImplementation((channel: string, payload: { repoRoot: string }) => {
+      if (channel !== 'git:cleanup-run') return Promise.resolve({})
+      if (payload.repoRoot === '/work/terminator')
+        return new Promise((resolve) => (finishTerminator = resolve))
+      return new Promise(() => {})
+    })
+    await user.click(screen.getByRole('button', { name: 'Clean up now' }))
+    const busy = screen.getByRole('button', { name: 'Cleaning up, 0 of 2 workspaces' })
+    expect((busy as HTMLButtonElement).disabled).toBe(true)
+    expect(
+      within(screen.getByRole('group', { name: 'fluent' })).getByText('Checking')
+    ).toBeDefined()
+    finishTerminator(CLEANUP_REPORT)
+    await screen.findByRole('button', { name: 'Cleaning up, 1 of 2 workspaces' })
+    const terminator = screen.getByRole('group', { name: 'terminator' })
+    expect(within(terminator).getByText('Removed 1')).toBeDefined()
   })
 })
 
@@ -242,7 +314,7 @@ describe('WorktreeManager — one repository', () => {
   it('draws a single group and its own summary sentence', async () => {
     stubChannels({ rows: TWO_REPOS })
     render(<WorktreeManager repoRoot="/work/fluent" />)
-    expect(await screen.findByText('3 worktrees. 1 can go.')).toBeDefined()
+    expect(await screen.findByText('3 worktrees.')).toBeDefined()
     expect(screen.getAllByRole('group')).toHaveLength(1)
     expect(mockListWorkspaces).not.toHaveBeenCalled()
   })
@@ -251,7 +323,7 @@ describe('WorktreeManager — one repository', () => {
     const user = userEvent.setup()
     stubChannels({ rows: TWO_REPOS })
     render(<WorktreeManager repoRoot="/work/fluent" />)
-    await screen.findByText('3 worktrees. 1 can go.')
+    await screen.findByText('3 worktrees.')
     const loads = () => mockInvoke.mock.calls.filter(([c]) => c === 'git:local-inventory').length
     const before = loads()
     await user.click(screen.getByRole('button', { name: 'Refresh' }))
@@ -260,17 +332,16 @@ describe('WorktreeManager — one repository', () => {
 })
 
 describe('WorktreeManager — confirming twice', () => {
-  it('disables the confirm button while the removal is running', async () => {
+  it('shows the confirm button busy and disabled while the removal is running', async () => {
     const user = userEvent.setup()
     await renderAllWorkspaces()
     mockInvoke.mockImplementation(() => new Promise(() => {}))
     await user.click(screen.getByRole('button', { name: 'Remove feature-merged' }))
-    const confirm = within(await screen.findByRole('dialog')).getByRole('button', {
-      name: 'Remove 1',
-    })
-    await user.click(confirm)
-    await waitFor(() => expect((confirm as HTMLButtonElement).disabled).toBe(true))
-    await user.click(confirm)
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Remove 1' }))
+    const busy = await within(dialog).findByRole('button', { name: 'Removing…' })
+    expect((busy as HTMLButtonElement).disabled).toBe(true)
+    await user.click(busy)
     expect(mockInvoke.mock.calls.filter(([c]) => c === 'git:remove-local')).toHaveLength(1)
   })
 })
