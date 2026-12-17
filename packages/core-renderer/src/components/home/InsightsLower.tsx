@@ -11,6 +11,7 @@ import type {
 } from '../../../../core-shared/src/schemas/home-feed.schema'
 import { useExtensionRegistry } from '../../extensions/registry'
 import { useDismissalsStore } from '../../home/dismissals'
+import { settleSignature } from '../../home/desk-order'
 import {
   formatAge,
   formatNumber,
@@ -177,7 +178,7 @@ function LookBackRow(props: LookBackRowProps): React.JSX.Element {
 
 const dismissAsk = (ask: Sourced<HomeAsk>) => ({
   label: `Settle ${ask.detail}`,
-  run: () => useDismissalsStore.getState().markDone(ask.id),
+  run: () => useDismissalsStore.getState().settle(ask.id, settleSignature(ask)),
 })
 
 function OldestReviewRow({ oldest }: { oldest: NonNullable<LookingBackProps['oldestReview']> }) {

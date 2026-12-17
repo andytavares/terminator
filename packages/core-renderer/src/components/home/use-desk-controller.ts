@@ -5,7 +5,7 @@ import { openAsk, replyToSession, runAskAction } from './desk-actions'
 import type { DeskKeyCommand } from './use-desk-keys'
 import type { DeskState } from './useDeskModel'
 import { useDismissalsStore } from '../../home/dismissals'
-import { askSignature } from '../../home/desk-order'
+import { askSignature, settleSignature } from '../../home/desk-order'
 import type { DeskAsk } from '../../home/core-asks'
 import { revealSession } from '../../terminal/navigate-to-session'
 
@@ -27,7 +27,7 @@ export interface AskHandlers {
   openSnoozeMenu: (ask: DeskAsk) => void
   closeSnoozeMenu: () => void
   openTerminal: (ask: DeskAsk) => void
-  markAskDone: (ask: DeskAsk) => void
+  settleAsk: (ask: DeskAsk) => void
   collapse: () => void
 }
 
@@ -58,9 +58,9 @@ function useLeavingHandlers(asks: readonly DeskAsk[], setCursor: SetCursor) {
       leave(ask)
       useDismissalsStore.getState().snooze(ask.id, until, askSignature(ask))
     },
-    markAskDone: (ask: DeskAsk): void => {
+    settleAsk: (ask: DeskAsk): void => {
       leave(ask)
-      useDismissalsStore.getState().markDone(ask.id)
+      useDismissalsStore.getState().settle(ask.id, settleSignature(ask))
     },
   }
 }
@@ -89,7 +89,7 @@ function useAskHandlers(asks: readonly DeskAsk[], setCursor: SetCursor): AskHand
       }
       void runAskAction(ask, actionId)
       if (ask.actions.some((action) => action.id === actionId && action.dismiss))
-        leaving.markAskDone(ask)
+        leaving.settleAsk(ask)
       else if (actionId.startsWith('choice-')) leave(ask)
     },
     ...useMenuHandlers(setCursor),
@@ -191,7 +191,7 @@ function runSelectedAskKey(ask: DeskAsk, command: DeskKeyCommand, handlers: AskH
   if (command.kind === 'reply' && ask.kind === 'answer') handlers.act(ask, 'reply')
   if (command.kind === 'snooze') handlers.openSnoozeMenu(ask)
   if (command.kind === 'terminal') handlers.openTerminal(ask)
-  if (command.kind === 'done') handlers.markAskDone(ask)
+  if (command.kind === 'settle') handlers.settleAsk(ask)
   if (command.kind === 'choose' && ask.actions.some((a) => a.id === `choice-${command.number}`))
     handlers.act(ask, `choice-${command.number}`)
 }
