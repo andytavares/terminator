@@ -1,0 +1,32 @@
+packages/core-renderer/tests/unit/renderer/design-tokens-contrast.spec.ts
+  s_ed288867370885::t_701832781fa912 77
+packages/extension-ui/stories/Button.stories.tsx
+  s_ed288867370885::t_0541ee2a1a8455 30,37-38
+  s_ed288867370885::t_499a6ab102e285 39-57,142
+extensions/git-integration/src/components/pr-review/PrList.tsx
+  s_ed288867370885::t_ab3996c9e58138 69
+packages/extension-ui/src/extension-ui.css
+  s_ed288867370885::t_ab3996c9e58138 153,184,204,206-208,215-216,348,350
+docs/adr/174-night-and-day-colours-and-type.md
+  s_ed288867370885::t_485fc914a39699 9-10
+docs/adr/177-a-primary-button-is-twilight.md
+  s_ed288867370885::t_1a3328a03c4303 1-24
+extensions/foundry/src/components/foundry.css
+  s_ed288867370885::t_ab3996c9e58138 3335-3337
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6169ebb1d514388163af826a0ea8110da16eedb5",
+  "prompts": {},
+  "sessions": {
+    "s_ed288867370885": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b81242c6-e21b-426a-8035-7b0a5c38a418",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
