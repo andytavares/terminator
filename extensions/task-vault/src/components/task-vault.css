@@ -2076,7 +2076,7 @@ h2.daily-log__date {
 }
 
 .tv-detail__markdown strong {
-  font-weight: var(--tm-font-weight-medium);
+  font-weight: var(--tm-font-weight-strong);
 }
 
 .tv-detail__markdown em {

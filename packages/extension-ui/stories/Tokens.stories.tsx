@@ -88,9 +88,9 @@ export const Light: Story = {
 }
 
 const MONO_SAMPLE = 'MMMMMMMMMM'
-// Latin-ext letters alone, in the narrow face with a proportional fallback: a letter the face
+// Latin-ext and Cyrillic letters alone, in the narrow face with a proportional fallback: a letter the face
 // lacks falls to serif and comes out wider, which in a terminal overflows its cell.
-const LATIN_EXT_SAMPLE = 'ĀāŌōŠšŽžĞğ'
+const EXTENDED_SAMPLE = 'ĀāŌōŠšЖжҚқ'
 
 /** Martian Mono at width 75 advances 0.60em a character; at its default width it is 0.70em. */
 export const MonoWidth: Story = {
@@ -103,7 +103,7 @@ export const MonoWidth: Story = {
       <span
         style={{ fontFamily: "'Martian Mono Narrow', serif", fontSize: 100, whiteSpace: 'pre' }}
       >
-        {LATIN_EXT_SAMPLE}
+        {EXTENDED_SAMPLE}
       </span>
     </>
   ),
@@ -113,9 +113,9 @@ export const MonoWidth: Story = {
     const advance = sample.getBoundingClientRect().width / MONO_SAMPLE.length
     await expect(advance).toBeGreaterThanOrEqual(59)
     await expect(advance).toBeLessThanOrEqual(61)
-    await document.fonts.load("100px 'Martian Mono Narrow'", LATIN_EXT_SAMPLE)
-    const extended = within(canvasElement).getByText(LATIN_EXT_SAMPLE)
-    const extendedAdvance = extended.getBoundingClientRect().width / LATIN_EXT_SAMPLE.length
+    await document.fonts.load("100px 'Martian Mono Narrow'", EXTENDED_SAMPLE)
+    const extended = within(canvasElement).getByText(EXTENDED_SAMPLE)
+    const extendedAdvance = extended.getBoundingClientRect().width / EXTENDED_SAMPLE.length
     await expect(extendedAdvance).toBeGreaterThanOrEqual(59)
     await expect(extendedAdvance).toBeLessThanOrEqual(61)
   },

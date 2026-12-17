@@ -24,6 +24,6 @@ Operators keep the app open for eight hours and more. They said the text looked 
 ## Consequences
 
 - Every Night screen changes, and every screenshot baseline changes.
-- Day keeps ADR 174's colours, including the Ask fill. It takes the type changes only.
+- Day keeps ADR 174's colours, including the Ask fill, and takes the type changes. Terminals use one dark palette in both themes, so Day terminals get the calmer colours too.
 - `tests/unit/renderer/design-tokens-contrast.spec.ts` holds Night to the chroma cap and primary text to OKLCH lightness 0.87.
 - A story play test holds the mono face to 0.60em a character.

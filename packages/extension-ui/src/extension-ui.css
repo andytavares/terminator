@@ -1273,7 +1273,7 @@ dialog.tmui-modal:not(.tmui-drawer) {
 }
 
 .hljs-strong {
-  font-weight: var(--tm-font-weight-medium);
+  font-weight: var(--tm-font-weight-strong);
 }
 
 .hljs-link {
