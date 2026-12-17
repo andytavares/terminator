@@ -1,0 +1,35 @@
+packages/core-renderer/tests/unit/renderer/components/TerminalSession.spec.tsx
+  s_7700bf67abda57::t_c8546bac299e1a 218-221
+  s_7700bf67abda57::t_12addf4505a2f1 1146-1147
+  s_7700bf67abda57::t_d62bf3d26ed3df 8-9,209-217,222-236
+  s_7700bf67abda57::t_afe2d81e53bfd0 237-238
+packages/core-renderer/src/components/terminal/TerminalSession.tsx
+  s_7700bf67abda57::t_b9bbc8fb8a1535 8,62-64,66-78,162,180,397
+  s_7700bf67abda57::t_2bdc8180564ca7 65
+packages/core-shared/src/schemas/settings.schema.ts
+  s_7700bf67abda57::t_2bdc8180564ca7 59-60
+packages/core-renderer/src/components/settings/GlobalSettings.tsx
+  s_7700bf67abda57::t_69099e7afd9823 140,198-219
+  s_7700bf67abda57::t_6657d7f6ea6f0e 220-223
+packages/core-renderer/tests/unit/renderer/components/GlobalSettings.spec.tsx
+  s_7700bf67abda57::t_bc41c01d4d5515 196-198
+  s_7700bf67abda57::t_280e273a215c67 194-195,199-212
+packages/core-renderer/src/stores/settings.store.ts
+  s_7700bf67abda57::t_69099e7afd9823 47-48,188,198
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "72a4422f570f94d483123c50de9af8e0d44e4e63",
+  "prompts": {},
+  "sessions": {
+    "s_7700bf67abda57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "384aff1e-98ad-420d-9070-8da3515d5b3f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
