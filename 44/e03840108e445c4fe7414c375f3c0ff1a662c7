@@ -1,0 +1,72 @@
+extensions/foundry/src/components/factory/FactoryHall.tsx
+  s_7700bf67abda57::t_a84bf4583e7494 1268-1270
+extensions/foundry/src/components/foundry.css
+  s_7700bf67abda57::t_e691cef867e2bd 340,346-385,391,393-395,436-437,443-446,1042-1043,1050,1055-1065,1425-1426,1432-1438,2146,2151-2164,2276,2278-2291,4306-4321
+  s_7700bf67abda57::t_6a582cb20cd0ee 9-11,13,19,1378-1379,1381-1382,1386-1399,1415-1416,1662,1665-1666,1668,1675-1696,1712-1719,1804,1808-1809
+  s_7700bf67abda57::t_4f22a644f1c4e1 3020,3025,3027,3283-3284,3291-3319,3324,3326,3328,3336,3341-3345,3352,3357,3361-3365,3373-3377,3382-3385,3391,3395,3399,3407,3891
+  s_7700bf67abda57::t_82d7ae8de771ed 1439
+extensions/foundry/src/components/Inbox.tsx
+  s_7700bf67abda57::t_5c957bdd1392ea 164,180-184,188
+  s_7700bf67abda57::t_65f5e80f10e86b 20
+extensions/foundry/src/components/SettingsProfiles.tsx
+  s_7700bf67abda57::t_b25cf07cb02acc 93-94
+extensions/foundry/tests/components/SettingsView.spec.tsx
+  s_7700bf67abda57::t_1a19aa55a9af40 84-92
+extensions/foundry/tests/components/Orders.spec.tsx
+  s_7700bf67abda57::t_bdc1b7f9bd5f22 68,94-106,110-116
+  s_7700bf67abda57::t_b59083ae664246 69,118-124,127-129
+  s_7700bf67abda57::t_6e021ad635d050 125-126
+  s_7700bf67abda57::t_89d4eb86943d47 107,117
+  s_7700bf67abda57::t_9ac4af2e6086d6 108-109,130
+extensions/foundry/src/components/Ledger.tsx
+  s_7700bf67abda57::t_864c093a76723c 1,80-84,525
+extensions/foundry/tests/components/pixel-face.spec.ts
+  s_7700bf67abda57::t_6262c7424c6dbd 27-29
+  s_7700bf67abda57::t_1c8c47090d28b9 1-26,30-31
+extensions/foundry/tests/components/Inbox.spec.tsx
+  s_7700bf67abda57::t_468fc9be69fa64 2
+  s_7700bf67abda57::t_89d4eb86943d47 157-172
+  s_7700bf67abda57::t_10d7fa021b11e7 173-174
+extensions/foundry/src/components/Orders.tsx
+  s_7700bf67abda57::t_5c957bdd1392ea 6,108,766-768,771,773-777,782,784-785,793-812
+  s_7700bf67abda57::t_dba297178a06e5 4,738,753-754
+  s_7700bf67abda57::t_6e021ad635d050 3,733-734,737,739-752,755-760
+  s_7700bf67abda57::t_89d4eb86943d47 772
+  s_7700bf67abda57::t_72a8199c2cbf59 813
+extensions/foundry/src/components/factory/hall.css
+  s_7700bf67abda57::t_4f22a644f1c4e1 77-87
+extensions/foundry/tests/components/factory/FactoryHall.spec.tsx
+  s_7700bf67abda57::t_4f22a644f1c4e1 741,768-798
+  s_7700bf67abda57::t_2f5276284f1f19 799-800
+extensions/foundry/tests/components/Forge.spec.tsx
+  s_7700bf67abda57::t_b59083ae664246 1903-1907
+  s_7700bf67abda57::t_468fc9be69fa64 1838
+  s_7700bf67abda57::t_dba297178a06e5 1908
+  s_7700bf67abda57::t_8e7a4be90bbbc3 1909-1916
+extensions/foundry/src/renderer/main.tsx
+  s_7700bf67abda57::t_b4cb7f275d8dc4 5
+extensions/foundry/src/components/Forge.tsx
+  s_7700bf67abda57::t_f3050848639551 1070-1071,1073-1074,1077-1085
+extensions/foundry/src/components/SettingsView.tsx
+  s_7700bf67abda57::t_b4cb7f275d8dc4 55,61-62,161-162,220-221,314-315
+extensions/foundry/src/components/AskSheet.tsx
+  s_7700bf67abda57::t_ad41867394c733 1-18
+extensions/foundry/tests/components/Ledger.spec.tsx
+  s_7700bf67abda57::t_cd13a08eb91be1 160,165-166
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "44e03840108e445c4fe7414c375f3c0ff1a662c7",
+  "prompts": {},
+  "sessions": {
+    "s_7700bf67abda57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "384aff1e-98ad-420d-9070-8da3515d5b3f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
