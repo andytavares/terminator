@@ -1,0 +1,21 @@
+tests/integration/lint/amber-rule.spec.ts
+  s_7700bf67abda57::t_aae4b25abdb16d 117-143
+packages/extension-ui/src/tokens.css
+  s_7700bf67abda57::t_55dd638c34303e 52-53,203-204
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0ebbbabc8bcf5a40fac62cea995fa3edd17376f0",
+  "prompts": {},
+  "sessions": {
+    "s_7700bf67abda57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "384aff1e-98ad-420d-9070-8da3515d5b3f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
