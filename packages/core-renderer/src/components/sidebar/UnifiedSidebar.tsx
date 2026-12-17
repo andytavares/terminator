@@ -44,7 +44,7 @@ interface UnifiedSidebarProps {
   visible: boolean
   /** Above the work: the deck's head and its places. */
   top?: React.ReactNode
-  /** Under the work: the deck's footer. */
+  /** Under the work: the system meter. */
   bottom?: React.ReactNode
   /** Injected by tests so relative times and staleness are deterministic. */
   now?: number

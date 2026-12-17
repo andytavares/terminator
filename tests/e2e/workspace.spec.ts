@@ -33,7 +33,9 @@ async function sidebarRendersPromptly(): Promise<void> {
 }
 
 async function placesShowLabels(): Promise<void> {
-  await expect(handle.page.locator('.deck-place')).toContainText(['Home', 'Wall', 'Usage'])
+  await expect(
+    handle.page.getByRole('navigation', { name: 'Places' }).getByRole('button')
+  ).toContainText(['Home', 'Wall', 'Usage'])
 }
 
 async function homeClosesOnSidebarClick(): Promise<void> {

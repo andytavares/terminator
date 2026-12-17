@@ -149,6 +149,7 @@ describe('describeRepeat', () => {
   it.each([
     [rule({}), '09:00', 'every day at 09:00'],
     [rule({ days: [1, 2, 3, 4, 5] }), '09:00', 'every weekday at 09:00'],
+    [rule({ days: [0, 1, 2, 3, 4, 5, 6] }), '22:00', 'every day at 22:00'],
     [rule({ every: 2, unit: 'week', days: [1] }), '09:00', 'every 2 weeks on Mon at 09:00'],
     [rule({ every: 1, unit: 'month' }), '09:00', 'every month at 09:00'],
     [rule({ every: 30, unit: 'minute' }), '09:00', 'every 30 minutes from 09:00'],

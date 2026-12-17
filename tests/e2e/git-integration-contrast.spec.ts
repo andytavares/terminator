@@ -100,7 +100,7 @@ const SURFACES: Surface[] = [
   },
   { name: 'reviews', ready: '.rd-row' },
   { name: 'review-footer', ready: '.rf-position' },
-  { name: 'review-queue', ready: '.tmui-button--primary' },
+  { name: 'review-queue', ready: '.rd-row-action' },
   { name: 'repo-picker', ready: '.rp-row' },
   {
     name: 'reviews-mine',

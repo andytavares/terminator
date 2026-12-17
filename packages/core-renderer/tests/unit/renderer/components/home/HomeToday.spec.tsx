@@ -101,25 +101,66 @@ const openTask = (key: string, title: string) => ({
   opensIn: null,
 })
 
+const doneTask = (key: string, doneAt: number) => ({
+  ...openTask(key, key),
+  state: 'done',
+  doneAt: new Date(doneAt).toISOString(),
+})
+
 describe('Home Today — the headline', () => {
-  it('says how many agents need you and how many are working', () => {
-    state.facts = [
-      asking('a', 2, 'Create BoardScreen.tsx?'),
-      working('w1'),
-      working('w2'),
-      working('w3'),
-    ]
+  it('says how many agents need you, in one line without who is working', () => {
+    state.facts = [asking('a', 2, 'Create BoardScreen.tsx?'), working('w1'), working('w2')]
     render(<HomeScreen />)
-    const headline = screen.getByRole('heading', { level: 1 })
-    expect(headline.textContent).toBe('One agent needs you. Three are working.')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('One agent needs you.')
   })
 
-  it('says nothing needs you when no agent asks', () => {
-    state.facts = [working('w1')]
+  it('says nothing needs you, and never says nothing is working', () => {
+    render(<HomeScreen />)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Nothing needs you.')
+    expect(screen.queryByText('Nothing is working.')).toBeNull()
+  })
+
+  it('adds the tasks done today, leaving out a task done yesterday', () => {
+    state.threads = [
+      doneTask('t1', NOW),
+      doneTask('t2', NOW),
+      doneTask('t3', NOW - 24 * 60 * 60_000),
+    ]
     render(<HomeScreen />)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
-      'Nothing needs you. One is working.'
+      'Nothing needs you. 2 tasks done today.'
     )
+  })
+})
+
+describe('Home Today — the wait line', () => {
+  it('sets the minutes agents waited today against the median of the week', async () => {
+    installElectronApi({
+      attention: {
+        measures: vi.fn().mockResolvedValue({
+          data: { waitedOnYouToday: 2, waitsOnYou: { medianMinutes: 1, count: 4 }, agentHours: 1 },
+        }),
+      } as never,
+      agentUsage: { get: vi.fn().mockResolvedValue({ data: { sessions: [] } }) } as never,
+    })
+    render(<HomeScreen />)
+    expect(
+      await screen.findByText(
+        'Agents waited on you 2 minutes today, against a 1 minute median this week.'
+      )
+    ).toBeTruthy()
+  })
+})
+
+describe('Home Today — no repeated counts', () => {
+  it('draws no done chip, no asks handled card and no weekly footer line', () => {
+    state.threads = [doneTask('t1', NOW)]
+    useDismissalsStore.setState({ entries: { a: { kind: 'done', at: NOW } } })
+    render(<HomeScreen />)
+    const pulse = screen.getByRole('group', { name: 'Task states' })
+    expect(within(pulse).queryByRole('button', { name: /done/ })).toBeNull()
+    expect(screen.queryByText(/asks? handled/)).toBeNull()
+    expect(screen.queryByText(/^This week:/)).toBeNull()
   })
 })
 
@@ -162,12 +203,14 @@ describe('Home Today — Live now', () => {
 })
 
 describe('Home Today — Live now, empty', () => {
-  it('says no terminal is working, with no second Start work beside the top bar one', () => {
+  it('says no terminal is running, with no example terminal and no second Start work', () => {
     state.facts = [asking('a', 2, 'Create BoardScreen.tsx?')]
     render(<HomeScreen />)
     const live = screen.getByRole('region', { name: 'Live now' })
     expect(within(live).queryByRole('article')).toBeNull()
-    expect(within(live).getByText(/No terminal is working now/)).toBeTruthy()
+    expect(within(live).getByText('No terminal is running.')).toBeTruthy()
+    expect(within(live).getByText('Live output shows here when an agent starts.')).toBeTruthy()
+    expect(within(live).queryByText(/14 passed/)).toBeNull()
     expect(within(live).queryByRole('button', { name: /Start work/ })).toBeNull()
   })
 })

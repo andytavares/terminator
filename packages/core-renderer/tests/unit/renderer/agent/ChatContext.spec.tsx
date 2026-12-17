@@ -383,3 +383,36 @@ describe('ChatContext — a leftover folder that cannot be removed', () => {
     expect(onRetry).not.toHaveBeenCalled()
   })
 })
+
+describe('ChatGreeting — a skill row', () => {
+  const LONG = 'Build isometric figures that explain a technical idea. Works in React. (user)'
+
+  function mountWithSkill(description: string): void {
+    useChatContextStore.getState().open('chat-1')
+    const transcript = {
+      ...emptyTranscript,
+      commands: [{ name: 'anatomy', description, hint: null }],
+    }
+    render(<ChatGreeting sessionId="chat-1" transcript={transcript} onPick={vi.fn()} />)
+  }
+
+  const skillRow = () =>
+    within(screen.getByRole('list', { name: 'Start from a skill' })).getByRole('button')
+
+  it('shows the description without the source tag the agent adds', () => {
+    mountWithSkill(LONG)
+    expect(skillRow().textContent).toBe(
+      '/anatomyBuild isometric figures that explain a technical idea. Works in React.'
+    )
+  })
+
+  it('keeps the whole description, tag included, as the row title', () => {
+    mountWithSkill(LONG)
+    expect(skillRow().title).toBe(LONG)
+  })
+
+  it('keeps a bracketed word that is not a source tag', () => {
+    mountWithSkill('Draft release notes (beta)')
+    expect(skillRow().textContent).toBe('/anatomyDraft release notes (beta)')
+  })
+})

@@ -82,11 +82,15 @@
   font-size: var(--tm-font-size-sm);
 }
 
-/* The empty page: a greyed example row above the one action. */
+/* The empty page: a full-width greyed example row above the one action, centred. */
 .handoffs-screen__empty {
   display: grid;
   align-content: start;
   gap: var(--tm-space-4);
-  max-width: 520px;
   padding: 0 var(--tm-space-6);
+}
+
+.handoffs-screen__empty > .tmui-empty {
+  justify-self: center;
+  max-width: 520px;
 }

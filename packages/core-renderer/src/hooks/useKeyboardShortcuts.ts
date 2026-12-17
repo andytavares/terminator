@@ -145,7 +145,7 @@ const WORKSPACE_KEYS: CoreKey[] = [
 
 const TERMINAL_KEYS: CoreKey[] = [
   // Cmd+K: clear terminal screen (skip if typing — Cmd+K kills to line start in text fields).
-  // On Home it is the search field's key.
+  // On Home no terminal shows, so there is nothing to clear.
   {
     test: (e, at) =>
       at.isMeta &&

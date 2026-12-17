@@ -1,7 +1,6 @@
 import { plural } from '@terminator/extension-sdk/plain'
 import type { HomeAsk, HomeFocusCandidate } from '../../../core-shared/src/schemas/home-feed.schema'
 import { localDateKey, type FocusItem } from './focus'
-import type { WorkThread } from './work-threads'
 
 // What the morning band says, as functions of the data it is given.
 
@@ -85,13 +84,4 @@ export function carriedOverRows(
   const seen = new Set(picked.map((item) => item.id))
   const rows = [...left.map(leftOverRow), ...candidates.filter((c) => !c.done).map(dueRow)]
   return rows.filter((row) => !seen.has(row.id) && seen.add(row.id))
-}
-
-/** "Already running: 5 agents across 3 tasks."; null when no agent is working. */
-export function runningSentence(threads: readonly WorkThread[]): string | null {
-  const working = threads.map((t) => t.sessions.filter((s) => s.state === 'working').length)
-  const agents = working.reduce((sum, count) => sum + count, 0)
-  if (agents === 0) return null
-  const tasks = working.filter((count) => count > 0).length
-  return `Already running: ${agents} ${plural(agents, 'agent')} across ${tasks} ${plural(tasks, 'task')}.`
 }

@@ -12,10 +12,8 @@ import type { HomeAsk } from '../../../../../core-shared/src/schemas/home-feed.s
 const state = vi.hoisted(() => ({
   facts: [] as SessionFacts[],
   threads: [] as unknown[],
-  tickets: [] as unknown[],
 }))
 const answer = vi.hoisted(() => vi.fn(() => true))
-const reveal = vi.hoisted(() => vi.fn())
 const startChat = vi.hoisted(() => vi.fn())
 
 vi.mock('../../../../src/components/session/useSessionFacts', () => ({
@@ -30,11 +28,8 @@ vi.mock('../../../../src/components/home/useWorkThreads', () => ({
     settledThreads: [],
   }),
 }))
-vi.mock('../../../../src/components/home/start-work-model', () => ({
-  useMyTickets: () => state.tickets,
-}))
 vi.mock('../../../../src/terminal/session-controller', () => ({ answerChoice: answer }))
-vi.mock('../../../../src/terminal/navigate-to-session', () => ({ revealSession: reveal }))
+vi.mock('../../../../src/terminal/navigate-to-session', () => ({ revealSession: vi.fn() }))
 vi.mock('../../../../src/terminal/chat', () => ({ startChat }))
 vi.mock('../../../../src/components/home/TaskList', () => ({
   TaskList: () => null,
@@ -58,7 +53,6 @@ import { useDeskSelection } from '../../../../src/components/home/desk-selection
 import { useDismissalsStore } from '../../../../src/home/dismissals'
 import { useDeskFilter } from '../../../../src/components/home/desk-filter'
 import { useStartWorkStore } from '../../../../src/components/home/start-work'
-import { useFocusStore } from '../../../../src/home/focus-store'
 import { useSessionStore } from '../../../../src/stores/session.store'
 import { useExtensionRegistry } from '../../../../src/extensions/registry'
 
@@ -103,7 +97,6 @@ beforeEach(() => {
   localStorage.clear()
   state.facts = []
   state.threads = []
-  state.tickets = []
   useDeskFilter.getState().clear()
   input = vi.fn()
   installElectronApi({
@@ -117,7 +110,6 @@ beforeEach(() => {
   useDeskSelection.setState({ selectedThreadKey: null, openThreadKey: null })
   useDismissalsStore.setState({ entries: {} })
   useStartWorkStore.setState({ open: false })
-  useFocusStore.setState({ days: {} })
   resetStore(useExtensionRegistry)
   useSessionStore.setState({
     getTerminalInstance: () =>
@@ -144,28 +136,14 @@ describe('HomeScreen — New chat', () => {
   })
 })
 
-describe('HomeScreen — keys — search', () => {
-  it('moves focus to the search field on Command K', async () => {
-    const user = userEvent.setup()
+describe('HomeScreen — one search', () => {
+  it('draws no search field, since the top bar holds the one search', () => {
     renderUnderTopBar(<HomeScreen />)
-    expect(home().matches(':focus-within')).toBe(true)
-    await user.keyboard('{Meta>}k{/Meta}')
-    expect(screen.getByRole('searchbox', { name: 'Search work' }).matches(':focus')).toBe(true)
-  })
-
-  it('invites a search or a prompt in words that fit the field', () => {
-    renderUnderTopBar(<HomeScreen />)
-    expect(screen.getByPlaceholderText('Search tasks, or type to start work')).toBeTruthy()
+    expect(screen.queryByPlaceholderText('Search tasks, or type to start work')).toBeNull()
+    expect(screen.queryByRole('searchbox', { name: 'Search work' })).toBeNull()
   })
 })
 
-const bareThread = {
-  sessions: [],
-  facets: [],
-  archived: false,
-  state: 'running',
-  lanes: [],
-}
 describe('HomeScreen — Desk and Insights', () => {
   it('shows Insights in place of the Desk, and G then D brings the Desk back', async () => {
     const user = userEvent.setup()
@@ -221,96 +199,6 @@ describe('HomeBadge', () => {
     const tab = useExtensionRegistry.getState().globalTabs.get('core.home')
     expect(tab?.badge).toBe(2)
     expect(tab?.badgeLabel).toBe('2 need you')
-  })
-})
-
-const searchFor = async (user: ReturnType<typeof userEvent.setup>, text: string) => {
-  const searchbox = screen.getByRole('searchbox', { name: 'Search work' })
-  await user.clear(searchbox)
-  await user.type(searchbox, text)
-}
-
-describe('HomeScreen — search', () => {
-  it('narrows the band to the asks that match what was typed', async () => {
-    const user = userEvent.setup()
-    useHomeFeedStore.setState({
-      asks: [
-        homeFeedAsk({ id: 'r1' }),
-        homeFeedAsk({ id: 'r2', detail: 'Fix the tests', title: 'Check failed' }),
-      ],
-    })
-    renderUnderTopBar(<HomeScreen />)
-    await searchFor(user, 'offline')
-    expect(askRows()).toHaveLength(1)
-    expect(screen.getByText('Add offline cache')).toBeTruthy()
-  })
-})
-
-function seedRateMatches(): void {
-  state.threads = [
-    {
-      ...bareThread,
-      key: 't1',
-      title: 'Rate limit',
-      ticketKey: 'TAV-31',
-      lanes: [{ repoName: 'cli', branch: 'rl' }],
-    },
-  ]
-  state.facts = [fact({ sessionId: 's9', name: 'rate shell', branch: 'rl' })]
-  state.tickets = [{ key: 'TAV-40', title: 'Rate card', tracker: 'linear' }]
-}
-
-const pickResult = async (user: ReturnType<typeof userEvent.setup>, name: RegExp) => {
-  const results = within(screen.getByRole('listbox', { name: 'Search results' }))
-  await user.click(results.getByRole('button', { name }))
-}
-
-describe('HomeScreen — search results', () => {
-  it('opens a matching session in its terminal', async () => {
-    const user = userEvent.setup()
-    seedRateMatches()
-    renderUnderTopBar(<HomeScreen />)
-    await searchFor(user, 'rate')
-    await pickResult(user, /rate shell/)
-    expect(reveal).toHaveBeenCalledWith('s9')
-  })
-
-  it('opens a matching thread on the Desk', async () => {
-    const user = userEvent.setup()
-    seedRateMatches()
-    renderUnderTopBar(<HomeScreen />)
-    await searchFor(user, 'rate')
-    await pickResult(user, /Rate limit/)
-    expect(useDeskSelection.getState().openThreadKey).toBe('t1')
-  })
-
-  it('starts work on a matching ticket', async () => {
-    const user = userEvent.setup()
-    seedRateMatches()
-    renderUnderTopBar(<HomeScreen />)
-    await searchFor(user, 'rate')
-    await pickResult(user, /Rate card/)
-    expect(useStartWorkStore.getState().prefill).toBe('TAV-40')
-  })
-})
-
-describe('HomeScreen — search results, continued', () => {
-  it('leaves out a ticket a thread already covers', async () => {
-    const user = userEvent.setup()
-    state.threads = [{ ...bareThread, key: 't1', title: 'Rate limit', ticketKey: 'TAV-31' }]
-    state.tickets = [{ key: 'TAV-31', title: 'Rate limit ticket', tracker: 'linear' }]
-    renderUnderTopBar(<HomeScreen />)
-    await searchFor(user, 'rate')
-    expect(screen.queryByRole('button', { name: /Rate limit ticket/ })).toBeNull()
-  })
-
-  it('offers Start work on the text as the last row, and Enter takes it when nothing matches', async () => {
-    const user = userEvent.setup()
-    renderUnderTopBar(<HomeScreen />)
-    await searchFor(user, 'zzz nothing')
-    await user.type(screen.getByRole('searchbox', { name: 'Search work' }), '{Enter}')
-    expect(useStartWorkStore.getState().open).toBe(true)
-    expect(useStartWorkStore.getState().prefill).toBe('zzz nothing')
   })
 })
 

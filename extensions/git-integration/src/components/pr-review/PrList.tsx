@@ -66,7 +66,7 @@ function RowAction({ row, onOpen }: { row: PrListRow; onOpen: () => void }): JSX
   return (
     <Button
       size="sm"
-      variant="primary"
+      variant="secondary"
       className="rd-row-action"
       icon={row.busy ? Loader2 : undefined}
       disabled={row.busy}

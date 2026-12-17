@@ -1,6 +1,6 @@
 # ADR 175: The deck replaces the band and the tree
 
-**Status**: Accepted
+**Status**: Superseded by [ADR 178](178-the-band-returns-for-places.md)
 
 **Date**: 2026-12-16
 

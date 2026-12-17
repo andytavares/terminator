@@ -48,10 +48,6 @@
   color: var(--tm-danger);
 }
 
-.daily-log {
-  max-width: 720px;
-}
-
 .daily-log__tasks {
   margin-bottom: 24px;
 }
@@ -118,6 +114,11 @@
   gap: 3px;
 }
 
+/* The view fills the stage; a long task still wraps at a readable measure. */
+.daily-log__task-text {
+  max-width: 72ch;
+}
+
 .daily-log__task-text--strikethrough {
   text-decoration: line-through;
   color: var(--tm-text-muted);
@@ -151,10 +152,6 @@
 .daily-log__link-picker input:focus,
 .daily-log__migrate-picker input:focus {
   border-color: var(--tm-accent);
-}
-
-.projects-browser {
-  max-width: 720px;
 }
 
 .projects-browser h2 {
@@ -337,10 +334,6 @@
   align-items: center;
   gap: 6px;
   margin-top: 6px;
-}
-
-.inbox-view {
-  max-width: 720px;
 }
 
 .inbox-view__header {
@@ -645,10 +638,6 @@
   margin-top: 16px;
 }
 
-.areas-view {
-  max-width: 720px;
-}
-
 .areas-view__header {
   display: flex;
   align-items: center;
@@ -681,10 +670,6 @@
 .areas-view__card:hover {
   background: var(--tm-bg-card-hover);
   border-color: var(--tm-border-strong);
-}
-
-.area-detail {
-  max-width: 720px;
 }
 
 .area-detail__header h2 {
@@ -723,10 +708,6 @@
 .area-detail__task-text--done {
   text-decoration: line-through;
   color: var(--tm-text-muted);
-}
-
-.archive-view {
-  max-width: 720px;
 }
 
 .archive-view__header {
@@ -1109,7 +1090,7 @@
   flex: 1 1 auto;
 }
 
-.daily-log__tasks h3 {
+.daily-log__tasks h3:not(.tmui-empty__heading) {
   font-size: var(--tm-font-size-xs);
   font-weight: 600;
   color: var(--tm-text-muted);
@@ -3389,7 +3370,7 @@ h2.daily-log__date {
 .daily-log__date-title {
   margin: 0;
   font-family: var(--tm-font-ui);
-  font-size: var(--tm-font-size-display);
+  font-size: var(--tm-font-size-xl);
   font-weight: 600;
   color: var(--tm-text-primary);
 }

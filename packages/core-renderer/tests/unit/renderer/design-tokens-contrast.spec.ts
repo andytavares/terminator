@@ -74,6 +74,7 @@ describe.each([
 ])('%s: text on the fill it sits on reads at AA', (_theme, block) => {
   it.each([
     ['--tm-on-accent', '--tm-accent'],
+    ['--tm-on-accent', '--tm-accent-hover'],
     ['--tm-on-ask', '--tm-ask'],
     ['--tm-on-ink', '--tm-ink'],
     ['--tm-ask-text', '--tm-bg-base'],

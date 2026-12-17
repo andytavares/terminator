@@ -8,11 +8,11 @@
 /* ── Panel ─────────────────────────────────────────────────────── */
 .notif-panel {
   position: fixed;
-  /* Opens from the deck's footer bell, just past the deck's edge (useSidebarWidth sets the width). */
-  left: calc(var(--sidebar-w) + 8px);
+  /* Opens from the band's bell, just past the band's edge. */
+  left: calc(var(--band-w) + 8px);
   bottom: 12px;
   width: 400px;
-  max-width: calc(100vw - var(--sidebar-w) - 24px);
+  max-width: calc(100vw - var(--band-w) - 24px);
   max-height: min(600px, calc(100vh - 24px));
   display: flex;
   flex-direction: column;

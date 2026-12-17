@@ -10,9 +10,10 @@
   padding: 0 var(--tm-space-6) var(--tm-space-4);
 }
 
-/* In a narrow window a long heading such as "How it was reached" takes two lines, so the
-   table fits the page instead of scrolling it sideways. */
-.usage__body .tmui-data-table__head {
+/* In a narrow window a long heading such as "How it was reached", or a long feature name,
+   takes two lines, so the table fits the page instead of scrolling it sideways. */
+.usage__body .tmui-data-table__head,
+.usage__body .tmui-data-table td {
   white-space: normal;
 }
 

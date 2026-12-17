@@ -64,7 +64,7 @@ function TopBarStart({
 
 function CommandField({
   onOpenCommand,
-  commandPlaceholder = 'Search, start work, or ask an agent',
+  commandPlaceholder = 'Search tasks, start work, or ask an agent',
   commandShortcut = '⌘P',
 }: Pick<TopBarProps, 'onOpenCommand' | 'commandPlaceholder' | 'commandShortcut'>) {
   return (

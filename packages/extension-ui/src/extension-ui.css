@@ -150,7 +150,7 @@ dialog.tmui-modal:not(.tmui-drawer) {
   padding: 0 12px;
   border: 1px solid var(--tm-border-strong);
   border-radius: var(--tm-radius-sm, 6px);
-  background: transparent;
+  background: var(--tm-bg-card);
   color: var(--tm-text-primary);
   font: inherit;
   font-size: var(--tm-font-size-md);
@@ -181,6 +181,7 @@ dialog.tmui-modal:not(.tmui-drawer) {
 
 .tmui-button--ghost {
   border-color: transparent;
+  background: transparent;
   color: var(--tm-text-secondary);
 }
 
@@ -200,19 +201,19 @@ dialog.tmui-modal:not(.tmui-drawer) {
   height: 12px;
 }
 
-/* Filled with ink, the text colour (ADR 174). A screen has at most one. */
+/* Filled with the twilight accent (ADR 177). A screen has at most one, never in a list row. */
 .tmui-button--primary {
-  background: var(--tm-ink);
-  border-color: var(--tm-ink);
-  color: var(--tm-on-ink);
+  background: var(--tm-accent);
+  border-color: var(--tm-accent);
+  color: var(--tm-on-accent);
   font-weight: 500;
 }
 
 /* Without this the base hover's card background won, leaving the light label
    on a light grey in the light theme. Notepad's own primary had fixed the same. */
 .tmui-button--primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--tm-ink) 86%, var(--tm-on-ink));
-  border-color: transparent;
+  background: var(--tm-accent-hover);
+  border-color: var(--tm-accent-hover);
 }
 
 .tmui-button--danger {
@@ -344,9 +345,9 @@ dialog.tmui-modal:not(.tmui-drawer) {
 }
 
 .tmui-button--primary .tmui-kbd {
-  border-color: color-mix(in srgb, var(--tm-on-ink) 40%, transparent);
+  border-color: color-mix(in srgb, var(--tm-on-accent) 40%, transparent);
   background: transparent;
-  color: var(--tm-on-ink);
+  color: var(--tm-on-accent);
 }
 
 /* ── Empty state ────────────────────────────────────────────────────────── */

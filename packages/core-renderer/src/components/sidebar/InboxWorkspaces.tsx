@@ -177,16 +177,17 @@ function WorkspaceButton({ repo, threads, filtered, onClick }: ButtonProps): Rea
     >
       <span className="inbox__workspace-swatch" aria-hidden="true" />
       <span className="inbox__workspace-name">{repo.name}</span>
-      {here.some((t) => asksIn(t, repo.root)) ? (
-        <NeedsYouMarker />
-      ) : (
-        <span className="inbox__workspace-state">
-          {runsIn(here, repo.root) ? 'running' : 'idle'}
-        </span>
-      )}
-      <span className="inbox__workspace-count">{here.length}</span>
+      <WorkspaceState here={here} root={repo.root} />
+      {here.length > 0 && <span className="inbox__workspace-count">{here.length}</span>}
     </button>
   )
+}
+
+/** The needs-you marker, else "running" while work runs here; an idle workspace says nothing. */
+function WorkspaceState({ here, root }: { here: WorkThread[]; root: string }) {
+  if (here.some((t) => asksIn(t, root))) return <NeedsYouMarker />
+  if (!runsIn(here, root)) return null
+  return <span className="inbox__workspace-state">running</span>
 }
 
 /** Whether a lane of this repo is the one that asks. An ask no lane claims, such as an
