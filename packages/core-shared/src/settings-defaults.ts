@@ -12,7 +12,6 @@ export function defaultGlobalSettings(defaultShell: string): GlobalSettings {
     ui: {
       hasSeenWelcome: false,
       editor: '',
-      hideSidebarOnHome: true,
       nameSessionsFromPrompt: true,
       showUsageTab: true,
       sidebarMode: 'tree',

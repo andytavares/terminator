@@ -16,14 +16,14 @@ An end-to-end reference for every feature and extension in Terminator — an ext
 8. [Quick Actions](#8-quick-actions)
 9. [Settings](#9-settings)
 10. [Issue Tracking](#10-issue-tracking)
-11. [Home, the Overview Wall and Usage](#11-home-the-overview-wall-and-usage)
+11. [Home, the Wall and Usage](#11-home-the-wall-and-usage)
 12. [Notification Center & Activity Indicators](#12-notification-center--activity-indicators)
 13. [Keyboard Shortcuts](#13-keyboard-shortcuts)
 14. [Extensions Overview](#14-extensions-overview)
 15. [Extension: Git Integration](#15-extension-git-integration)
 16. [Extension: Foundry](#16-extension-foundry)
 17. [Extension: Notepad](#17-extension-notepad)
-18. [Extension: Task Vault](#18-extension-task-vault)
+18. [Extension: Vault](#18-extension-vault)
 19. [Extension: Remote Control](#19-extension-remote-control)
 20. [Reporting a Bug](#20-reporting-a-bug)
 
@@ -67,7 +67,7 @@ The window has three zones:
 | Zone             | Description                                                                                                                                                                                                                                                                                                            |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Left rail**    | Collapsed workspace group names. Click one to expand a workspace in the main sidebar.                                                                                                                                                                                                                                  |
-| **Main sidebar** | A compact row of app icons at the top (Home, Overview, Notes, Remote Control, Task Vault, and the notification bell), then search with the Filter and Display menus, then every repo with its branches. Terminals are not listed here. They are tabs above the terminal, rows on Home, and tiles on the Overview wall. |
+| **Deck**         | The left column. Places first (Home, Wall, Usage, Handoffs, then each extension's places), then your work, grouped by **State**, **Repo** or **Task**. Quick Actions, notifications and Settings sit at the bottom. `Cmd+B` hides it. Terminals are also tabs above the terminal, rows on Home, and tiles on the Wall. |
 | **Content area** | The tabbed area on the right. It shows the active terminal session and extension tabs (Terminal, Foundry, Git).                                                                                                                                                                                                        |
 
 The **status bar** at the bottom of the window shows live CPU, Memory and Network figures when the global metrics bar is enabled in Settings.
@@ -206,7 +206,7 @@ A scratch terminal gives you an instant shell. You do not select a repo or branc
 
 ![Quick actions](screenshots/04-quick-actions.png)
 
-Press **`Cmd+P`** from anywhere (a terminal, Home, Overview, or any extension view) to open Quick Actions. This panel lists every action on screen, in groups, with a one-letter mnemonic for each. It works the same way whether or not you remember the letter.
+Press **`Cmd+P`** from anywhere (a terminal, Home, the Wall, or any extension view) to open Quick Actions. This panel lists every action on screen, in groups, with a one-letter mnemonic for each. It works the same way whether or not you remember the letter.
 
 ### The letter map
 
@@ -220,9 +220,9 @@ At the top level, each row is a group or a direct action. Its box shows the lett
 | `x`                     | **Custom…** — your own shell and prompt actions (below)                                                 |
 | `g`                     | **Git** — commit, push, pull, create PR, open Git, open Code Reviews                                    |
 | `n`                     | **Notes** — new note, open Notes                                                                        |
-| `v`                     | **Task Vault** — capture to inbox, open Task Vault, open the calendar                                   |
+| `v`                     | **Vault** — capture to inbox, open Vault, open the calendar                                             |
 | `f`                     | **Foundry** — new work order, open Foundry, jump to the run that needs you                              |
-| `h` `o` `u` `a` `b` `,` | Home, Overview, Usage, next session waiting on you, toggle sidebar, Settings — direct, one press        |
+| `h` `o` `u` `a` `b` `,` | Home, Wall, Usage, next session waiting on you, toggle deck, Settings — direct, one press               |
 
 A letter acts at once: `g` then `p` pushes the focused branch. You do not press `Enter`. `Backspace` goes back up one level. An action you cannot run now (no repository focused, no linked issue, and so on) still shows, dimmed, with the reason in place of its description. Press it to see the reason at the bottom of the panel. It does not run.
 
@@ -268,14 +268,14 @@ Open Settings with **`Cmd+,`** or **View → Open Settings**.
 
 ### Global settings
 
-| Section            | Options                                                                                                |
-| ------------------ | ------------------------------------------------------------------------------------------------------ |
-| **Interface**      | Theme (dark/light), show CPU/Memory/Network bar, hide the branch tree on Home, Sidebar (Tree or Inbox) |
-| **Terminal**       | Default shell, scrollback limit, and Environments — see [Environments](#environments)                  |
-| **Agents**         | Default agent and your own ACP agents — see below                                                      |
-| **Integrations**   | Connect Linear and Claude Code, and install `termctl` — see below                                      |
-| **Extensions**     | Enable/disable individual extensions                                                                   |
-| **Remote Control** | Enable local server, port, ngrok tunnel, session password                                              |
+| Section            | Options                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| **Interface**      | Theme (dark/light), show CPU/Memory/Network bar, Group work by (Repo or State)        |
+| **Terminal**       | Default shell, scrollback limit, and Environments — see [Environments](#environments) |
+| **Agents**         | Default agent and your own ACP agents — see below                                     |
+| **Integrations**   | Connect Linear and Claude Code, and install `termctl` — see below                     |
+| **Extensions**     | Enable/disable individual extensions                                                  |
+| **Remote Control** | Enable local server, port, ngrok tunnel, session password                             |
 
 ### Integrations — connecting an issue tracker
 
@@ -390,7 +390,7 @@ Terminator **never changes a field on an issue**: not its state, not its assigne
 
 ---
 
-## 11. Home, the Overview Wall and Usage
+## 11. Home, the Wall and Usage
 
 ### Home, the Tasks layout
 
@@ -405,7 +405,7 @@ Top to bottom, Home holds:
 - **Tasks.** One row per task, grouped by state in a fixed order: running, waiting on others, quiet, done. A task that needs you is in the queue above, so it is not listed again. It shows under the state of its other repos, or under Quiet. When you narrow Home to one state, a **Needs you** group comes back. Quiet and Done tasks each fold into one line. Press **Show** to open it. **Group** changes the grouping to repo or none. A row shows the state, the title, the repos the task touches, what is happening now and when it last moved. The star marks a task as today's focus.
 - **The footer.** This week's shipped pull requests and how long agents waited on you, **Open Insights**, **Settled (N)** and **Archived tasks (N)**. Settled and Archived tasks show only when they hold something.
 
-While Home shows, the branch tree is hidden, so Home has the whole window. `Cmd+B` shows the tree for as long as you stay on Home. To keep the tree beside Home, turn off **Hide the branch tree on Home** in **Settings → Interface**.
+The deck stays beside Home, as it does beside every other place. `Cmd+B` hides it and shows it again.
 
 #### The five states
 
@@ -453,7 +453,7 @@ The drawer holds:
 A branch that is in no task is still a task of one lane, so you do not have to make a task. To join work, use one of these:
 
 - **Start work → Across workspaces** (`Cmd+N`, then the **Across workspaces** tab). Enter a title such as "Rate limits across services". The branch name follows the title (`rate-limits-across-services`) until you type your own. Tick the repos. Choose how to run it (**an agent in an agent tab**, **Claude in a terminal**, **Terminal only**, or **Foundry**). Optionally add a ticket and a first prompt for each agent. Press **Start 3 lanes**. Terminator makes a worktree on that branch in each repo, opens a terminal in each and records one task. If a repo already has the branch name, that repo says so, and nothing starts until you fix the name or untick the repo.
-- **Add to task…** on work already under way. It is on a branch row in the sidebar, on a terminal's tab, on an Overview tile (right-click it), and on a Home row's menu. The picker lists open tasks and **+ New task from api-gateway/rate-limits**. If other repos have a branch of the same name, the picker offers to add them too. They join only when you confirm.
+- **Add to task…** on work already under way. It is on a branch row in the sidebar, on a terminal's tab, on a Wall tile (right-click it), and on a Home row's menu. The picker lists open tasks and **+ New task from api-gateway/rate-limits**. If other repos have a branch of the same name, the picker offers to add them too. They join only when you confirm.
 
 - **Drag one Home row onto another** to merge them. The row you drop on keeps its name and takes every lane of the row you dragged. The dragged task is gone afterwards. A toast says what moved, with **Undo**. You cannot merge a row with no branch.
 
@@ -524,7 +524,7 @@ A card with no number to show says why. It does not show a made-up number. Termi
 
 On the first view of Home each day, a one-line **Plan today** strip sits under the pulse line. **Plan** (`P`) opens it as a sheet. **Skip today** hides the strip until tomorrow. The sheet starts with a line such as "Yesterday you finished 2 of 3 focus items." It has up to three columns. A column with nothing to show is left out.
 
-- **Carried over** lists focus items you picked yesterday and did not finish, and your open Task Vault tasks for today.
+- **Carried over** lists focus items you picked yesterday and did not finish, and your open Vault tasks for today.
 - **Tickets** lists your tickets, when an issue tracker is connected. Without a tracker, the sheet ends with a note to connect Linear in **Settings → Integrations**.
 - **Open tasks** lists your open tasks. Press one to star it. **Today's focus** has three slots. A starred task fills the next free slot, and the star shows on the task's row on Home and in `Cmd+J`. A task that has been quiet for three days or more says so, for example "quiet 4 days", with an **Archive** button. Terminator archives nothing unless you press it.
 
@@ -532,19 +532,19 @@ A line under the columns says how many agents already run, across how many tasks
 
 ### Saying what a session is for
 
-A session with no ticket can say what it is for. Right-click its tab and choose **Add description…** (or press `Cmd+I`). Type an answer and press `Enter`. On Overview, the tile asks **What is this session doing?** in place. Terminator saves the description at once and keeps it after a restart. On Home, the description names the work: the row and its drawer show your words when no ticket does. When a session ends, it leaves Home at once. Terminator keeps its record only so you can resume it, for the time that **Delete closed sessions after** sets in **Settings → Appearance & Terminal** (24 hours by default, from 1 hour to 30 days). Then the record is deleted, without a restart. An agent chat's history goes with its record. A **New chat** works in its own folder in the system temp folder. The system may empty that folder, and **Resume** makes it again.
+A session with no ticket can say what it is for. Right-click its tab and choose **Add description…** (or press `Cmd+I`). Type an answer and press `Enter`. On the Wall, the tile asks **What is this session doing?** in place. Terminator saves the description at once and keeps it after a restart. On Home, the description names the work: the row and its drawer show your words when no ticket does. When a session ends, it leaves Home at once. Terminator keeps its record only so you can resume it, for the time that **Delete closed sessions after** sets in **Settings → Appearance & Terminal** (24 hours by default, from 1 hour to 30 days). Then the record is deleted, without a restart. An agent chat's history goes with its record. A **New chat** works in its own folder in the system temp folder. The system may empty that folder, and **Resume** makes it again.
 
-**New terminal** on Overview and **Start work** on Home start a session on any branch, or a scratch terminal, without a trip to the sidebar. When you close a session, the terminal ends exactly as it does when you close its tab.
+**New terminal** on the Wall and **Start work** on Home start a session on any branch, or a scratch terminal, without a trip to the sidebar. When you close a session, the terminal ends exactly as it does when you close its tab.
 
 ### Linking a session to a ticket
 
 A session shows its branch's linked ticket by default. Right-click a session's tab or its tile and choose **Link ticket…** to pin a different Linear ticket to that one session. This matters when two terminals on one branch serve different tickets. **Remove session link** hands the session back to its branch's ticket. You never change the branch's own link from here. With no tracker connected, the dialog tells you to connect one in **Settings → Integrations**. The ticket that briefs an agent at start-up still comes from the branch (see [What your agent sessions are told](#what-your-agent-sessions-are-told)).
 
-### The Overview wall
+### The Wall
 
-![The Overview wall](screenshots/12-overview-screen.png)
+![The Wall](screenshots/12-overview-screen.png)
 
-**Overview** (`Cmd+Shift+E`) shows every open terminal as a live tile. The tile is named by repo, branch and session, with its ticket or description underneath. Sessions that wait on you are pinned double-width in a **Needs you** band at the top, with an amber border. Everything else follows, ordered by state unless **Then by** says otherwise. **Recently opened** orders by when you last opened each one. **Task** puts the tiles of one task together under a band with the task's name and the number of repos and terminals it spans. A change across `terminator`, `api-gateway` and `web-console` reads as one block. Terminals in no task follow. A tile still answers in place. Output never moves a tile.
+**Wall** (`Cmd+Shift+E`) shows every open terminal as a live tile. The tile is named by repo, branch and session, with its ticket or description underneath. Sessions that wait on you are pinned double-width in a **Needs you** band at the top, with an amber border. Everything else follows, ordered by state unless **Then by** says otherwise. **Recently opened** orders by when you last opened each one. **Task** puts the tiles of one task together under a band with the task's name and the number of repos and terminals it spans. A change across `terminator`, `api-gateway` and `web-console` reads as one block. Terminals in no task follow. A tile still answers in place. Output never moves a tile.
 
 Open a session from anywhere: a work thread's drawer, a tile, the sidebar, a tab, Quick Actions, or a notification. You land in its terminal with the cursor in it, ready to type.
 
@@ -724,7 +724,7 @@ From a shell, `termctl handoff list` lists them, and `termctl handoff complete -
 
 ### Picking a Claude Code conversation back up
 
-When a Claude Code session ends (you typed `/exit`, the terminal closed, or you quit Terminator), the conversation stays on disk. A **Resume** button appears on its Overview tile, and **Resume a conversation…** in Quick Actions reopens the one that ended most recently. An ended session is not on Home. Press it, and Terminator opens the conversation on the same branch, in the same folder. A conversation that ran in a terminal opens a terminal that runs `claude --resume`. A conversation that ran in an agent tab opens an agent tab. The new terminal takes over the old one's description and ticket link, and the exited tab closes, so there is one terminal per conversation.
+When a Claude Code session ends (you typed `/exit`, the terminal closed, or you quit Terminator), the conversation stays on disk. A **Resume** button appears on its Wall tile, and **Resume a conversation…** in Quick Actions reopens the one that ended most recently. An ended session is not on Home. Press it, and Terminator opens the conversation on the same branch, in the same folder. A conversation that ran in a terminal opens a terminal that runs `claude --resume`. A conversation that ran in an agent tab opens an agent tab. The new terminal takes over the old one's description and ticket link, and the exited tab closes, so there is one terminal per conversation.
 
 After a restart, **Resume a conversation…** in Quick Actions reopens the conversation from the last run that ended most recently. Terminator resumes nothing for you. A restart never starts agents on its own, so you choose which threads to pick up. The one exception is an agent wake for a pull request event after start-up (see [Agent wakes](#agent-wakes)). A thread whose sessions have all ended leaves the task list, unless a stored task or an open pull request keeps it there. Terminator deletes the ended records after the time that **Delete closed sessions after** sets.
 
@@ -838,7 +838,7 @@ Click the **bell icon** in the sidebar header to open the notification center pa
 | Quick actions                        | `Cmd+P`                                |
 | Report a bug                         | `Cmd+Shift+B`                          |
 | Settings                             | `Cmd+,`                                |
-| Toggle Overview screen               | `Cmd+Shift+E`                          |
+| Toggle the Wall                      | `Cmd+Shift+E`                          |
 | Open Home                            | `Cmd+~`                                |
 | Switch task                          | `Cmd+J`                                |
 | Switch to lane 1–9 of the task       | `Ctrl+1` – `Ctrl+9`                    |
@@ -851,7 +851,7 @@ Click the **bell icon** in the sidebar header to open the notification center pa
 
 ### Leaving an extension
 
-Press `Esc` twice in quick succession (within half a second) inside any extension (Notes, Task Vault, Git Integration, Foundry, Remote Control). Terminator returns you to the terminal session you were last in. Extension side panels close in place. Full-screen extension tabs close and reveal the terminal behind them.
+Press `Esc` twice in quick succession (within half a second) inside any extension (Notes, Vault, Git Integration, Foundry, Remote Control). Terminator returns you to the terminal session you were last in. Extension side panels close in place. Full-screen extension tabs close and reveal the terminal behind them.
 
 It takes two presses because extensions use a single `Esc` for their own dismissals: closing a dropdown, cancelling a rename, dismissing a dialog. The first press still goes to the extension, so Terminator takes nothing from it. The second press leaves. `Esc` inside a terminal always goes to the shell and never exits anything.
 
@@ -868,7 +868,7 @@ Terminator ships five built-in extensions:
 | **Git Integration** | Git tab for staging/committing, PR creation, MergeFlow conflict resolver, Code Reviews tab |
 | **Foundry**         | A software factory: an idea becomes a work order that compiles, then a draft pull request  |
 | **Notepad**         | Markdown notes, live preview, diagrams, tags, folders, full-text search                    |
-| **Task Vault**      | GTD+BuJo+PARA productivity vault with recurring tasks                                      |
+| **Vault**           | GTD+BuJo+PARA productivity vault with recurring tasks                                      |
 | **Remote Control**  | Local HTTP/WebSocket server + optional ngrok tunnel for browser-based terminal access      |
 
 ---
@@ -1217,13 +1217,13 @@ The **new item dialog** offers three types:
 
 ---
 
-## 18. Extension: Task Vault
+## 18. Extension: Vault
 
-![Task Vault with capture dialog](screenshots/10-task-vault-tab.png)
+![Vault with capture dialog](screenshots/10-task-vault-tab.png)
 
-Task Vault is a **GTD + Bullet Journal + PARA** productivity extension. A SQLite database backs it.
+Vault is a **GTD + Bullet Journal + PARA** productivity extension. A SQLite database backs it.
 
-### Opening Task Vault
+### Opening Vault
 
 Click the **calendar icon** in the sidebar header icon row. Or press **`Cmd+Shift+Space`**, the global quick-capture hotkey (works from any screen).
 
@@ -1245,7 +1245,7 @@ The calendar on the right marks each day by what is on it. Hover a day to see it
 
 ### Stale tasks
 
-An open task left on Today rolls over to the next day. Once it has rolled over for **Stale Task Threshold (days)** (Settings → Extensions → Task Vault, 7 by default), Today marks it **stale**. A project is stale for a different reason: it has no open next action.
+An open task left on Today rolls over to the next day. Once it has rolled over for **Stale Task Threshold (days)** (Settings → Extensions → Vault, 7 by default), Today marks it **stale**. A project is stale for a different reason: it has no open next action.
 
 ### Quick capture
 

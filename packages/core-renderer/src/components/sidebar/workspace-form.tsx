@@ -1,4 +1,5 @@
-import React, { useState } from 'react'
+import React, { useId, useState } from 'react'
+import { Folder } from 'lucide-react'
 import { Button, Dialog } from '@terminator/extension-ui'
 import type { Workspace } from '../../../../core-shared/src/types/index'
 import { WORKSPACE_PRESET_COLORS as PRESET_COLORS } from './workspace-colors'
@@ -96,7 +97,7 @@ export function WorkspaceDialog({
     <Dialog
       title={title}
       onDismiss={onClose}
-      actions={[{ label: 'Cancel', onSelect: onClose }, submit]}
+      actions={[{ label: 'Cancel', onSelect: onClose, cancel: true }, submit]}
     >
       <WorkspaceFields {...fields} />
     </Dialog>
@@ -109,22 +110,24 @@ interface FieldsProps {
   placeholders?: { name: string; folderPath: string; tags: string }
 }
 
-/** Name, folder, colour and tags, in the dialog's field styles. */
+/** The folder card first, then name and tags side by side, then colour. */
 function WorkspaceFields({ form, placeholders }: FieldsProps): React.JSX.Element {
   return (
     <>
-      <NameField form={form} placeholder={placeholders?.name} />
       <FolderField form={form} placeholder={placeholders?.folderPath} />
-      <ColorField form={form} />
-      <div className="dialog__field">
-        <label className="dialog__label">Tags (comma-separated)</label>
-        <input
-          className="dialog__input"
-          value={form.draft.tags}
-          onChange={(e) => form.update({ tags: e.target.value })}
-          placeholder={placeholders?.tags}
-        />
+      <div className="dialog__pair">
+        <NameField form={form} placeholder={placeholders?.name} />
+        <div className="dialog__field">
+          <label className="dialog__label">Tags (comma-separated)</label>
+          <input
+            className="dialog__input"
+            value={form.draft.tags}
+            onChange={(e) => form.update({ tags: e.target.value })}
+            placeholder={placeholders?.tags}
+          />
+        </div>
       </div>
+      <ColorField form={form} />
       {form.error && <p className="dialog__error">{form.error}</p>}
     </>
   )
@@ -136,10 +139,14 @@ interface FieldProps {
 }
 
 function NameField({ form, placeholder }: FieldProps): React.JSX.Element {
+  const inputId = useId()
   return (
     <div className="dialog__field">
-      <label className="dialog__label">Name *</label>
+      <label className="dialog__label" htmlFor={inputId}>
+        Name *
+      </label>
       <input
+        id={inputId}
         className={`dialog__input${form.nameError ? ' dialog__input--error' : ''}`}
         value={form.draft.name}
         onChange={(e) => {
@@ -161,17 +168,23 @@ function FolderField({ form, placeholder }: FieldProps): React.JSX.Element {
     if ('filePath' in result) form.update({ folderPath: result.filePath })
   }
   return (
-    <div className="dialog__field">
-      <label className="dialog__label">Folder</label>
-      <div className="dialog__row">
+    <div className="dialog__field dialog__folder-card">
+      <Folder className="dialog__folder-icon" aria-hidden="true" />
+      <div className="dialog__folder-text">
         <input
-          className="dialog__input"
+          className="dialog__folder-path"
+          aria-label="Folder"
           value={form.draft.folderPath}
           onChange={(e) => form.update({ folderPath: e.target.value })}
           placeholder={placeholder}
         />
-        <Button onClick={browse}>Browse</Button>
+        <span className="dialog__folder-hint">
+          A folder with your code. Agents work on its branches.
+        </span>
       </div>
+      <Button size="sm" onClick={browse}>
+        Browse
+      </Button>
     </div>
   )
 }

@@ -40,7 +40,6 @@ interface SettingsState {
   ) => Promise<void>
   markWelcomeSeen: () => Promise<void>
   updateShowMetricsBar: (show: boolean) => Promise<void>
-  updateHideSidebarOnHome: (hide: boolean) => Promise<void>
   updateShowUsageTab: (show: boolean) => Promise<void>
   updateNameSessionsFromPrompt: (on: boolean) => Promise<void>
   updateSidebarMode: (mode: SidebarMode) => Promise<void>
@@ -203,7 +202,6 @@ function preferenceSlice(
 ): Slice<
   | 'markWelcomeSeen'
   | 'updateShowMetricsBar'
-  | 'updateHideSidebarOnHome'
   | 'updateShowUsageTab'
   | 'updateSidebarMode'
   | 'updateNotificationDefaultTargets'
@@ -214,7 +212,6 @@ function preferenceSlice(
   return {
     markWelcomeSeen: () => saveGlobal(set, { ui: { hasSeenWelcome: true } }),
     updateShowMetricsBar: (show) => saveGlobal(set, { ui: { showMetricsBar: show } }),
-    updateHideSidebarOnHome: (hide) => saveGlobal(set, { ui: { hideSidebarOnHome: hide } }),
     updateShowUsageTab: (show) => saveGlobal(set, { ui: { showUsageTab: show } }),
     updateSidebarMode: (mode) => saveGlobal(set, { ui: { sidebarMode: mode } }),
     updateNotificationDefaultTargets: (targets) =>

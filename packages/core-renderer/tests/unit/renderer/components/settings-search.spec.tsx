@@ -55,7 +55,10 @@ describe('SettingsPanel — search with no match', () => {
   it('says so when no setting matches', async () => {
     await search('sepia')
     expect(screen.getByText('No settings match "sepia"')).toBeTruthy()
-    expect(screen.queryByRole('region')).toBeNull()
+    // The page itself is the one region left: no page of results.
+    expect(
+      screen.getAllByRole('region').map((region) => region.getAttribute('aria-label'))
+    ).toEqual(['Settings'])
   })
 
   it('goes back to the open page when the query is cleared', async () => {
@@ -64,7 +67,7 @@ describe('SettingsPanel — search with no match', () => {
     const box = screen.getByRole('searchbox', { name: 'Search settings' })
     await user.type(box, 'shell')
     await user.clear(box)
-    expect(screen.getByRole('group', { name: 'Theme' })).toBeTruthy()
+    expect(screen.getByRole('radiogroup', { name: 'Theme' })).toBeTruthy()
     expect(screen.queryByRole('region', { name: 'Terminal' })).toBeNull()
   })
 })

@@ -23,7 +23,6 @@ const globalSettings: GlobalSettingsValue = {
     hasSeenWelcome: false,
     editor: '',
     showMetricsBar: false,
-    hideSidebarOnHome: true,
     nameSessionsFromPrompt: true,
     showUsageTab: true,
     sidebarMode: 'tree',
@@ -59,18 +58,17 @@ describe('GlobalSettings — Usage in the sidebar', () => {
   })
 })
 
-describe('GlobalSettings — Sidebar', () => {
-  it('offers Tree and Inbox, starts on Tree, and saves a change', async () => {
+describe('GlobalSettings — Group work by', () => {
+  it('offers Repo and State, starts on Repo, and saves State as the inbox mode', async () => {
     const user = userEvent.setup()
     render(<GlobalSettings page="interface" />)
-    const mode = screen.getByRole('combobox', { name: 'Sidebar' }) as HTMLSelectElement
-    expect(
-      within(mode)
-        .getAllByRole('option')
-        .map((o) => o.textContent)
-    ).toEqual(['Tree', 'Inbox'])
-    expect(mode.value).toBe('tree')
-    await user.selectOptions(mode, 'Inbox')
+    const mode = within(screen.getByRole('radiogroup', { name: 'Group work by' }))
+    expect(mode.getAllByRole('radio').map((option) => option.textContent)).toEqual([
+      'Repo',
+      'State',
+    ])
+    expect(mode.getByRole('radio', { name: 'Repo', checked: true })).toBeTruthy()
+    await user.click(mode.getByRole('radio', { name: 'State' }))
     expect(mockUpdateGlobal).toHaveBeenCalledWith({ ui: { sidebarMode: 'inbox' } })
   })
 })
@@ -82,29 +80,29 @@ describe('GlobalSettings', () => {
     expect(screen.getByText('Loading...')).toBeTruthy()
   })
 
-  it('offers Match system, Dark and Light, with the saved one checked', () => {
+  it('offers Night, Day and Match the system as cards, with the saved one checked', () => {
     render(<GlobalSettings page="appearance" />)
-    const theme = within(screen.getByRole('group', { name: 'Theme' }))
-    expect(theme.getAllByRole('radio').map((radio) => radio.parentElement?.textContent)).toEqual([
-      'Match system',
-      'Dark',
-      'Light',
+    const theme = within(screen.getByRole('radiogroup', { name: 'Theme' }))
+    expect(theme.getAllByRole('radio').map((radio) => radio.getAttribute('aria-label'))).toEqual([
+      'Night',
+      'Day',
+      'Match the system',
     ])
-    expect(theme.getByRole('radio', { name: 'Dark', checked: true })).toBeTruthy()
+    expect(theme.getByRole('radio', { name: 'Night', checked: true })).toBeTruthy()
   })
 
-  it('saves the system theme when Match system is picked', async () => {
+  it('saves the system theme when Match the system is picked', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }))
     const user = userEvent.setup()
     render(<GlobalSettings page="appearance" />)
-    await user.click(screen.getByRole('radio', { name: 'Match system' }))
+    await user.click(screen.getByRole('radio', { name: 'Match the system' }))
     expect(mockUpdateGlobal).toHaveBeenCalledWith({ appearance: { theme: 'system' } })
   })
 
-  it('saves the Light theme when it is picked', async () => {
+  it('stores the light theme when the Day card is picked', async () => {
     const user = userEvent.setup()
     render(<GlobalSettings page="appearance" />)
-    await user.click(screen.getByRole('radio', { name: 'Light' }))
+    await user.click(screen.getByRole('radio', { name: 'Day' }))
     expect(mockUpdateGlobal).toHaveBeenCalledWith({ appearance: { theme: 'light' } })
   })
 })
@@ -113,7 +111,7 @@ describe('GlobalSettings — pages', () => {
   it('shows only the Terminal fields on the Terminal page', () => {
     render(<GlobalSettings page="terminal" />)
     expect(screen.getByRole('heading', { name: 'Terminal' })).toBeTruthy()
-    expect(screen.queryByRole('group', { name: 'Theme' })).toBeNull()
+    expect(screen.queryByRole('radiogroup', { name: 'Theme' })).toBeNull()
     expect(screen.queryByRole('checkbox', { name: /show cpu/i })).toBeNull()
   })
 
@@ -121,7 +119,7 @@ describe('GlobalSettings — pages', () => {
     render(<GlobalSettings page="interface" />)
     expect(screen.getByRole('heading', { name: 'Interface' })).toBeTruthy()
     expect(screen.queryByRole('group', { name: 'Scrollback' })).toBeNull()
-    expect(screen.queryByRole('group', { name: 'Theme' })).toBeNull()
+    expect(screen.queryByRole('radiogroup', { name: 'Theme' })).toBeNull()
   })
 })
 
@@ -364,15 +362,11 @@ describe('GlobalSettings — values left unset', () => {
   })
 })
 
-describe('GlobalSettings — hide the branch tree on home', () => {
-  it('is checked by default and writes the unchecked value when toggled', async () => {
-    const user = userEvent.setup()
+describe('GlobalSettings — the retired hide-on-Home setting', () => {
+  // The deck holds every place, so Home never hides it (ADR 175).
+  it('offers no way to hide the deck on Home', () => {
     render(<GlobalSettings page="interface" />)
-    const checkbox = screen.getByRole('checkbox', { name: /hide the branch tree on home/i })
-    expect((checkbox as HTMLInputElement).checked).toBe(true)
-    expect(screen.getByText('Press ⌘B to show it')).toBeTruthy()
-    await user.click(checkbox)
-    expect(mockUpdateGlobal).toHaveBeenCalledWith({ ui: { hideSidebarOnHome: false } })
+    expect(screen.queryByRole('checkbox', { name: /on home/i })).toBeNull()
   })
 })
 

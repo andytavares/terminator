@@ -1,57 +1,96 @@
-/* ── Settings Panel ──────────────────────────────────────────── */
-/* The modal shell (a native dialog) centres it and draws the backdrop. */
-.settings-panel {
-  display: flex;
-  width: 720px;
-  max-width: 90vw;
-  height: 520px;
-  max-height: 82vh;
-  background: var(--tm-bg-elevated);
-  border: 1px solid var(--tm-border-strong);
-  border-radius: var(--tm-radius-lg);
-  overflow: hidden;
-  box-shadow: var(--tm-shadow-overlay);
+/* ── Settings page ───────────────────────────────────────────── */
+/* A page on the stage (ADR 175): it sits where the stage sits, and the stage steps aside while it
+   is open, so a terminal under it keeps running. */
+.app-body:has(> .settings-panel) > .app-stage {
+  display: none;
 }
 
-.settings-panel__sidebar {
-  width: 192px;
-  min-width: 192px;
-  background: var(--tm-bg-surface);
-  border-right: 1px solid var(--tm-border);
-  padding: 20px 0 12px;
+.settings-panel {
+  container: settings-page / inline-size;
+  flex: 1;
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  margin: var(--stage-inset) var(--stage-inset) var(--stage-inset) 0;
+  background: var(--tm-bg-base);
+  border: 1px solid var(--tm-border);
+  border-radius: var(--stage-radius);
+  overflow: hidden;
+}
+
+.unified-sidebar--hidden ~ .settings-panel {
+  margin-left: var(--stage-inset);
+}
+
+/* As tall as the stage's top bar: back, the title, and the search in the middle. */
+.settings-panel__header {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--tm-space-3);
+  height: 52px;
+  flex-shrink: 0;
+  padding: 0 var(--tm-space-4);
 }
 
 .settings-panel__title {
+  margin: 0;
   text-transform: none;
   letter-spacing: 0;
   font-size: var(--tm-font-size-md);
   font-weight: 600;
   color: var(--tm-text-primary);
-  padding: 0 16px 14px;
+}
+
+/* Scoped to the header so it beats `.settings-section__input`'s fixed width, which loads later. */
+.settings-panel__header .settings-panel__search {
+  justify-self: center;
+  width: min(440px, 100%);
+  margin: 0;
+}
+
+.settings-panel__body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.settings-panel__sidebar {
+  width: 216px;
+  flex-shrink: 0;
+  padding: var(--tm-space-4) var(--tm-space-3);
+  overflow-y: auto;
 }
 
 .settings-panel__nav {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 0 8px;
 }
 
 .settings-panel__nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-3);
   background: none;
   border: none;
   padding: 7px 10px;
   border-radius: var(--tm-radius-sm);
   text-align: left;
   cursor: pointer;
-  font-size: var(--tm-font-size-sm);
+  font-size: var(--tm-font-size-md);
   font-family: var(--tm-font-ui);
   color: var(--tm-text-secondary);
   transition:
     background 0.1s,
     color 0.1s;
+}
+
+.settings-panel__nav-item svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: var(--tm-text-muted);
 }
 
 .settings-panel__nav-item:hover {
@@ -60,32 +99,69 @@
 }
 
 .settings-panel__nav-item--active {
-  background: var(--tm-bg-card);
+  background: var(--tm-bg-elevated);
   color: var(--tm-text-primary);
   font-weight: 500;
 }
 
+/* The content is a reading column: it scrolls, and its lines stay short on a wide window. */
 .settings-panel__content {
   flex: 1;
-  padding: 20px 24px;
+  min-width: 0;
   overflow-y: auto;
-  position: relative;
+  padding: var(--tm-space-5) var(--tm-space-8) var(--tm-space-10);
+}
+
+.settings-panel__content > * {
+  max-width: 684px;
+}
+
+/* A narrow window: the section list keeps its icons and names them to a reader only, so the
+   reading column keeps room for three fields side by side. */
+@container settings-page (max-width: 720px) {
+  .settings-panel__sidebar {
+    width: 52px;
+    padding-inline: var(--tm-space-2);
+  }
+
+  .settings-panel__nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .settings-panel__content {
+    padding-inline: var(--tm-space-5);
+  }
+}
+
+.settings-panel__content .settings-section__title {
+  font-size: var(--tm-font-size-xl);
 }
 
 .settings-panel__close {
-  position: absolute;
-  top: 14px;
-  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
   background: none;
   border: none;
   cursor: pointer;
   color: var(--tm-text-muted);
-  font-size: var(--tm-font-size-lg);
-  padding: 4px 7px;
+  padding: 0;
   border-radius: var(--tm-radius-sm);
   transition:
     background 0.1s,
     color 0.1s;
+}
+
+.settings-panel__close svg {
+  width: 16px;
+  height: 16px;
 }
 
 .settings-panel__close:hover {
@@ -174,89 +250,75 @@
 }
 
 /* ── Extension items ─────────────────────────────────────────── */
+.extensions-heading {
+  display: flex;
+  align-items: baseline;
+  gap: var(--tm-space-2);
+  padding-bottom: var(--tm-space-3);
+  border-bottom: 1px solid var(--tm-border);
+}
+
+.extensions-heading .settings-section__title {
+  margin-bottom: 0;
+}
+
+.extensions-heading__count {
+  flex: 1;
+  color: var(--tm-text-muted);
+  font-size: var(--tm-font-size-sm);
+}
+
+/* One hairline between rows, no box per row. */
 .extension-item-wrapper {
-  margin-bottom: 6px;
+  border-bottom: 1px solid var(--tm-border);
 }
 
 .extension-item {
-  padding: 10px 12px;
-  border-radius: var(--tm-radius-md);
-  border: 1px solid var(--tm-border);
-  background: var(--tm-bg-card);
-}
-
-.extension-item-wrapper:has(.extension-settings-panel) .extension-item {
-  border-radius: var(--tm-radius-md) var(--tm-radius-md) 0 0;
-  border-bottom-color: transparent;
-}
-
-.extension-item__row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 10px;
-  flex-wrap: nowrap;
+  gap: var(--tm-space-3);
+  padding: var(--tm-space-3) 0;
+}
+
+.extension-item__icon {
+  width: 16px;
+  height: 16px;
+  color: var(--tm-text-secondary);
 }
 
 .extension-item__meta {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1;
+  align-items: baseline;
+  gap: var(--tm-space-2);
   min-width: 0;
 }
 
 .extension-item__name {
-  font-size: var(--tm-font-size-sm);
-  font-weight: 600;
+  font-size: var(--tm-font-size-md);
+  font-weight: 500;
   color: var(--tm-text-primary);
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .extension-item__version {
+  font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
   color: var(--tm-text-muted);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.extension-item__status {
-  font-size: var(--tm-font-size-xs);
-  padding: 2px 6px;
-  border-radius: 10px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.extension-item__status--enabled {
-  background: rgba(74, 222, 128, 0.12);
-  color: #4ade80;
-  border: 1px solid rgba(74, 222, 128, 0.25);
-}
-
-.extension-item__status--disabled {
-  background: var(--tm-overlay);
-  color: var(--tm-text-muted);
-  border: 1px solid var(--tm-border);
 }
 
 .extension-item__status--error {
-  background: rgba(224, 92, 92, 0.12);
+  font-size: var(--tm-font-size-xs);
   color: var(--tm-danger);
-  border: 1px solid rgba(224, 92, 92, 0.25);
+  cursor: help;
 }
 
-.extension-item__actions {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  flex-shrink: 0;
+.extension-item__menu {
+  display: inline-flex;
 }
 
-/* Small inline buttons specific to extension items */
 .ext-btn {
   background: var(--tm-bg-card);
   border: 1px solid var(--tm-border-strong);
@@ -291,17 +353,6 @@
 .ext-btn--danger:hover {
   background: rgba(224, 92, 92, 0.1);
   border-color: var(--tm-danger);
-}
-
-.ext-btn--settings {
-  padding: 0 7px;
-  font-size: var(--tm-font-size-sm);
-}
-
-.ext-btn--settings-open {
-  background: var(--tm-bg-card-hover);
-  border-color: var(--tm-accent);
-  color: var(--tm-accent);
 }
 
 /* Settings panel */
@@ -516,12 +567,6 @@
   align-self: center;
 }
 
-/* Scoped to the sidebar so it beats `.settings-section__input`'s fixed width, which loads later. */
-.settings-panel__sidebar .settings-panel__search {
-  margin: 0 8px 12px;
-  width: auto;
-}
-
 /* Sections on one page are siblings; a rule above each one after the first keeps them apart. */
 .settings-section + .settings-section {
   margin-top: 24px;
@@ -563,4 +608,98 @@
   font-weight: 600;
   color: var(--tm-text-primary);
   margin: 20px 0 8px;
+}
+
+/* ── Theme cards ─────────────────────────────────────────────── */
+.theme-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--tm-space-3);
+}
+
+.theme-card {
+  display: grid;
+  gap: var(--tm-space-2);
+  cursor: pointer;
+}
+
+/* A small picture of the theme: the shell, a page on it, a line of text and an ask card. Night
+   uses the terminal colours, which stay dark in Day; Day reads the light tokens in its scope. */
+.theme-card__preview {
+  display: flex;
+  height: 116px;
+  padding: 8px 8px 0 46px;
+  border: 1px solid var(--tm-border-strong);
+  border-radius: var(--tm-radius-md);
+  overflow: hidden;
+}
+
+.theme-card:has(:checked) .theme-card__preview {
+  outline: 2px solid var(--tm-text-primary);
+  outline-offset: 1px;
+}
+
+.theme-card__page {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 12px 10px;
+  border-radius: var(--tm-radius-sm) var(--tm-radius-sm) 0 0;
+}
+
+.theme-card__line {
+  width: 60%;
+  height: 6px;
+  border-radius: 3px;
+}
+
+.theme-card__ask {
+  height: 26px;
+  border-radius: var(--tm-radius-xs);
+  background: var(--tm-accent);
+}
+
+.theme-card__preview--dark,
+.theme-card__preview--system {
+  background: var(--tm-term-bg);
+}
+
+.theme-card__preview--dark .theme-card__page,
+.theme-card__preview--system .theme-card__page {
+  background: color-mix(in srgb, var(--tm-term-bg) 88%, var(--tm-term-fg));
+}
+
+.theme-card__preview--dark .theme-card__line,
+.theme-card__preview--system .theme-card__line {
+  background: color-mix(in srgb, var(--tm-term-bg) 60%, var(--tm-term-fg));
+}
+
+.theme-card__preview--light {
+  background: var(--tm-bg-surface);
+}
+
+.theme-card__preview--light .theme-card__page {
+  background: var(--tm-bg-base);
+}
+
+.theme-card__preview--light .theme-card__line {
+  background: var(--tm-border-strong);
+}
+
+/* Match the system: night on the left half, day on the right. */
+.theme-card__preview--system .theme-card__page {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--tm-term-bg) 88%, var(--tm-term-fg)) 50%,
+    var(--tm-bg-base) 50%
+  );
+}
+
+.theme-card__choice {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  font-size: var(--tm-font-size-md);
+  color: var(--tm-text-primary);
 }
