@@ -354,6 +354,21 @@ describe('PrReviewTab — reconciles the stored session against the new head via
   })
 })
 
+describe('PrReviewTab — starts the review over when the head compare fails', () => {
+  it('opens a fresh session at the new head and saves it over the stale one', async () => {
+    storeSessionAt('/repo:::1', 'oldSha')
+    vi.mocked(githubModule.githubAPI.prCompare).mockResolvedValue({ error: 'output too large' })
+    const savedSessions = new Map<string, unknown>()
+    vi.mocked(githubModule.githubAPI.sessionSet).mockImplementation(async (key, session) => {
+      savedSessions.set(key, session)
+      return {}
+    })
+    await openPrAtHead('newSha')
+    expect([...usePrReviewStore.getState().viewedFiles]).toEqual([])
+    expect(savedSessions.get('/repo:::1')).toMatchObject({ headSHA: 'newSha', viewedFiles: [] })
+  })
+})
+
 describe('PrReviewTab — what changed since the last look', () => {
   it('hands the review the number of commits pushed since the stored head', async () => {
     storeSessionAt('/repo:::1', 'oldSha')

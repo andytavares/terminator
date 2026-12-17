@@ -47,16 +47,12 @@ async function readStoredSession(repoRoot: string, detail: PrReviewDetail): Prom
 }
 
 /** Marks what changed between the session's head and the PR's, and says so for the S1 banner. */
-async function reconcileWithHead(
-  target: { repoRoot: string; detail: PrReviewDetail; storedHead: string },
+function reconcileWithHead(
+  target: { repoRoot: string; detail: PrReviewDetail },
+  compare: HeadCompare,
   reconcileHead: SessionStore['reconcileHead']
-): Promise<SinceInfo> {
+): SinceInfo {
   const { repoRoot, detail } = target
-  const compare = (await githubAPI.prCompare(
-    repoRoot,
-    target.storedHead,
-    detail.headSHA
-  )) as HeadCompare
   const changed = choose<'all' | string[]>(
     compare.rewritten,
     'all',
@@ -75,27 +71,35 @@ async function reconcileWithHead(
  * Reads a stored session for a PR, preferring the v2 (per-PR) key and
  * falling back to the v1 (per-head) key so a push doesn't start a blank
  * session. If the session's head is stale, reconciles it against the
- * fetched detail and returns the S1 banner info to show for it.
+ * fetched detail and returns the S1 banner info to show for it. When the
+ * two heads can't be compared, the review starts over at the PR's head.
  */
 async function loadAndReconcileSession(
   target: { repoRoot: string; detail: PrReviewDetail },
   store: SessionStore
 ): Promise<SinceInfo | null> {
-  const raw = await readStoredSession(target.repoRoot, target.detail)
+  const { repoRoot, detail } = target
+  const raw = await readStoredSession(repoRoot, detail)
   if (!raw) return null
   const parsed = ReviewSessionSchema.safeParse(raw)
   if (!parsed.success) return null
-  store.initSession(parsed.data)
   const storedHead = parsed.data.headSHA
-  if (storedHead === target.detail.headSHA) return null
-  return reconcileWithHead({ ...target, storedHead }, store.reconcileHead)
+  if (storedHead === detail.headSHA) {
+    store.initSession(parsed.data)
+    return null
+  }
+  const compare = await githubAPI.prCompare(repoRoot, storedHead, detail.headSHA)
+  if ('error' in compare) {
+    await saveFreshSession(repoRoot, detail)
+    return null
+  }
+  store.initSession(parsed.data)
+  return reconcileWithHead(target, compare, store.reconcileHead)
 }
 
-/** Saves a first session for a PR that has none, so it shows as in progress on the next load. */
-async function ensureSessionSaved(repoRoot: string, detail: PrReviewDetail): Promise<void> {
-  const key = sessionKey(repoRoot, detail.number)
-  if ((await githubAPI.sessionGet(key)).session) return
-  await githubAPI.sessionSet(key, {
+/** Saves a session at the PR's head with nothing reviewed, over any stored one. */
+async function saveFreshSession(repoRoot: string, detail: PrReviewDetail): Promise<void> {
+  await githubAPI.sessionSet(sessionKey(repoRoot, detail.number), {
     repoRoot,
     prNumber: detail.number,
     headSHA: detail.headSHA,
@@ -107,6 +111,12 @@ async function ensureSessionSaved(repoRoot: string, detail: PrReviewDetail): Pro
     pausedAt: null,
     lastAccessedAt: new Date().toISOString(),
   })
+}
+
+/** Saves a first session for a PR that has none, so it shows as in progress on the next load. */
+async function ensureSessionSaved(repoRoot: string, detail: PrReviewDetail): Promise<void> {
+  if ((await githubAPI.sessionGet(sessionKey(repoRoot, detail.number))).session) return
+  await saveFreshSession(repoRoot, detail)
 }
 
 /** The PR a pop-out window was opened for, from its URL. */
