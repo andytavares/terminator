@@ -1,0 +1,39 @@
+packages/core-renderer/src/components/handoffs/HandoffsScreen.tsx
+  s_ed288867370885::t_4f912c28fb70e2 198
+  s_ed288867370885::t_ab3996c9e58138 3,69-76
+  s_ed288867370885::t_b1261363873c44 77-81,102
+extensions/task-vault/src/components/task-vault.css
+  s_ed288867370885::t_992cfd1de418a0 1088,3368
+packages/core-renderer/tests/unit/renderer/components/handoffs/HandoffsScreen.spec.tsx
+  s_ed288867370885::t_0d3f1b025534cb 276-277
+  s_ed288867370885::t_8e112998537de3 278
+packages/core-renderer/tests/unit/renderer/components/environments/EnvironmentsScreen.spec.tsx
+  s_ed288867370885::t_0d3f1b025534cb 177,386,391-393
+  s_ed288867370885::t_2a20d8a1bdfe2e 394-395
+packages/core-renderer/src/components/environments/EnvironmentsScreen.tsx
+  s_ed288867370885::t_ab3996c9e58138 128,165,169,199
+packages/extension-ui/src/EmptyState.tsx
+  s_ed288867370885::t_ab3996c9e58138 8-9,38
+packages/core-renderer/src/components/environments/EnvironmentsScreen.css
+  s_ed288867370885::t_1c8bf40ba9dee4 276,284-288
+packages/core-renderer/src/components/handoffs/HandoffsScreen.css
+  s_ed288867370885::t_1ed3125a4866cd 85,92-96
+packages/core-renderer/src/components/screen-chrome.css
+  s_ed288867370885::t_9eb36c3a61e926 138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ee023fd415fa17b61a609b90dc22191d6fd2b883",
+  "prompts": {},
+  "sessions": {
+    "s_ed288867370885": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b81242c6-e21b-426a-8035-7b0a5c38a418",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
