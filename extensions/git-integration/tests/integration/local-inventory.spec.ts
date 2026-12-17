@@ -43,6 +43,7 @@ async function realWorktrees(repoRoot: string): Promise<WorktreeEntry[]> {
         branch: branch ? branch.slice('branch refs/heads/'.length) : null,
         detached: lines.includes('detached'),
         prunable: false,
+        locked: false,
       }
     })
 }

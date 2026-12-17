@@ -254,6 +254,31 @@ describe('listWorktrees — detached and prunable', () => {
   })
 })
 
+describe('listWorktrees — locked', () => {
+  it('reports a worktree locked with or without a reason', async () => {
+    mockResolve(
+      [
+        'worktree /repo',
+        'HEAD abc1234',
+        'branch refs/heads/main',
+        '',
+        'worktree /repo/.worktrees/held',
+        'HEAD def5678',
+        'branch refs/heads/held',
+        'locked',
+        '',
+        'worktree /repo/.worktrees/usb',
+        'HEAD 0123456',
+        'branch refs/heads/usb',
+        'locked on a removable drive',
+        '',
+      ].join('\n')
+    )
+    const worktrees = await listWorktrees('/repo')
+    expect(worktrees.map((w) => w.locked)).toEqual([false, true, true])
+  })
+})
+
 describe('listWorktrees — a worktree with no branch', () => {
   it('uses HEAD as branch fallback when branch line is absent', async () => {
     mockResolve('worktree /detached\nHEAD abc1234\n\n')

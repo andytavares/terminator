@@ -34,6 +34,7 @@ function row(overrides: Partial<LocalInventoryRow>): LocalInventoryRow {
     ahead: 0,
     behind: 0,
     prunable: false,
+    locked: false,
     isAgent: false,
     project: null,
     ...overrides,
@@ -54,13 +55,12 @@ describe('planCleanup — rules', () => {
     expect(anyCleanupRuleOn(OFF)).toBe(false)
   })
 
-  it('removes a squash-merged head with force although git says not merged', () => {
+  it('removes a squash-merged head although git says not merged', () => {
     const result = plan([row({ merged: false })], { removeAfterMerge: true }, MERGED_X)
     expect(result.remove).toEqual([
       {
         branch: 'feat/x',
         worktreePath: '/repo/.worktrees/x',
-        forceBranch: true,
         reason: 'Its pull request merged',
       },
     ])
@@ -68,27 +68,27 @@ describe('planCleanup — rules', () => {
 })
 
 describe('planCleanup — a branch that moved on after its merge', () => {
-  it('neither removes nor force-deletes a branch with commits after the merged head', () => {
+  it('does not remove a branch with commits after the merged head', () => {
     const result = plan([row({ tip: 'later999' })], { removeAfterMerge: true }, MERGED_X)
     expect(result).toEqual({ remove: [], keep: [] })
   })
 
-  it('removes a branch reusing a merged name only by another rule, never with force', () => {
+  it('removes a branch reusing a merged name only by another rule', () => {
     const rows = [
       row({ tip: 'other', lastCommitAt: NOW - 30 * DAY_MS, modifiedAt: NOW - 30 * DAY_MS }),
     ]
     const result = plan(rows, { removeAfterMerge: true, idleDays: 14 }, MERGED_X)
-    expect(result.remove.map((r) => r.forceBranch)).toEqual([false])
+    expect(result.remove.map((r) => r.reason)).toEqual(['Idle for 30 days'])
   })
 })
 
 describe('planCleanup — more rules', () => {
-  it('removes an idle row without force and reports the days', () => {
+  it('removes an idle row and reports the days', () => {
     const idle = row({ lastCommitAt: NOW - 21 * DAY_MS, modifiedAt: NOW - 21 * DAY_MS })
     const fresh = row({ branch: 'feat/y', lastCommitAt: NOW - 3 * DAY_MS, modifiedAt: NOW })
     const result = plan([idle, fresh], { idleDays: 14 })
-    expect(result.remove.map((r) => [r.branch, r.forceBranch, r.reason])).toEqual([
-      ['feat/x', false, 'Idle for 21 days'],
+    expect(result.remove.map((r) => [r.worktreePath, r.reason])).toEqual([
+      ['/repo/.worktrees/x', 'Idle for 21 days'],
     ])
   })
 
@@ -138,6 +138,32 @@ describe('planCleanup — keep', () => {
     expect(plan([ahead], { removeUnchanged: true }).remove).toHaveLength(1)
     const kept = plan([ahead], { removeUnchanged: true, keep: 'any-local' }).keep
     expect(kept.map((k) => k.reason)).toEqual(['2 unpushed commits'])
+  })
+})
+
+describe('planCleanup — what a rule may lose', () => {
+  it('removes the folder of an unmerged idle branch but keeps the branch, so no commit is lost', () => {
+    const idle = row({ lastCommitAt: NOW - 21 * DAY_MS, modifiedAt: NOW - 21 * DAY_MS })
+    const result = plan([idle, row({ ...idle, branch: 'feat/done', merged: true })], {
+      idleDays: 14,
+    })
+    expect(result.remove.map((r) => [r.worktreePath, r.branch])).toEqual([
+      ['/repo/.worktrees/x', null],
+      ['/repo/.worktrees/x', 'feat/done'],
+    ])
+  })
+
+  it('keeps an unmerged idle branch that has no worktree, since removing it would lose commits', () => {
+    const idle = row({ worktreePath: null, lastCommitAt: NOW - 21 * DAY_MS, modifiedAt: null })
+    const result = plan([idle], { idleDays: 14 })
+    expect(result.remove).toEqual([])
+    expect(result.keep.map((k) => k.reason)).toEqual(['Not merged'])
+  })
+
+  it('keeps a locked worktree, which a running Foundry lane may hold', () => {
+    const result = plan([row({ merged: true, locked: true })], { removeUnchanged: true })
+    expect(result.remove).toEqual([])
+    expect(result.keep.map((k) => k.reason)).toEqual(['Locked'])
   })
 })
 

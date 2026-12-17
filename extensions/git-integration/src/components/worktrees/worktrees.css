@@ -1,50 +1,92 @@
-/* The Worktrees tab of the Git view: a table of the local branches and worktrees. */
+/* The worktree manager: worktrees grouped by workspace, never wider than its pane. */
 
 .wt-view {
   display: flex;
   flex-direction: column;
   gap: var(--tm-space-3);
   padding: var(--tm-space-3);
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   height: 100%;
+  min-width: 0;
 }
 
 .wt-toolbar {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tm-space-2);
+}
+
+.wt-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--tm-space-2);
+  min-width: 0;
+}
+
+.wt-title {
+  margin: 0;
+  font-size: var(--tm-font-size-lg);
+}
+
+.wt-actions {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--tm-space-2);
 }
 
-.wt-toolbar-spacer {
-  flex: 1;
-}
-
-.wt-table {
+/* Fixed layout lets the worktree column shrink, so long names truncate instead of widening the table. */
+.wt-view .tmui-data-table {
+  table-layout: fixed;
   width: 100%;
-  border-collapse: collapse;
-  font-size: var(--tm-font-size-sm);
 }
 
-.wt-table th {
-  text-align: left;
-  text-transform: none;
-  letter-spacing: 0;
-  font-size: var(--tm-font-size-sm);
-  font-weight: 500;
-  color: var(--tm-text-secondary);
-  padding: var(--tm-space-1) var(--tm-space-2);
-  border-bottom: 1px solid var(--tm-border);
-}
-
-.wt-table td {
-  padding: var(--tm-space-1) var(--tm-space-2);
-  border-bottom: 1px solid var(--tm-border);
-  color: var(--tm-text-primary);
+.wt-view .tmui-data-table td,
+.wt-view .tmui-data-table th {
+  min-width: 0;
+  overflow: hidden;
   vertical-align: top;
 }
 
-.wt-row--selected td {
-  background: var(--tm-accent-dim);
+.wt-view .tmui-data-table thead th:first-child,
+.wt-view .tmui-data-table thead th:last-child {
+  width: calc(var(--tm-control-height-sm) + var(--tm-space-6));
+}
+
+.wt-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tm-space-2);
+  min-width: 0;
+  white-space: normal;
+}
+
+.wt-group-name {
+  font-weight: 500;
+  color: var(--tm-text-primary);
+}
+
+.wt-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-1);
+  min-width: 0;
+}
+
+.wt-line {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  min-width: 0;
+}
+
+.wt-line.wt-muted {
+  font-size: var(--tm-font-size-xs);
 }
 
 .wt-mono {
@@ -55,41 +97,48 @@
   color: var(--tm-text-muted);
 }
 
-.wt-faint {
-  color: var(--tm-text-faint);
+.wt-warning {
+  flex-shrink: 0;
+  color: var(--tm-warning);
 }
 
 .wt-ellipsis {
-  max-width: 220px;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.wt-flags {
+.wt-lock {
+  width: var(--tm-space-4);
+  height: var(--tm-space-4);
+  color: var(--tm-text-faint);
+}
+
+.wt-loss-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.wt-loss-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tm-space-2);
+  padding: var(--tm-space-1) 0;
+  min-width: 0;
+}
+
+.wt-note {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tm-space-1);
+  color: var(--tm-text-secondary);
 }
 
-.wt-failure {
-  color: var(--tm-danger);
-  font-size: var(--tm-font-size-xs);
-}
-
-.wt-locked {
-  opacity: 0.45;
-}
-
-.wt-commands {
-  font-family: var(--tm-font-mono);
-  font-size: var(--tm-font-size-xs);
-  background: var(--tm-bg-base);
-  border: 1px solid var(--tm-border);
-  border-radius: var(--tm-radius-sm);
-  padding: var(--tm-space-2);
-  overflow: auto;
-  white-space: pre;
+.wt-kept-list {
+  display: contents;
+  list-style: none;
 }
 
 .wt-report {

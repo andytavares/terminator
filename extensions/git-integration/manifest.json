@@ -1,7 +1,7 @@
 {
   "id": "terminator.git-integration",
   "name": "Git Integration",
-  "version": "0.1.29",
+  "version": "0.1.30",
   "description": "Git & GitHub integration: staging, commit, and PR creation via gh CLI.",
   "main": "src/index.js",
   "renderer": "dist/index.html",
@@ -17,7 +17,7 @@
       "view": "code-reviews"
     },
     "globalTab": {
-      "label": "Reviews",
+      "label": "Git",
       "icon": "git-pull-request",
       "view": "reviews"
     },

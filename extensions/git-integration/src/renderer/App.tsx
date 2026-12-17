@@ -12,8 +12,8 @@ const PrReviewTab = lazy(() =>
 const WorkspaceGitView = lazy(() =>
   import('../components/worktrees/WorkspaceGitView').then((m) => ({ default: m.WorkspaceGitView }))
 )
-const ReviewDashboard = lazy(() =>
-  import('../components/pr-review/ReviewDashboard').then((m) => ({ default: m.ReviewDashboard }))
+const GitGlobalView = lazy(() =>
+  import('../components/worktrees/GitGlobalView').then((m) => ({ default: m.GitGlobalView }))
 )
 const ContributionsOnHome = lazy(() =>
   import('../components/contributions/ContributionsOnHome').then((m) => ({
@@ -55,7 +55,7 @@ function ViewForPage(): React.JSX.Element {
   const repoRoot = useRepoRoot()
 
   if (view === 'reviews') {
-    return <ReviewDashboard />
+    return <GitGlobalView />
   }
   if (view === 'home') {
     return <ContributionsOnHome />

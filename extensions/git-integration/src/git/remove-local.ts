@@ -6,7 +6,6 @@ import type { WorktreeEntry } from './local-inventory.js'
 export interface RemoveItem {
   branch: string | null
   worktreePath: string | null
-  forceBranch: boolean
 }
 
 export interface RemoveResult {
@@ -35,6 +34,8 @@ export interface RemoveShell {
   listProjects(): Promise<ShellProject[]>
   listSessions(): Promise<ShellSession[]>
   deleteProject(projectId: string): void
+  /** Deletes the folder and everything in it; a missing folder is no error. */
+  removeFolder(path: string): Promise<void>
 }
 
 interface RemoveContext {
@@ -44,7 +45,7 @@ interface RemoveContext {
   currentBranch: string
   projects: ShellProject[]
   sessions: ShellSession[]
-  /** Worktree folders git removed, whether or not the branch delete after them succeeded. */
+  /** Worktree folders removed or already gone, whether or not the branch delete after them succeeded. */
   removedWorktrees: string[]
 }
 
@@ -68,15 +69,36 @@ function refusalOf(context: RemoveContext, item: RemoveItem): string | null {
   return null
 }
 
-/** The worktree and branch removals of one item, in that order. */
-async function runRemoval(context: RemoveContext, item: RemoveItem): Promise<void> {
+/** Unlocks and force-removes a worktree git still lists; when git refuses even that, deletes
+ *  the folder and prunes its record. A path git no longer lists is already gone. */
+async function removeWorktree(context: RemoveContext, worktreePath: string): Promise<void> {
   const { repoRoot, shell } = context
-  if (item.worktreePath !== null) {
-    await shell.exec(repoRoot, ['worktree', 'remove', item.worktreePath])
-    context.removedWorktrees.push(item.worktreePath)
+  const entry = (await shell.listWorktrees(repoRoot)).find((w) => w.path === worktreePath)
+  if (entry !== undefined) {
+    if (entry.locked) await shell.exec(repoRoot, ['worktree', 'unlock', worktreePath])
+    await shell.exec(repoRoot, ['worktree', 'remove', '--force', worktreePath]).catch(async () => {
+      await shell.removeFolder(worktreePath)
+      await shell.exec(repoRoot, ['worktree', 'prune'])
+    })
   }
-  if (item.branch !== null)
-    await shell.exec(repoRoot, ['branch', item.forceBranch ? '-D' : '-d', item.branch])
+  context.removedWorktrees.push(worktreePath)
+}
+
+/** Force-deletes a branch that still exists; a missing one is already gone. */
+async function removeBranch({ repoRoot, shell }: RemoveContext, branch: string): Promise<void> {
+  const exists = await shell
+    .exec(repoRoot, ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`])
+    .then(
+      () => true,
+      () => false
+    )
+  if (exists) await shell.exec(repoRoot, ['branch', '-D', branch])
+}
+
+/** The worktree and branch removals of one item, in that order, each read again from git first. */
+async function runRemoval(context: RemoveContext, item: RemoveItem): Promise<void> {
+  if (item.worktreePath !== null) await removeWorktree(context, item.worktreePath)
+  if (item.branch !== null) await removeBranch(context, item.branch)
 }
 
 async function removeOne(context: RemoveContext, item: RemoveItem): Promise<RemoveResult> {

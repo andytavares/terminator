@@ -83,7 +83,7 @@ function setupGitWorkspace(): void {
 }
 
 /** A worktree git still has a checkout for. */
-const NOT_DETACHED = { detached: false, prunable: false }
+const NOT_DETACHED = { detached: false, prunable: false, locked: false }
 
 const recordUse = vi.hoisted(() => vi.fn())
 vi.mock('../../../../src/usage/record', () => ({ recordUse }))

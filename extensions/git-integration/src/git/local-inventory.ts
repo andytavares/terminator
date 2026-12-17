@@ -22,6 +22,8 @@ export interface LocalInventoryRow {
   ahead: number
   behind: number
   prunable: boolean
+  /** `git worktree lock` holds the worktree; false without one. */
+  locked: boolean
   isAgent: boolean
   project: { id: string; name: string } | null
   /** `git status --porcelain` of the worktree, split into tracked and untracked entries. */
@@ -42,6 +44,7 @@ export interface WorktreeEntry {
   branch: string | null
   detached: boolean
   prunable: boolean
+  locked: boolean
 }
 
 /** @internal */
@@ -155,6 +158,7 @@ function rowForBranch(ref: RefEntry, facts: InventoryFacts): LocalInventoryRow {
     ahead,
     behind,
     prunable: false,
+    locked: facts.worktrees.some((w) => w.path === worktreePath && w.locked),
     isAgent: isAgentRow(ref.branch, worktreePath),
     project: projectForPath(facts.projects, worktreePath),
   }
@@ -177,6 +181,7 @@ function rowForDetached(entry: WorktreeEntry, facts: InventoryFacts): LocalInven
     ahead: 0,
     behind: 0,
     prunable: entry.prunable,
+    locked: entry.locked,
     isAgent: isAgentRow(null, entry.path),
     project: projectForPath(facts.projects, entry.path),
   }

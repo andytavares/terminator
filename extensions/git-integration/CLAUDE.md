@@ -63,7 +63,7 @@ The Git, Code Reviews, Reviews and review-agent flows have e2e specs (`tests/e2e
 
 ### Worktrees tab
 
-`git:local-inventory` and `git:remove-local` (`src/ipc/worktrees.ipc.ts`, logic in `src/git/local-inventory.ts` and `src/git/remove-local.ts`) feed the Worktrees tab of the workspace view. Both are local-only. `removeLocalItems` refuses the main worktree, the current branch and any worktree an open terminal runs in (by its folder or by its project card). The view disables the same rows, but the channel does not trust the view. It never forces a worktree removal. A branch delete after a removed worktree still removes that worktree's project card.
+`git:local-inventory` and `git:remove-local` (`src/ipc/worktrees.ipc.ts`, logic in `src/git/local-inventory.ts` and `src/git/remove-local.ts`) feed `WorktreeManager`. It is the Worktrees section of the Git app-band tab, with one group per workspace. It is also the Worktrees section of the workspace Git tab, for its repository. It calls the channels once per workspace. Both are local-only. `removeLocalItems` refuses the main worktree, the current branch and any worktree an open terminal runs in (by its folder or by its project card). The view disables the same rows, but the channel does not trust the view. Removal unlocks a locked worktree, forces it, and when git still refuses, deletes the folder and runs `git worktree prune`. It force-deletes the branch. A folder or branch that is already gone counts as removed (ADR 173). A branch delete after a removed worktree still removes that worktree's project card.
 
 ### Stores
 

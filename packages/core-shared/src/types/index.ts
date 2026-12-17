@@ -61,6 +61,8 @@ export interface WorktreeInfo {
   detached: boolean
   /** Git would remove its record with `git worktree prune`: the folder is gone. */
   prunable: boolean
+  /** `git worktree lock` holds it: git refuses to remove or prune it until unlocked. */
+  locked: boolean
 }
 
 type SessionStatus = 'active' | 'backgrounded' | 'closed'
