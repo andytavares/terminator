@@ -7,8 +7,20 @@ const GROUPS: Record<string, string[]> = {
   Text: ['text-primary', 'text-secondary', 'text-muted', 'accent-text'],
   Accent: ['accent', 'accent-hover', 'accent-dim', 'accent-glow', 'on-accent'],
   Meaning: ['danger', 'success', 'warning', 'agent'],
+  Ask: ['ask', 'on-ask', 'ask-text', 'ask-dim'],
+  Ink: ['ink', 'on-ink'],
   Lines: ['border', 'border-strong', 'overlay-subtle', 'overlay-soft', 'overlay', 'overlay-strong'],
   Heatmap: ['heat-0', 'heat-1', 'heat-2', 'heat-3', 'heat-4'],
+  Terminal: [
+    'term-bg',
+    'term-fg',
+    'term-cursor',
+    'term-selection',
+    ...['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white'].flatMap((colour) => [
+      `term-${colour}`,
+      `term-bright-${colour}`,
+    ]),
+  ],
 }
 
 function Swatch({ name }: { name: string }): React.JSX.Element {

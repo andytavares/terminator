@@ -1,6 +1,7 @@
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
+import { SquareTerminal, Star, Trash2 } from 'lucide-react'
 import { Menu, MenuItem } from '../src/Menu'
 import { Button } from '../src/Button'
 import { inLight } from './in-light'
@@ -71,7 +72,33 @@ export const AtAPoint: Story = {
   },
 }
 
+/** An icon before each label and a shortcut at the end, as the shell's menus draw them. The
+ * shortcut is a hint for the eye; assistive technology reads it from aria-keyshortcuts. */
+export const WithIconsAndShortcuts: Story = {
+  args: {
+    children: (
+      <>
+        <MenuItem icon={SquareTerminal} shortcut="T" onSelect={fn()}>
+          Open terminal
+        </MenuItem>
+        <MenuItem icon={Star} onSelect={fn()}>
+          Pin
+        </MenuItem>
+        <MenuItem icon={Trash2} danger onSelect={fn()}>
+          Remove branch…
+        </MenuItem>
+      </>
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const open = within(canvasElement).getByRole('menuitem', { name: 'Open terminal' })
+    await expect(open.getAttribute('aria-keyshortcuts')).toBe('T')
+    await expect(open.querySelector('svg')).not.toBeNull()
+  },
+}
+
 export const DefaultLight = inLight(Default)
+export const WithIconsAndShortcutsLight = inLight(WithIconsAndShortcuts)
 export const AtAPointLight = inLight(AtAPoint)
 
 function ContextRow(): React.JSX.Element {

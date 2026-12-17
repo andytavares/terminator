@@ -63,6 +63,24 @@ export const WithShortcutHint: Story = {
   },
 }
 
+/** Esc beside the action that backs out, ↵ beside the one Enter submits. */
+export const WithKeyHints: Story = {
+  args: {
+    title: 'Add a workspace',
+    actions: [
+      { label: 'Cancel', onSelect: selectNothing, cancel: true },
+      { label: 'Add workspace', tone: 'primary', onSelect: selectNothing, submit: true },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const dialog = within(canvasElement.ownerDocument.body)
+    const cancel = dialog.getByRole('button', { name: 'Cancel' })
+    const submit = dialog.getByRole('button', { name: 'Add workspace' })
+    await expect(cancel.getAttribute('aria-keyshortcuts')).toBe('Escape')
+    await expect(submit.getAttribute('aria-keyshortcuts')).toBe('Enter')
+  },
+}
+
 export const NotDismissible: Story = {
   args: { dismissible: false },
 }
@@ -94,6 +112,7 @@ export const FormSubmitsOnEnter: Story = {
 }
 
 export const DefaultLight = inLight(Default)
+export const WithKeyHintsLight = inLight(WithKeyHints)
 export const WideLight = inLight(Wide)
 export const DangerActionLight = inLight(DangerAction)
 export const DisabledActionLight = inLight(DisabledAction)
