@@ -13,6 +13,7 @@ import {
 import { OFF, reduceStatus, tunnelDropped, type RemoteStatus } from '../state/status'
 import type { ConnectedDevice } from '../server/connected-devices'
 import { RemoteControlSettings } from './RemoteControlSettings'
+import { PasswordField } from './PasswordField'
 import './remote-control-view.css'
 import { recordUsage } from '@terminator/extension-sdk/renderer'
 
@@ -22,6 +23,7 @@ interface StoredSettings {
   enabled?: boolean
   port?: number
   maxSubscribers?: number
+  hasPassword?: boolean
   lanUrl?: string
   publicUrl?: string | null
 }
@@ -39,10 +41,11 @@ export function RemoteControlView(): React.JSX.Element {
   const [status, setStatus] = useState<RemoteStatus>(OFF)
   const [devices, setDevices] = useState<ConnectedDevice[]>([])
   const [maxViewers, setMaxViewers] = useState(5)
+  const [hasPassword, setHasPassword] = useState(false)
 
   useEffect(() => {
     const unsubscribe = subscribeToRemote(setStatus, setDevices)
-    loadStoredSettings(setStatus, setMaxViewers)
+    loadStoredSettings({ setStatus, setMaxViewers, setHasPassword })
     return unsubscribe
   }, [])
 
@@ -60,6 +63,7 @@ export function RemoteControlView(): React.JSX.Element {
         {status.kind === 'on' && (
           <ConnectedDevices devices={devices} maxViewers={maxViewers} onDisconnect={disconnect} />
         )}
+        <PasswordField hasPassword={hasPassword} onChanged={() => setHasPassword(true)} />
         <SettingsSection status={status} maxViewers={maxViewers} onViewersSaved={setMaxViewers} />
       </div>
     </div>
@@ -88,11 +92,19 @@ function subscribeToRemote(
   }
 }
 
-function loadStoredSettings(setStatus: StatusUpdate, setMaxViewers: (max: number) => void): void {
+interface StoredSettingsSetters {
+  setStatus: StatusUpdate
+  setMaxViewers: (max: number) => void
+  setHasPassword: (set: boolean) => void
+}
+
+function loadStoredSettings(setters: StoredSettingsSetters): void {
+  const { setStatus, setMaxViewers, setHasPassword } = setters
   void window.electronAPI.extensionBridge.invoke('remote:get-settings', {}).then((res) => {
     const s = res as StoredSettings | null
     if (!s) return
     setMaxViewers(s.maxSubscribers ?? 5)
+    setHasPassword(s.hasPassword === true)
     setStatus((previous) =>
       reduceStatus(previous, {
         enabled: s.enabled,

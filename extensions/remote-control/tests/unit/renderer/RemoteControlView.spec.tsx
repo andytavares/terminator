@@ -68,6 +68,7 @@ function remoteViewTests() {
   remoteViewDeviceTests()
   remoteViewFailureTests()
   describe('a tunnel that failed', remoteViewTunnelTests)
+  describe('the password', remoteViewPasswordTests)
   describe('configuration and control', remoteViewControlTests)
   describe('stored settings', remoteViewStoredSettingsTests)
   describe('usage', remoteViewUsageTests)
@@ -222,6 +223,17 @@ function remoteViewStoredSettingsTests() {
     invoke.mockResolvedValue({ ...SETTINGS, maxSubscribers: 13 })
     render(<RemoteControlView />)
     expect(await screen.findByText(/port 7681 · up to 13 viewers/)).toBeTruthy()
+  })
+}
+
+function remoteViewPasswordTests() {
+  it('keeps the password on the page, with Settings still closed', async () => {
+    render(<RemoteControlView />)
+    await screen.findByText(/A password is set/)
+    expect(screen.getByRole('button', { name: /Settings/ }).getAttribute('aria-expanded')).toBe(
+      'false'
+    )
+    expect(screen.getByPlaceholderText('New password')).toBeTruthy()
   })
 }
 
