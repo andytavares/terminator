@@ -13,7 +13,7 @@
 // The probe also reports process.memoryUsage() from inside the host.
 //
 // --scenario=working-session (macOS): 4 terminals, 1 stub agent tab, 2 MCP relays, every extension
-// on, the last terminal on screen (--view=overview: the Overview); then 60 s of each process's
+// on, the last terminal on screen (--view=overview: the Wall); then 60 s of each process's
 // physical footprint (`footprint -p`) and CPU time.
 import { _electron as electron } from 'playwright'
 import { Client } from '@modelcontextprotocol/client'
@@ -516,8 +516,11 @@ async function sampleSession(labels) {
 
 async function showView(page) {
   if (cliOption('view', 'terminal') !== 'overview') return
-  await page.getByRole('button', { name: /^Overview/ }).click()
-  await page.getByRole('heading', { name: 'Overview' }).waitFor()
+  await page
+    .getByRole('navigation', { name: 'Places' })
+    .getByRole('button', { name: 'Wall' })
+    .click()
+  await page.getByRole('region', { name: 'Wall' }).waitFor()
 }
 
 async function measureWorkingSessionOnce(settleMs) {
