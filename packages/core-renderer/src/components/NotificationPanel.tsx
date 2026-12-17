@@ -5,6 +5,9 @@ import { Button, RelativeTime } from '@terminator/extension-ui'
 import { useCloseOnEscape } from '../hooks/useCloseOnEscape'
 import { useNotificationStore, type Notification } from '../stores/notification.store'
 import { recordUse } from '../usage/record'
+import { AskAlert, useOpenAsks } from './AlertAsks'
+import { useNow } from './session/useNow'
+import type { DeskAsk } from '../home/core-asks'
 import './NotificationPanel.css'
 
 const TYPE_LABEL: Record<string, string> = {
@@ -109,13 +112,12 @@ function NotificationItem({
       onClick={handleClick}
     >
       {needsYou ? <NeedsYouIcon /> : <TypeIcon type={notification.type} />}
-      <NotificationBody notification={notification} showSource={needsYou} onAction={handleAction} />
+      <NotificationBody notification={notification} onAction={handleAction} />
       <DismissButton onDismiss={handleDismiss} />
     </li>
   )
 }
 
-/** `showSource` for a row under Needs you; any other row sits under its source's heading. */
 function DismissButton({ onDismiss }: { onDismiss: (e: React.MouseEvent) => void }) {
   return (
     <button
@@ -131,11 +133,9 @@ function DismissButton({ onDismiss }: { onDismiss: (e: React.MouseEvent) => void
 
 function NotificationBody({
   notification,
-  showSource,
   onAction,
 }: {
   notification: Notification
-  showSource: boolean
   onAction: (e: React.MouseEvent, actionId: string) => Promise<void>
 }): React.JSX.Element {
   return (
@@ -146,7 +146,7 @@ function NotificationBody({
         <span className="notif-item__time">
           <RelativeTime value={notification.timestamp} />
         </span>
-        {showSource && notification.source && notification.source !== 'core' && (
+        {notification.source && notification.source !== 'core' && (
           <span className="notif-item__source">{notification.source}</span>
         )}
       </div>
@@ -243,15 +243,17 @@ function NotificationList({
   notifications: Notification[]
   onNavigate: () => void
 }): React.JSX.Element {
+  const asks = useOpenAsks()
+  const now = useNow()
   return (
     <div className="notif-panel__list">
-      {notifications.length === 0 ? (
+      {notifications.length === 0 && asks.length === 0 ? (
         <div className="notif-panel__empty">
           <Bell size={24} className="notif-panel__empty-icon" />
           <span>No notifications</span>
         </div>
       ) : (
-        groupAlerts(notifications).map((group) => (
+        groupAlerts(notifications, asks, now).map((group) => (
           <AlertGroup key={group.label} group={group} onNavigate={onNavigate} />
         ))
       )}
@@ -262,28 +264,38 @@ function NotificationList({
 interface AlertGroupData {
   label: string
   needsYou: boolean
+  asks: DeskAsk[]
   notifications: Notification[]
 }
 
-const NEEDS_YOU = 'Needs you'
-const CORE_SOURCE = 'Terminator'
+const startOfDay = (now: number): number => new Date(now).setHours(0, 0, 0, 0)
 
-/** Needs you first: a notification that carries actions waits on an answer, as an ask or a
- * handoff does. The rest go under where they came from, in the order each source first appears. */
-function groupAlerts(notifications: Notification[]): AlertGroupData[] {
-  const groups = new Map<string, AlertGroupData>()
-  const place = (label: string, needsYou: boolean, notification: Notification): void => {
-    const group = groups.get(label) ?? { label, needsYou, notifications: [] }
-    group.notifications.push(notification)
-    groups.set(label, group)
-  }
-  for (const n of notifications.filter((n) => (n.actions?.length ?? 0) > 0)) {
-    place(NEEDS_YOU, true, n)
-  }
-  for (const n of notifications.filter((n) => (n.actions?.length ?? 0) === 0)) {
-    place(!n.source || n.source === 'core' ? CORE_SOURCE : n.source, false, n)
-  }
-  return [...groups.values()]
+/** Needs you first: the agents' open questions, then any notification that carries actions, as a
+ * handoff does. The rest go under Earlier today or Before today, newest first as they arrive. */
+function groupAlerts(
+  notifications: Notification[],
+  asks: DeskAsk[],
+  now: number
+): AlertGroupData[] {
+  const acts = (n: Notification): boolean => (n.actions?.length ?? 0) > 0
+  const today = startOfDay(now)
+  const rest = notifications.filter((n) => !acts(n))
+  const groups: AlertGroupData[] = [
+    { label: 'Needs you', needsYou: true, asks, notifications: notifications.filter(acts) },
+    {
+      label: 'Earlier today',
+      needsYou: false,
+      asks: [],
+      notifications: rest.filter((n) => n.timestamp >= today),
+    },
+    {
+      label: 'Before today',
+      needsYou: false,
+      asks: [],
+      notifications: rest.filter((n) => n.timestamp < today),
+    },
+  ]
+  return groups.filter((group) => group.asks.length + group.notifications.length > 0)
 }
 
 function AlertGroup({
@@ -298,9 +310,12 @@ function AlertGroup({
     <section className="notif-group" role="group" aria-label={group.label}>
       <div className={headingClass}>
         {group.label}
-        <span className="notif-group__count">{group.notifications.length}</span>
+        <span className="notif-group__count">{group.asks.length + group.notifications.length}</span>
       </div>
       <ul className="notif-group__list">
+        {group.asks.map((ask) => (
+          <AskAlert key={ask.id} ask={ask} onNavigate={onNavigate} />
+        ))}
         {group.notifications.map((n) => (
           <NotificationItem
             key={n.id}

@@ -90,25 +90,27 @@ describe('NotificationPanel', () => {
   })
 })
 
+/** Each group's name and the titles under it, top to bottom. */
+const groups = () =>
+  screen.getAllByRole('group').map((group) => [
+    group.getAttribute('aria-label'),
+    within(group)
+      .getAllByRole('listitem')
+      .map((row) => within(row).getByText(/./, { selector: '.notif-item__title' }).textContent),
+  ])
+
 describe('NotificationPanel — grouped', () => {
   setUpNotificationPanel()
 
-  /** Each group's name and the titles under it, top to bottom. */
-  const groups = () =>
-    screen.getAllByRole('group').map((group) => [
-      group.getAttribute('aria-label'),
-      within(group)
-        .getAllByRole('listitem')
-        .map((row) => within(row).getByText(/./, { selector: '.notif-item__title' }).textContent),
-    ])
-
-  it('puts what asks you to act first under Needs you, then the rest by where it came from', () => {
+  it('puts what asks you to act first under Needs you, then today, then the days before', () => {
     const answer = [{ id: 'yes', label: 'Yes' }]
+    const yesterday = new Date()
+    yesterday.setDate(yesterday.getDate() - 1)
     useNotificationStore.setState({
       notifications: [
         makeNotif({ title: 'CI failed', source: 'Git Integration' }),
         makeNotif({ title: 'Approve the plan?', source: 'Foundry', actions: answer }),
-        makeNotif({ title: 'Terminal closed' }),
+        makeNotif({ title: 'Terminal closed', timestamp: yesterday.getTime() }),
         makeNotif({ title: 'PR merged', source: 'Git Integration' }),
       ],
       panelOpen: true,
@@ -117,8 +119,8 @@ describe('NotificationPanel — grouped', () => {
     render(<NotificationPanel />)
     expect(groups()).toEqual([
       ['Needs you', ['Approve the plan?']],
-      ['Git Integration', ['CI failed', 'PR merged']],
-      ['Terminator', ['Terminal closed']],
+      ['Earlier today', ['CI failed', 'PR merged']],
+      ['Before today', ['Terminal closed']],
     ])
   })
 })

@@ -90,7 +90,7 @@ function ShownAsk({ ask, moreCount, threads, now }: ShownAskProps): React.JSX.El
 }
 
 /** The ask's numbered choices, as the keys that answer them. */
-function answersOf(ask: DeskAsk): AskDockAnswer[] {
+export function answersOf(ask: DeskAsk): AskDockAnswer[] {
   return ask.actions.flatMap((action) => {
     const choice = CHOICE_ACTION.exec(action.id)
     return choice ? [{ number: Number(choice[1]), label: action.label }] : []
@@ -98,7 +98,7 @@ function answersOf(ask: DeskAsk): AskDockAnswer[] {
 }
 
 /** Answers as Home's row does: the choice runs, and an answer that ends the ask marks it done. */
-function answerAsk(ask: DeskAsk, number: number): void {
+export function answerAsk(ask: DeskAsk, number: number): void {
   const actionId = `choice-${number}`
   void runAskAction(ask, actionId)
   if (ask.actions.some((action) => action.id === actionId && action.dismiss)) {
@@ -107,7 +107,7 @@ function answerAsk(ask: DeskAsk, number: number): void {
 }
 
 /** Core's own asks have a stock title ("Needs you"); the question is in the detail. */
-function questionOf(ask: DeskAsk): string {
+export function questionOf(ask: DeskAsk): string {
   return ask.source === 'core' ? ask.detail || ask.title : ask.title
 }
 
