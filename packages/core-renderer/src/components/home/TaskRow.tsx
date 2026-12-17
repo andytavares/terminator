@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Link, Star } from 'lucide-react'
-import { Button } from '@terminator/extension-ui'
+import { Button, Sparkline } from '@terminator/extension-ui'
 import { plural } from '@terminator/extension-sdk/plain'
 import { compactAge } from './thread-format'
 import { useDeskSelection } from './desk-selection'
@@ -13,6 +13,7 @@ import { useTaskOutputs } from './ThreadLinks'
 import { laneLabels } from '../../sidebar/lane-labels'
 import type { ThreadLane } from './lane-details'
 import type { WorkThread } from '../../home/work-threads'
+import { ACTIVITY_MINUTES, activityLine } from '../../home/activity-history'
 import './InFlight.css'
 import './Tasks.css'
 
@@ -115,6 +116,24 @@ type CellsInput = Pick<CellsProps, 'thread' | 'now'> & {
   controls: Pick<CellsProps, 'rename' | 'workMenu'>
 }
 
+/** Output per minute over the last half hour, from every session of every lane. A flat line is a
+ * task gone quiet. */
+function ActivityLine({ thread, now }: Pick<CellsProps, 'thread' | 'now'>): React.JSX.Element {
+  const values = activityLine(
+    thread.lanes.flatMap((lane) => lane.sessionIds),
+    now
+  )
+  return (
+    <span className="task-row__activity">
+      <Sparkline
+        values={values}
+        size="sm"
+        label={`Output in the last ${ACTIVITY_MINUTES} minutes`}
+      />
+    </span>
+  )
+}
+
 /** The row's cells: state, the title over what is happening now, repos, last activity, the menu. */
 function TaskRowCells({ thread, now, controls }: CellsInput): React.JSX.Element {
   const { rename, workMenu } = controls
@@ -137,6 +156,7 @@ function TaskRowCells({ thread, now, controls }: CellsInput): React.JSX.Element 
         ))}
       </div>
       <div className="task-row__end">
+        <ActivityLine thread={thread} now={now} />
         <OutputCount thread={thread} />
         <span className="task-row__last">{compactAge(now - thread.lastActivity)}</span>
         <InFlightMenu thread={thread} onStartRename={rename.begin} workMenu={workMenu} />

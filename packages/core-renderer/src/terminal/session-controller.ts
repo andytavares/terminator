@@ -5,6 +5,7 @@ import { dispatchNotification } from '../lib/notifications'
 import { latestLineOf } from '../sidebar/screen'
 import { isFocusReport } from '../../../core-shared/src/agent-sessions/ask'
 import { parseChoicePrompt, samePrompt } from '../sidebar/choice-prompt'
+import { forgetActivity, recordActivity } from '../home/activity-history'
 import type { ChoicePrompt, PaneSplitDirection } from '../../../core-shared/src/types/index'
 
 // The single owner of "a live terminal tab": composes the store record, the
@@ -56,6 +57,7 @@ function clearPendingIdle(sessionId: string): void {
 function forgetTerminal(sessionId: string): void {
   clearPendingIdle(sessionId)
   lastStampedAt.delete(sessionId)
+  forgetActivity(sessionId)
 }
 
 /** Returns whether it stamped, so a caller can do its own throttled work on the same beat. */
@@ -65,6 +67,7 @@ function stampActivity(sessionId: string, force = false): boolean {
   if (!force && last !== undefined && at - last < ACTIVITY_STAMP_INTERVAL_MS) return false
   lastStampedAt.set(sessionId, at)
   useSessionStore.getState().stampActivity(sessionId, at)
+  recordActivity(sessionId, at)
   return true
 }
 
