@@ -2,7 +2,8 @@ import type { HomeAsk } from '../../../core-shared/src/schemas/home-feed.schema'
 
 /** What the operator did with an item; kept so a re-render does not bring it back. */
 export type Dismissal =
-  { kind: 'done'; at: number } | { kind: 'snoozed'; at: number; until: number; signature: string }
+  | { kind: 'done'; at: number; signature?: string }
+  | { kind: 'snoozed'; at: number; until: number; signature: string }
 
 export type Dismissals = Readonly<Record<string, Dismissal>>
 
@@ -23,11 +24,17 @@ export function askSignature(ask: Pick<HomeAsk, 'detail' | 'facts'>): string {
   return [ask.detail, ...ask.facts].join('\n')
 }
 
-/** Whether the operator marked the ask done, or snoozed it and it has not woken. */
+/** What a settled ask said when it was settled: it stays off Needs you until this changes. */
+export function settleSignature(ask: HomeAsk): string {
+  return [ask.since, askSignature(ask)].join('\n')
+}
+
+/** Whether the operator settled the ask and it has said nothing new, or snoozed it and it has not woken. */
 export function isHidden(ask: HomeAsk, dismissals: Dismissals, now: number): boolean {
   const entry = dismissals[ask.id]
   if (!entry) return false
-  if (entry.kind === 'done') return true
+  if (entry.kind === 'done')
+    return entry.signature === undefined || entry.signature === settleSignature(ask)
   return entry.until > now && entry.signature === askSignature(ask)
 }
 

@@ -80,8 +80,36 @@ describe.each([
     ['--tm-ask-text', '--tm-bg-base'],
     ['--tm-ask-text', '--tm-bg-surface'],
     ['--tm-ask-text', '--tm-bg-card-hover'],
+    ['--tm-ask-text', '--tm-bg-card'],
   ])('%s on %s', (text, fill) => {
     expect(contrast(resolved(block, text), resolved(block, fill))).toBeGreaterThanOrEqual(AA_NORMAL)
+  })
+})
+
+/** An rgba() wash painted over an opaque hex, as the browser composites it. */
+function washed(wash: string, under: string): string {
+  const m = wash.match(/rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)/)
+  if (!m) throw new Error(`not an rgba wash: ${wash}`)
+  const alpha = Number(m[4])
+  const base = under.replace('#', '')
+  return `#${[1, 2, 3]
+    .map((i) => {
+      const below = parseInt(base.slice((i - 1) * 2, i * 2), 16)
+      const mixed = Math.round(Number(m[i]) * alpha + below * (1 - alpha))
+      return mixed.toString(16).padStart(2, '0')
+    })
+    .join('')}`
+}
+
+// The open ask card paints --tm-ask-dim over --tm-bg-card (ask-sheet.css), so its text is read there.
+// Muted text stays off the card: on the wash it falls under AA in Night.
+describe.each([
+  ['dark', rootBlock],
+  ['light', lightBlock],
+])('%s: text on the open ask card reads at AA', (_theme, block) => {
+  const card = washed(resolved(block, '--tm-ask-dim'), resolved(block, '--tm-bg-card'))
+  it.each(['--tm-ask-text', '--tm-text-primary', '--tm-text-secondary'])('%s', (text) => {
+    expect(contrast(resolved(block, text), card)).toBeGreaterThanOrEqual(AA_NORMAL)
   })
 })
 

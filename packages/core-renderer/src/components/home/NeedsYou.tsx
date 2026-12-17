@@ -14,6 +14,12 @@ export interface NeedsYouProps {
   handlers: AskHandlers
 }
 
+/** The selected ask is the open one; with none selected, the first. */
+function openAskId(desk: NeedsYouProps['desk'], cursor: DeskCursor): string | undefined {
+  const selected = desk.asks.find((ask) => ask.id === cursor.selectedId)
+  return (selected ?? desk.asks[0])?.id
+}
+
 /** The asked-about row is the open one: it shows its answers, and the others stay one line. */
 function openCursor(desk: NeedsYouProps['desk'], cursor: DeskCursor): DeskCursor {
   const selected = desk.asks.find((ask) => ask.id === cursor.selectedId)
@@ -40,6 +46,7 @@ export function NeedsYou({ desk, cursor, handlers }: NeedsYouProps): React.JSX.E
   useListedOnHome(desk.asks)
   if (desk.asks.length === 0) return <NothingNeedsYou running={pulseCounts(desk).running} />
   const shown = openCursor(desk, cursor)
+  const openId = openAskId(desk, cursor)
   return (
     <section className="move" aria-label="Needs you">
       <header className="move__header">
@@ -52,6 +59,7 @@ export function NeedsYou({ desk, cursor, handlers }: NeedsYouProps): React.JSX.E
           <AskRow
             key={ask.id}
             ask={ask}
+            compact={ask.id !== openId}
             now={desk.now}
             cursor={shown}
             handlers={handlers}

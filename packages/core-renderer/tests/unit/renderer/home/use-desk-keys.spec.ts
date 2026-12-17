@@ -16,7 +16,7 @@ describe('deskKeyCommand', () => {
     ['Enter', { kind: 'open' }],
     ['3', { kind: 'choose', number: 3 }],
     ['r', { kind: 'reply' }],
-    ['e', { kind: 'done' }],
+    ['e', { kind: 'settle' }],
     ['h', { kind: 'snooze' }],
     ['t', { kind: 'terminal' }],
     ['Escape', { kind: 'escape' }],

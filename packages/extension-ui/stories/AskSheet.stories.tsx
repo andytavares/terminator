@@ -4,6 +4,8 @@ import { expect, fn, userEvent, within } from 'storybook/test'
 import { AskSheet } from '../src/AskSheet'
 import { inLight } from './in-light'
 
+const NIGHT_AMBER = 'rgb(225, 182, 108)'
+
 const meta = {
   title: 'Components/AskSheet',
   component: AskSheet,
@@ -11,7 +13,7 @@ const meta = {
     question: 'Do you want to create BoardScreen.tsx?',
     task: 'Rate limits across services',
     where: 'api-gateway / rate-limits',
-    asked: 'asked 1 min ago',
+    waiting: 'waiting 1 min',
     choices: [
       { number: 1, label: 'Yes' },
       { number: 2, label: 'Yes, and allow edits this session' },
@@ -21,6 +23,7 @@ const meta = {
     onReply: fn(),
     onTerminal: fn(),
     onSnooze: fn(),
+    onSettle: fn(),
   },
   decorators: [
     (Story) => (
@@ -61,6 +64,10 @@ export const Default: Story = {
       'Use a grid{Enter}'
     )
     await expect(args.onReply).toHaveBeenCalledWith('Use a grid')
+    await userEvent.click(within(sheet).getByRole('button', { name: 'E Settle' }))
+    await expect(args.onSettle).toHaveBeenCalled()
+    // Amber frames the sheet; it is not the fill.
+    await expect(getComputedStyle(sheet).backgroundColor).not.toBe(NIGHT_AMBER)
   },
 }
 export const DefaultLight = inLight(Default)
@@ -81,3 +88,19 @@ export const ExtensionAsk: Story = {
   },
 }
 export const ExtensionAskLight = inLight(ExtensionAsk)
+
+// One line: the waiting age, the question and where; no answer buttons.
+export const Compact: Story = {
+  args: { compact: true, excerpt: EXCERPT, detail: 'Hidden in compact' },
+  play: async ({ canvasElement }) => {
+    const sheet = within(canvasElement).getByRole('region', {
+      name: 'Do you want to create BoardScreen.tsx?',
+    })
+    await expect(within(sheet).queryAllByRole('button')).toHaveLength(0)
+    await expect(
+      within(sheet).getByText('Do you want to create BoardScreen.tsx?')
+    ).toBeInTheDocument()
+    await expect(within(sheet).queryByText('Hidden in compact')).toBeNull()
+  },
+}
+export const CompactLight = inLight(Compact)

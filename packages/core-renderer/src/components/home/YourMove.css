@@ -1,4 +1,4 @@
-/* Needs you: one amber ask sheet per open ask, and the quiet line when nothing asks. */
+/* Needs you: the open ask as a framed card, the rest one line each, and the quiet line when nothing asks. */
 
 .move {
   display: flex;
@@ -32,18 +32,13 @@
 .move__list {
   display: flex;
   flex-direction: column;
-  gap: var(--tm-space-3);
+  gap: var(--tm-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .move__item {
   position: relative;
-}
-.move__item[aria-current] .tmui-ask-sheet {
-  box-shadow:
-    0 0 0 2px var(--tm-bg-base),
-    0 0 0 4px var(--tm-ask);
 }
 
 /* The agent's last lines inside the sheet's dark terminal block. */

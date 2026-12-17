@@ -6,7 +6,9 @@ import { expectInside } from './geometry'
 import { inLight } from './in-light'
 
 const QUESTION = 'Create BoardScreen.tsx?'
-// The amber of an ask, as the browser paints it. Night's is calmer; Day keeps ADR 174's (ADR 179).
+// The amber of the glyph, and the solid fill the dock no longer paints.
+const NIGHT_ASK_TEXT = 'rgb(225, 182, 108)'
+const DAY_ASK_TEXT = 'rgb(133, 86, 0)'
 const NIGHT_AMBER = 'rgb(225, 182, 108)'
 const DAY_AMBER = 'rgb(255, 191, 47)'
 
@@ -45,16 +47,20 @@ export const Default: Story = {
     await expect(dock).toHaveFocus()
     await userEvent.keyboard('2')
     await expect(args.onAnswer).toHaveBeenCalledWith(2)
-    await expect(getComputedStyle(dock).backgroundColor).toBe(NIGHT_AMBER)
+    await expect(getComputedStyle(dock).backgroundColor).not.toBe(NIGHT_AMBER)
+    await expect(getComputedStyle(glyphOf(dock)).color).toBe(NIGHT_ASK_TEXT)
   },
 }
 
-// The Day theme keeps its own amber bar.
+const glyphOf = (dock: HTMLElement): Element => dock.querySelector('.tmui-ask-dock__glyph')!
+
+// The Day theme marks the ask with its own darker amber.
 export const DefaultLight: Story = {
   ...inLight(Default),
   play: async ({ canvasElement }) => {
     const dock = within(canvasElement).getByRole('region', { name: QUESTION })
-    await expect(getComputedStyle(dock).backgroundColor).toBe(DAY_AMBER)
+    await expect(getComputedStyle(dock).backgroundColor).not.toBe(DAY_AMBER)
+    await expect(getComputedStyle(glyphOf(dock)).color).toBe(DAY_ASK_TEXT)
   },
 }
 

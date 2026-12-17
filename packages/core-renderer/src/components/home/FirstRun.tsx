@@ -100,7 +100,7 @@ function ExampleAsk(): React.JSX.Element {
         question="Do you want to create BoardScreen.tsx?"
         task="Your task"
         where="your-repo / your-branch"
-        asked="asked just now"
+        waiting="waiting just now"
         choices={[
           { number: 1, label: 'Yes' },
           { number: 2, label: 'Yes, and allow edits this session' },

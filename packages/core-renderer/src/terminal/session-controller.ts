@@ -95,15 +95,17 @@ function onBusy(sessionId: string, instance: TerminalInstance): void {
   const stamped = stampActivity(sessionId)
   const store = useSessionStore.getState()
   store.setSessionBusy(sessionId)
-  // Output moving means a question was answered or redrawn; the next
-  // settle reads it again. A session that never settles still gets its
-  // latest line refreshed, on the activity stamp's once-a-second beat.
-  const session = store.sessions.get(sessionId)
-  if (stamped || session?.choicePrompt !== undefined) {
+  // Output may redraw a prompt that is up: it stays while the same choice shows.
+  // Busy output never raises one, so an answer's echo can't bring it back; idle does.
+  // The latest line refreshes on the activity stamp's once-a-second beat.
+  const shown = store.sessions.get(sessionId)?.choicePrompt ?? null
+  if (stamped || shown !== null) {
+    const rows = instance.readVisibleRows()
+    const read = parseChoicePrompt(rows)
     reportingChoicePrompt(sessionId, () =>
       store.setSessionScreen(sessionId, {
-        latestLine: latestLineOf(instance.readVisibleRows(), instance.cursorRow()),
-        choicePrompt: null,
+        latestLine: latestLineOf(rows, instance.cursorRow()),
+        choicePrompt: samePrompt(shown, read) ? read : null,
       })
     )
   }
@@ -277,5 +279,7 @@ export function answerChoice(sessionId: string, number: number): boolean {
     return false
   }
   window.electronAPI.terminal.input(sessionId, String(number))
+  // Sent past the terminal's own keyboard, so onInput never sees it.
+  reportingChoicePrompt(sessionId, () => store.clearInferredAsk(sessionId))
   return true
 }

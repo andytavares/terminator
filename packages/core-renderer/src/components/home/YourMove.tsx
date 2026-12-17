@@ -21,7 +21,7 @@ export function QueueKeyHints(): React.JSX.Element {
     <span className="move__hint">
       <span>
         <Kbd>1</Kbd>–<Kbd>9</Kbd> answer · <Kbd>R</Kbd> reply · <Kbd>T</Kbd> open terminal ·{' '}
-        <Kbd>H</Kbd> snooze
+        <Kbd>H</Kbd> snooze · <Kbd>E</Kbd> settle
       </span>{' '}
       ·{' '}
       <span>
@@ -38,6 +38,8 @@ export interface AskRowProps {
   now: number
   cursor: DeskCursor
   handlers: AskHandlers
+  /** One line only: no answers, no terminal screen, no snooze menu. */
+  compact: boolean
 }
 
 /** Core's own asks have a stock title ("Needs you"); the question or the line says more. */
@@ -97,32 +99,42 @@ function answersOf(ask: DeskAsk, handlers: AskHandlers) {
       : undefined,
     onTerminal: ask.sessionId ? () => handlers.openTerminal(ask) : undefined,
     onSnooze: () => handlers.openSnoozeMenu(ask),
+    onSettle: () => handlers.settleAsk(ask),
     actions: otherActionsOf(ask, handlers),
   }
 }
 
-/** One open ask as an amber sheet; the open one also shows the agent's last screen. */
+/** The sheet of one ask: the open one in full, a compact one as a single line. */
+function AskCard(props: AskRowProps & { expanded: boolean }): React.JSX.Element {
+  const { ask, now, cursor, handlers, compact, expanded } = props
+  return (
+    <AskSheet
+      question={questionOf(ask)}
+      detail={detailOf(ask)}
+      task={props.workTitle}
+      where={ask.where ?? workLabel(ask.workKey)}
+      guessedBecause={guessedBecause(ask)}
+      waiting={`waiting ${ageLabel(ask.since, now)}`}
+      compact={compact}
+      excerpt={expanded ? <TerminalPreview sessionId={ask.sessionId} /> : undefined}
+      replying={expanded && cursor.replying}
+      {...answersOf(ask, handlers)}
+    />
+  )
+}
+
+/** One open ask: the open one is a framed card with the agent's last screen, the rest one line. */
 export function AskRow(props: AskRowProps): React.JSX.Element {
-  const { ask, now, cursor, handlers } = props
-  const expanded = cursor.expandedId === ask.id
+  const { ask, now, cursor, handlers, compact } = props
+  const snoozing = !compact && cursor.snoozingId === ask.id
   return (
     <li
       className="move__item"
       aria-current={cursor.selectedId === ask.id || undefined}
       onClick={() => handlers.select(ask.id)}
     >
-      <AskSheet
-        question={questionOf(ask)}
-        detail={detailOf(ask)}
-        task={props.workTitle}
-        where={ask.where ?? workLabel(ask.workKey)}
-        guessedBecause={guessedBecause(ask)}
-        asked={`asked ${ageLabel(ask.since, now)} ago`}
-        excerpt={expanded ? <TerminalPreview sessionId={ask.sessionId} /> : undefined}
-        replying={expanded && cursor.replying}
-        {...answersOf(ask, handlers)}
-      />
-      {cursor.snoozingId === ask.id && (
+      <AskCard {...props} expanded={!compact && cursor.expandedId === ask.id} />
+      {snoozing && (
         <SnoozeMenu
           now={now}
           onPick={(until) => handlers.snooze(ask, until)}

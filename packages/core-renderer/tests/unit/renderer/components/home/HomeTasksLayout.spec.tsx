@@ -248,7 +248,7 @@ describe('Home — Needs you leads with the question', () => {
     renderUnderTopBar(<HomeScreen />)
     const queue = screen.getByRole('region', { name: 'Needs you' })
     expect(within(queue).getByText('Run the migration against staging?').tagName).toBe('H3')
-    for (const part of ['Personal · main', 'Guessed from the screen', 'asked 4 min ago'])
+    for (const part of ['Personal · main', 'Guessed from the screen', 'waiting 4 min'])
       expect(within(queue).getByText(part)).toBeTruthy()
     expect(within(queue).getByText('Rate limits across services').tagName).toBe('B')
     expect(within(within(queue).getByRole('list')).queryByText('Needs you')).toBeNull()
@@ -278,8 +278,75 @@ describe('Home — Needs you, a finished agent and the key hints', () => {
     const queue = screen.getByRole('region', { name: 'Needs you' })
     act(() => within(queue).getByRole('button', { name: 'T Terminal' }).focus())
     expect(within(queue).getByText(/answer/).textContent).toBe(
-      '1–9 answer · R reply · T open terminal · H snooze'
+      '1–9 answer · R reply · T open terminal · H snooze · E settle'
     )
+  })
+})
+
+const askingAbout = (sessionId: string, question: string, minutes: number): SessionFacts =>
+  asking({
+    sessionId,
+    lastActivityAt: NOW - minutes * 60_000,
+    choicePrompt: {
+      question,
+      options: [
+        { number: 1, label: 'Yes' },
+        { number: 2, label: 'No' },
+      ],
+    } as SessionFacts['choicePrompt'],
+  })
+
+const threeAsks = (): void => {
+  state.facts = [
+    askingAbout('a', 'First question?', 30),
+    askingAbout('b', 'Second question?', 20),
+    askingAbout('c', 'Third question?', 10),
+  ]
+}
+const queue = () => screen.getByRole('region', { name: 'Needs you' })
+const sheet = (question: string) => within(queue()).getByRole('region', { name: question })
+const hasAnswers = (question: string) =>
+  within(sheet(question)).queryByRole('button', { name: /^1 Yes/ }) !== null
+
+describe('Home — Needs you, one open ask and the rest on one line', () => {
+  it('opens only the first ask when none is selected, and the others show no buttons', () => {
+    threeAsks()
+    renderUnderTopBar(<HomeScreen />)
+    expect(hasAnswers('First question?')).toBe(true)
+    expect(hasAnswers('Second question?')).toBe(false)
+    expect(hasAnswers('Third question?')).toBe(false)
+    expect(within(sheet('Second question?')).queryAllByRole('button')).toHaveLength(0)
+    expect(within(sheet('Second question?')).getByText('waiting 20 min')).toBeTruthy()
+  })
+
+  it('opens the ask that is clicked and collapses the one that was open', async () => {
+    const user = userEvent.setup()
+    threeAsks()
+    renderUnderTopBar(<HomeScreen />)
+    await user.click(sheet('Second question?'))
+    expect(hasAnswers('Second question?')).toBe(true)
+    expect(hasAnswers('First question?')).toBe(false)
+  })
+})
+
+describe('Home — Needs you, settling an ask', () => {
+  it('takes an ask off the list when its Settle button is pressed', async () => {
+    const user = userEvent.setup()
+    threeAsks()
+    renderUnderTopBar(<HomeScreen />)
+    await user.click(within(sheet('First question?')).getByRole('button', { name: 'E Settle' }))
+    expect(within(queue()).queryByRole('region', { name: 'First question?' })).toBeNull()
+    expect(within(queue()).getAllByRole('listitem')).toHaveLength(2)
+  })
+
+  it('takes the selected ask off the list when E is pressed', async () => {
+    const user = userEvent.setup()
+    threeAsks()
+    renderUnderTopBar(<HomeScreen />)
+    await user.click(sheet('Second question?'))
+    await pressOnHome(user, 'e')
+    expect(within(queue()).queryByRole('region', { name: 'Second question?' })).toBeNull()
+    expect(within(queue()).getAllByRole('listitem')).toHaveLength(2)
   })
 })
 

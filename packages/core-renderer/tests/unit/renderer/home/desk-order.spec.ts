@@ -5,6 +5,7 @@ import {
   askSignature,
   isHot,
   orderAsks,
+  settleSignature,
   type Dismissals,
 } from '../../../../src/home/desk-order'
 import type { HomeAsk } from '../../../../../core-shared/src/schemas/home-feed.schema'
@@ -75,6 +76,29 @@ describe('orderAsks: done', () => {
         NOW
       ).map((x) => x.id)
     ).toEqual(['b'])
+  })
+})
+
+describe('orderAsks: settled', () => {
+  const a = ask({ id: 'a', kind: 'fix', ageMinutes: 10 })
+  const settled = (signature: string): Dismissals => ({
+    a: { kind: 'done', at: NOW - 1000, signature },
+  })
+
+  it('keeps a settled ask hidden while its signature matches', () => {
+    expect(orderAsks([a], settled(settleSignature(a)), NOW)).toEqual([])
+  })
+  it('shows it again when it says something new: a new since', () => {
+    const renewed = { ...a, since: isoMinutesBefore(NOW, 1) }
+    expect(orderAsks([renewed], settled(settleSignature(a)), NOW)).toHaveLength(1)
+  })
+  it('shows it again when its facts change', () => {
+    const changed = { ...a, facts: ['f', 'Check failed'] }
+    expect(orderAsks([changed], settled(settleSignature(a)), NOW)).toHaveLength(1)
+  })
+  it('keeps an old entry saved without a signature hidden', () => {
+    const old: Dismissals = { a: { kind: 'done', at: NOW - 1000 } }
+    expect(orderAsks([a], old, NOW)).toEqual([])
   })
 })
 

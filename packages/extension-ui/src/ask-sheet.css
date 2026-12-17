@@ -1,12 +1,13 @@
-/* The ask sheet is amber in both themes: amber marks an ask and nothing else. */
+/* Amber marks an ask and nothing else: here as a dot, the waiting age and a thin frame. */
 .tmui-ask-sheet {
   display: flex;
   flex-direction: column;
-  gap: var(--tm-space-3);
+  gap: var(--tm-space-2);
   padding: var(--tm-space-4) var(--tm-space-5);
+  border: 1px solid color-mix(in srgb, var(--tm-ask) 55%, transparent);
   border-radius: var(--tm-radius-md);
-  background: var(--tm-ask);
-  color: var(--tm-on-ask);
+  background: linear-gradient(var(--tm-ask-dim), var(--tm-ask-dim)), var(--tm-bg-card);
+  color: var(--tm-text-primary);
   animation: tmui-ask-sheet-arrive 180ms ease-out;
 }
 
@@ -29,8 +30,27 @@
   align-items: center;
   gap: var(--tm-space-2);
   min-width: 0;
+  color: var(--tm-text-secondary);
   font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
+}
+
+.tmui-ask-sheet__waiting {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--tm-space-2);
+  color: var(--tm-ask-text);
+  font-weight: var(--tm-font-weight-medium);
+  white-space: nowrap;
+}
+
+.tmui-ask-sheet__waiting::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tm-ask);
+  content: '';
 }
 
 .tmui-ask-sheet__source b {
@@ -41,10 +61,6 @@
   padding: 0 var(--tm-space-1);
   border: 1px solid currentColor;
   border-radius: var(--tm-radius-xs);
-}
-
-.tmui-ask-sheet__age {
-  margin-left: auto;
 }
 
 .tmui-ask-sheet__question {
@@ -60,6 +76,7 @@
   display: -webkit-box;
   margin: 0;
   overflow: hidden;
+  color: var(--tm-text-secondary);
   font-size: var(--tm-font-size-md);
   white-space: pre-line;
   -webkit-box-orient: vertical;
@@ -91,17 +108,45 @@
   gap: var(--tm-space-2);
 }
 
+/* One line: the waiting age, the question and where. */
+.tmui-ask-sheet--compact {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--tm-space-3);
+  padding: 9px var(--tm-space-5);
+  border: 1px solid transparent;
+  background: var(--tm-bg-card);
+}
+
+.tmui-ask-sheet--compact .tmui-ask-sheet__question {
+  font-size: var(--tm-font-size-md);
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tmui-ask-sheet__where {
+  overflow: hidden;
+  color: var(--tm-text-muted);
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .tmui-ask-sheet__key,
 .tmui-ask-sheet__reply {
   display: inline-flex;
   align-items: center;
   gap: var(--tm-space-2);
-  min-height: 32px;
+  min-height: 28px;
   padding: 0 var(--tm-space-3) 0 var(--tm-space-2);
-  border: 0;
+  border: 1px solid var(--tm-border-control);
   border-radius: var(--tm-radius-sm);
-  background: var(--tm-on-ask);
-  color: var(--tm-ask);
+  background: transparent;
+  color: var(--tm-text-primary);
   font: var(--tm-font-weight-medium) var(--tm-font-size-md) / 1 var(--tm-font-ui);
   cursor: pointer;
 }
@@ -112,30 +157,28 @@
   place-items: center;
   min-width: 18px;
   height: 18px;
+  border: 1px solid var(--tm-border-strong);
   border-radius: var(--tm-radius-xs);
-  background: var(--tm-ask);
-  color: var(--tm-on-ask);
+  background: transparent;
+  color: var(--tm-text-secondary);
   font-family: var(--tm-font-mono);
   font-size: var(--tm-font-size-xs);
 }
 
+/* Terminal, Snooze and Settle sit together at the right end of the row. */
 .tmui-ask-sheet__key--quiet {
-  background: transparent;
-  color: var(--tm-on-ask);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tm-on-ask) 25%, transparent);
+  margin-left: auto;
+  border-color: transparent;
+  color: var(--tm-text-secondary);
 }
 
-.tmui-ask-sheet__key--quiet kbd,
-.tmui-ask-sheet__reply kbd {
-  background: color-mix(in srgb, var(--tm-on-ask) 14%, transparent);
+.tmui-ask-sheet__key--quiet ~ .tmui-ask-sheet__key--quiet {
+  margin-left: 0;
 }
 
 .tmui-ask-sheet__reply {
   flex: 1 1 160px;
   min-width: 0;
-  background: transparent;
-  color: var(--tm-on-ask);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tm-on-ask) 25%, transparent);
   cursor: text;
 }
 
@@ -144,17 +187,17 @@
   min-width: 0;
   border: 0;
   background: transparent;
-  color: inherit;
+  color: var(--tm-text-primary);
   font: var(--tm-font-weight-medium) var(--tm-font-size-md) / 1 var(--tm-font-ui);
   outline: none;
 }
 
 .tmui-ask-sheet__reply input::placeholder {
-  color: color-mix(in srgb, var(--tm-on-ask) 60%, transparent);
+  color: var(--tm-text-secondary);
 }
 
 .tmui-ask-sheet__key:focus-visible,
 .tmui-ask-sheet__reply:focus-within {
-  outline: 2px solid var(--tm-on-ask);
+  outline: 2px solid var(--tm-accent);
   outline-offset: 2px;
 }

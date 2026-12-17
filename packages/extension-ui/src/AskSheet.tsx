@@ -23,8 +23,8 @@ export interface AskSheetProps {
   where?: string
   /** Set when the ask is guessed from the screen; the text says why, on hover. */
   guessedBecause?: string
-  /** "asked 1 min ago". */
-  asked: string
+  /** How long it has waited: "waiting 7 d". */
+  waiting: string
   /** The agent's last lines, drawn dark in both themes. */
   excerpt?: React.ReactNode
   choices?: readonly AskSheetChoice[]
@@ -35,11 +35,15 @@ export interface AskSheetProps {
   replying?: boolean
   onTerminal?: () => void
   onSnooze?: () => void
+  /** Draws "Settle" with E: the ask is dealt with elsewhere. */
+  onSettle?: () => void
+  /** One line only: the waiting age, the question and where. */
+  compact?: boolean
   /** More buttons in the answer row, such as an extension's own actions. */
   actions?: readonly AskSheetAction[]
 }
 
-/** One key cap and a label, in the amber's own button style. */
+/** One key cap and a label, in the sheet's button style. */
 function SheetKey(props: {
   keyName?: string
   label: string
@@ -86,10 +90,11 @@ function ReplyInOwnWords(props: {
   )
 }
 
-/** The task, where it runs, the guess and the age, in one mono line. */
+/** The waiting age, the task, where it runs and the guess, in one mono line. */
 function SheetSource(props: AskSheetProps): React.JSX.Element {
   return (
     <div className="tmui-ask-sheet__source">
+      <span className="tmui-ask-sheet__waiting">{props.waiting}</span>
       {props.task && <b>{props.task}</b>}
       {props.where && <span>{props.where}</span>}
       {props.guessedBecause && (
@@ -97,13 +102,12 @@ function SheetSource(props: AskSheetProps): React.JSX.Element {
           Guessed from the screen
         </span>
       )}
-      <span className="tmui-ask-sheet__age">{props.asked}</span>
     </div>
   )
 }
 
 function SheetAnswers(props: AskSheetProps): React.JSX.Element {
-  const { onChoose, onReply, onTerminal, onSnooze } = props
+  const { onChoose, onReply, onTerminal, onSnooze, onSettle } = props
   return (
     <div className="tmui-ask-sheet__answers">
       {onChoose &&
@@ -116,17 +120,27 @@ function SheetAnswers(props: AskSheetProps): React.JSX.Element {
           />
         ))}
       {props.actions?.map((action) => (
-        <SheetKey key={action.label} label={action.label} quiet onPress={action.onPress} />
+        <SheetKey key={action.label} label={action.label} onPress={action.onPress} />
       ))}
       {onReply && <ReplyInOwnWords onReply={onReply} replying={props.replying} />}
       {onTerminal && <SheetKey keyName="T" label="Terminal" quiet onPress={onTerminal} />}
       {onSnooze && <SheetKey keyName="H" label="Snooze" quiet onPress={onSnooze} />}
+      {onSettle && <SheetKey keyName="E" label="Settle" quiet onPress={onSettle} />}
     </div>
   )
 }
 
-/** An open ask as an amber card: where it comes from, the question, the screen, and the answers. */
+/** An open ask as a card framed in amber: where it comes from, the question, the screen, and the answers. */
 export function AskSheet(props: AskSheetProps): React.JSX.Element {
+  if (props.compact) {
+    return (
+      <section className="tmui-ask-sheet tmui-ask-sheet--compact" aria-label={props.question}>
+        <span className="tmui-ask-sheet__waiting">{props.waiting}</span>
+        <span className="tmui-ask-sheet__question">{props.question}</span>
+        <span className="tmui-ask-sheet__where">{props.where}</span>
+      </section>
+    )
+  }
   return (
     <section className="tmui-ask-sheet" aria-label={props.question}>
       <SheetSource {...props} />

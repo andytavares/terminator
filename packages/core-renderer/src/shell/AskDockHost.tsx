@@ -9,7 +9,7 @@ import { useDeskModel } from '../components/home/useDeskModel'
 import { openAsk, runAskAction } from '../components/home/desk-actions'
 import { SnoozeMenu } from '../components/home/SnoozeMenu'
 import { useDismissalsStore } from '../home/dismissals'
-import { askSignature } from '../home/desk-order'
+import { askSignature, settleSignature } from '../home/desk-order'
 import { askingLaneOf, threadOfAsk } from '../home/ask-threads'
 import type { DeskAsk } from '../home/core-asks'
 import type { WorkThread } from '../home/work-threads'
@@ -102,7 +102,7 @@ export function answerAsk(ask: DeskAsk, number: number): void {
   const actionId = `choice-${number}`
   void runAskAction(ask, actionId)
   if (ask.actions.some((action) => action.id === actionId && action.dismiss)) {
-    useDismissalsStore.getState().markDone(ask.id)
+    useDismissalsStore.getState().settle(ask.id, settleSignature(ask))
   }
 }
 
