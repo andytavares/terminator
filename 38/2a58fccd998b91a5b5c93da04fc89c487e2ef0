@@ -1,0 +1,50 @@
+packages/extension-ui/src/fonts.ts
+  s_7700bf67abda57::t_fb483a8849a102 8-10
+packages/core-renderer/tests/unit/renderer/components/TerminalSession.spec.tsx
+  s_7700bf67abda57::t_415aeafb173cf3 1044-1068,1089
+  s_7700bf67abda57::t_09fcdc3d904201 1,4,1025,1027-1036,1038-1042,1070-1072,1074-1076,1079-1081,1083,1085-1086,1088,1092-1096,1098-1110,1113-1115,1119-1120,1122-1124,1127,1129-1130
+  s_7700bf67abda57::t_9eef94dfce707f 1043
+packages/core-renderer/src/components/terminal/TerminalSession.tsx
+  s_7700bf67abda57::t_54332667038a6a 1,16-38,41-60,72,75,87,89,155
+  s_7700bf67abda57::t_8bf4111719ab46 113
+tests/e2e/terminal-right-edge.spec.ts
+  s_7700bf67abda57::t_ea835175f12bca 182-183
+README.md
+  s_7700bf67abda57::t_e2e1226559d579 123-141
+packages/extension-ui/README.md
+  s_7700bf67abda57::t_e2e1226559d579 91
+packages/extension-ui/package.json
+  s_7700bf67abda57::t_394c7363eccf2b 36-37
+packages/extension-ui/src/tokens.css
+  s_7700bf67abda57::t_37d2ec02b9d04e 10,16-27,29-32,34-51,54-63,65-70,72-73,87,115,140-142,150-151,154,157-178,182-183,185-186,188-195,197-202,205-218,226-229,231
+  s_7700bf67abda57::t_b5b4cbca8c67fb 152-153
+  s_7700bf67abda57::t_960fc291378137 82-85
+  s_7700bf67abda57::t_96fa97afeeeb3e 155-156
+packages/core-renderer/tests/unit/renderer/design-tokens-contrast.spec.ts
+  s_7700bf67abda57::t_d18a564a916367 41-50
+  s_7700bf67abda57::t_47e516817e6877 71-89,92,99,106
+docs/adr/174-night-and-day-colours-and-type.md
+  s_7700bf67abda57::t_d55d71ffcd6ed0 1-27
+package-lock.json
+  s_7700bf67abda57::t_88de322097b402 3555,3557-3558,3564,3566-3567,22667-22668
+packages/core-renderer/tests/unit/packages/extension-ui/fonts.spec.ts
+  s_7700bf67abda57::t_8d0bdf347c33e3 48-50
+packages/core-renderer/tests/unit/renderer/form-control-styling.spec.ts
+  s_7700bf67abda57::t_97fe7d55b5c83b 73,76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "382a58fccd998b91a5b5c93da04fc89c487e2ef0",
+  "prompts": {},
+  "sessions": {
+    "s_7700bf67abda57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "384aff1e-98ad-420d-9070-8da3515d5b3f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
