@@ -1,0 +1,78 @@
+extensions/git-integration/src/review/review-effort.ts
+  s_7700bf67abda57::t_bff0d39ca10ded 1
+  s_7700bf67abda57::t_f57a9a91ba56f2 3,7-30
+  s_7700bf67abda57::t_0dc63f087a6490 2,4-6,31
+extensions/git-integration/tests/unit/PrOverviewPanel.spec.tsx
+  s_7700bf67abda57::t_a7fe9d644fbddc 221,226,229-247
+  s_7700bf67abda57::t_8c0e2483e7baef 215-220,222-225,227-228
+extensions/git-integration/src/components/pr-review/ReviewQueue.tsx
+  s_7700bf67abda57::t_de597264e90f3a 70-71,82-93,95
+  s_7700bf67abda57::t_d4f3f94f80028b 94,96-108
+extensions/git-integration/src/components/GitFullView.tsx
+  s_7700bf67abda57::t_dbb17a888e4de3 570,595-603,621-632
+  s_7700bf67abda57::t_5f2f12fa7e702e 19,633-634
+extensions/git-integration/tests/unit/GitFullView.spec.tsx
+  s_7700bf67abda57::t_5b552900cb52ae 153-162
+extensions/git-integration/tests/unit/ReviewDashboard.spec.tsx
+  s_7700bf67abda57::t_7e1e923cc98cfd 173,177
+  s_7700bf67abda57::t_835f0628e8b84b 266-289
+  s_7700bf67abda57::t_f1b40ea5c9b469 290-291
+extensions/git-integration/tests/unit/review-effort.spec.ts
+  s_7700bf67abda57::t_f57a9a91ba56f2 28-36
+  s_7700bf67abda57::t_f05dfe13ae9a72 1-27,37-39
+extensions/git-integration/src/components/pr-review/pr-overview.css
+  s_7700bf67abda57::t_458a1a99336839 16-24,137-153
+  s_7700bf67abda57::t_6c94ec3aa726eb 154
+extensions/git-integration/tests/unit/worktree-status.spec.ts
+  s_7700bf67abda57::t_9e61a4de22327b 54-72
+  s_7700bf67abda57::t_d4f3f94f80028b 2-6
+  s_7700bf67abda57::t_4356cfd52c4f60 73
+extensions/git-integration/src/components/worktrees/WorktreeManager.tsx
+  s_7700bf67abda57::t_496b73130dd18f 383-388,396,461
+  s_7700bf67abda57::t_9a11558f9ad278 21-27
+  s_7700bf67abda57::t_ddce3b7e5701c7 455-460,463,476,582
+extensions/git-integration/src/components/pr-review/PrOverviewPanel.tsx
+  s_7700bf67abda57::t_458a1a99336839 35,39,298-303,319-331,383-419,463,651
+extensions/git-integration/src/components/worktrees/worktrees.css
+  s_7700bf67abda57::t_279e909175e159 22,25-26,32
+extensions/git-integration/tests/unit/WorktreeManager.spec.tsx
+  s_7700bf67abda57::t_d4f3f94f80028b 285
+  s_7700bf67abda57::t_7e6c2e25a147a2 277-284,286-297
+extensions/git-integration/src/components/pr-review/RepoFilter.tsx
+  s_7700bf67abda57::t_e13269bee37d24 1-23
+extensions/git-integration/src/components/pr-review/ReviewDashboard.tsx
+  s_7700bf67abda57::t_d4f3f94f80028b 501,505-506,512,527-540,617-620,659-660
+  s_7700bf67abda57::t_e13269bee37d24 20,609-616,622-627,629,634,636,647,650-652
+  s_7700bf67abda57::t_38a378ce51cb2e 520
+  s_7700bf67abda57::t_a2d964f6149309 541-543,621
+extensions/git-integration/src/components/worktrees/worktree-status.ts
+  s_7700bf67abda57::t_a5bbdea712f61f 43-63
+extensions/git-integration/src/components/pr-review/review-dashboard.css
+  s_7700bf67abda57::t_2df3ebcd4dd752 19-20,31-52,62,160-161,163,182,196,257-260,262-263
+  s_7700bf67abda57::t_73601adc19fa51 255,261
+  s_7700bf67abda57::t_8541f0c6120772 256,264
+extensions/git-integration/src/components/git-integration.css
+  s_7700bf67abda57::t_f7b3d542ecc17a 525,528,533-547
+extensions/git-integration/src/components/pr-review/PrList.tsx
+  s_7700bf67abda57::t_0841c9cfedeef6 6,116
+extensions/git-integration/src/components/pr-review/ReviewEffortText.tsx
+  s_7700bf67abda57::t_ae7a7b0f9d8b6e 1-17
+extensions/git-integration/tests/unit/ReviewQueue.spec.tsx
+  s_7700bf67abda57::t_27640e2082809d 464-476
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5c7c6a754c5286d402f3091cc82fc24fc0da5ed1",
+  "prompts": {},
+  "sessions": {
+    "s_7700bf67abda57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "384aff1e-98ad-420d-9070-8da3515d5b3f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
