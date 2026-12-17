@@ -13,7 +13,15 @@
   container: pr-overview / inline-size;
 }
 
-/* Header: DecisionBar (review-header.css) */
+/* Header: DecisionBar (review-header.css), then the headline sentence with the real numbers. */
+
+.pr-overview-headline {
+  flex: none;
+  margin: 0;
+  padding: var(--tm-space-3) var(--tm-space-6) 0;
+  font: 600 var(--tm-font-size-xl) / 1.3 var(--tm-font-ui);
+  color: var(--tm-text-primary);
+}
 
 .pr-merge-stack {
   position: relative;
@@ -124,6 +132,24 @@
   margin: 0;
   font-size: var(--tm-font-size-lg);
   font-weight: 600;
+}
+
+/* Checks: one hairline row per check, a state dot then the name. */
+.pr-overview-checks {
+  align-self: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pr-overview-checks li {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  padding: var(--tm-space-2) 0;
+  border-top: 1px solid var(--tm-border);
+  font-size: var(--tm-font-size-sm);
+  overflow-wrap: anywhere;
 }
 
 .pr-overview-byline {

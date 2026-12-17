@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { worktreeStatus, type ViewRow } from '../../src/components/worktrees/worktree-status'
+import {
+  worktreeStatus,
+  worktreeVerdict,
+  type ViewRow,
+} from '../../src/components/worktrees/worktree-status'
 
 function viewRow(overrides: Partial<ViewRow>): ViewRow {
   return {
@@ -45,5 +49,25 @@ describe('worktreeStatus — the first matching status wins', () => {
 
   it('is none for an idle branch with no changes', () => {
     expect(worktreeStatus(viewRow({ changes: { tracked: 0, untracked: 0 } }))).toBeNull()
+  })
+})
+
+describe('worktreeVerdict — what removing the row would cost', () => {
+  it.each([
+    ['In use', { isMain: true, merged: true }],
+    ['In use', { isCurrent: true, merged: true }],
+    ['In use', { session: SESSION, merged: true }],
+    ['In use', { locked: true, merged: true }],
+    ['Has changes', { ...DIRTY, merged: true }],
+    ['Has changes', { ahead: 2 }],
+    ['Safe to remove', { merged: true }],
+    ['Safe to remove', { upstreamGone: true }],
+    ['Safe to remove', { prunable: true }],
+  ] as const)('is %s for %o', (verdict, overrides) => {
+    expect(worktreeVerdict(viewRow(overrides))?.text).toBe(verdict)
+  })
+
+  it('gives no verdict for an idle branch that is neither merged nor ahead', () => {
+    expect(worktreeVerdict(viewRow({}))).toBeNull()
   })
 })

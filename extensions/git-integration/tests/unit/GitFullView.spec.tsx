@@ -150,6 +150,16 @@ describe('GitFullView', () => {
 
 const emptyCase = () => screen.getByTestId('file-diff-view').dataset.empty
 
+describe('GitFullView — the headline', () => {
+  it.each([
+    ['one staged file', featureWithStagedFile(), 'feature · 1 file changed'],
+    ['a clean branch', CLEAN, 'feature · no files changed'],
+  ])('states the branch and how many files changed for %s', async (_case, status, text) => {
+    await renderView('/repo', { status })
+    expect(screen.getByText(text)).toBeTruthy()
+  })
+})
+
 describe('GitFullView empty diff pane while a diff is not in hand', () => {
   it('says it is reading before the first status arrives, not that nothing changed', async () => {
     await renderView('/repo', { status: null })

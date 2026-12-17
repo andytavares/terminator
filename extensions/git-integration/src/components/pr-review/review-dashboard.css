@@ -16,9 +16,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 14px;
-  background: var(--tm-bg-card);
-  border-bottom: 1px solid var(--tm-border);
+  padding: 9px var(--tm-space-6);
+  background: var(--tm-bg-base);
 }
 
 .rd-bar .rd-t {
@@ -29,8 +28,29 @@
   flex: 1;
 }
 
+/* Page grammar: a quiet line of facts, then one headline that states the status. */
+.rd-head {
+  padding: var(--tm-space-4) var(--tm-space-6) var(--tm-space-2);
+}
+
+.rd-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rd-headline {
+  margin: var(--tm-space-2) 0 0;
+  font: 600 var(--tm-font-size-2xl) / 1.25 var(--tm-font-ui);
+  color: var(--tm-text-primary);
+}
+
+.rd-headline .rd-state {
+  font: inherit;
+  color: inherit;
+}
+
 .rd-note {
-  background: var(--tm-bg-card);
   font-size: var(--tm-font-size-sm);
   color: var(--tm-text-muted);
 }
@@ -39,9 +59,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px;
-  background: var(--tm-bg-surface);
-  border-bottom: 1px solid var(--tm-border);
+  padding: 6px var(--tm-space-6);
 }
 
 /* The lists as a segmented control in the decision bar. */
@@ -139,11 +157,10 @@
   position: sticky;
   top: 0;
   z-index: var(--tm-layer-panel);
-  padding: 16px 14px 6px;
-  background: var(--tm-bg-surface);
-  border-top: 2px solid var(--tm-border-strong);
+  padding: var(--tm-space-4) var(--tm-space-6) 6px;
+  background: var(--tm-bg-base);
   border-bottom: 1px solid var(--tm-border);
-  font: 600 var(--tm-font-size-md) / 1 var(--tm-font-ui);
+  font: 600 var(--tm-font-size-sm) / 1 var(--tm-font-ui);
   letter-spacing: 0;
   text-transform: none;
   color: var(--tm-text-primary);
@@ -162,7 +179,7 @@
    enough for the row's own button beside Clone and review. */
 .rd-rows {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 10.5rem 14.5rem;
+  grid-template-columns: minmax(0, 1fr) 12rem 14.5rem;
   column-gap: 12px;
 }
 
@@ -176,7 +193,7 @@
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
   align-items: center;
-  padding: 9px 14px;
+  padding: 10px var(--tm-space-6);
   border-bottom: 1px solid var(--tm-border);
 }
 
@@ -233,6 +250,16 @@
   font-variant-numeric: tabular-nums;
   color: var(--tm-text-secondary);
   font-size: var(--tm-font-size-sm);
+}
+
+.rd-effort {
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-text-muted);
+  white-space: nowrap;
+}
+
+.rd-risk[data-risk='high'] {
+  color: var(--tm-danger);
 }
 
 .rd-row .rd-add {
