@@ -1,0 +1,34 @@
+packages/core-renderer/src/components/home/ScheduledView.tsx
+  s_ed288867370885::t_059bc28f697e1c 1,27,37-40,62,66,71-93,95-115,147-149,164-165,169-185,192-196,199,205,208,227,272-280,310-318,343,346,348,358,362
+  s_ed288867370885::t_9911ec2c970d32 201-203
+  s_ed288867370885::t_8db99565fb001f 209,214-226
+  s_ed288867370885::t_7c85ace0ab4530 228
+packages/core-renderer/tests/unit/renderer/components/ScheduledView.spec.tsx
+  s_ed288867370885::t_9911ec2c970d32 115-123,399-402
+  s_ed288867370885::t_c36f1697ab6e19 126,128
+  s_ed288867370885::t_eccd940bbb63fa 98-104,106,108,111-113,129,132,135,137,139-140,142,144-151,157-158,221-222,228,231,235,240,378-398,403
+  s_ed288867370885::t_1c2cda4f1d93cd 105,107,141,143,404
+packages/core-shared/tests/unit/shared/recurrence.spec.ts
+  s_ed288867370885::t_ab3996c9e58138 152
+packages/core-renderer/src/components/home/ScheduledView.css
+  s_ed288867370885::t_10582082ab31a2 20,35,37,40-99
+  s_ed288867370885::t_c8015ba3437cd8 38
+packages/core-shared/src/recurrence.ts
+  s_ed288867370885::t_923c2e4580a9ae 120-121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cd90f25a0aa8b5c2d3e89e0b5d260aba491789dd",
+  "prompts": {},
+  "sessions": {
+    "s_ed288867370885": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b81242c6-e21b-426a-8035-7b0a5c38a418",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
