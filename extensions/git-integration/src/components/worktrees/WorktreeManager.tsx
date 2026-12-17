@@ -1,0 +1,602 @@
+import React, { useCallback, useEffect, useState } from 'react'
+import { Lock, RefreshCw, Trash2 } from 'lucide-react'
+import {
+  Button,
+  Checkbox,
+  Chip,
+  DataTable,
+  Dialog,
+  EmptyState,
+  IconButton,
+  RelativeTime,
+  type DataTableColumn,
+  type DataTableGroup,
+} from '@terminator/extension-ui'
+import { recordUsage } from '@terminator/extension-sdk/renderer'
+import { gitAPI } from '../../api/git'
+import type { LocalInventoryRow } from '../../git/local-inventory'
+import type { RemoveItem, RemoveResult } from '../../git/remove-local'
+import type { CleanupReport } from '../../ipc/worktrees.ipc'
+import { changeCount, worktreeStatus, type SessionInfo, type ViewRow } from './worktree-status'
+import './worktrees.css'
+
+/** One workspace's repository, or every workspace the app knows. */
+export type WorktreeManagerProps = { repoRoot: string | null } | { allWorkspaces: true }
+
+interface Workspace {
+  name: string
+  repoRoot: string
+}
+
+interface WorktreeGroup {
+  workspace: Workspace
+  rows: ViewRow[]
+}
+
+/** What the last cleanup did; null before any run changed something. */
+type ReportState = CleanupReport | null
+
+interface LoadedGroup {
+  group: WorktreeGroup
+  report: ReportState
+}
+
+/** How the last removal ended: the count git removed and the rows it kept. */
+interface RemovalNote {
+  removed: number
+  kept: RemoveResult[]
+}
+
+interface Selection {
+  selected: ReadonlySet<string>
+  toggle: (key: string, checked: boolean) => void
+  add: (keys: string[]) => void
+  clear: () => void
+}
+
+interface RemovalState {
+  removing: ViewRow[] | null
+  note: RemovalNote | null
+  open: (rows: ViewRow[]) => void
+  close: () => void
+  onRemoved: (results: RemoveResult[]) => void
+}
+
+interface GroupsState {
+  groups: WorktreeGroup[]
+  report: ReportState
+  setReport: (report: ReportState) => void
+  /** Reloads the groups of `repoRoots`, or every group without it. */
+  reload: (repoRoots?: string[]) => Promise<void>
+}
+
+const rowKey = (row: ViewRow): string =>
+  `${row.repoRoot}\n${row.branch ?? `detached:${row.worktreePath}`}`
+
+const rowName = (row: ViewRow): string => row.branch ?? '(detached)'
+
+const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`
+
+/** main, the current checkout and an open terminal block a row's removal. */
+function isBlockedRow(row: ViewRow): boolean {
+  return row.isMain || row.isCurrent || row.session !== null
+}
+
+function isStaleRow(row: ViewRow): boolean {
+  return !isBlockedRow(row) && (row.merged || row.upstreamGone || row.prunable)
+}
+
+function relativePath(repoRoot: string, path: string): string {
+  return path.startsWith(`${repoRoot}/`) ? path.slice(repoRoot.length + 1) : path
+}
+
+const folderName = (path: string): string => path.split('/').filter(Boolean).pop() ?? path
+
+function toRemoveItem(row: ViewRow): RemoveItem {
+  return { branch: row.branch, worktreePath: row.worktreePath }
+}
+
+function sessionForRow(row: LocalInventoryRow, sessions: SessionInfo[]): SessionInfo | null {
+  if (!row.project) return null
+  return sessions.find((s) => s.projectId === row.project!.id) ?? null
+}
+
+/** The rows of `repoRoot`; throws when git cannot read it, as for a folder that is not a repository. */
+async function loadRows(repoRoot: string): Promise<ViewRow[]> {
+  const [inventory, sessions] = await Promise.all([
+    gitAPI.localInventory(repoRoot),
+    window.electronAPI.terminal.listSessions(),
+  ])
+  if (!Array.isArray(inventory.rows)) throw new Error(`No worktree list for ${repoRoot}`)
+  return inventory.rows.map((row) => ({
+    ...row,
+    repoRoot,
+    session: sessionForRow(row, sessions as SessionInfo[]),
+  }))
+}
+
+/** The reports merged into one; null when none ran. */
+function mergeReports(reports: ReportState[]): ReportState {
+  const ran = reports.filter((report): report is CleanupReport => report !== null)
+  if (ran.length === 0) return null
+  return {
+    removed: ran.flatMap((report) => report.removed ?? []),
+    kept: ran.flatMap((report) => report.kept ?? []),
+  }
+}
+
+/** Runs the cleanup rules, then loads the rows they left; the report is kept only when a rule acted.
+ *  Null when git cannot list the workspace's worktrees. */
+async function cleanAndLoad(workspace: Workspace): Promise<LoadedGroup | null> {
+  const report = await gitAPI.cleanupRun(workspace.repoRoot).catch(() => null)
+  const acted = (report?.removed?.length ?? 0) + (report?.kept?.length ?? 0) > 0
+  try {
+    const rows = await loadRows(workspace.repoRoot)
+    return { group: { workspace, rows }, report: acted ? (report as CleanupReport) : null }
+  } catch {
+    return null
+  }
+}
+
+async function loadGroups(
+  workspaces: Workspace[]
+): Promise<{ groups: WorktreeGroup[]; report: ReportState }> {
+  const loaded = await Promise.all(workspaces.map(cleanAndLoad))
+  const found = loaded.filter((entry): entry is LoadedGroup => entry !== null)
+  return {
+    groups: found.map((entry) => entry.group),
+    report: mergeReports(found.map((e) => e.report)),
+  }
+}
+
+async function workspacesOf(allWorkspaces: boolean, repoRoot: string | null): Promise<Workspace[]> {
+  if (allWorkspaces) {
+    const { workspaces } = await window.electronAPI.workspace.list()
+    return workspaces.map((ws) => ({ name: ws.name, repoRoot: ws.folderPath }))
+  }
+  return repoRoot ? [{ name: folderName(repoRoot), repoRoot }] : []
+}
+
+/** `current` with the groups of `repoRoots` swapped for their `fresh` load; a group that failed goes. */
+function replaceGroups(
+  current: WorktreeGroup[],
+  repoRoots: string[],
+  fresh: WorktreeGroup[]
+): WorktreeGroup[] {
+  return current.flatMap((group) =>
+    repoRoots.includes(group.workspace.repoRoot)
+      ? fresh.filter((f) => f.workspace.repoRoot === group.workspace.repoRoot)
+      : [group]
+  )
+}
+
+/** The groups, loaded on mount and reloaded on demand; each load runs the cleanup rules first. */
+function useWorktreeGroups(allWorkspaces: boolean, repoRoot: string | null): GroupsState {
+  const [groups, setGroups] = useState<WorktreeGroup[]>([])
+  const [report, setReport] = useState<ReportState>(null)
+  const reload = useCallback(
+    async (repoRoots?: string[]) => {
+      const all = await workspacesOf(allWorkspaces, repoRoot)
+      const targets = repoRoots ? all.filter((ws) => repoRoots.includes(ws.repoRoot)) : all
+      const loaded = await loadGroups(targets)
+      setGroups((current) =>
+        repoRoots ? replaceGroups(current, repoRoots, loaded.groups) : loaded.groups
+      )
+      if (loaded.report) setReport(loaded.report)
+    },
+    [allWorkspaces, repoRoot]
+  )
+  useEffect(() => {
+    let alive = true
+    void workspacesOf(allWorkspaces, repoRoot)
+      .then(loadGroups)
+      .then((loaded) => {
+        if (!alive) return
+        setGroups(loaded.groups)
+        setReport(loaded.report)
+      })
+    return () => {
+      alive = false
+    }
+  }, [allWorkspaces, repoRoot])
+  return { groups, report, setReport, reload }
+}
+
+/** Removes the rows, each from its own repository, counts the use (failed when none went),
+ *  and returns each row's result. */
+async function removeAll(rows: ViewRow[]): Promise<RemoveResult[]> {
+  const repoRoots = [...new Set(rows.map((row) => row.repoRoot))]
+  const answers = await Promise.all(
+    repoRoots.map((repoRoot) =>
+      gitAPI.removeLocal(
+        repoRoot,
+        rows.filter((row) => row.repoRoot === repoRoot).map(toRemoveItem)
+      )
+    )
+  )
+  const results = answers.flatMap((answer) => answer.results ?? [])
+  recordUsage('worktree-remove', results.some((r) => r.ok) ? {} : { failed: true })
+  return results
+}
+
+interface LossLine {
+  text: string
+  warning: boolean
+}
+
+/** What removing the row loses, in plain words. */
+function lossLines(row: ViewRow): LossLine[] {
+  const lines: LossLine[] = []
+  const changes = changeCount(row)
+  if (changes > 0)
+    lines.push({ text: `Deletes ${plural(changes, 'uncommitted change')}`, warning: true })
+  if (row.locked) lines.push({ text: 'Unlocks it', warning: false })
+  lines.push({ text: row.merged ? 'Merged' : 'Not merged: its commits go', warning: false })
+  return lines
+}
+
+function LossRow(props: { row: ViewRow }): React.JSX.Element {
+  const name = rowName(props.row)
+  return (
+    <li className="wt-loss-row">
+      <span className="wt-mono wt-ellipsis" title={name}>
+        {name}
+      </span>
+      {lossLines(props.row).map((line) => (
+        <span key={line.text} className={line.warning ? 'wt-warning' : 'wt-muted'}>
+          {line.text}
+        </span>
+      ))}
+    </li>
+  )
+}
+
+interface RemoveDialogProps {
+  rows: ViewRow[]
+  onCancel: () => void
+  onDone: (results: RemoveResult[]) => void
+}
+
+function RemoveDialog(props: RemoveDialogProps): React.JSX.Element {
+  const [removing, setRemoving] = useState(false)
+  const confirm = async (): Promise<void> => {
+    setRemoving(true)
+    props.onDone(await removeAll(props.rows))
+  }
+  const count = props.rows.length
+  return (
+    <Dialog
+      title={`Remove ${plural(count, 'worktree')}?`}
+      onDismiss={props.onCancel}
+      actions={[
+        { label: 'Cancel', onSelect: props.onCancel },
+        { label: `Remove ${count}`, tone: 'danger', onSelect: confirm, disabled: removing },
+      ]}
+    >
+      <ul className="wt-loss-list">
+        {props.rows.map((row) => (
+          <LossRow key={rowKey(row)} row={row} />
+        ))}
+      </ul>
+      <p>Remote branches stay.</p>
+    </Dialog>
+  )
+}
+
+/** git's refusals in plain words; anything else reads "git refused it". */
+const PLAIN_REASONS: Record<string, string> = {
+  'open session': 'a terminal runs in it',
+  'main worktree': 'main checkout',
+  'current branch': 'checked out',
+}
+
+function KeptRow(props: { result: RemoveResult }): React.JSX.Element {
+  const reason = props.result.reason ?? ''
+  const plain = PLAIN_REASONS[reason]
+  return (
+    <li title={plain ? undefined : reason}>
+      {`${props.result.branch ?? props.result.worktreePath}: ${plain ?? 'git refused it'}`}
+    </li>
+  )
+}
+
+/** "Removed N worktrees." and, when git kept some, each with a plain reason. */
+function RemovalNoteView(props: { note: RemovalNote }): React.JSX.Element {
+  const { removed, kept } = props.note
+  return (
+    <div role="status" className="wt-note">
+      <span>{`Removed ${plural(removed, 'worktree')}.`}</span>
+      {kept.length > 0 && <span>{` Kept ${kept.length}:`}</span>}
+      {kept.length > 0 && (
+        <ul className="wt-kept-list">
+          {kept.map((result) => (
+            <KeptRow key={`${result.branch}:${result.worktreePath}`} result={result} />
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+interface SelectCellProps {
+  row: ViewRow
+  selection: Selection
+}
+
+/** A checkbox, or for a blocked row a lock named by the reason. */
+function SelectCell({ row, selection }: SelectCellProps): React.JSX.Element {
+  if (isBlockedRow(row))
+    return <Lock className="wt-lock" role="img" aria-label={worktreeStatus(row)?.text} />
+  const key = rowKey(row)
+  return (
+    <Checkbox
+      checked={selection.selected.has(key)}
+      label={`Select ${rowName(row)}`}
+      onChange={(checked) => selection.toggle(key, checked)}
+    />
+  )
+}
+
+/** Line two: uncommitted changes, the folder (or "Branch only") and the last activity. */
+function DetailLine(props: { row: ViewRow }): React.JSX.Element {
+  const { row } = props
+  const changes = changeCount(row)
+  const place =
+    row.worktreePath === null ? 'Branch only' : relativePath(row.repoRoot, row.worktreePath)
+  return (
+    <div className="wt-line wt-muted">
+      {changes > 0 && <span className="wt-warning">{plural(changes, 'uncommitted change')}</span>}
+      <span className="wt-ellipsis" title={place}>
+        {place}
+      </span>
+      <RelativeTime value={row.modifiedAt ?? row.lastCommitAt} />
+    </div>
+  )
+}
+
+function WorktreeCell(props: { row: ViewRow }): React.JSX.Element {
+  const status = worktreeStatus(props.row)
+  const name = rowName(props.row)
+  return (
+    <div className="wt-cell">
+      <div className="wt-line">
+        <span className="wt-mono wt-ellipsis" title={name}>
+          {name}
+        </span>
+        {status && <Chip tone={status.tone}>{status.text}</Chip>}
+      </div>
+      <DetailLine row={props.row} />
+    </div>
+  )
+}
+
+function columnsFor(
+  selection: Selection,
+  openRemoval: (rows: ViewRow[]) => void
+): DataTableColumn<ViewRow>[] {
+  return [
+    { id: 'select', header: '', render: (row) => <SelectCell row={row} selection={selection} /> },
+    { id: 'worktree', header: 'Worktree', render: (row) => <WorktreeCell row={row} /> },
+    {
+      id: 'actions',
+      header: '',
+      render: (row) =>
+        isBlockedRow(row) ? null : (
+          <IconButton
+            icon={Trash2}
+            label={`Remove ${rowName(row)}`}
+            size="sm"
+            onClick={() => openRemoval([row])}
+          />
+        ),
+    },
+  ]
+}
+
+interface GroupSummaryProps {
+  group: WorktreeGroup
+  onSelectStale: (group: WorktreeGroup) => void
+}
+
+/** The workspace's name, folder, worktree count and "K can go". */
+function GroupSummary({ group, onSelectStale }: GroupSummaryProps): React.JSX.Element {
+  const stale = group.rows.filter(isStaleRow).length
+  const { name, repoRoot } = group.workspace
+  return (
+    <div role="group" aria-label={name} className="wt-group">
+      <span className="wt-group-name">{name}</span>
+      <span className="wt-muted wt-ellipsis" title={repoRoot}>
+        {repoRoot}
+      </span>
+      <span className="wt-muted">{plural(group.rows.length, 'worktree')}</span>
+      {stale > 0 && (
+        <Button variant="secondary" size="sm" onClick={() => onSelectStale(group)}>
+          {`${stale} can go`}
+        </Button>
+      )}
+    </div>
+  )
+}
+
+function tableGroups(groups: WorktreeGroup[], selection: Selection): DataTableGroup<ViewRow>[] {
+  const onSelectStale = (group: WorktreeGroup): void =>
+    selection.add(group.rows.filter(isStaleRow).map(rowKey))
+  return groups.map((group) => ({
+    id: group.workspace.repoRoot,
+    summary: <GroupSummary group={group} onSelectStale={onSelectStale} />,
+    rows: group.rows,
+  }))
+}
+
+/** "N worktrees in M workspaces. K can go.", without the workspaces for one repository. */
+function summarySentence(groups: WorktreeGroup[], allWorkspaces: boolean): string {
+  const rows = groups.flatMap((group) => group.rows)
+  const where = allWorkspaces ? ` in ${plural(groups.length, 'workspace')}` : ''
+  return `${plural(rows.length, 'worktree')}${where}. ${rows.filter(isStaleRow).length} can go.`
+}
+
+interface ToolbarProps {
+  summary: string
+  selectedCount: number
+  onCleanup: () => void
+  onRemove: () => void
+  onRefresh: () => void
+}
+
+function Toolbar(props: ToolbarProps): React.JSX.Element {
+  return (
+    <div className="wt-toolbar">
+      <div className="wt-heading">
+        <h2 className="wt-title">Worktrees</h2>
+        <span className="wt-muted">{props.summary}</span>
+      </div>
+      <div className="wt-actions">
+        <Button variant="primary" size="sm" icon={Trash2} onClick={props.onCleanup}>
+          Clean up now
+        </Button>
+        {props.selectedCount > 0 && (
+          <Button variant="danger" size="sm" onClick={props.onRemove}>
+            {`Remove ${props.selectedCount}`}
+          </Button>
+        )}
+        <IconButton icon={RefreshCw} label="Refresh" size="sm" onClick={props.onRefresh} />
+      </div>
+    </div>
+  )
+}
+
+function useSelection(): Selection {
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
+  const toggle = (key: string, checked: boolean): void =>
+    setSelected((current) => {
+      const next = new Set(current)
+      if (checked) next.add(key)
+      else next.delete(key)
+      return next
+    })
+  const add = (keys: string[]): void => setSelected((current) => new Set([...current, ...keys]))
+  const clear = (): void => setSelected(new Set())
+  return { selected, toggle, add, clear }
+}
+
+function useRemoval(clear: () => void, reload: GroupsState['reload']): RemovalState {
+  const [removing, setRemoving] = useState<ViewRow[] | null>(null)
+  const [note, setNote] = useState<RemovalNote | null>(null)
+  const onRemoved = (results: RemoveResult[]): void => {
+    const repoRoots = [...new Set((removing ?? []).map((row) => row.repoRoot))]
+    setRemoving(null)
+    clear()
+    setNote({ removed: results.filter((r) => r.ok).length, kept: results.filter((r) => !r.ok) })
+    void reload(repoRoots)
+  }
+  return { removing, note, open: setRemoving, close: () => setRemoving(null), onRemoved }
+}
+
+/** "Clean up now": runs the rules in every group, counts the use, shows what happened and reloads. */
+async function cleanNow(
+  repoRoots: string[],
+  setReport: (report: ReportState) => void,
+  reload: () => Promise<void>
+): Promise<void> {
+  const reports = await Promise.all(repoRoots.map((r) => gitAPI.cleanupRun(r).catch(() => null)))
+  const report = mergeReports(reports)
+  recordUsage('worktree-cleanup', report ? {} : { failed: true })
+  if (report) setReport(report)
+  await reload()
+}
+
+function ReportRow(props: { entry: CleanupReport['kept'][number]; removed: boolean }) {
+  const { entry, removed } = props
+  return (
+    <li className="wt-report-row">
+      <span className="wt-mono wt-ellipsis">{entry.branch ?? entry.worktreePath}</span>
+      <Chip tone={removed ? 'good' : 'waiting'}>{removed ? 'removed' : 'kept'}</Chip>
+      <span className="wt-muted wt-ellipsis">{entry.reason}</span>
+    </li>
+  )
+}
+
+/** "Cleanup removed N worktrees and kept M", and a row per branch with its reason. */
+function CleanupReportView(props: { report: CleanupReport }): React.JSX.Element {
+  const { removed, kept } = props.report
+  return (
+    <section className="wt-report" aria-label="Cleanup report">
+      <h3 className="wt-report-title">
+        {`Cleanup removed ${plural(removed.length, 'worktree')} and kept ${kept.length}`}
+        <span className="wt-muted"> by your rules in Settings</span>
+      </h3>
+      <ul className="wt-report-list">
+        {removed.map((entry, i) => (
+          <ReportRow key={`r:${i}`} entry={entry} removed />
+        ))}
+        {kept.map((entry, i) => (
+          <ReportRow key={`k:${i}`} entry={entry} removed={false} />
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+interface ManagerViewProps {
+  groups: WorktreeGroup[]
+  allWorkspaces: boolean
+  report: ReportState
+  selection: Selection
+  removal: RemovalState
+  onCleanup: () => void
+  onRefresh: () => void
+}
+
+/** The toolbar, the notes, the grouped table and the removal dialog. */
+function ManagerView(props: ManagerViewProps): React.JSX.Element {
+  const { groups, selection, removal } = props
+  const selectedRows = groups
+    .flatMap((group) => group.rows)
+    .filter((row) => selection.selected.has(rowKey(row)))
+  const toolbar = {
+    summary: summarySentence(groups, props.allWorkspaces),
+    selectedCount: selectedRows.length,
+    onCleanup: props.onCleanup,
+    onRemove: () => removal.open(selectedRows),
+    onRefresh: props.onRefresh,
+  }
+  return (
+    <div className="wt-view">
+      <Toolbar {...toolbar} />
+      {removal.note !== null && <RemovalNoteView note={removal.note} />}
+      {props.report !== null && <CleanupReportView report={props.report} />}
+      <DataTable
+        label="Worktrees"
+        columns={columnsFor(selection, removal.open)}
+        groups={tableGroups(groups, selection)}
+        rowKey={rowKey}
+      />
+      {removal.removing !== null && (
+        <RemoveDialog rows={removal.removing} onCancel={removal.close} onDone={removal.onRemoved} />
+      )}
+    </div>
+  )
+}
+
+/** The worktree manager: the local branches and worktrees of one repository or of every
+ *  workspace, grouped by workspace, and the cleanup of the stale ones. */
+export function WorktreeManager(props: WorktreeManagerProps): React.JSX.Element {
+  const allWorkspaces = 'allWorkspaces' in props
+  const repoRoot = 'repoRoot' in props ? props.repoRoot : null
+  const { groups, report, setReport, reload } = useWorktreeGroups(allWorkspaces, repoRoot)
+  const selection = useSelection()
+  const removal = useRemoval(selection.clear, reload)
+  if (!allWorkspaces && !repoRoot)
+    return (
+      <EmptyState
+        heading="No repository"
+        description="Pick a repository first."
+        actions={[{ label: 'OK', onSelect: () => {} }]}
+      />
+    )
+  const repoRoots = groups.map((group) => group.workspace.repoRoot)
+  const onRefresh = (): void => void reload()
+  const onCleanup = (): void => void cleanNow(repoRoots, setReport, () => reload())
+  const view = { groups, allWorkspaces, report, selection, removal, onCleanup, onRefresh }
+  return <ManagerView {...view} />
+}

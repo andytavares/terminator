@@ -66,7 +66,7 @@ const SURFACES: Surface[] = [
   { id: 'terminator.foundry', label: 'Foundry', part: 'foundry', themed: true },
   // Its other views (the Git project tab, the review window) share the URL, so
   // the view parameter is what tells this one apart.
-  { id: 'terminator.git-integration', label: 'Reviews', part: 'view=reviews', themed: false },
+  { id: 'terminator.git-integration', label: 'Git', part: 'view=reviews', themed: false },
 ]
 
 /** The surface's frame, once loaded; runs `script` in it. */
@@ -108,7 +108,7 @@ async function treeShown(): Promise<void> {
 async function openSurface({ id, label, part }: Surface): Promise<void> {
   const panel = handle.page.locator(`[data-extension-panel="${id}"]`)
   // The band, or the repo header's action where the surface lives there; any repo will do.
-  const button = handle.page.locator(`button[aria-label="${label}"]`).first()
+  const button = handle.page.locator(`.app-band button[aria-label="${label}"]`)
   await treeShown()
   // The band draws its buttons before any panel it restores; wait for it before reading its state.
   await expect(button).toBeVisible()

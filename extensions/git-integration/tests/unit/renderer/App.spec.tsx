@@ -1,6 +1,7 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, act, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 // Imported with the file, not inside each test: App reads the URL when it
 // renders, so nothing needs a fresh module. Each view is lazy, so a test
 // awaits it with findBy.
@@ -14,6 +15,15 @@ vi.mock('../../../src/components/GitFullView', () => ({
 vi.mock('../../../src/components/pr-review/PrReviewTab', () => ({
   PrReviewTab: ({ repoRoot }: { repoRoot: string | null }) => (
     <div data-testid="pr-review-tab" data-repo-root={repoRoot ?? ''} />
+  ),
+}))
+
+vi.mock('../../../src/components/pr-review/ReviewDashboard', () => ({
+  ReviewDashboard: () => <div data-testid="review-dashboard" />,
+}))
+vi.mock('../../../src/components/worktrees/WorktreeManager', () => ({
+  WorktreeManager: (props: { allWorkspaces?: true }) => (
+    <div data-testid="worktree-manager" data-all-workspaces={String(props.allWorkspaces)} />
   ),
 }))
 
@@ -58,6 +68,18 @@ describe('git-integration renderer App', () => {
     expect((await screen.findByTestId('pr-review-tab')).getAttribute('data-repo-root')).toBe(
       repoRoot
     )
+  })
+})
+
+describe('git-integration renderer App — the Git band tab', () => {
+  it('shows Reviews first for ?view=reviews, and every workspace’s worktrees in Worktrees', async () => {
+    const user = userEvent.setup()
+    setSearch({ view: 'reviews' })
+    render(<App />)
+    expect(await screen.findByTestId('review-dashboard')).toBeDefined()
+    await user.click(screen.getByRole('tab', { name: 'Worktrees' }))
+    const manager = await screen.findByTestId('worktree-manager')
+    expect(manager.getAttribute('data-all-workspaces')).toBe('true')
   })
 })
 
