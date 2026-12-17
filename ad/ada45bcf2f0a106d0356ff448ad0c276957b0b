@@ -1,0 +1,127 @@
+packages/core-renderer/src/components/home/Insights.css
+  s_7700bf67abda57::t_eeb5218a3c0d44 11-19
+packages/core-renderer/src/components/home/TodayHeadline.tsx
+  s_7700bf67abda57::t_f1e90460642b78 1-40,47-53,56-59
+  s_7700bf67abda57::t_b480078c05ba7c 41-46,54-55
+packages/core-renderer/src/components/home/YourMove.css
+  s_7700bf67abda57::t_b4c25c97dcf2d9 1,4-6,10-12,17,22,27-28,33-35,43,49,52-54,56-58
+  s_7700bf67abda57::t_b480078c05ba7c 44-46
+packages/core-renderer/src/components/home/PulseLine.tsx
+  s_7700bf67abda57::t_f1e90460642b78 44
+packages/core-renderer/src/components/home/DeskHeader.tsx
+  s_7700bf67abda57::t_ded4ed7b57cca4 1,8,18-22,24-30,32-43,45-46,50-65,67
+packages/core-renderer/tests/unit/renderer/components/home/TaskRowMenu.spec.tsx
+  s_7700bf67abda57::t_8d2c5443f2f86e 6,378-383,385
+packages/core-renderer/tests/unit/renderer/components/home/HomeToday.spec.tsx
+  s_7700bf67abda57::t_30f2590b523715 171
+  s_7700bf67abda57::t_3e935895ce0d97 38,74,79-103,161-169,177
+  s_7700bf67abda57::t_1fc7258f2b4f38 176,180
+  s_7700bf67abda57::t_d595426b7f7933 1-37,39-73,75-78,104-160,172-175,178-179,181-186
+  s_7700bf67abda57::t_6bda483c229cae 170
+packages/core-renderer/src/components/home/StartWork.css
+  s_7700bf67abda57::t_0a64a93f8266cc 8,206,209,378-379
+packages/core-renderer/tests/unit/renderer/components/home/HomeTasksLayout.spec.tsx
+  s_7700bf67abda57::t_67f2055a5165b1 172-174,178,180
+  s_7700bf67abda57::t_051325a5530400 181-183
+  s_7700bf67abda57::t_a68f39c74883e0 216,218,242,251,253,265,268,270,290,292,297,299,309,311
+  s_7700bf67abda57::t_68cc9d6ae691e4 3
+  s_7700bf67abda57::t_0966f5f4177e4b 41,127,137,152,165,188,193,204,319,325,333,350,361,367,376,389,404,413,421,435,449,480,492,504,516,524,531,536,578,599,608
+packages/core-renderer/tests/unit/renderer/components/TaskList.spec.tsx
+  s_7700bf67abda57::t_3fcebbe4ff4eae 212
+packages/core-renderer/src/components/home/ThreadDrawer.css
+  s_7700bf67abda57::t_c4152eb3af3014 1-4,6-14,18,31-33,35,46,63-80,109,112-113,193-194,198,201,203-205,212,214-218
+packages/core-renderer/tests/unit/renderer/components/home/FirstRun.spec.tsx
+  s_7700bf67abda57::t_8d2c5443f2f86e 38,95,98-101
+packages/core-renderer/src/components/home/TodayCard.tsx
+  s_7700bf67abda57::t_fba7d5f759123f 1-13,15-18,20-26
+  s_7700bf67abda57::t_8a8e57cbd5224b 14,19
+packages/core-renderer/src/components/home/ScheduledView.tsx
+  s_7700bf67abda57::t_ff6c4089825b4e 38-59,277
+  s_7700bf67abda57::t_98fee0b2378025 209,212-229
+packages/core-renderer/src/components/home/NeedsYou.tsx
+  s_7700bf67abda57::t_3993405db0f255 2,24-26,37-38
+  s_7700bf67abda57::t_7fe9fff9b3a746 30-32
+packages/core-renderer/src/components/home/InsightsHeadline.tsx
+  s_7700bf67abda57::t_eeb5218a3c0d44 24
+  s_7700bf67abda57::t_ff6c4089825b4e 23
+  s_7700bf67abda57::t_1d2b32e276041f 1-22,25
+packages/core-renderer/src/components/home/ScheduledView.css
+  s_7700bf67abda57::t_ff6c4089825b4e 10,18-22
+  s_7700bf67abda57::t_98fee0b2378025 54-63
+  s_7700bf67abda57::t_008c99e87314b9 23-24,64
+packages/core-renderer/tests/unit/renderer/components/Insights.spec.tsx
+  s_7700bf67abda57::t_75c07c7a0f1f54 341-358,360-361
+  s_7700bf67abda57::t_051325a5530400 359
+packages/core-renderer/src/components/home/HomeScreen.tsx
+  s_7700bf67abda57::t_5d7aa9ad32e394 5,42,53,92
+  s_7700bf67abda57::t_42bd4aacef3ef7 3-4,13,35-36,80-81,95,102
+  s_7700bf67abda57::t_1a33c262834054 8,55,61-68
+  s_7700bf67abda57::t_f3a0b53802146b 69-70,93
+packages/core-renderer/src/components/home/FirstRun.css
+  s_7700bf67abda57::t_23de4f309a3030 1,6-9,11,13-17,19-25,28-30,37-42,45,48-50,57,62,66,69-78,81
+packages/core-renderer/src/components/home/TasksBody.css
+  s_7700bf67abda57::t_c4152eb3af3014 150-301
+  s_7700bf67abda57::t_98fee0b2378025 302-319
+packages/core-renderer/tests/unit/renderer/components/ScheduledView.spec.tsx
+  s_7700bf67abda57::t_75c07c7a0f1f54 2,333-348
+  s_7700bf67abda57::t_b026966d230556 349
+packages/core-renderer/src/components/home/YourMove.tsx
+  s_7700bf67abda57::t_b480078c05ba7c 78-79
+  s_7700bf67abda57::t_6271869185d637 2-3,6,8-9,36,47,52-55,58-60,63-70,73-77,80-81,83-107,109-132
+packages/core-renderer/src/components/home/AnswerInPlace.tsx
+  s_7700bf67abda57::t_b480078c05ba7c 8-12
+packages/core-renderer/tests/unit/renderer/components/home/QuietDesk.spec.tsx
+  s_7700bf67abda57::t_a68f39c74883e0 4,34,45,51,53,59
+tests/e2e/session-home.spec.ts
+  s_7700bf67abda57::t_1500e66bb92fee 43
+packages/core-renderer/src/components/home/Insights.tsx
+  s_7700bf67abda57::t_eeb5218a3c0d44 17,96
+packages/core-renderer/src/components/home/LiveNow.tsx
+  s_7700bf67abda57::t_fba7d5f759123f 1-32,49-61,63-68
+  s_7700bf67abda57::t_98fee0b2378025 34-48,62
+  s_7700bf67abda57::t_11f17e07a0a0d1 33
+packages/core-renderer/src/components/home/FirstRun.tsx
+  s_7700bf67abda57::t_5d7aa9ad32e394 15-16,21-23
+  s_7700bf67abda57::t_bff0d39ca10ded 11
+  s_7700bf67abda57::t_051325a5530400 17-20
+  s_7700bf67abda57::t_f877e8d386d979 3,86,94-114,120-122,124,126
+packages/core-renderer/src/components/home/TasksBody.tsx
+  s_7700bf67abda57::t_dc2b24cc065f6e 44,46-48,53-56,64-89,91
+  s_7700bf67abda57::t_5d7aa9ad32e394 6,21,34,36
+  s_7700bf67abda57::t_ded4ed7b57cca4 7-9,13,23-24,41-43
+  s_7700bf67abda57::t_0af3ea58b6bbf1 45
+packages/core-renderer/src/components/home/ThreadDrawer.tsx
+  s_7700bf67abda57::t_fcb98d05c219ae 67-84,88,92,96-100,104,111-131,173
+  s_7700bf67abda57::t_4388ad0209de88 1,132,147-156,164,171
+  s_7700bf67abda57::t_2d8788a10070f8 2-3,133,172,174
+packages/core-renderer/tests/unit/renderer/components/ThreadDrawer.spec.tsx
+  s_7700bf67abda57::t_8d2c5443f2f86e 237-238
+tests/e2e/home-task-page.spec.ts
+  s_7700bf67abda57::t_233c414301b953 1-70
+packages/core-renderer/src/components/home/HomeScreen.css
+  s_7700bf67abda57::t_051998b56797e7 22,26,36
+packages/core-renderer/tests/unit/renderer/components/HomeScreen.spec.tsx
+  s_7700bf67abda57::t_ae856d2136d41d 52,138,150,157,173,189,204,242,272,281,290,302,309,336,342,358
+packages/core-renderer/tests/unit/renderer/components/TaskDrawer.spec.tsx
+  s_7700bf67abda57::t_1606069b9234bb 50
+packages/core-renderer/tests/unit/renderer/components/home/top-bar-host.tsx
+  s_7700bf67abda57::t_2c995b8675f949 1-24
+tests/e2e/home-task-page-width.spec.ts
+  s_7700bf67abda57::t_e6b79d2db0c310 7-8,40,50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "adada45bcf2f0a106d0356ff448ad0c276957b0b",
+  "prompts": {},
+  "sessions": {
+    "s_7700bf67abda57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "384aff1e-98ad-420d-9070-8da3515d5b3f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
