@@ -625,3 +625,47 @@
   color: var(--tm-text-muted);
   font-size: var(--tm-font-size-xs);
 }
+
+.git-recent {
+  padding: 8px;
+  border-top: 1px solid var(--tm-border);
+  flex-shrink: 0;
+}
+
+.git-recent__title {
+  margin: 0 0 6px;
+  font-size: var(--tm-font-size-xs);
+  font-weight: 600;
+  color: var(--tm-text-secondary);
+}
+
+.git-recent__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.git-recent__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+  padding: 2px 0;
+  font-size: var(--tm-font-size-xs);
+}
+
+.git-recent__hash {
+  font-family: var(--tm-font-mono);
+  color: var(--tm-text-muted);
+}
+
+.git-recent__subject {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--tm-text-primary);
+}
+
+.git-recent__time {
+  color: var(--tm-text-secondary);
+}

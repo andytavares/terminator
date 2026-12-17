@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, beforeAll, expect, vi, beforeEach, afterEach } from 'vitest'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { GitFullView } from '../../src/components/GitFullView'
 import { useGitStore } from '../../src/stores/git.store'
@@ -57,6 +57,7 @@ const mockDraftChange = vi.fn()
 const mockGitPrStatus = vi.fn()
 const mockGitDiffFile = vi.fn()
 const mockInvoke = vi.fn()
+const mockRecentCommits = vi.fn()
 const channelHandlers = new Map<string, (data: unknown) => void>()
 const mockOn = vi.fn((channel: string, cb: (data: unknown) => void) => {
   channelHandlers.set(channel, cb)
@@ -90,6 +91,7 @@ beforeEach(() => {
   mockGitCommit.mockResolvedValue({ commitHash: 'abc123' })
   mockGitPush.mockResolvedValue({ success: true })
   mockGitPrStatus.mockResolvedValue({ pr: null })
+  mockRecentCommits.mockResolvedValue({ commits: [] })
   mockInvoke.mockImplementation((channel: string, payload: unknown) => {
     if (channel === 'git:diff-file') return mockGitDiffFile(payload)
     if (channel === 'git:commit') return mockGitCommit(payload)
@@ -97,6 +99,7 @@ beforeEach(() => {
     if (channel === 'git:push') return mockGitPush(payload)
     if (channel === 'git:pr-status') return mockGitPrStatus(payload)
     if (channel === 'git:commit-output-poll') return Promise.resolve({ lines: [] })
+    if (channel === 'git:recent-commits') return mockRecentCommits(payload)
     return Promise.resolve({})
   })
   Object.assign(globalThis, {
@@ -149,6 +152,34 @@ describe('GitFullView', () => {
 })
 
 const emptyCase = () => screen.getByTestId('file-diff-view').dataset.empty
+
+describe('GitFullView — recent on this branch', () => {
+  it('lists the last commits under the commit box, newest first', async () => {
+    mockRecentCommits.mockResolvedValue({
+      commits: [
+        { hash: '2abd42e', subject: 'test(limits): cover the window reset', committedAt: 1 },
+        { hash: '9f03c1a', subject: 'feat(limits): add the sliding window', committedAt: 1 },
+      ],
+    })
+    await renderView()
+    const list = await screen.findByRole('list', { name: 'Recent on this branch' })
+    expect(
+      within(list)
+        .getAllByRole('listitem')
+        .map((row) => row.textContent)
+    ).toEqual([
+      expect.stringMatching(/^2abd42etest\(limits\): cover the window reset/),
+      expect.stringMatching(/^9f03c1afeat\(limits\): add the sliding window/),
+    ])
+  })
+
+  it('reads the list again once a commit changes the status', async () => {
+    await renderView('/repo', { status: featureWithStagedFile() })
+    await waitFor(() => expect(mockRecentCommits).toHaveBeenCalledTimes(1))
+    act(() => useGitStore.setState({ status: CLEAN }))
+    await waitFor(() => expect(mockRecentCommits).toHaveBeenCalledTimes(2))
+  })
+})
 
 describe('GitFullView — the headline', () => {
   it.each([

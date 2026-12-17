@@ -48,6 +48,28 @@ export async function getStatus(repoRoot: string, maxFiles: number = 500): Promi
   return { ...partial, branch: branch || 'HEAD' }
 }
 
+export interface RecentCommit {
+  hash: string
+  subject: string
+  /** Seconds since the epoch, as git's %ct prints it. */
+  committedAt: number
+}
+
+const RECENT_COMMITS = 5
+
+/** The branch's last five commits, newest first. A branch with no commit yet has none. */
+export async function recentCommits(repoRoot: string): Promise<RecentCommit[]> {
+  const head = await gitInRepo(['rev-parse', '--verify', '--quiet', 'HEAD'], repoRoot).catch(
+    () => null
+  )
+  if (head === null) return []
+  const out = await gitInRepo(['log', `-${RECENT_COMMITS}`, '--format=%h%x09%ct%x09%s'], repoRoot)
+  return out.split('\n').map((line) => {
+    const [hash, committedAt, ...subject] = line.split('\t')
+    return { hash, committedAt: Number(committedAt), subject: subject.join('\t') }
+  })
+}
+
 /** The directories whose changes can change `repoRoot`'s status: `repoRoot`, and the repository's
  * git directory when it is outside it. A linked worktree keeps its index and HEAD there
  * (https://git-scm.com/docs/git-worktree#_details), so a `git add` in one changes nothing in it. */

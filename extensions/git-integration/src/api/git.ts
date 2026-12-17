@@ -5,6 +5,7 @@ import { invoke } from '@terminator/extension-sdk/renderer'
 import type { LocalInventoryRow } from '../git/local-inventory'
 import type { RemoveItem, RemoveResult } from '../git/remove-local'
 import type { CleanupReport } from '../ipc/worktrees.ipc'
+import type { RecentCommit } from '../git/git-service'
 
 export type CommitResult =
   { commitHash: string } | { error: string; hookOutput?: string; isHookFailure?: boolean }
@@ -30,6 +31,10 @@ export const gitAPI = {
     invoke<CommitResult>('git:commit', payload),
 
   commitOutputPoll: (repoRoot: string) => bridge().invoke('git:commit-output-poll', { repoRoot }),
+
+  /** The branch's last five commits, newest first. */
+  recentCommits: (repoRoot: string) =>
+    invoke<{ commits: RecentCommit[] } | { error: string }>('git:recent-commits', { repoRoot }),
 
   prStatus: (repoRoot: string) => bridge().invoke('git:pr-status', { repoRoot }),
 

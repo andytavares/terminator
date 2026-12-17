@@ -10,6 +10,7 @@ import { StagingArea } from './StagingArea'
 import { FileDiffView, type DiffEmptyCase } from './FileDiffView'
 import { PrDialog } from './PrDialog'
 import { PrCreatedNotice } from './PrCreatedNotice'
+import { RecentCommits } from './RecentCommits'
 import type { FileDiff, PullRequest } from '../schemas/git.schema'
 import { gitAPI, type CommitResult } from '../api/git'
 import { MergeFlowView } from './merge-flow/MergeFlowView'
@@ -546,6 +547,7 @@ function ChangesPane(props: ChangesPaneProps) {
         stagedCount={stagedCount}
         onOpenPr={props.pr.handleOpenPr}
       />
+      <RecentCommits repoRoot={repoRoot} />
     </div>
   )
 }
