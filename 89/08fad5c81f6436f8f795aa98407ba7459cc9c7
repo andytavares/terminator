@@ -1,0 +1,24 @@
+extensions/notepad/src/components/NotepadView.tsx
+  s_7700bf67abda57::t_c5d372b63e6bb9 158-168,174
+extensions/notepad/tests/components/NotepadView.spec.tsx
+  s_7700bf67abda57::t_d0b2a1ef84f590 70-79
+extensions/notepad/src/components/notepad.css
+  s_7700bf67abda57::t_d0b2a1ef84f590 568
+  s_7700bf67abda57::t_c5d372b63e6bb9 2121-2132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8908fad5c81f6436f8f795aa98407ba7459cc9c7",
+  "prompts": {},
+  "sessions": {
+    "s_7700bf67abda57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "384aff1e-98ad-420d-9070-8da3515d5b3f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
