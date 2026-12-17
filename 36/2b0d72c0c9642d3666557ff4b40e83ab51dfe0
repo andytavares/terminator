@@ -1,0 +1,19 @@
+extensions/task-vault/vite.renderer.config.mts
+  s_7700bf67abda57::t_1c2151ecf23c64 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "362b0d72c0c9642d3666557ff4b40e83ab51dfe0",
+  "prompts": {},
+  "sessions": {
+    "s_7700bf67abda57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "384aff1e-98ad-420d-9070-8da3515d5b3f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
