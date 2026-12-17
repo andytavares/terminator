@@ -54,7 +54,7 @@ describe('MobileTerminalList — calls onCreateTerminal with workspaceId and fol
   it('calls onCreateTerminal with workspaceId and folderPath when "New Terminal" is clicked', async () => {
     const user = userEvent.setup()
     await renderList([workspace], [])
-    await user.click(screen.getByRole('button', { name: /new terminal/i }))
+    await user.click(screen.getByRole('button', { name: 'New Terminal' }))
     expect(mockOnCreateTerminal).toHaveBeenCalledWith('w1', '/Users/me/projects')
   })
 
@@ -366,6 +366,24 @@ describe('MobileTerminalList — backdrop touchStart does not close context menu
     // click on backdrop closes it
     await user.click(backdrop)
     expect(screen.queryByText('Move to workspace')).toBeNull()
+  })
+})
+
+describe('MobileTerminalList, the bottom bar', () => {
+  it('starts a terminal in the workspace picked from its plus', async () => {
+    const user = userEvent.setup()
+    const other = { ...workspace, id: 'w2', name: 'api-gateway', folderPath: '/code/api' }
+    await renderList([workspace, other], [])
+    const bar = screen.getByRole('navigation', { name: 'Phone' })
+    await user.click(within(bar).getByRole('button', { name: 'New terminal in…' }))
+    await user.click(screen.getByRole('button', { name: 'api-gateway' }))
+    expect(mockOnCreateTerminal).toHaveBeenCalledWith('w2', '/code/api')
+  })
+
+  it('holds the bug report', async () => {
+    await renderList([], [])
+    const bar = screen.getByRole('navigation', { name: 'Phone' })
+    expect(within(bar).getByRole('button', { name: 'Report a bug' })).toBeTruthy()
   })
 })
 

@@ -1,5 +1,5 @@
-import React from 'react'
-import { ArrowDown, ArrowUp } from 'lucide-react'
+import React, { useState } from 'react'
+import { ArrowDown, ArrowUp, CornerDownLeft } from 'lucide-react'
 
 interface Props {
   onKey: (sequence: string) => void
@@ -14,7 +14,45 @@ const KEYS = [
   { label: 'Down', seq: '\x1b[B', icon: <ArrowDown size={16} aria-hidden /> },
 ]
 
+/** A command typed on the phone's own keyboard, sent with Return. Empty, it sends Return alone. */
+function CommandField({ onKey }: Props) {
+  const [command, setCommand] = useState('')
+  return (
+    <form
+      className="mobile-command"
+      onSubmit={(e) => {
+        e.preventDefault()
+        onKey(`${command}\r`)
+        setCommand('')
+      }}
+    >
+      <input
+        className="mobile-command__field"
+        aria-label="Type a command"
+        placeholder="Type a command"
+        autoCapitalize="off"
+        autoCorrect="off"
+        spellCheck={false}
+        value={command}
+        onChange={(e) => setCommand(e.target.value)}
+      />
+      <button className="mobile-command__send" type="submit" aria-label="Send">
+        <CornerDownLeft size={18} aria-hidden />
+      </button>
+    </form>
+  )
+}
+
 export function MobileControlToolbar({ onKey }: Props) {
+  return (
+    <div className="mobile-controls">
+      <Keys onKey={onKey} />
+      <CommandField onKey={onKey} />
+    </div>
+  )
+}
+
+function Keys({ onKey }: Props) {
   return (
     <div className="mobile-toolbar">
       {KEYS.map(({ label, seq, icon }) => (

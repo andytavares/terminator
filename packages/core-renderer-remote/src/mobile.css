@@ -368,14 +368,50 @@ button.mobile-list__terminal:active {
 
 /* ── Control toolbar ───────────────────────────────────────────── */
 
-.mobile-toolbar {
+.mobile-controls {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-direction: column;
+  gap: 10px;
   padding: 10px 12px max(10px, env(safe-area-inset-bottom));
   background: var(--tm-bg-base);
   border-top: 1px solid var(--tm-border);
   flex-shrink: 0;
+}
+
+.mobile-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mobile-command {
+  display: flex;
+  gap: 10px;
+}
+
+.mobile-command__field {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--tm-border);
+  border-radius: 8px;
+  background: var(--tm-bg-input);
+  color: var(--tm-text-primary);
+  /* Under 16px, iOS Safari zooms the page when the field takes focus. */
+  font: 16px var(--tm-font-ui);
+}
+
+.mobile-command__send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--tm-text-primary);
+  color: var(--tm-bg-base);
 }
 
 .mobile-toolbar__btn {
@@ -402,20 +438,33 @@ button.mobile-list__terminal:active {
 
 /* ── Bug report ────────────────────────────────────────────────── */
 
-.mobile-list__report-bug {
+.mobile-bar {
+  position: sticky;
+  bottom: 0;
   display: flex;
+  justify-content: space-around;
+  flex-shrink: 0;
+  margin: auto -18px 0;
+  padding: 6px 18px max(6px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--tm-border);
+  background: var(--tm-bg-base);
+}
+
+.mobile-bar > button {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  flex-shrink: 0;
-  margin-top: auto;
-  min-height: 56px;
+  width: 56px;
+  height: 44px;
   border: 0;
-  border-top: 1px solid var(--tm-border);
   background: transparent;
   color: var(--tm-text-muted);
-  font: inherit;
-  font-size: var(--tm-font-size-md);
+}
+
+.mobile-bar__pick {
+  right: 18px;
+  bottom: calc(60px + env(safe-area-inset-bottom));
+  left: 18px;
 }
 
 .mobile-report {

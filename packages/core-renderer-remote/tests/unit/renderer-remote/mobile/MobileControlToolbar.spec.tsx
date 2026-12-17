@@ -20,3 +20,26 @@ describe('MobileControlToolbar', () => {
     expect(onKey).toHaveBeenCalledWith(sequence)
   })
 })
+
+describe('MobileControlToolbar, the command field', () => {
+  it('sends the typed command with Return, then empties the field', async () => {
+    const user = userEvent.setup()
+    const onKey = vi.fn()
+    const { MobileControlToolbar } = await import('../../../../src/components/MobileControlToolbar')
+    render(<MobileControlToolbar onKey={onKey} />)
+    const field = screen.getByRole('textbox', { name: 'Type a command' })
+    await user.type(field, 'npm test')
+    await user.click(screen.getByRole('button', { name: 'Send' }))
+    expect(onKey).toHaveBeenCalledWith('npm test\r')
+    expect((field as HTMLInputElement).value).toBe('')
+  })
+
+  it('sends a bare Return from an empty field, to answer a prompt', async () => {
+    const user = userEvent.setup()
+    const onKey = vi.fn()
+    const { MobileControlToolbar } = await import('../../../../src/components/MobileControlToolbar')
+    render(<MobileControlToolbar onKey={onKey} />)
+    await user.type(screen.getByRole('textbox', { name: 'Type a command' }), '{Enter}')
+    expect(onKey).toHaveBeenCalledWith('\r')
+  })
+})

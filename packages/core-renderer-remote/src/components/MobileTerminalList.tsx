@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react'
-import { Bug, Plus, Search } from 'lucide-react'
+import { ArrowUp, Bug, Plus, Search } from 'lucide-react'
 import type { Workspace, TerminalSession } from '../api/remote-client'
 import { basename, terminalTitle } from '../terminal-title'
 import { MobileAskSheet } from './MobileAskSheet'
@@ -175,11 +175,73 @@ export function MobileTerminalList({ terminals, onAnswer, onReportBug, ...rows }
       <SearchField value={search} onChange={setSearch} />
       <OpenAsk grouped={groupTerminals(rows.workspaces, terminals)} onAnswer={onAnswer} />
       <TerminalRows {...rows} terminals={terminals} search={search} />
-      <button type="button" className="mobile-list__report-bug" onClick={onReportBug}>
-        <Bug size={18} aria-hidden />
-        Report a bug
-      </button>
+      <BottomBar
+        workspaces={rows.workspaces}
+        onCreateTerminal={rows.onCreateTerminal}
+        onReportBug={onReportBug}
+      />
     </div>
+  )
+}
+
+type BottomBarProps = Pick<Props, 'workspaces' | 'onCreateTerminal' | 'onReportBug'>
+
+/** The thumb's bar: back to the top, a new terminal in a workspace, and the bug report. */
+function BottomBar({ workspaces, onCreateTerminal, onReportBug }: BottomBarProps) {
+  const [picking, setPicking] = useState(false)
+  return (
+    <nav className="mobile-bar" aria-label="Phone">
+      <button
+        type="button"
+        aria-label="Back to the top"
+        onClick={(e) => e.currentTarget.closest('.mobile-list')?.scrollTo({ top: 0 })}
+      >
+        <ArrowUp size={20} aria-hidden />
+      </button>
+      <button type="button" aria-label="New terminal in…" onClick={() => setPicking(true)}>
+        <Plus size={20} aria-hidden />
+      </button>
+      <button type="button" aria-label="Report a bug" onClick={onReportBug}>
+        <Bug size={20} aria-hidden />
+      </button>
+      {picking && (
+        <WorkspacePick
+          workspaces={workspaces}
+          onPick={(ws) => onCreateTerminal(ws.id, ws.folderPath)}
+          onClose={() => setPicking(false)}
+        />
+      )}
+    </nav>
+  )
+}
+
+interface WorkspacePickProps {
+  workspaces: Workspace[]
+  onPick: (ws: Workspace) => void
+  onClose: () => void
+}
+
+function WorkspacePick({ workspaces, onPick, onClose }: WorkspacePickProps) {
+  return (
+    <>
+      <div className="mobile-context-menu-backdrop" onClick={onClose} />
+      <div className="mobile-context-menu mobile-bar__pick">
+        <p className="mobile-context-menu__label">New terminal in</p>
+        {workspaces.map((ws) => (
+          <MenuItem
+            key={ws.id}
+            label={ws.name}
+            onSelect={() => {
+              onPick(ws)
+              onClose()
+            }}
+          />
+        ))}
+        {workspaces.length === 0 && (
+          <span className="mobile-context-menu__empty">No workspaces</span>
+        )}
+      </div>
+    </>
   )
 }
 
