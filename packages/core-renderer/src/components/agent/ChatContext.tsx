@@ -167,10 +167,11 @@ function SkillRows(props: { commands: AgentCommand[]; onPick: (text: string) => 
             <button
               type="button"
               className="chat-greeting__skill"
+              title={command.description}
               onClick={() => props.onPick(`/${command.name} `)}
             >
               <code>/{command.name}</code>
-              <span>{command.description}</span>
+              <span>{command.description.replace(/\s*\((user|project)\)$/, '')}</span>
             </button>
           </li>
         ))}
