@@ -191,6 +191,25 @@ describe('GlobalSettings — text fields', () => {
   })
 })
 
+describe('GlobalSettings — the terminal font', () => {
+  it('saves the font typed, and an emptied field hands terminals back the bundled face', async () => {
+    mockUpdateGlobal.mockImplementation(async (patch: Pick<GlobalSettingsValue, 'terminal'>) => ({
+      settings: { ...globalSettings, terminal: { ...globalSettings.terminal, ...patch.terminal } },
+    }))
+    const user = userEvent.setup()
+    render(<GlobalSettings page="terminal" />)
+    const font = screen.getByRole('textbox', { name: 'Terminal font' })
+    await user.type(font, 'JetBrains Mono')
+    await user.tab()
+    await user.clear(font)
+    await user.tab()
+    expect(mockUpdateGlobal.mock.calls).toEqual([
+      [{ terminal: { fontFamily: 'JetBrains Mono' } }],
+      [{ terminal: { fontFamily: '' } }],
+    ])
+  })
+})
+
 describe('GlobalSettings — terminal and branch preferences', () => {
   it('saves the metrics bar as shown when its checkbox is checked', async () => {
     const user = userEvent.setup()

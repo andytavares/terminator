@@ -56,6 +56,8 @@ export const GlobalSettingsSchema = z.object({
     scrollbackLimit: z.number().int().min(1000).max(100000),
     defaultShell: z.string().min(1),
     promptForName: z.boolean().default(false),
+    /** The user's own terminal font; absent or empty uses the bundled mono face. */
+    fontFamily: z.string().trim().optional(),
   }),
   git: z.object({
     worktreeBaseDir: z.string(),

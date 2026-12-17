@@ -5,6 +5,8 @@ import { TerminalInstance } from '../../../../src/components/terminal/TerminalSe
 import { MAX_WEBGL_CONTEXTS } from '../../../../src/terminal/webgl-contexts'
 import { installElectronApi } from '../../../../../test-support/src/electron-api'
 import { partialFake } from '../../../../../test-support/src/fakes'
+import { useSettingsStore } from '../../../../src/stores/settings.store'
+import { defaultGlobalSettings } from '../../../../../core-shared/src/settings-defaults'
 
 const mockResizeObserver = vi.fn()
 
@@ -201,6 +203,36 @@ describe('TerminalInstance', () => {
     const result = handler({ metaKey: false, ctrlKey: false, key: 'Enter', type: 'keydown' })
     expect(result).toBe(true)
     expect(instance.paste).not.toHaveBeenCalled()
+  })
+})
+
+/** Global settings whose terminal font is `fontFamily`; undefined leaves the bundled face. */
+function withTerminalFont(fontFamily: string | undefined): void {
+  const defaults = defaultGlobalSettings('/bin/zsh')
+  useSettingsStore.setState({
+    globalSettings: { ...defaults, terminal: { ...defaults.terminal, fontFamily } },
+  })
+}
+
+describe('TerminalInstance — the font', () => {
+  afterEach(() => {
+    useSettingsStore.setState({ globalSettings: null })
+    document.documentElement.style.removeProperty('--tm-font-mono')
+  })
+
+  it('opens in the font the user chose over the bundled face', () => {
+    withTerminalFont('JetBrains Mono')
+    const { terminal } = new TerminalInstance('ses-1', 1000)
+    expect(terminal.options.fontFamily).toBe('JetBrains Mono')
+  })
+
+  it('takes a font chosen while it is open, and the bundled face back when it is cleared', () => {
+    document.documentElement.style.setProperty('--tm-font-mono', 'Martian Mono')
+    const { terminal } = new TerminalInstance('ses-1', 1000)
+    withTerminalFont('JetBrains Mono')
+    const chosen = terminal.options.fontFamily
+    withTerminalFont(undefined)
+    expect([chosen, terminal.options.fontFamily]).toEqual(['JetBrains Mono', 'Martian Mono'])
   })
 })
 
@@ -1111,8 +1143,8 @@ describe('TerminalInstance — the terminal palette', () => {
   })
 
   it('draws in the mono token families, so box drawing falls back per glyph', () => {
-    new TerminalInstance('ses-font', 1000)
-    expect(vi.mocked(Terminal).mock.calls.at(-1)?.[0]?.fontFamily).toBe(darkToken('--tm-font-mono'))
+    const { terminal } = new TerminalInstance('ses-font', 1000)
+    expect(terminal.options.fontFamily).toBe(darkToken('--tm-font-mono'))
   })
 })
 

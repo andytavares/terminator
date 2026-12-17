@@ -5,6 +5,7 @@ import '@xterm/xterm/css/xterm.css'
 import { previewWindow } from '../../terminal/preview-window'
 import { subscribeToSessionOutput } from '../../terminal/output-router'
 import { webglContexts } from '../../terminal/webgl-contexts'
+import { useSettingsStore } from '../../stores/settings.store'
 import {
   hyperlinkHandler,
   registerLinkProviders as registerTerminalLinkProviders,
@@ -58,6 +59,23 @@ function terminalTheme(): ITheme {
   return { ...Object.fromEntries(colours), ...SCROLLBAR_SLIDERS }
 }
 
+/** The font the user chose for terminals, else the bundled mono face. */
+function terminalFont(): string {
+  const chosen = useSettingsStore.getState().globalSettings?.terminal.fontFamily
+  return chosen || designToken('--tm-font-mono')
+}
+
+/** Sets the terminal's font now and each time the user changes it; returns the unsubscribe. */
+function followFont(terminal: Terminal, refit: () => void): () => void {
+  terminal.options.fontFamily = terminalFont()
+  return useSettingsStore.subscribe((now, before) => {
+    if (now.globalSettings?.terminal.fontFamily === before.globalSettings?.terminal.fontFamily)
+      return
+    terminal.options.fontFamily = terminalFont()
+    refit()
+  })
+}
+
 function isLeader(e: KeyboardEvent): boolean {
   const press = {
     key: e.key,
@@ -72,7 +90,6 @@ function isLeader(e: KeyboardEvent): boolean {
 function createTerminal(scrollbackLimit: number, theme: ITheme): Terminal {
   return new Terminal({
     scrollback: scrollbackLimit,
-    fontFamily: designToken('--tm-font-mono'),
     fontSize: 13,
     lineHeight: 1.2,
     theme,
@@ -142,6 +159,7 @@ export class TerminalInstance {
   private outputUnsubscribe: (() => void) | null = null
   private resizeObserver: ResizeObserver | null = null
   private stopLinkTracking: (() => void) | null = null
+  private stopFontTracking: () => void
   private openedIn: Document | null = null
   private sessionId: string
   private busyTimer: ReturnType<typeof setTimeout> | null = null
@@ -159,6 +177,7 @@ export class TerminalInstance {
     this.element.className = 'terminal-surround'
     this.element.style.cssText = 'width:100%;height:100%;position:relative;'
     paintTheme(this.terminal, this.element)
+    this.stopFontTracking = followFont(this.terminal, () => this.fitAddon.fit())
 
     this.terminal.attachCustomKeyEventHandler((e) => handleCustomKey(this.terminal, e))
     this.wireToPty(sessionId)
@@ -375,6 +394,7 @@ export class TerminalInstance {
     }
     this.stopLinkTracking?.()
     this.stopLinkTracking = null
+    this.stopFontTracking()
     this.hooks?.onIdle?.()
     this.hooks?.onDispose?.()
     this.unmount()

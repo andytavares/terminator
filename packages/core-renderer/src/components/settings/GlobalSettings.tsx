@@ -137,6 +137,7 @@ function TerminalFields({ settings }: { settings: Settings }): React.JSX.Element
         <span className="settings-section__hint">1,000 to 100,000 lines</span>
       </div>
       <GlobalDefaultShellField shell={settings.terminal.defaultShell} />
+      <TerminalFontField fontFamily={settings.terminal.fontFamily ?? ''} />
       <PromptForNameField checked={settings.terminal.promptForName ?? false} />
       <DeleteClosedSessionsField hours={settings.sessions.deleteClosedAfterHours} />
     </>
@@ -190,6 +191,32 @@ function GlobalDefaultShellField({ shell }: { shell: string }): React.JSX.Elemen
           if (val) window.electronAPI.settings.updateGlobal({ terminal: { defaultShell: val } })
         }}
       />
+    </div>
+  )
+}
+
+/** The user's own terminal font. Empty uses the bundled mono face. */
+function TerminalFontField({ fontFamily }: { fontFamily: string }): React.JSX.Element {
+  const updateTerminalFont = useSettingsStore((s) => s.updateTerminalFont)
+  return (
+    <div className="settings-section__field">
+      <label className="settings-section__label" htmlFor="terminal-font">
+        Terminal font
+      </label>
+      <input
+        id="terminal-font"
+        type="text"
+        className="settings-section__input"
+        placeholder="Martian Mono"
+        defaultValue={fontFamily}
+        onBlur={(e) => {
+          const value = e.target.value.trim()
+          if (value !== fontFamily) void updateTerminalFont(value)
+        }}
+      />
+      <span className="settings-section__hint">
+        A font installed on this computer. Leave empty to use the bundled one.
+      </span>
     </div>
   )
 }

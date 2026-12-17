@@ -44,6 +44,8 @@ interface SettingsState {
   updateNameSessionsFromPrompt: (on: boolean) => Promise<void>
   updateSidebarMode: (mode: SidebarMode) => Promise<void>
   updatePromptForName: (enabled: boolean) => Promise<void>
+  /** The terminals' font; empty hands them back the bundled mono face. */
+  updateTerminalFont: (fontFamily: string) => Promise<void>
   updateNotificationDefaultTargets: (targets: NotificationTarget[]) => Promise<void>
   updateNotificationOverride: (key: string, targets: NotificationTarget[]) => Promise<void>
   updateQuickActions: (patch: Partial<QuickActionsSettings>) => Promise<void>
@@ -183,6 +185,7 @@ function globalSlice(
   | 'updateWorktreeBaseDir'
   | 'updateBranchExcludePatterns'
   | 'updatePromptForName'
+  | 'updateTerminalFont'
   | 'updateNameSessionsFromPrompt'
 > {
   return {
@@ -192,6 +195,7 @@ function globalSlice(
     updateBranchExcludePatterns: (patterns) =>
       saveGlobal(set, { git: { branchExcludePatterns: patterns } }),
     updatePromptForName: (enabled) => saveGlobal(set, { terminal: { promptForName: enabled } }),
+    updateTerminalFont: (fontFamily) => saveGlobal(set, { terminal: { fontFamily } }),
     updateNameSessionsFromPrompt: (on) => saveGlobal(set, { ui: { nameSessionsFromPrompt: on } }),
   }
 }
