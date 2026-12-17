@@ -1,0 +1,32 @@
+packages/core-renderer/tests/unit/renderer/components/NotificationPanel.spec.tsx
+  s_7700bf67abda57::t_e254deeb6ad84b 93-101
+  s_7700bf67abda57::t_244dd1bb0409ea 105,107-108,113,122-123
+packages/core-renderer/tests/unit/renderer/components/NotificationPanelAsks.spec.tsx
+  s_7700bf67abda57::t_61eaaad944c938 1-64
+packages/core-renderer/src/components/AlertAsks.tsx
+  s_7700bf67abda57::t_5ba356e818ee41 1-24,31-38,40-41,61-62
+  s_7700bf67abda57::t_2319064e627324 25-30
+  s_7700bf67abda57::t_e254deeb6ad84b 39,42-60
+packages/core-renderer/src/components/NotificationPanel.tsx
+  s_7700bf67abda57::t_e254deeb6ad84b 9,247,256
+  s_7700bf67abda57::t_2319064e627324 8,10,246,250,267,271,273-274,280-284,297-298,316-318
+  s_7700bf67abda57::t_58ad4f1222c8b5 115,149,275-279,285-296,313
+packages/core-renderer/src/shell/AskDockHost.tsx
+  s_7700bf67abda57::t_5ba356e818ee41 93,101,110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3f117eb80a553784ce97fadd5bc3c014dc25e225",
+  "prompts": {},
+  "sessions": {
+    "s_7700bf67abda57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "384aff1e-98ad-420d-9070-8da3515d5b3f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
