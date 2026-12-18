@@ -1,0 +1,23 @@
+packages/extension-ui/package.json
+  s_ab2b506164ad1e::t_1ec15288cf154c 45
+  s_ab2b506164ad1e::t_6eb9ae6307d853 39
+  s_ab2b506164ad1e::t_9a08e86e3c2b4a 40-41
+package-lock.json
+  s_ab2b506164ad1e::t_518983e3144e53 172,22359-22361,22365-22366
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7f46e844ad36cdcc8ad250e2759d7589c5005062",
+  "prompts": {},
+  "sessions": {
+    "s_ab2b506164ad1e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "19243700-49b2-463b-9571-53a48604b8d9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
