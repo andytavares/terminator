@@ -24,10 +24,7 @@ export function RunAsChoices({
       className="start-work__options"
       value={runAs}
       onChange={(value) => {
-        const option = options.find((candidate) => candidate.value === value)
-        recordUse(`core.start-work.option.${value}`, 'click', {
-          declare: { label: `Run as ${option?.label ?? value}`, kind: 'control', source: 'core' },
-        })
+        recordPick(options, value)
         onPick(value)
       }}
       options={options.map((option, index) => ({
@@ -37,6 +34,13 @@ export function RunAsChoices({
       }))}
     />
   )
+}
+
+function recordPick(options: RunAsOption[], value: RunAs): void {
+  const option = options.find((candidate) => candidate.value === value)
+  recordUse(`core.start-work.option.${value}`, 'click', {
+    declare: { label: `Run as ${option?.label ?? value}`, kind: 'control', source: 'core' },
+  })
 }
 
 function OptionLabel({
