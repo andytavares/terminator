@@ -96,9 +96,9 @@ async function openAgentTab(page: Page): Promise<void> {
   await launcher
     .getByLabel('Tell an agent what to do, or search your tickets and branches')
     .fill('Read the attached terminal')
-  await launcher.getByRole('button', { name: /^Agent: / }).click()
-  await launcher.getByRole('checkbox', { name: 'Work in a new worktree' }).uncheck()
   await launcher.getByRole('radio', { name: 'Claude Code', exact: true }).click()
+  await launcher.getByRole('button', { name: /^Options: / }).click()
+  await launcher.getByRole('checkbox', { name: 'Work in a new worktree' }).uncheck()
   await launcher.getByRole('button', { name: /^Start ↵/ }).click()
   await expect(launcher).toBeHidden()
   await expect(page.locator('.agent-composer')).toBeVisible()
@@ -204,7 +204,7 @@ async function startTaskAcrossRepos(page: Page): Promise<void> {
   await launcher.getByRole('button', { name: 'Reach: One workspace' }).click()
   await launcher.getByRole('textbox', { name: 'Task title' }).fill(TASK)
   await launcher.getByRole('textbox', { name: 'Branch in every workspace' }).fill('rate-limits')
-  await launcher.getByRole('radio', { name: 'Terminal only' }).click()
+  await launcher.getByRole('radio', { name: 'Terminal', exact: true }).click()
   await launcher.getByRole('button', { name: 'Start in 3 workspaces' }).click()
   await expect(launcher).toBeHidden()
 }

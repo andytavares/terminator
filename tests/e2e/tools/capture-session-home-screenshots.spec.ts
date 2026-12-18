@@ -51,7 +51,7 @@ const TITLE = 'Rate limits across services'
 const BRANCH = 'rate-limits'
 const REPOS = ['terminator', 'api-gateway', 'web-console']
 
-/** One task across three repos, with Terminal only so no agent is needed. */
+/** One task across three repos, with Terminal so no agent is needed. */
 async function startTaskAcrossRepos(page: Page): Promise<void> {
   await openHome(page)
   await page.getByRole('button', { name: /^Start work/ }).click()
@@ -59,7 +59,7 @@ async function startTaskAcrossRepos(page: Page): Promise<void> {
   await launcher.getByRole('button', { name: 'Reach: One workspace' }).click()
   await launcher.getByRole('textbox', { name: 'Task title' }).fill(TITLE)
   await launcher.getByRole('textbox', { name: 'Branch in every workspace' }).fill(BRANCH)
-  await launcher.getByRole('radio', { name: 'Terminal only' }).click()
+  await launcher.getByRole('radio', { name: 'Terminal', exact: true }).click()
   await launcher.getByRole('button', { name: 'Start in 3 workspaces' }).click()
   await expect(launcher).toBeHidden()
 }
