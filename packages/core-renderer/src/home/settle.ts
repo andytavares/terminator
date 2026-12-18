@@ -35,6 +35,17 @@ export function isSettled(thread: WorkThread, marks: WorkMarks, now: number): bo
   return quietForADay(thread, marks, now)
 }
 
+/** The stored tasks that are settled and have no session, open or closed. */
+export function idleTaskIds(
+  threads: readonly WorkThread[],
+  marks: WorkMarks,
+  now: number
+): string[] {
+  return threads.flatMap((t) =>
+    t.taskId !== null && t.sessions.length === 0 && isSettled(t, marks, now) ? [t.taskId] : []
+  )
+}
+
 /** The threads whose agent ended a turn or started asking since `before` was read. */
 export function wokenKeys(
   before: ReadonlyMap<string, TaskState>,

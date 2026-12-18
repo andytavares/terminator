@@ -8,7 +8,8 @@ import { useSessionFacts } from '../session/useSessionFacts'
 import { useNow } from '../session/useNow'
 import { useParkedThreads } from './parked-threads'
 import { useWorkMarks } from '../../home/work-marks'
-import { isSettled, wokenKeys, type WorkMarks } from '../../home/settle'
+import { idleTaskIds, isSettled, wokenKeys, type WorkMarks } from '../../home/settle'
+import { dueForArchive, useIdleTasks } from '../../home/idle-tasks'
 import {
   allWorkThreads,
   buildWorkThreads,
@@ -114,6 +115,28 @@ export function useWakeOnActivity(threads: readonly WorkThread[]): void {
   }, [threads])
 }
 
+/** Tasks with an archive call still out. Many screens read the threads; one call is enough. */
+const archiving = new Set<string>()
+
+function archiveOnce(id: string): void {
+  if (archiving.has(id)) return
+  archiving.add(id)
+  void useTaskStore
+    .getState()
+    .archive(id, true)
+    .finally(() => archiving.delete(id))
+}
+
+/** Archives each stored task that has been settled with no sessions for 30 days; Restore brings
+ *  one back. The clock starts when the task is first seen idle, not at its last activity, which
+ *  falls back to when the task was made once its session records are gone or not loaded yet. */
+function useArchiveIdleTasks(settledThreads: readonly WorkThread[], marks: WorkMarks, now: number) {
+  useEffect(() => {
+    useIdleTasks.getState().track(idleTaskIds(settledThreads, marks, now), now)
+    dueForArchive(useIdleTasks.getState().since, now).forEach(archiveOnce)
+  }, [settledThreads, marks, now])
+}
+
 /** Everything the threads are joined from; the clock ticks each minute. */
 function useThreadInput(): WorkThreadInput {
   const facts = useSessionFacts()
@@ -142,9 +165,12 @@ export function useWorkThreads(): WorkThreads {
   const pinned = useWorkMarks((s) => s.pinned)
   const snoozed = useWorkMarks((s) => s.snoozed)
   const restored = useWorkMarks((s) => s.restored)
+  const marks = useMemo(
+    () => ({ settled, pinned, snoozed, restored }),
+    [settled, pinned, snoozed, restored]
+  )
   const result = useMemo(() => {
     // `allThreads` keeps settled threads so a Focus item's done check still sees the work.
-    const marks = { settled, pinned, snoozed, restored }
     const { threads, settledThreads } = shownThreads(input, parkedKeys, marks)
     return {
       threads,
@@ -152,12 +178,13 @@ export function useWorkThreads(): WorkThreads {
       groups: groupThreads(threads),
       allThreads: parkedByHand(allWorkThreads(input), parkedKeys),
     }
-  }, [input, parkedKeys, settled, pinned, snoozed, restored])
+  }, [input, parkedKeys, marks])
   useWakeOnActivity(result.allThreads)
   useEffect(() => {
     const live = new Set(result.allThreads.map((t) => t.key))
     useParkedThreads.getState().forgetGone(live, Date.now())
     useWorkMarks.getState().forgetGone(live, Date.now())
   }, [result.allThreads])
+  useArchiveIdleTasks(result.settledThreads, marks, input.now)
   return result
 }

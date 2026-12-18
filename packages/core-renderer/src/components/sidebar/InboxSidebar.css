@@ -317,6 +317,16 @@
   display: flex;
 }
 
+.inbox-card__actions .desk-tr__controls {
+  position: static;
+  display: inline-flex;
+}
+
+.inbox-card__actions .desk-tr__menu {
+  position: static;
+  opacity: 1;
+}
+
 .inbox-card__snooze {
   position: relative;
 }
