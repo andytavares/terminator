@@ -135,6 +135,14 @@ const BROKEN_POLICIES = [
         'gh run rerun "$RUN_ID" --failed'
       )),
   },
+  {
+    broken: 'a Check job that installs before it checks dependency versions',
+    rule: /^The Check job runs syncpack lint before npm ci/,
+    breaks: (copy: Workflows) =>
+      (copy.ci.jobs.check.steps = copy.ci.jobs.check.steps?.filter(
+        (step) => !step.run?.includes('syncpack')
+      )),
+  },
 ]
 
 // The ADRs' workflow policies, which actionlint does not know, are checked first.
