@@ -7,6 +7,8 @@ export interface AskDockAnswer {
   /** The key that answers: 1 to 9. */
   number: number
   label: string
+  /** Shown only in the tooltip, after the label. */
+  description?: string
 }
 
 export interface AskDockProps {
@@ -68,25 +70,36 @@ export function AskDock(props: AskDockProps): React.JSX.Element {
         <span className="tmui-ask-dock__from">{from}</span>
         <span className="tmui-ask-dock__question">{question}</span>
       </span>
-      <AskDockActions {...props} />
+      <AskDockAnswers {...props} />
+      <AskDockQuietActions {...props} />
       {moreCount > 0 && <span className="tmui-ask-dock__more">{`+${moreCount} more`}</span>}
     </section>
   )
 }
 
-function AskDockActions({ answers, onAnswer, onOpen, onSnooze }: AskDockProps): React.JSX.Element {
+function AskDockAnswers({ answers, onAnswer }: AskDockProps): React.JSX.Element | null {
+  if (answers.length === 0) return null
   return (
-    <span className="tmui-ask-dock__actions">
-      {answers.map((answer) => (
+    <span className="tmui-ask-dock__answers">
+      {answers.map(({ number, label, description }) => (
         <button
-          key={answer.number}
+          key={number}
           type="button"
-          className="tmui-ask-sheet__key"
-          onClick={() => onAnswer(answer.number)}
+          className="tmui-ask-sheet__key tmui-ask-dock__answer"
+          title={description ? `${label} — ${description}` : label}
+          onClick={() => onAnswer(number)}
         >
-          <kbd>{answer.number}</kbd> {answer.label}
+          <kbd>{number}</kbd>
+          <span className="tmui-ask-dock__answer-label">{label}</span>
         </button>
       ))}
+    </span>
+  )
+}
+
+function AskDockQuietActions({ onOpen, onSnooze }: AskDockProps): React.JSX.Element {
+  return (
+    <span className="tmui-ask-dock__actions">
       <button
         type="button"
         className="tmui-ask-sheet__key tmui-ask-sheet__key--quiet"
