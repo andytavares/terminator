@@ -19,6 +19,7 @@ import type { WorkThread } from '../../../../../src/home/work-threads'
 import type { TaskState } from '../../../../../src/home/task-state'
 import { coreAsksFrom, type DeskAsk } from '../../../../../src/home/core-asks'
 import { fact } from '../../sidebar/fixtures/facts'
+import { task } from '../../home/fixtures'
 import { useAsksOnHome } from '../../../../../src/components/home/asks-on-home'
 
 const revealSession = vi.hoisted(() => vi.fn())
@@ -62,6 +63,8 @@ interface Fixture {
   laneSessionIds?: string[][]
   ticketKey?: string
   links?: WorkThread['links']
+  /** The stored task the card stands for; null for work that is only a branch or a terminal. */
+  taskId?: string
   /** Replaces the lanes: one entry per lane, in order. */
   lanes?: Array<{
     repoName: string
@@ -87,9 +90,13 @@ function lanesOf(key: string, fixture: Fixture): WorkThread['lanes'] {
   return laneSessionIds.map((sessionIds) => ({ ...lane, sessionIds })) as WorkThread['lanes']
 }
 
+/** The card's stored task, not yet done; none for work that is only a branch or a terminal. */
+const storedTaskOf = (fixture: Fixture) => ({ taskId: fixture.taskId ?? null, doneAt: null })
+
 function threadOf(key: string, fixture: Fixture = {}): WorkThread {
   const { sessions = [], title = `Work ${key}`, state = 'running' } = fixture
   return {
+    ...storedTaskOf(fixture),
     key,
     title,
     state,
@@ -405,7 +412,9 @@ describe('InboxList — the terminal line on a card with no terminal', () => {
 
 const dataTransfer = () => ({ setData: vi.fn(), effectAllowed: '', dropEffect: '' })
 const openButtonOf = (title: string) =>
-  within(cardFor(title)).getByRole('button', { name: new RegExp(title) })
+  within(cardFor(title)).getByRole('button', {
+    name: (name) => name.includes(title) && name !== 'Work actions',
+  })
 /** An ask card's open button, named by its question and its "… · Needs you · age" line. */
 const askOpenButtonOf = (title: string) =>
   within(cardFor(title)).getByRole('button', { name: /Needs you · / })
@@ -468,6 +477,68 @@ describe('InboxList — Restore on a settled card', () => {
     await user.click(screen.getByRole('button', { name: '1 settled' }))
     await user.click(within(cardFor('Work a')).getByRole('button', { name: 'Restore' }))
     expect(cardTitles()).toEqual(['Work a'])
+  })
+})
+
+const taskUpdate = vi.fn(async () => ({ data: task({ id: 't1' }) }))
+const taskArchive = vi.fn(async () => ({ data: task({ id: 't1' }) }))
+
+/** A stored task quiet for a day, so its card sits in "1 settled". */
+const openSettledTask = async (user: ReturnType<typeof userEvent.setup>) => {
+  installElectronApi({ tasks: { update: taskUpdate, archive: taskArchive } })
+  renderInbox([threadOf('a', { taskId: 't1', lastActivity: NOW - 25 * HOUR_MS })])
+  await user.click(screen.getByRole('button', { name: '1 settled' }))
+}
+const chooseFromButton = async (user: ReturnType<typeof userEvent.setup>, item: string) => {
+  await user.click(within(cardFor('Work a')).getByRole('button', { name: 'Work actions' }))
+  await user.click(screen.getByRole('menuitem', { name: item }))
+}
+
+describe('InboxList — the work menu on a card', () => {
+  it('Mark done in the ⋯ menu marks the stored task done', async () => {
+    const user = userEvent.setup()
+    await openSettledTask(user)
+    await chooseFromButton(user, 'Mark done')
+    expect(taskUpdate).toHaveBeenCalledWith({ id: 't1', done: true })
+  })
+
+  it('Archive in the ⋯ menu archives the stored task', async () => {
+    const user = userEvent.setup()
+    await openSettledTask(user)
+    await chooseFromButton(user, 'Archive')
+    expect(taskArchive).toHaveBeenCalledWith({ id: 't1', archived: true })
+  })
+
+  it('opens the same menu on a right click, without opening the work', async () => {
+    const user = userEvent.setup()
+    await openSettledTask(user)
+    await user.pointer({ keys: '[MouseRight]', target: cardFor('Work a') })
+    const names = screen.getAllByRole('menuitem').map((item) => item.textContent)
+    expect(names).toEqual(['Rename…', 'Add to task…', 'Mark done', 'Archive', 'Settle'])
+    expect(useSessionStore.getState().sessions.size).toBe(0)
+  })
+})
+
+describe('InboxList — renaming a card from its menu', () => {
+  it('Rename turns the title into a field, and Enter saves the typed title', async () => {
+    const user = userEvent.setup()
+    await openSettledTask(user)
+    await chooseFromButton(user, 'Rename…')
+    const field = screen.getByRole('textbox', { name: 'Rename work' })
+    await user.clear(field)
+    await user.type(field, 'Login rework{Enter}')
+    expect(taskUpdate).toHaveBeenCalledWith({ id: 't1', title: 'Login rework' })
+    expect(screen.queryByRole('textbox', { name: 'Rename work' })).toBeNull()
+  })
+
+  it('Escape in the rename field keeps the old title and saves nothing', async () => {
+    const user = userEvent.setup()
+    await openSettledTask(user)
+    await chooseFromButton(user, 'Rename…')
+    await user.type(screen.getByRole('textbox', { name: 'Rename work' }), 'x{Escape}')
+    expect(taskUpdate).not.toHaveBeenCalled()
+    expect(settledTitles()).toEqual(['Work a'])
+    expect(within(cardFor('Work a')).getByText('Work a')).toBeTruthy()
   })
 })
 

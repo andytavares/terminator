@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { Link, Star } from 'lucide-react'
 import { Button, Sparkline } from '@terminator/extension-ui'
 import { plural } from '@terminator/extension-sdk/plain'
@@ -7,7 +7,8 @@ import { useDeskSelection } from './desk-selection'
 import { InFlightMenu, useWorkMenu, type WorkMenuState } from './InFlightMenu'
 import { RenameField } from './RenameField'
 import { StateGlyph } from './StateGlyph'
-import { canStoreTask, renameThread, toggleFocus } from './task-actions'
+import { canStoreTask, toggleFocus } from './task-actions'
+import { useTaskRename, type TaskRename } from './useTaskRename'
 import { useMergeDrop } from './thread-drag'
 import { useTaskOutputs } from './ThreadLinks'
 import { laneLabels } from '../../sidebar/lane-labels'
@@ -82,7 +83,7 @@ function OutputCount({ thread }: { thread: WorkThread }): React.JSX.Element | nu
 
 interface TitleProps {
   thread: WorkThread
-  rename: CellsProps['rename']
+  rename: TaskRename
 }
 
 function TaskTitle({ thread, rename }: TitleProps): React.JSX.Element {
@@ -102,12 +103,7 @@ function TaskTitle({ thread, rename }: TitleProps): React.JSX.Element {
 interface CellsProps {
   thread: WorkThread
   now: number
-  rename: {
-    renaming: boolean
-    begin: () => void
-    finish: (text: string) => void
-    cancel: () => void
-  }
+  rename: TaskRename
   /** The row's context menu, which the row itself opens on a right click. */
   workMenu: WorkMenuState
 }
@@ -163,20 +159,6 @@ function TaskRowCells({ thread, now, controls }: CellsInput): React.JSX.Element 
       </div>
     </>
   )
-}
-
-/** The row's rename mode: on, off without saving, and off saving the typed title. */
-function useTaskRename(thread: WorkThread): CellsProps['rename'] {
-  const [renaming, setRenaming] = useState(false)
-  return {
-    renaming,
-    begin: () => setRenaming(true),
-    cancel: () => setRenaming(false),
-    finish: (text) => {
-      setRenaming(false)
-      renameThread(thread, text)
-    },
-  }
 }
 
 function taskRowClass(selected: boolean, dropTarget: boolean): string {
