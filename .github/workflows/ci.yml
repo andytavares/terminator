@@ -44,6 +44,11 @@ jobs:
           node-version-file: .nvmrc
           cache: 'npm'
 
+      # npm ci reports a pin a bump left behind only as ERESOLVE; syncpack names the pin.
+      # It runs at the version package.json pins, before node_modules exists.
+      - name: Dependency versions
+        run: npx --yes "syncpack@$(node -p 'require("./package.json").devDependencies.syncpack')" lint
+
       - name: Install dependencies
         run: npm ci
 

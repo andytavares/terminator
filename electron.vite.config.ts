@@ -67,6 +67,9 @@ export default defineConfig({
         input: {
           index: resolve(__dirname, 'packages/core-renderer/src/index.html'),
         },
+        // Since rolldown 1.3 (Vite 8.4) this pass moves lazy chunks into the entry chunk,
+        // which grows it from 491 kB to 1,358 kB, past the budget above.
+        experimental: { chunkOptimization: { avoidRedundantChunkLoads: false } },
       },
     },
   },

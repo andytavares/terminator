@@ -197,6 +197,13 @@ function baselinesOnCompareImage({ ci, baselines }) {
   )
 }
 
+// A bump that leaves one pin behind makes npm ci fail with ERESOLVE; syncpack lint names the pin.
+function dependencyVersionsBeforeInstall({ ci }) {
+  const runs = stepsOf(ci, 'check').map((step) => step.run ?? '')
+  const lint = runs.findIndex((run) => /\bsyncpack\S* lint\b/.test(run))
+  return lint > -1 && lint < runs.indexOf('npm ci')
+}
+
 /** Each policy the workflows keep, as the rule a finding names and the check that it holds. */
 const POLICIES = [
   [
@@ -270,6 +277,10 @@ const POLICIES = [
     ({ text }) =>
       text['rerun-unstarted.yml']?.includes('node scripts/rerun-unstarted.mjs') &&
       !Object.values(text).some((body) => /gh run rerun|\/runs\/\S+\/rerun/.test(body)),
+  ],
+  [
+    'The Check job runs syncpack lint before npm ci, so a pin a bump left behind is named, not reported as ERESOLVE',
+    dependencyVersionsBeforeInstall,
   ],
   [
     'No release.yml: a push to main that passes ci.yml is released by ci.yml (ADR 134)',
