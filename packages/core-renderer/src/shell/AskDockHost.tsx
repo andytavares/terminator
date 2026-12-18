@@ -93,8 +93,16 @@ function ShownAsk({ ask, moreCount, threads, now }: ShownAskProps): React.JSX.El
 export function answersOf(ask: DeskAsk): AskDockAnswer[] {
   return ask.actions.flatMap((action) => {
     const choice = CHOICE_ACTION.exec(action.id)
-    return choice ? [{ number: Number(choice[1]), label: action.label }] : []
+    if (!choice) return []
+    const number = Number(choice[1])
+    return [{ number, label: action.label, ...descriptionOf(ask, number) }]
   })
+}
+
+/** What the agent said a choice means, when its question hook named it. */
+function descriptionOf(ask: DeskAsk, number: number): { description?: string } {
+  const description = ask.choices?.find((choice) => choice.number === number)?.description
+  return description ? { description } : {}
 }
 
 /** Answers as Home's row does: the choice runs, and an answer that ends the ask marks it done. */

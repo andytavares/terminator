@@ -130,6 +130,8 @@ export interface TerminalSession {
 export interface ChoiceOption {
   number: number
   label: string
+  /** What the agent said the choice means, when its question hook named it. */
+  description?: string
 }
 
 /** A numbered-choice question an agent is showing, as parsed from the terminal screen. */

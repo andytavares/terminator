@@ -3,6 +3,7 @@ import * as path from 'node:path'
 import {
   askChangeOf,
   isFocusReport,
+  isNavigationKey,
   parseAskReport,
   turnChangeOf,
   type AgentAsk,
@@ -69,11 +70,18 @@ export function raiseAsk(sessionId: string, ask: AgentAsk): void {
 // (https://code.claude.com/docs/en/hooks#stop), so the key itself ends it.
 const INTERRUPT_KEYS: readonly string[] = ['\x1b', '\x03']
 
-/** Input answers the ask (unless it is only a focus report); Esc or Ctrl+C also ends the turn. */
+/** Input answers the ask, unless it only reports focus or moves a picker. A question waits for its
+ * answered report instead, so only Esc or Ctrl+C, which also end the turn, lift it early. */
 export function noteTerminalInput(sessionId: string, data: string): void {
-  if (isFocusReport(data)) return
-  clearAsk(sessionId)
-  if (INTERRUPT_KEYS.includes(data)) endTurn(sessionId)
+  if (isFocusReport(data) || isNavigationKey(data)) return
+  const interrupt = INTERRUPT_KEYS.includes(data)
+  if (interrupt || asks.get(sessionId)?.endsOn !== 'answer') clearAsk(sessionId)
+  if (interrupt) endTurn(sessionId)
+}
+
+/** A notification that would replace a question still being answered, which it only restates. */
+function replacesQuestion(report: AskReport): boolean {
+  return report.event === 'notification' && asks.get(report.terminal)?.endsOn === 'answer'
 }
 
 function applyAskReport(file: string): void {
@@ -90,7 +98,7 @@ function applyAskReport(file: string): void {
     if (inTurn !== null) setTurn(report.terminal, inTurn)
     if (inTurn === false) void recordAgentOutputs(report.terminal)
     const change = askChangeOf(report)
-    if (change.kind === 'set') {
+    if (change.kind === 'set' && !replacesQuestion(report)) {
       asks.set(report.terminal, change.ask)
       announce(report.terminal, change.ask)
     } else if (change.kind === 'clear') clearAsk(report.terminal)

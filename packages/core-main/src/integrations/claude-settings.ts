@@ -50,12 +50,12 @@ export async function writeClaudeSettings(
   await fs.rename(draft, file)
 }
 
-/** Every `event` entry `marker` identifies goes, then one comes back with `command`. The
- * timeout is in seconds; a hook that hung would hold up every session it covers. */
+/** Every `event` entry `marker` identifies goes, then one comes back with `command`, for the
+ * tools `matcher` names (all by default). The timeout is in seconds; a hook that hung would hold up every session it covers. */
 export async function putHook(
   file: string,
   event: string,
-  ours: { marker: string | string[]; command: string }
+  ours: { marker: string | string[]; command: string; matcher?: string }
 ): Promise<void> {
   const settings = (await readClaudeSettings(file)) ?? {}
   const hooks = settings.hooks ?? {}
@@ -63,7 +63,10 @@ export async function putHook(
   const theirs = (Array.isArray(current) ? current : []).filter(
     (entry) => !runsCommandContaining(entry, ours.marker)
   )
-  const entry = { matcher: '*', hooks: [{ type: 'command', command: ours.command, timeout: 10 }] }
+  const entry = {
+    matcher: ours.matcher ?? '*',
+    hooks: [{ type: 'command', command: ours.command, timeout: 10 }],
+  }
   settings.hooks = { ...hooks, [event]: [...theirs, entry] }
   await writeClaudeSettings(file, settings)
 }

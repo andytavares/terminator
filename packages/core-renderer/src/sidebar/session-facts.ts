@@ -1,5 +1,6 @@
 import { resolveWorkItem, type WorkItem } from './work-item'
 import { BellAndBusySource, inferredAskSignal } from './agent-state'
+import type { AskOption } from '../../../core-shared/src/agent-sessions/ask'
 import type {
   AgentConversation,
   AgentOutput,
@@ -48,6 +49,8 @@ export interface SessionFacts {
   choicePrompt: ChoicePrompt | null
   /** What the agent said it is waiting on, from its Notification hook. */
   askMessage: string | null
+  /** The choices the agent's question hook named, label and description apart. */
+  askOptions: readonly AskOption[]
   /** True when the session reads as waiting on you from a bell or a screen choice, not from its agent's own word. */
   askInferred: boolean
   /** Which guess inferred the ask, null when none did. */
@@ -141,7 +144,15 @@ function liveFacts(session: TerminalSession) {
     askedAt: askedAtOf(session),
     latestLine: session.latestLine ?? '',
     choicePrompt: session.choicePrompt ?? null,
+    ...hookAskFacts(session),
+  }
+}
+
+/** What the agent's hook said it asks: the message, and the options of a question. */
+function hookAskFacts(session: TerminalSession): Pick<SessionFacts, 'askMessage' | 'askOptions'> {
+  return {
     askMessage: session.agentAsk?.message ?? null,
+    askOptions: session.agentAsk?.options ?? [],
   }
 }
 
@@ -200,6 +211,7 @@ const CLOSED = {
   latestLine: '',
   choicePrompt: null,
   askMessage: null,
+  askOptions: [],
   askInferred: false,
   askSignal: null,
   runningFrom: null,

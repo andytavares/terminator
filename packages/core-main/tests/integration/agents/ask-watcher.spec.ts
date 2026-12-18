@@ -10,7 +10,7 @@ vi.mock('electron', () => ({ app: { getPath: () => userData } }))
 const recordAgentOutputs = vi.hoisted(() => vi.fn(async (_sessionId: string) => undefined))
 vi.mock('../../../src/agents/agent-outputs', () => ({ recordAgentOutputs }))
 
-type Change = [string, { message: string; since: string } | null]
+type Change = [string, { message: string; since: string; endsOn?: 'answer' } | null]
 let changes: Change[]
 let turns: Array<[string, boolean]>
 let stop: (() => void) | undefined
@@ -223,4 +223,102 @@ describe('the ask watcher — a first-prompt listener that fails', () => {
     write('s1', { event: 'prompt', prompt: 'fix the flaky login test' })
     await eventually(() => expect(turns).toEqual([['s1', true]]))
   })
+})
+
+const question = {
+  event: 'question',
+  message: 'Do you like tea?',
+  options: [
+    { label: 'Yes', description: 'You like tea.' },
+    { label: 'No', description: '' },
+  ],
+}
+
+async function askedQuestion() {
+  const mod = await load()
+  stop = mod.startAskWatcher()
+  write('s1', question)
+  await seen(1)
+  return mod
+}
+
+describe('the ask watcher — a question the operator is picking an answer to', () => {
+  it('raises an ask that only an answer ends, with its options', async () => {
+    await askedQuestion()
+    expect(changes[0]).toEqual([
+      's1',
+      {
+        message: 'Do you like tea?',
+        since: '2026-10-18T10:00:00.000Z',
+        endsOn: 'answer',
+        options: question.options,
+      },
+    ])
+  })
+
+  it.each([['\x1b[A'], ['\x1b[B'], ['\x1bOC'], ['\t'], ['\x1b[Z'], ['\x1b[I'], ['\r'], ['2']])(
+    'keeps the ask through the key %j',
+    async (data) => {
+      const mod = await askedQuestion()
+      mod.noteTerminalInput('s1', data)
+      expect(mod.currentAsks()).toHaveLength(1)
+      expect(changes).toHaveLength(1)
+    }
+  )
+})
+
+describe('the ask watcher — a question and what follows it', () => {
+  it('keeps the question, with its time, when a notification arrives for the same terminal', async () => {
+    const mod = await askedQuestion()
+    write('s1', { event: 'notification', message: 'Claude is waiting for your input' })
+    write('s2', { event: 'notification', message: 'Allow?' })
+    await seen(2)
+    expect(changes[1][0]).toBe('s2')
+    expect(mod.currentAsks().find((a) => a.sessionId === 's1')!.ask).toMatchObject({
+      message: 'Do you like tea?',
+      endsOn: 'answer',
+    })
+  })
+
+  it('lifts the ask when the hook reports the answer', async () => {
+    const mod = await askedQuestion()
+    write('s1', { event: 'answered', message: 'Do you like tea?' })
+    await seen(2)
+    expect(changes[1]).toEqual(['s1', null])
+    expect(mod.currentAsks()).toEqual([])
+  })
+
+  it.each([['\x1b'], ['\x03']])('lifts the ask and ends the turn on %j', async (key) => {
+    const mod = await load()
+    stop = mod.startAskWatcher()
+    write('s1', { event: 'prompt' })
+    write('s1', question)
+    await seen(1)
+    mod.noteTerminalInput('s1', key)
+    expect(changes[1]).toEqual(['s1', null])
+    expect(mod.currentTurns()).toMatchObject([{ sessionId: 's1', inTurn: false }])
+  })
+})
+
+describe('the ask watcher — an ask that any input answers', () => {
+  it.each([['\r'], ['y']])('is lifted by %j', async (data) => {
+    const mod = await load()
+    stop = mod.startAskWatcher()
+    write('s1', { event: 'notification', message: 'Allow?' })
+    await seen(1)
+    mod.noteTerminalInput('s1', data)
+    expect(changes[1]).toEqual(['s1', null])
+  })
+
+  it.each([['\x1b[A'], ['\t'], ['\x1b[Z']])(
+    'is not lifted by the navigation key %j',
+    async (data) => {
+      const mod = await load()
+      stop = mod.startAskWatcher()
+      write('s1', { event: 'notification', message: 'Allow?' })
+      await seen(1)
+      mod.noteTerminalInput('s1', data)
+      expect(mod.currentAsks()).toHaveLength(1)
+    }
+  )
 })

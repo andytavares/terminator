@@ -446,3 +446,100 @@ describe('installing the hook — a missing script', () => {
     expect(execFileSync('/bin/sh', ['-c', command], { encoding: 'utf8' })).toBe('')
   })
 })
+
+// Captured from Claude Code 2.1.352.
+const ASK_USER_QUESTION = {
+  hook_event_name: 'PreToolUse',
+  tool_name: 'AskUserQuestion',
+  tool_input: {
+    questions: [
+      {
+        question: 'Do you like tea?',
+        header: 'Tea',
+        options: [
+          { label: 'Yes', description: 'You like tea.' },
+          { label: 'No', description: "You don't like tea." },
+        ],
+        multiSelect: false,
+      },
+    ],
+  },
+}
+
+function asksWritten(dir: string): Array<Record<string, unknown>> {
+  const asks = path.join(dir, 'asks')
+  if (!fs.existsSync(asks)) return []
+  return fs
+    .readdirSync(asks)
+    .sort()
+    .map((name) => JSON.parse(fs.readFileSync(path.join(asks, name), 'utf8')))
+}
+
+describe('the hook script, an AskUserQuestion, executed', () => {
+  it('writes a question with the first question’s text and its options', async () => {
+    const { out, dir } = await run(ASK_USER_QUESTION)
+    expect(out).toBe('')
+    expect(asksWritten(dir)).toMatchObject([
+      {
+        terminal: 'sess-1',
+        event: 'question',
+        message: 'Do you like tea?',
+        options: [
+          { label: 'Yes', description: 'You like tea.' },
+          { label: 'No', description: "You don't like tea." },
+        ],
+      },
+    ])
+  })
+})
+
+describe('the hook script, an AskUserQuestion, executed — its options', () => {
+  it('keeps an unlabelled option in its place, so the ones after it keep their numbers', async () => {
+    const payload = {
+      ...ASK_USER_QUESTION,
+      tool_input: {
+        questions: [{ question: 'Pick', options: [{ description: 'x' }, { label: 'B' }] }],
+      },
+    }
+    const { dir } = await run(payload)
+    expect(asksWritten(dir)[0].options).toEqual([
+      { label: '', description: 'x' },
+      { label: 'B', description: '' },
+    ])
+  })
+
+  it('writes at most nine options', async () => {
+    const options = Array.from({ length: 12 }, (_, i) => ({ label: `o${i}`, description: '' }))
+    const payload = {
+      ...ASK_USER_QUESTION,
+      tool_input: { questions: [{ question: 'Pick', options }] },
+    }
+    const { dir } = await run(payload)
+    expect(
+      (asksWritten(dir)[0].options as unknown[]).map((o) => (o as { label: string }).label)
+    ).toEqual(options.slice(0, 9).map((o) => o.label))
+  })
+})
+
+describe('the hook script, an AskUserQuestion, executed — what ends it', () => {
+  it.each([['PostToolUse'], ['PostToolUseFailure']])(
+    'writes an answered report for %s',
+    async (hook_event_name) => {
+      const { dir } = await run({ ...ASK_USER_QUESTION, hook_event_name })
+      expect(asksWritten(dir)).toMatchObject([{ event: 'answered', message: 'Do you like tea?' }])
+    }
+  )
+
+  it('writes the question with no text when the payload has no questions', async () => {
+    const { dir } = await run({ ...ASK_USER_QUESTION, tool_input: {} })
+    expect(asksWritten(dir)).toMatchObject([{ event: 'question', message: '' }])
+  })
+
+  it.each([['PreToolUse'], ['PostToolUse'], ['PostToolUseFailure']])(
+    'writes nothing for %s of another tool',
+    async (hook_event_name) => {
+      const { dir } = await run({ ...ASK_USER_QUESTION, hook_event_name, tool_name: 'Bash' })
+      expect(asksWritten(dir)).toEqual([])
+    }
+  )
+})

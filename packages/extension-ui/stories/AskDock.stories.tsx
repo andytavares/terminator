@@ -28,8 +28,8 @@ const meta = {
     onSnooze: fn(),
   },
   decorators: [
-    (Story) => (
-      <div style={{ width: 880 }}>
+    (Story, { parameters }) => (
+      <div style={{ width: parameters.dockWidth ?? 880 }}>
         <Story />
       </div>
     ),
@@ -76,3 +76,78 @@ export const MoreAsksLight = inLight(MoreAsks)
 
 export const NoAnswerKeys: Story = { args: { answers: [], question: 'Waiting on your reply' } }
 export const NoAnswerKeysLight = inLight(NoAnswerKeys)
+
+const LONG_ANSWERS = [
+  {
+    number: 1,
+    label:
+      'Yes, create BoardScreen.tsx and wire it into the router with the new layout, then update every story that renders the old screen',
+  },
+  {
+    number: 2,
+    label:
+      'No, keep the launcher as it is and leave this pull request without the board screen until the design review is finished',
+    description: 'Nothing is written; the agent carries on without the file.',
+  },
+  {
+    number: 3,
+    label:
+      'Ask me again after the next commit, once the tests that cover the board screen have been written and are passing',
+  },
+]
+const NINE_ANSWERS = Array.from({ length: 9 }, (_, index) => ({
+  number: index + 1,
+  label: `Choice ${index + 1}`,
+}))
+
+// Every part of the bar stays inside its box and the question keeps some width, at any width.
+async function expectDockHolds(canvasElement: HTMLElement, answerCount: number): Promise<void> {
+  const canvas = within(canvasElement)
+  const dock = canvas.getByRole('region', { name: QUESTION })
+  const buttons = canvas.getAllByRole('button')
+  await expect(buttons).toHaveLength(answerCount + 2)
+  for (const button of buttons) await expectInside(button, dock)
+  const question = canvas.getByText(QUESTION)
+  await expectInside(question, dock)
+  await expect(question.getBoundingClientRect().width).toBeGreaterThan(0)
+}
+
+const longAnswersPlay: Story['play'] = async ({ canvasElement }) => {
+  await expectDockHolds(canvasElement, LONG_ANSWERS.length)
+  const canvas = within(canvasElement)
+  await expect(
+    canvas.getByRole('button', { name: new RegExp(LONG_ANSWERS[0].label) })
+  ).toHaveAttribute('title', LONG_ANSWERS[0].label)
+  await expect(canvas.getByTitle(/^No, keep the launcher/)).toHaveAttribute(
+    'title',
+    `${LONG_ANSWERS[1].label} — ${LONG_ANSWERS[1].description}`
+  )
+}
+
+export const LongAnswersNarrow: Story = {
+  args: { answers: LONG_ANSWERS },
+  parameters: { dockWidth: 480 },
+  play: longAnswersPlay,
+}
+export const LongAnswersNarrowLight = inLight(LongAnswersNarrow)
+
+export const LongAnswersWide: Story = {
+  args: { answers: LONG_ANSWERS },
+  parameters: { dockWidth: 1064 },
+  play: longAnswersPlay,
+}
+export const LongAnswersWideLight = inLight(LongAnswersWide)
+
+export const NineAnswersNarrow: Story = {
+  args: { answers: NINE_ANSWERS, moreCount: 2 },
+  parameters: { dockWidth: 480 },
+  play: async ({ canvasElement }) => expectDockHolds(canvasElement, NINE_ANSWERS.length),
+}
+export const NineAnswersNarrowLight = inLight(NineAnswersNarrow)
+
+export const NineAnswersWide: Story = {
+  args: { answers: NINE_ANSWERS, moreCount: 2 },
+  parameters: { dockWidth: 1064 },
+  play: async ({ canvasElement }) => expectDockHolds(canvasElement, NINE_ANSWERS.length),
+}
+export const NineAnswersWideLight = inLight(NineAnswersWide)

@@ -504,13 +504,13 @@ const PROMPT = {
   ],
 }
 
-describe('reading a choice prompt off the screen (054) — forgets the prompt as soon as output moves again', () => {
-  it('forgets the prompt as soon as output moves again', async () => {
+describe('reading a choice prompt off the screen (054) — forgets the prompt once the screen settles without it', () => {
+  it('forgets the prompt once the screen settles without it', async () => {
     await createTerminalSession(terminalRequest())
     screenRows = PROMPT_ROWS
     capturedCtorArgs[0].hooks!.onIdle!()
     screenRows = ['⏺ Wrote 1 line to a.txt', '']
-    capturedCtorArgs[0].hooks!.onBusy!()
+    capturedCtorArgs[0].hooks!.onIdle!()
     expect(sessionOf('session-123')!.latestLine).toBe('⏺ Wrote 1 line to a.txt')
     expect(sessionOf('session-123')!.choicePrompt).toBeUndefined()
   })
@@ -567,12 +567,12 @@ describe('reading a choice prompt off the screen (054) — refreshes the latest 
 })
 
 describe('reading a choice prompt off the screen — tells main, so the phone can open on the ask', () => {
-  it('reports the prompt when the screen settles on one, and null once output moves', async () => {
+  it('reports the prompt when the screen settles on one, and null once it settles without', async () => {
     await createTerminalSession(terminalRequest())
     screenRows = PROMPT_ROWS
     capturedCtorArgs[0].hooks!.onIdle!()
     screenRows = ['⏺ Wrote 1 line to a.txt', '']
-    capturedCtorArgs[0].hooks!.onBusy!()
+    capturedCtorArgs[0].hooks!.onIdle!()
     expect(terminalApi.reportChoicePrompt.mock.calls).toEqual([
       ['session-123', PROMPT],
       ['session-123', null],
@@ -765,5 +765,76 @@ describe('createTerminalSession — typing answers a guessed ask', () => {
     hooks!.onInput!('y')
     expect(sessionOf('session-123')!.bellCount).toBeUndefined()
     expect(sessionOf('session-123')!.choicePrompt).toBeUndefined()
+  })
+})
+
+async function promptShown() {
+  await createTerminalSession(terminalRequest())
+  screenRows = PROMPT_ROWS
+  const hooks = capturedCtorArgs[0].hooks!
+  hooks.onIdle!()
+  return hooks
+}
+
+describe('a choice prompt on screen while the operator picks an answer', () => {
+  it('keeps the prompt when a busy read of the screen misses it', async () => {
+    const hooks = await promptShown()
+    screenRows = ['⏺ Write(a.txt)', '']
+    hooks.onBusy!()
+    expect(sessionOf('session-123')!.choicePrompt).toEqual(PROMPT)
+    expect(terminalApi.reportChoicePrompt).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([['\x1b[A'], ['\x1b[B'], ['\x1bOC'], ['\t'], ['\x1b[Z']])(
+    'keeps the prompt through the navigation key %j',
+    async (data) => {
+      const hooks = await promptShown()
+      hooks.onInput!(data)
+      expect(sessionOf('session-123')!.choicePrompt).toEqual(PROMPT)
+    }
+  )
+})
+
+describe('a choice prompt on screen — answered where its keys never passed', () => {
+  it('drops the prompt once busy reads have missed it for 3 s, as when it was answered elsewhere', async () => {
+    const hooks = await promptShown()
+    screenRows = ['✻ Working…', '']
+    vi.setSystemTime(1_000)
+    hooks.onBusy!()
+    vi.setSystemTime(3_900)
+    hooks.onBusy!()
+    expect(sessionOf('session-123')!.choicePrompt).toEqual(PROMPT)
+    vi.setSystemTime(4_000)
+    hooks.onBusy!()
+    expect(sessionOf('session-123')!.choicePrompt ?? null).toBeNull()
+  })
+
+  it('counts the 3 s again after a busy read sees the prompt', async () => {
+    const hooks = await promptShown()
+    screenRows = ['✻ Working…', '']
+    vi.setSystemTime(1_000)
+    hooks.onBusy!()
+    screenRows = PROMPT_ROWS
+    vi.setSystemTime(3_000)
+    hooks.onBusy!()
+    screenRows = ['✻ Working…', '']
+    vi.setSystemTime(5_000)
+    hooks.onBusy!()
+    expect(sessionOf('session-123')!.choicePrompt).toEqual(PROMPT)
+  })
+})
+
+describe('a choice prompt on screen — what answers it', () => {
+  it.each([['\r'], ['1']])('clears the prompt on %j, which answers it', async (data) => {
+    const hooks = await promptShown()
+    hooks.onInput!(data)
+    expect(sessionOf('session-123')!.choicePrompt ?? null).toBeNull()
+  })
+
+  it('clears the prompt when the screen settles with none on it', async () => {
+    const hooks = await promptShown()
+    screenRows = ['⏺ Wrote 1 line to a.txt', '']
+    hooks.onIdle!()
+    expect(sessionOf('session-123')!.choicePrompt ?? null).toBeNull()
   })
 })

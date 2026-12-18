@@ -3,7 +3,7 @@ import { useWorkspaceStore } from '../stores/workspace.store'
 import { TerminalInstance } from '../components/terminal/TerminalSession'
 import { dispatchNotification } from '../lib/notifications'
 import { latestLineOf } from '../sidebar/screen'
-import { isFocusReport } from '../../../core-shared/src/agent-sessions/ask'
+import { isFocusReport, isNavigationKey } from '../../../core-shared/src/agent-sessions/ask'
 import { parseChoicePrompt, samePrompt } from '../sidebar/choice-prompt'
 import { forgetActivity, recordActivity } from '../home/activity-history'
 import type { ChoicePrompt, PaneSplitDirection } from '../../../core-shared/src/types/index'
@@ -56,6 +56,7 @@ function clearPendingIdle(sessionId: string): void {
 /** A disposed terminal's throttle and pending idle, which nothing will read again. */
 function forgetTerminal(sessionId: string): void {
   clearPendingIdle(sessionId)
+  promptMissedSince.delete(sessionId)
   lastStampedAt.delete(sessionId)
   forgetActivity(sessionId)
 }
@@ -90,13 +91,28 @@ function reportingChoicePrompt(sessionId: string, write: () => void): void {
   if (!unchanged) window.electronAPI.terminal.reportChoicePrompt(sessionId, after)
 }
 
+// A redraw can hide a prompt for a frame or two; a prompt answered where this terminal's keys never
+// saw it (another app, an extension's write) stays hidden while the agent works on.
+const PROMPT_MISS_LIMIT_MS = 3000
+const promptMissedSince = new Map<string, number>()
+
+/** What a busy read leaves on screen: the prompt it read, else the shown one until it has been
+ * missing too long. Busy output never raises a prompt, so an answer's echo can't; idle does. */
+function busyPrompt(sessionId: string, shown: ChoicePrompt | null, read: ChoicePrompt | null) {
+  if (shown === null || samePrompt(shown, read)) {
+    promptMissedSince.delete(sessionId)
+    return shown === null ? null : read
+  }
+  const since = promptMissedSince.get(sessionId) ?? Date.now()
+  promptMissedSince.set(sessionId, since)
+  return Date.now() - since >= PROMPT_MISS_LIMIT_MS ? null : shown
+}
+
 function onBusy(sessionId: string, instance: TerminalInstance): void {
   clearPendingIdle(sessionId)
   const stamped = stampActivity(sessionId)
   const store = useSessionStore.getState()
   store.setSessionBusy(sessionId)
-  // Output may redraw a prompt that is up: it stays while the same choice shows.
-  // Busy output never raises one, so an answer's echo can't bring it back; idle does.
   // The latest line refreshes on the activity stamp's once-a-second beat.
   const shown = store.sessions.get(sessionId)?.choicePrompt ?? null
   if (stamped || shown !== null) {
@@ -105,14 +121,14 @@ function onBusy(sessionId: string, instance: TerminalInstance): void {
     reportingChoicePrompt(sessionId, () =>
       store.setSessionScreen(sessionId, {
         latestLine: latestLineOf(rows, instance.cursorRow()),
-        choicePrompt: samePrompt(shown, read) ? read : null,
+        choicePrompt: busyPrompt(sessionId, shown, read),
       })
     )
   }
 }
 
 function onInput(sessionId: string, data: string): void {
-  if (isFocusReport(data)) return
+  if (isFocusReport(data) || isNavigationKey(data)) return
   reportingChoicePrompt(sessionId, () => useSessionStore.getState().clearInferredAsk(sessionId))
 }
 
@@ -120,6 +136,7 @@ function onIdle(sessionId: string, instance: TerminalInstance): void {
   // Unthrottled: idle is the end of a burst, and its timestamp is the one
   // that decides how stale the session looks from here on.
   stampActivity(sessionId, true)
+  promptMissedSince.delete(sessionId)
   // Read once per burst, when the screen has stopped moving, rather than
   // per output chunk across every live terminal. Needs-you detection must
   // not wait for the working-hold below.

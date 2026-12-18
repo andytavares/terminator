@@ -204,3 +204,74 @@ describe('coreAsksFrom: told or guessed', () => {
     expect(told.inferred).toBeUndefined()
   })
 })
+
+const tea = [
+  { label: 'Yes', description: 'You like tea.' },
+  { label: 'No', description: "You don't like tea." },
+]
+const asked = (patch: Partial<Parameters<typeof fact>[0]>) =>
+  coreAsksFrom(
+    [fact({ state: 'awaiting-input', askMessage: 'Do you like tea?', askOptions: tea, ...patch })],
+    titles
+  )[0]
+
+describe('coreAsksFrom: the question hook names the answers', () => {
+  it('shows the label alone where the screen joined its description onto it', () => {
+    const ask = asked({
+      choicePrompt: {
+        question: 'Do you like tea?',
+        options: [
+          { number: 1, label: 'Yes You like tea.' },
+          { number: 2, label: "No You don't like tea." },
+          { number: 3, label: 'Type something else.' },
+        ],
+      },
+    })
+    expect(ask.choices).toEqual([
+      { number: 1, label: 'Yes', description: 'You like tea.' },
+      { number: 2, label: 'No', description: "You don't like tea." },
+      { number: 3, label: 'Type something else.' },
+    ])
+    expect(ask.actions.map((a) => a.label)).toEqual(['Yes', 'No', 'Type something else.', 'Reply'])
+  })
+})
+
+describe('coreAsksFrom: the hook names only what it asked', () => {
+  it("keeps the screen's own label when it is not the hook's option, as on a later tab", () => {
+    const ask = asked({
+      choicePrompt: { question: 'Milk?', options: [{ number: 1, label: 'Oat' }] },
+    })
+    expect(ask.choices).toEqual([{ number: 1, label: 'Oat' }])
+  })
+
+  it("keeps a later tab's labels when one starts like the first question's option", () => {
+    const ask = asked({
+      choicePrompt: { question: 'Keep the cup?', options: [{ number: 1, label: 'Yes, keep it' }] },
+    })
+    expect(ask.choices).toEqual([{ number: 1, label: 'Yes, keep it' }])
+  })
+})
+
+describe('coreAsksFrom: the screen decides which answer keys there are', () => {
+  it('offers no answer keys until the screen shows the picker, since a key types into it', () => {
+    const ask = asked({ choicePrompt: null })
+    expect(ask.choices).toBeUndefined()
+  })
+
+  it('leaves a choice whose hook option has no label as the screen shows it', () => {
+    const ask = asked({
+      askOptions: [{ label: '', description: '' }, tea[1]],
+      choicePrompt: {
+        question: 'Do you like tea?',
+        options: [
+          { number: 1, label: 'Maybe' },
+          { number: 2, label: "No You don't like tea." },
+        ],
+      },
+    })
+    expect(ask.choices).toEqual([
+      { number: 1, label: 'Maybe' },
+      { number: 2, label: 'No', description: "You don't like tea." },
+    ])
+  })
+})

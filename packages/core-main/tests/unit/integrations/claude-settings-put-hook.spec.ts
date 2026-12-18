@@ -60,6 +60,28 @@ describe('putHook — a file with other hooks', () => {
   })
 })
 
+describe('putHook — the tools an entry covers', () => {
+  it('matches every tool unless the entry names one', async () => {
+    await putHook(file, 'PreToolUse', { marker: 'm', command: 'c' })
+    expect(read().hooks.PreToolUse[0]).toMatchObject({ matcher: '*' })
+  })
+
+  it('writes the matcher it is given, and replaces its own entry whatever the matcher', async () => {
+    await putHook(file, 'PreToolUse', { marker: 'm', command: 'run m', matcher: 'AskUserQuestion' })
+    await putHook(file, 'PreToolUse', {
+      marker: 'm',
+      command: 'run m again',
+      matcher: 'AskUserQuestion',
+    })
+    expect(read().hooks.PreToolUse).toEqual([
+      {
+        matcher: 'AskUserQuestion',
+        hooks: [{ type: 'command', command: 'run m again', timeout: 10 }],
+      },
+    ])
+  })
+})
+
 describe('putHook — unreadable settings', () => {
   it('leaves unparsable settings alone', async () => {
     fs.mkdirSync(path.dirname(file), { recursive: true })

@@ -12,7 +12,8 @@ import { handoffContextDirectory } from '../handoffs/handoff-context.js'
 
 // The script reads the event name from stdin. SessionStart writes agent-sessions/<terminal>.json
 // (conversation id, transcript, folder) and the linked issue as context; Notification,
-// UserPromptSubmit, Stop and StopFailure write agent-sessions/asks/<microseconds>-<pid>.json.
+// UserPromptSubmit, Stop and StopFailure write agent-sessions/asks/<microseconds>-<pid>.json, and so
+// do PreToolUse, PostToolUse and PostToolUseFailure of the AskUserQuestion tool (its picker).
 
 // A file drop, not an `http` hook: the app runs no local server a hook could reach. A project's
 // `.claude/settings.local.json` runs it with a third argument, the context file (session-hook.ts).
@@ -30,6 +31,8 @@ const REMOVABLE_SCRIPT_NAMES = ['agent-ask-hook.cjs', 'agent-session-hook.cjs']
 const REPORT_DIR_NAME = 'agent-sessions'
 const ASKS_DIR_NAME = 'asks'
 const EVENTS = ['SessionStart', 'Notification', 'UserPromptSubmit', 'Stop', 'StopFailure']
+const ASK_TOOL = 'AskUserQuestion'
+const ASK_TOOL_HOOK_EVENTS = ['PreToolUse', 'PostToolUse', 'PostToolUseFailure']
 
 /** Every name an entry of ours can carry, current and legacy. */
 export const HOOK_MARKERS = [SCRIPT_NAME, ...LEGACY_SCRIPT_NAMES]
@@ -44,6 +47,7 @@ const path = require('path')
 const [reportDir, sessionContextDir, projectContextFile, handoffContextDir] = process.argv.slice(2)
 const terminal = process.env.TERMINATOR_SESSION_ID
 const ASK_EVENTS = { Notification: 'notification', Stop: 'stop', StopFailure: 'stop', UserPromptSubmit: 'prompt' }
+const ASK_TOOL_EVENTS = { PreToolUse: 'question', PostToolUse: 'answered', PostToolUseFailure: 'answered' }
 
 function writeAtomically(target, report) {
   fs.writeFileSync(target + '.tmp', JSON.stringify(report), 'utf8')
@@ -64,6 +68,26 @@ function recordSession(payload) {
   })
 }
 
+function firstQuestion(payload) {
+  const questions = payload.tool_input && payload.tool_input.questions
+  return Array.isArray(questions) && questions[0] && typeof questions[0] === 'object' ? questions[0] : {}
+}
+
+function optionsOf(question) {
+  if (!Array.isArray(question.options)) return []
+  // Every option keeps its place, labelled or not: the picker numbers them by position.
+  const textOf = (value) => (typeof value === 'string' ? value : '')
+  return question.options
+    .slice(0, 9)
+    .map((option) => ({ label: textOf(option && option.label), description: textOf(option && option.description) }))
+}
+
+function messageOf(payload, event) {
+  if (event !== 'question' && event !== 'answered') return typeof payload.message === 'string' ? payload.message : ''
+  const question = firstQuestion(payload).question
+  return typeof question === 'string' ? question : ''
+}
+
 function recordAsk(payload, event) {
   const directory = path.join(reportDir, ${JSON.stringify(ASKS_DIR_NAME)})
   fs.mkdirSync(directory, { recursive: true })
@@ -73,7 +97,8 @@ function recordAsk(payload, event) {
   writeAtomically(path.join(directory, at + '-' + process.pid + '.json'), {
     terminal,
     event,
-    message: typeof payload.message === 'string' ? payload.message : '',
+    message: messageOf(payload, event),
+    options: event === 'question' ? optionsOf(firstQuestion(payload)) : [],
     notificationType: typeof payload.notification_type === 'string' ? payload.notification_type : null,
     prompt: event === 'prompt' && typeof payload.prompt === 'string' ? payload.prompt.slice(0, 4000) : '',
     at: new Date().toISOString(),
@@ -105,8 +130,13 @@ function printContext(contexts) {
   )
 }
 
+// Only the AskUserQuestion picker: every other tool's PreToolUse and PostToolUse is none of ours.
+function askToolEvent(payload) {
+  return payload.tool_name === ${JSON.stringify(ASK_TOOL)} ? ASK_TOOL_EVENTS[payload.hook_event_name] : undefined
+}
+
 function handleReport(payload) {
-  const event = ASK_EVENTS[payload.hook_event_name]
+  const event = ASK_EVENTS[payload.hook_event_name] || askToolEvent(payload)
   if (event) recordAsk(payload, event)
   else if (payload.hook_event_name === 'SessionStart') recordSession(payload)
 }
@@ -203,4 +233,6 @@ function userCommand(options: HookOptions): string {
 export async function installUserHooks(options: HookOptions): Promise<void> {
   const ours = { marker: HOOK_MARKERS, command: userCommand(options) }
   for (const event of EVENTS) await putHook(userSettingsPath(), event, ours)
+  for (const event of ASK_TOOL_HOOK_EVENTS)
+    await putHook(userSettingsPath(), event, { ...ours, matcher: ASK_TOOL })
 }

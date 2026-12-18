@@ -1,6 +1,7 @@
 import type { HomeAsk, Sourced } from '../../../core-shared/src/schemas/home-feed.schema'
 import type { ChangeStats } from '../../../core-shared/src/schemas/git.schema'
 import type { ChoiceOption } from '../../../core-shared/src/types/index'
+import type { AskOption } from '../../../core-shared/src/agent-sessions/ask'
 import type { IssueTitles } from '../sidebar/session-filter'
 import type { SessionFacts } from '../sidebar/session-facts'
 import { REVEAL_SESSION_COMMAND } from '@terminator/extension-sdk/plain'
@@ -74,8 +75,33 @@ function baseAsk(facts: SessionFacts, titles: IssueTitles): Omit<DeskAsk, 'id' |
   }
 }
 
+/** The hook's option a screen choice shows: the screen joins its description onto its label. */
+function hookOptionOf(choice: ChoiceOption, options: readonly AskOption[]): AskOption | undefined {
+  const option = options[choice.number - 1]
+  if (option === undefined || option.label === '') return undefined
+  return choice.label.startsWith(option.label) ? option : undefined
+}
+
+/** The hook names the first question only, so its options fit the screen while that one shows. */
+function hookOptionsFor(facts: SessionFacts): readonly AskOption[] {
+  const onScreen = facts.choicePrompt?.question.trim()
+  const asked = facts.askMessage?.trim()
+  return onScreen && asked && onScreen.includes(asked) ? facts.askOptions : []
+}
+
+/** The screen's numbered choices, labelled as the question hook named them. Only the screen's: a
+ * key answers by typing into the picker, so no picker on screen means no keys. */
+function choicesOf(facts: SessionFacts): ChoiceOption[] {
+  const options = hookOptionsFor(facts)
+  const onScreen = facts.choicePrompt?.options ?? []
+  return onScreen.map((choice) => {
+    const option = hookOptionOf(choice, options)
+    return option ? { ...choice, label: option.label, description: option.description } : choice
+  })
+}
+
 function answerAsk(facts: SessionFacts, titles: IssueTitles): DeskAsk {
-  const choices = facts.choicePrompt?.options ?? []
+  const choices = choicesOf(facts)
   const picks = choices.map((c) => ({ id: `choice-${c.number}`, label: c.label }))
   const askedAt = facts.askedAt ?? facts.lastActivityAt
   return {
