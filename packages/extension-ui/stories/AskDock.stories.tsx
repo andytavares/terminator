@@ -115,13 +115,12 @@ async function expectDockHolds(canvasElement: HTMLElement, answerCount: number):
 const longAnswersPlay: Story['play'] = async ({ canvasElement }) => {
   await expectDockHolds(canvasElement, LONG_ANSWERS.length)
   const canvas = within(canvasElement)
-  await expect(canvas.getByRole('button', { name: new RegExp(LONG_ANSWERS[0].label) })).toHaveAttribute(
-    'title',
-    LONG_ANSWERS[0].label,
-  )
+  await expect(
+    canvas.getByRole('button', { name: new RegExp(LONG_ANSWERS[0].label) })
+  ).toHaveAttribute('title', LONG_ANSWERS[0].label)
   await expect(canvas.getByTitle(/^No, keep the launcher/)).toHaveAttribute(
     'title',
-    `${LONG_ANSWERS[1].label} — ${LONG_ANSWERS[1].description}`,
+    `${LONG_ANSWERS[1].label} — ${LONG_ANSWERS[1].description}`
   )
 }
 
