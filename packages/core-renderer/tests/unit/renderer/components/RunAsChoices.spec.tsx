@@ -8,7 +8,7 @@ import type { RunAs, RunAsOption } from '../../../../src/components/home/start-w
 
 const options: RunAsOption[] = [
   { value: 'agent', label: 'Claude in an agent tab', hint: 'First prompt.' },
-  { value: 'terminal', label: 'Terminal only', hint: 'A shell.' },
+  { value: 'terminal', label: 'Terminal', hint: 'A shell.' },
 ]
 
 function Harness(): React.JSX.Element {
@@ -28,9 +28,9 @@ describe('RunAsChoices keyboard', () => {
     expect(screen.getByRole('radio', { name: options[0].label }).matches(':focus')).toBe(true)
 
     await user.keyboard('{ArrowDown}')
-    expect(
-      screen.getByRole('radio', { name: 'Terminal only', checked: true }).matches(':focus')
-    ).toBe(true)
+    expect(screen.getByRole('radio', { name: 'Terminal', checked: true }).matches(':focus')).toBe(
+      true
+    )
 
     await user.keyboard('{ArrowUp}')
     expect(screen.getByRole('radio', { name: options[0].label, checked: true })).toBeTruthy()

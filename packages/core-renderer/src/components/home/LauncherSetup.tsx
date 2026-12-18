@@ -2,7 +2,6 @@ import React from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Button, Checkbox, Kbd } from '@terminator/extension-ui'
 import { describeRepeat } from '../../../../core-shared/src/recurrence'
-import { RunAsChoices } from './RunAsChoices'
 import { SavedRunsLine } from './PromptPane'
 import { Ring, Swatch, WorkspacePanel } from './WorkspacePicker'
 import { WhenChoices, onceAt, runLabel, runTime, type WhenValue } from './WhenChoices'
@@ -51,12 +50,12 @@ function SetupChip({
 
 /** The keys that work in the current state, and no others. */
 function KeyHints({ view }: { view: LauncherView }): React.JSX.Element {
-  const choosing = view.mode === 'start' && !view.promptOnly && view.rows.length > 1
+  const choosing = !view.promptOnly && view.rows.length > 1
   const hints = [
     { show: view.query.includes('\n'), keys: ['⇧↵'], what: 'new line' },
     { show: choosing, keys: ['↑', '↓'], what: 'choose' },
-    { show: view.mode === 'start', keys: ['Tab'], what: 'agent' },
-    { show: view.mode !== 'scratch', keys: ['⌘R'], what: 'workspace' },
+    { show: true, keys: ['Tab'], what: 'type' },
+    { show: true, keys: ['⌘R'], what: 'workspace' },
   ]
   return (
     <span className="start-work__keys">
@@ -74,7 +73,7 @@ function KeyHints({ view }: { view: LauncherView }): React.JSX.Element {
   )
 }
 
-/** Workspace, Agent and When with their current values; a chip opens its choices below the row. */
+/** Workspace, Options and When with their current values; a chip opens its choices below the row. */
 export function LauncherSetup({
   view,
   actions,
@@ -85,7 +84,7 @@ export function LauncherSetup({
         <Chips {...{ view, actions }} />
         <KeyHints view={view} />
       </div>
-      {view.panel !== null && (
+      {view.panel !== null && (view.panel !== 'options' || optionValues(view).length > 0) && (
         <div className="start-work__panel">
           <PanelBody {...{ view, actions }} />
         </div>
@@ -108,8 +107,23 @@ export function ReachChip({
   )
 }
 
+/** What the Options chip holds right now: the agent to pick and where the work happens. */
+function optionValues(view: LauncherView): string[] {
+  const agent = showsAgentSelect(view) ? [view.agentName] : []
+  const where = showsWorktree(view)
+    ? [view.useRepoFolder ? 'Workspace folder' : 'New worktree']
+    : []
+  return [...agent, ...where]
+}
+
+const showsAgentSelect = (view: LauncherView): boolean =>
+  view.choices.agents.length >= 2 && view.runAs === 'agent'
+
+const showsWorktree = (view: LauncherView): boolean =>
+  view.isPrompt && isAgentRun(view.runAs) && !view.global
+
 function Chips({ view, actions }: Pick<Launcher, 'view' | 'actions'>): React.JSX.Element {
-  const { mode } = view
+  const options = optionValues(view).join(', ')
   const workspaceName = view.global ? 'No workspace' : (view.repo?.name ?? 'none')
   const chip = (name: SetupPanel): Pick<ChipProps, 'panel' | 'open' | 'onToggle'> => ({
     panel: name,
@@ -118,15 +132,13 @@ function Chips({ view, actions }: Pick<Launcher, 'view' | 'actions'>): React.JSX
   })
   return (
     <>
-      {mode !== 'scratch' && (
-        <SetupChip {...chip('workspace')} label="Workspace" value={workspaceName}>
-          {view.global ? <Ring /> : view.repo !== null && <Swatch color={view.repo.color} />}
-          {workspaceName}
-        </SetupChip>
-      )}
-      {mode === 'start' && (
-        <SetupChip {...chip('agent')} label="Agent" value={view.agentName}>
-          {view.agentName}
+      <SetupChip {...chip('workspace')} label="Workspace" value={workspaceName}>
+        {view.global ? <Ring /> : view.repo !== null && <Swatch color={view.repo.color} />}
+        {workspaceName}
+      </SetupChip>
+      {options !== '' && (
+        <SetupChip {...chip('options')} label="Options" value={options}>
+          {options}
         </SetupChip>
       )}
       {view.isPrompt && (
@@ -134,7 +146,7 @@ function Chips({ view, actions }: Pick<Launcher, 'view' | 'actions'>): React.JSX
           {whenValueOf(view.when)}
         </SetupChip>
       )}
-      {mode === 'start' && <ReachChip {...{ view, actions }} />}
+      {view.mode === 'start' && <ReachChip {...{ view, actions }} />}
     </>
   )
 }
@@ -145,11 +157,11 @@ function PanelBody({ view, actions }: Pick<Launcher, 'view' | 'actions'>): React
       <WorkspacePanel
         current={view.repo}
         global={view.global}
-        offerGlobal={view.isPrompt}
+        offerGlobal={view.offerGlobal}
         onPick={actions.pickRepo}
       />
     )
-  if (view.panel === 'agent') return <AgentPanel {...{ view, actions }} />
+  if (view.panel === 'options') return <OptionsPanel {...{ view, actions }} />
   return (
     <>
       <WhenChoices value={view.when} onChange={actions.setWhen} />
@@ -158,12 +170,11 @@ function PanelBody({ view, actions }: Pick<Launcher, 'view' | 'actions'>): React
   )
 }
 
-function AgentPanel({ view, actions }: Pick<Launcher, 'view' | 'actions'>): React.JSX.Element {
+function OptionsPanel({ view, actions }: Pick<Launcher, 'view' | 'actions'>): React.JSX.Element {
   return (
     <>
-      <RunAsChoices options={view.runAsOptions} runAs={view.runAs} onPick={actions.setRunAs} />
       <AgentSelect {...{ view, actions }} />
-      {view.isPrompt && isAgentRun(view.runAs) && !view.global && (
+      {showsWorktree(view) && (
         <div className="start-work__inline">
           <Checkbox
             checked={!view.useRepoFolder}
@@ -182,7 +193,7 @@ function AgentSelect({
   actions,
 }: Pick<Launcher, 'view' | 'actions'>): React.JSX.Element | null {
   const { agents, defaultId } = view.choices
-  if (agents.length < 2 || view.runAs !== 'agent') return null
+  if (!showsAgentSelect(view)) return null
   return (
     <label className="start-work__agent">
       Agent

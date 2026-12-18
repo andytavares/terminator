@@ -70,11 +70,11 @@ function builtInRunAs(agentName: string): RunAsOption[] {
       label: 'Claude in a terminal',
       hint: 'The claude program in a shell, as before.',
     },
-    { value: 'terminal', label: 'Terminal only', hint: 'A shell in the new worktree.' },
+    { value: 'terminal', label: 'Terminal', hint: 'A shell. No agent.' },
   ]
 }
 
-/** The agent tab, Claude in a terminal and Terminal only, then every option an extension declared. */
+/** The session types: the agent tab, Claude in a terminal and Terminal, then every option an extension declared. */
 export function useRunAsOptions(agentName: string): RunAsOption[] {
   const registered = useExtensionRegistry((s) => s.startWorkOptions)
   return useMemo(
@@ -175,6 +175,9 @@ export async function askBranchName(prompt: string): Promise<string | null> {
 export const isAgentRun = (runAs: RunAs): boolean =>
   runAs === 'agent' || runAs === 'claude-terminal'
 
+/** An extension's session type makes something new from a ticket or a prompt, so it needs one. */
+export const isExtensionRun = (runAs: RunAs): boolean => !isAgentRun(runAs) && runAs !== 'terminal'
+
 const PROMPT_TOO_LONG = 'That prompt is too long to start an agent with. Shorten it.'
 
 /** Why a global prompt did not start, in plain words. */
@@ -205,6 +208,8 @@ export type WorkRequest = {
   | { kind: 'prompt'; text: string; newWorktree?: boolean; branch?: string }
   /** `prompt` is what the agent is first told on this branch; none starts it with nothing. */
   | { kind: 'branch'; branch: string; prompt?: string }
+  /** The workspace's own checkout with no ticket and no prompt. */
+  | { kind: 'workspace' }
 )
 
 type Outcome = string | null
@@ -316,7 +321,9 @@ const projectFor = (request: WorkRequest): Promise<string | Error> | string | Er
     ? projectForBranch(request.workspace, branchOf(request.issue))
     : request.kind === 'branch'
       ? projectForBranch(request.workspace, request.branch)
-      : promptProject(request)
+      : request.kind === 'workspace'
+        ? mainProjectId(request.workspace)
+        : promptProject(request)
 
 function promptOf(request: WorkRequest): string | null {
   if (request.kind === 'ticket') return ticketPrompt(request.issue)
@@ -367,20 +374,12 @@ async function linkTicket(sessionId: string, issue: IssueSummary): Promise<void>
 /** Starting work on purpose brings it back from Settled. Prompts have no thread to restore. */
 function restoreStarted(request: WorkRequest): void {
   const { folderPath } = request.workspace
-  if (request.kind === 'prompt') return
+  if (request.kind === 'prompt' || request.kind === 'workspace') return
   const key =
     request.kind === 'ticket'
       ? workKeyId({ tracker: request.issue.tracker, key: request.issue.key })
       : workKeyId({ repoRoot: folderPath, branch: request.branch })
   useWorkMarks.getState().restore(key, Date.now())
-}
-
-/** A plain shell in the workspace's own checkout: no ticket, no prompt, no new worktree. */
-export async function openWorkspaceTerminal(workspace: Workspace): Promise<Outcome> {
-  const projectId = mainProjectId(workspace)
-  if (projectId instanceof Error) return projectId.message
-  const sessionId = await startSessionInBranch(projectId, undefined, false)
-  return sessionId === null ? 'The terminal could not be opened.' : null
 }
 
 /** The folder a project works in: its own worktree, else its workspace folder. */
