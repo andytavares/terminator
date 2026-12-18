@@ -78,20 +78,22 @@ function baseAsk(facts: SessionFacts, titles: IssueTitles): Omit<DeskAsk, 'id' |
 /** The hook's option a screen choice shows: the screen joins its description onto its label. */
 function hookOptionOf(choice: ChoiceOption, options: readonly AskOption[]): AskOption | undefined {
   const option = options[choice.number - 1]
-  return option !== undefined && choice.label.startsWith(option.label) ? option : undefined
+  if (option === undefined || option.label === '') return undefined
+  return choice.label.startsWith(option.label) ? option : undefined
 }
 
-/** The screen's numbered choices, labelled as the question hook named them; the hook's alone when
- * the screen shows none. A screen choice the hook did not name (a later tab) keeps its own label. */
+/** The hook names the first question only, so its options fit the screen while that one shows. */
+function hookOptionsFor(facts: SessionFacts): readonly AskOption[] {
+  const onScreen = facts.choicePrompt?.question.trim()
+  const asked = facts.askMessage?.trim()
+  return onScreen && asked && onScreen.includes(asked) ? facts.askOptions : []
+}
+
+/** The screen's numbered choices, labelled as the question hook named them. Only the screen's: a
+ * key answers by typing into the picker, so no picker on screen means no keys. */
 function choicesOf(facts: SessionFacts): ChoiceOption[] {
-  const options = facts.askOptions
+  const options = hookOptionsFor(facts)
   const onScreen = facts.choicePrompt?.options ?? []
-  if (onScreen.length === 0)
-    return options.map((o, index) => ({
-      number: index + 1,
-      label: o.label,
-      description: o.description,
-    }))
   return onScreen.map((choice) => {
     const option = hookOptionOf(choice, options)
     return option ? { ...choice, label: option.label, description: option.description } : choice

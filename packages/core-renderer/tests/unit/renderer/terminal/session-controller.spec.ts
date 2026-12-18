@@ -795,6 +795,35 @@ describe('a choice prompt on screen while the operator picks an answer', () => {
   )
 })
 
+describe('a choice prompt on screen — answered where its keys never passed', () => {
+  it('drops the prompt once busy reads have missed it for 3 s, as when it was answered elsewhere', async () => {
+    const hooks = await promptShown()
+    screenRows = ['✻ Working…', '']
+    vi.setSystemTime(1_000)
+    hooks.onBusy!()
+    vi.setSystemTime(3_900)
+    hooks.onBusy!()
+    expect(sessionOf('session-123')!.choicePrompt).toEqual(PROMPT)
+    vi.setSystemTime(4_000)
+    hooks.onBusy!()
+    expect(sessionOf('session-123')!.choicePrompt ?? null).toBeNull()
+  })
+
+  it('counts the 3 s again after a busy read sees the prompt', async () => {
+    const hooks = await promptShown()
+    screenRows = ['✻ Working…', '']
+    vi.setSystemTime(1_000)
+    hooks.onBusy!()
+    screenRows = PROMPT_ROWS
+    vi.setSystemTime(3_000)
+    hooks.onBusy!()
+    screenRows = ['✻ Working…', '']
+    vi.setSystemTime(5_000)
+    hooks.onBusy!()
+    expect(sessionOf('session-123')!.choicePrompt).toEqual(PROMPT)
+  })
+})
+
 describe('a choice prompt on screen — what answers it', () => {
   it.each([['\r'], ['1']])('clears the prompt on %j, which answers it', async (data) => {
     const hooks = await promptShown()

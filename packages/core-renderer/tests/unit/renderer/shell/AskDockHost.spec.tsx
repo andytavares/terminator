@@ -196,6 +196,7 @@ describe('answersOf: what each answer key says', () => {
       [
         fact({
           state: 'awaiting-input',
+          askMessage: 'Tea?',
           askOptions: [{ label: 'Yes', description: 'You like tea.' }],
           choicePrompt: { question: 'Tea?', options: [{ number: 1, label: 'Yes You like tea.' }] },
         }),

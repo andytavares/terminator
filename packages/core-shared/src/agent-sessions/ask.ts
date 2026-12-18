@@ -45,10 +45,10 @@ const EVENTS: readonly unknown[] = ['notification', 'stop', 'prompt', 'question'
 
 function optionsOf(value: unknown): AskOption[] {
   if (!Array.isArray(value)) return []
-  return value.flatMap((item: unknown) => {
+  return value.map((item: unknown) => {
     const raw = typeof item === 'object' && item !== null ? (item as Record<string, unknown>) : {}
-    const label = text(raw.label)
-    return label === null ? [] : [{ label, description: stringOrEmpty(raw.description) }]
+    // An unlabelled option keeps its place: the picker numbers options by position.
+    return { label: stringOrEmpty(raw.label), description: stringOrEmpty(raw.description) }
   })
 }
 

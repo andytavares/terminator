@@ -491,6 +491,22 @@ describe('the hook script, an AskUserQuestion, executed', () => {
       },
     ])
   })
+})
+
+describe('the hook script, an AskUserQuestion, executed — its options', () => {
+  it('keeps an unlabelled option in its place, so the ones after it keep their numbers', async () => {
+    const payload = {
+      ...ASK_USER_QUESTION,
+      tool_input: {
+        questions: [{ question: 'Pick', options: [{ description: 'x' }, { label: 'B' }] }],
+      },
+    }
+    const { dir } = await run(payload)
+    expect(asksWritten(dir)[0].options).toEqual([
+      { label: '', description: 'x' },
+      { label: 'B', description: '' },
+    ])
+  })
 
   it('writes at most nine options', async () => {
     const options = Array.from({ length: 12 }, (_, i) => ({ label: `o${i}`, description: '' }))

@@ -97,7 +97,7 @@ describe('a question report, which a PreToolUse hook writes for AskUserQuestion'
   const question = (over: Record<string, unknown> = {}) =>
     report({ event: 'question', notificationType: undefined, message: 'Do you like tea?', ...over })
 
-  it('keeps the options that have a label, and gives a missing description as empty', () => {
+  it('keeps every option in its place, an unlabelled one with an empty label', () => {
     const parsed = question({
       options: [
         { label: 'Yes', description: 'You like tea.' },
@@ -111,6 +111,10 @@ describe('a question report, which a PreToolUse hook writes for AskUserQuestion'
     expect(parsed.options).toEqual([
       { label: 'Yes', description: 'You like tea.' },
       { label: 'No', description: '' },
+      { label: '', description: 'nameless' },
+      { label: '', description: 'no label' },
+      { label: '', description: '' },
+      { label: '', description: '' },
     ])
   })
 

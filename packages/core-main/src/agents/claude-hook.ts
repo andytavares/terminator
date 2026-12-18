@@ -75,10 +75,11 @@ function firstQuestion(payload) {
 
 function optionsOf(question) {
   if (!Array.isArray(question.options)) return []
+  // Every option keeps its place, labelled or not: the picker numbers them by position.
+  const textOf = (value) => (typeof value === 'string' ? value : '')
   return question.options
-    .filter((option) => option && typeof option.label === 'string')
     .slice(0, 9)
-    .map((option) => ({ label: option.label, description: typeof option.description === 'string' ? option.description : '' }))
+    .map((option) => ({ label: textOf(option && option.label), description: textOf(option && option.description) }))
 }
 
 function messageOf(payload, event) {
