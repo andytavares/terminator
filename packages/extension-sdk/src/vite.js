@@ -13,7 +13,11 @@ export function extensionViewConfig(directory, { plugins, chunkSizeWarningLimit 
       ...(chunkSizeWarningLimit === undefined ? {} : { chunkSizeWarningLimit }),
       outDir: resolve(directory, 'dist'),
       emptyOutDir: true,
-      rollupOptions: { input: resolve(directory, 'index.html') },
+      rollupOptions: {
+        input: resolve(directory, 'index.html'),
+        // Since rolldown 1.3 (Vite 8.4) this pass moves lazy chunks into the entry chunk.
+        experimental: { chunkOptimization: { avoidRedundantChunkLoads: false } },
+      },
     },
   }
 }
