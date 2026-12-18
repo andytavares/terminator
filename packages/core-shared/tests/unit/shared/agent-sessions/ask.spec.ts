@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   askChangeOf,
   isFocusReport,
+  isNavigationKey,
   parseAskReport,
   turnChangeOf,
 } from '../../../../src/agent-sessions/ask'
@@ -90,4 +91,94 @@ describe('isFocusReport', () => {
     expect(isFocusReport('\x1b[O')).toBe(true)
     expect(isFocusReport('y')).toBe(false)
   })
+})
+
+describe('a question report, which a PreToolUse hook writes for AskUserQuestion', () => {
+  const question = (over: Record<string, unknown> = {}) =>
+    report({ event: 'question', notificationType: undefined, message: 'Do you like tea?', ...over })
+
+  it('keeps the options that have a label, and gives a missing description as empty', () => {
+    const parsed = question({
+      options: [
+        { label: 'Yes', description: 'You like tea.' },
+        { label: 'No' },
+        { label: '', description: 'nameless' },
+        { description: 'no label' },
+        'Maybe',
+        null,
+      ],
+    })
+    expect(parsed.options).toEqual([
+      { label: 'Yes', description: 'You like tea.' },
+      { label: 'No', description: '' },
+    ])
+  })
+
+  it('has no options when the hook wrote none or wrote something else', () => {
+    expect(question().options).toEqual([])
+    expect(question({ options: 'Yes' }).options).toEqual([])
+  })
+})
+
+describe('a question report — the ask it raises', () => {
+  const question = (over: Record<string, unknown> = {}) =>
+    report({ event: 'question', notificationType: undefined, message: 'Do you like tea?', ...over })
+
+  it('raises an ask that only an answer ends, with the question, its options and the time', () => {
+    const options = [{ label: 'Yes', description: 'You like tea.' }]
+    expect(askChangeOf(question({ options }))).toEqual({
+      kind: 'set',
+      ask: {
+        message: 'Do you like tea?',
+        since: '2026-10-18T10:00:00.000Z',
+        endsOn: 'answer',
+        options,
+      },
+    })
+  })
+
+  it('leaves options out of the ask when there are none', () => {
+    const change = askChangeOf(question())
+    expect(change.kind === 'set' && 'options' in change.ask).toBe(false)
+  })
+
+  it('does not change the turn', () => {
+    expect(turnChangeOf(question())).toBeNull()
+  })
+})
+
+describe('an answered report, which a PostToolUse hook writes for AskUserQuestion', () => {
+  const answered = report({ event: 'answered', notificationType: undefined })
+
+  it('lifts the ask', () => {
+    expect(askChangeOf(answered)).toEqual({ kind: 'clear' })
+  })
+
+  it('does not change the turn', () => {
+    expect(turnChangeOf(answered)).toBeNull()
+  })
+})
+
+describe('isNavigationKey', () => {
+  it.each([
+    ['\x1b[A'],
+    ['\x1b[B'],
+    ['\x1b[C'],
+    ['\x1b[D'],
+    ['\x1bOA'],
+    ['\x1bOB'],
+    ['\x1bOC'],
+    ['\x1bOD'],
+    ['\t'],
+    ['\x1b[Z'],
+  ])('is true for the arrow, Tab or Shift+Tab %j', (data) => {
+    expect(isNavigationKey(data)).toBe(true)
+  })
+
+  it.each([['\x1b'], ['\r'], ['1'], ['a'], ['\x03'], ['\x1b[I']])(
+    'is false for Esc, Enter, a digit, text and other input %j',
+    (data) => {
+      expect(isNavigationKey(data)).toBe(false)
+    }
+  )
 })

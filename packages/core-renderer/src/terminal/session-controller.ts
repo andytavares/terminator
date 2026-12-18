@@ -3,7 +3,7 @@ import { useWorkspaceStore } from '../stores/workspace.store'
 import { TerminalInstance } from '../components/terminal/TerminalSession'
 import { dispatchNotification } from '../lib/notifications'
 import { latestLineOf } from '../sidebar/screen'
-import { isFocusReport } from '../../../core-shared/src/agent-sessions/ask'
+import { isFocusReport, isNavigationKey } from '../../../core-shared/src/agent-sessions/ask'
 import { parseChoicePrompt, samePrompt } from '../sidebar/choice-prompt'
 import { forgetActivity, recordActivity } from '../home/activity-history'
 import type { ChoicePrompt, PaneSplitDirection } from '../../../core-shared/src/types/index'
@@ -95,8 +95,8 @@ function onBusy(sessionId: string, instance: TerminalInstance): void {
   const stamped = stampActivity(sessionId)
   const store = useSessionStore.getState()
   store.setSessionBusy(sessionId)
-  // Output may redraw a prompt that is up: it stays while the same choice shows.
-  // Busy output never raises one, so an answer's echo can't bring it back; idle does.
+  // A prompt that is up stays through busy output, whether or not the read still sees it (the
+  // screen is mid-redraw). Busy output never raises one, so an answer's echo can't; idle does.
   // The latest line refreshes on the activity stamp's once-a-second beat.
   const shown = store.sessions.get(sessionId)?.choicePrompt ?? null
   if (stamped || shown !== null) {
@@ -105,14 +105,14 @@ function onBusy(sessionId: string, instance: TerminalInstance): void {
     reportingChoicePrompt(sessionId, () =>
       store.setSessionScreen(sessionId, {
         latestLine: latestLineOf(rows, instance.cursorRow()),
-        choicePrompt: samePrompt(shown, read) ? read : null,
+        choicePrompt: samePrompt(shown, read) ? read : shown,
       })
     )
   }
 }
 
 function onInput(sessionId: string, data: string): void {
-  if (isFocusReport(data)) return
+  if (isFocusReport(data) || isNavigationKey(data)) return
   reportingChoicePrompt(sessionId, () => useSessionStore.getState().clearInferredAsk(sessionId))
 }
 

@@ -213,3 +213,18 @@ describe('installing the hook script', () => {
     expect(fs.readdirSync(userData).sort()).toEqual(['claude-hook.cjs', 'session-start-hook.cjs'])
   })
 })
+
+describe('installing the hooks — AskUserQuestion', () => {
+  it('adds PreToolUse, PostToolUse and PostToolUseFailure entries that match only that tool, once', async () => {
+    await install()
+    await install()
+    const hooks = read<{ hooks: Record<string, Array<{ matcher: string; hooks: unknown[] }>> }>()
+      .hooks
+    for (const event of ['PreToolUse', 'PostToolUse', 'PostToolUseFailure']) {
+      expect(hooks[event]).toHaveLength(1)
+      expect(hooks[event][0].matcher).toBe('AskUserQuestion')
+      expect(JSON.stringify(hooks[event][0].hooks)).toContain('claude-hook.cjs')
+    }
+    expect(hooks.Stop[0].matcher).toBe('*')
+  })
+})
