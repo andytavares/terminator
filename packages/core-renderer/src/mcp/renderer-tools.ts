@@ -15,8 +15,13 @@ import { useWorkspaceStore } from '../stores/workspace.store'
 import { useEnvironmentsStore } from '../stores/environments.store'
 import { currentSessionFacts } from '../components/session/useSessionFacts'
 import { environmentRowsOf } from '../components/environments/environment-rows'
-import { globalStartFailure, startWork } from '../components/home/start-work'
-import { startGlobalPrompt } from '../terminal/start-session'
+import {
+  globalStartFailure,
+  startWork,
+  type RunAs,
+  type WorkRequest,
+} from '../components/home/start-work'
+import { startGlobalPrompt, startScratchSession } from '../terminal/start-session'
 import { createTerminalSession } from '../terminal/session-controller'
 import { revealSession } from '../terminal/navigate-to-session'
 import { breakOut } from '../terminal/breakout'
@@ -92,29 +97,62 @@ function openInWindow(sessionId: string): { sessionId: string } {
   return { sessionId }
 }
 
-async function startWorkTool(args: ToolArgs<'start_work'>): Promise<{ sessionId: string | null }> {
-  const { prompt: text, runAs = 'agent', branch } = args
-  if (args.workspace === undefined) {
-    const sessionId = await startGlobalPrompt({ text, runAs })
-    if (sessionId === null) throw new Error(globalStartFailure(text, runAs))
+/** Runs `start` and the id of the session that appeared while it ran; null when none did. */
+async function withOpenedSession<Outcome>(
+  start: () => Promise<Outcome>
+): Promise<[Outcome, string | null]> {
+  const before = new Set(useSessionStore.getState().sessions.keys())
+  const outcome = await start()
+  // shortcut: the starts answer no session id, so the new one is the session that appeared;
+  // a tab opened by hand in the same moment could be taken for it. Return the id from them if that bites.
+  const opened = [...useSessionStore.getState().sessions.keys()].find((id) => !before.has(id))
+  return [outcome, opened ?? null]
+}
+
+/** What Start work is asked for: the prompt, else the branch alone, else the workspace alone. */
+function workRequest(
+  args: ToolArgs<'start_work'>,
+  workspace: Workspace,
+  runAs: RunAs
+): WorkRequest {
+  const { prompt: text, branch } = args
+  if (text !== undefined)
+    return {
+      kind: 'prompt',
+      text,
+      workspace,
+      runAs,
+      newWorktree: branch !== undefined,
+      ...(branch === undefined ? {} : { branch }),
+    }
+  if (branch !== undefined) return { kind: 'branch', branch, workspace, runAs }
+  return { kind: 'workspace', workspace, runAs }
+}
+
+async function startScratchWork(
+  prompt: string | undefined,
+  runAs: RunAs
+): Promise<{ sessionId: string }> {
+  if (runAs === 'terminal') {
+    const [, sessionId] = await withOpenedSession(startScratchSession)
+    if (sessionId === null) throw new Error('The terminal could not be opened.')
     return { sessionId }
   }
+  if (prompt === undefined)
+    throw new Error('start_work needs a prompt or a workspace to start an agent.')
+  const sessionId = await startGlobalPrompt({ text: prompt, runAs })
+  if (sessionId === null) throw new Error(globalStartFailure(prompt, runAs))
+  return { sessionId }
+}
+
+async function startWorkTool(args: ToolArgs<'start_work'>): Promise<{ sessionId: string | null }> {
+  const runAs = args.runAs ?? 'agent'
+  if (args.workspace === undefined) return startScratchWork(args.prompt, runAs)
   const workspace = findWorkspace(args.workspace)
-  const before = new Set(useSessionStore.getState().sessions.keys())
-  const branchPart = branch === undefined ? {} : { branch }
-  const request = {
-    kind: 'prompt',
-    text,
-    workspace,
-    runAs,
-    newWorktree: branch !== undefined,
-  } as const
-  const failure = await startWork({ ...request, ...branchPart })
+  const request = workRequest(args, workspace, runAs)
+  const [failure, sessionId] = await withOpenedSession(() => startWork(request))
   if (failure !== null) throw new Error(failure)
-  // shortcut: startWork answers no session id, so the new one is the session that appeared;
-  // a tab opened by hand in the same moment could be taken for it. Return the id from startWork if that bites.
-  const opened = [...useSessionStore.getState().sessions.keys()].find((id) => !before.has(id))
-  return { sessionId: opened ?? null }
+  return { sessionId }
 }
 
 /** The card whose folder holds `cwd` most closely, in `workspace` when one is named; else Scratch. */

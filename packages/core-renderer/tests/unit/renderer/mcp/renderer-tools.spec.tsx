@@ -5,7 +5,11 @@ import { useWorkspaceStore } from '../../../../src/stores/workspace.store'
 import { useEnvironmentsStore } from '../../../../src/stores/environments.store'
 import { installElectronApi } from '../../../../../test-support/src/electron-api'
 import type { ElectronAPI } from '../../../../../core-shared/src/electron-api/api-type'
-import type { McpAnswer, McpCall } from '../../../../../core-shared/src/mcp/renderer-tools'
+import {
+  RENDERER_TOOLS,
+  type McpAnswer,
+  type McpCall,
+} from '../../../../../core-shared/src/mcp/renderer-tools'
 import type { QuickAction } from '../../../../src/quick-actions/types'
 import type { Environment } from '../../../../../core-shared/src/schemas/environment.schema'
 import {
@@ -24,7 +28,9 @@ const startGlobalPrompt = vi.hoisted(() => vi.fn())
 vi.mock('../../../../src/terminal/start-session', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   startGlobalPrompt,
+  startScratchSession,
 }))
+const startScratchSession = vi.hoisted(() => vi.fn())
 const createTerminalSession = vi.hoisted(() => vi.fn())
 vi.mock('../../../../src/terminal/session-controller', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -256,6 +262,102 @@ describe('answerCall — start_work, in a workspace', () => {
       error: 'No workspace is named work. The workspaces are: terminator, notes.',
     })
     expect(startWork).not.toHaveBeenCalled()
+  })
+})
+
+/** Makes the mocked start open a session with this id, as the real one does in the store. */
+function opensSession(id: string): () => Promise<null> {
+  return async () => {
+    const sessions = new Map(useSessionStore.getState().sessions)
+    sessions.set(id, { ...session, id })
+    useSessionStore.setState({ sessions })
+    return null
+  }
+}
+
+describe('start_work input', () => {
+  const { input } = RENDERER_TOOLS.start_work
+
+  it('takes no arguments at all, and a plain terminal', () => {
+    expect(input.safeParse({}).success).toBe(true)
+    expect(input.safeParse({ runAs: 'terminal' }).success).toBe(true)
+  })
+
+  it('still refuses an empty prompt', () => {
+    expect(input.safeParse({ prompt: '' }).success).toBe(false)
+  })
+})
+
+describe('answerCall — start_work, with no prompt', () => {
+  it('opens the workspace empty and answers the session it opened', async () => {
+    startWork.mockImplementation(opensSession('s-2'))
+    expect(await call('start_work', { workspace: 'terminator' })).toEqual({
+      id: 'c-1',
+      result: { sessionId: 's-2' },
+    })
+    expect(startWork).toHaveBeenCalledWith({
+      kind: 'workspace',
+      workspace: terminator,
+      runAs: 'agent',
+    })
+  })
+
+  it('opens the branch given with nothing said to the agent', async () => {
+    startWork.mockImplementation(opensSession('s-2'))
+    await call('start_work', { workspace: 'terminator', branch: 'fix/bug', runAs: 'terminal' })
+    expect(startWork).toHaveBeenCalledWith({
+      kind: 'branch',
+      branch: 'fix/bug',
+      workspace: terminator,
+      runAs: 'terminal',
+    })
+  })
+})
+
+describe('answerCall — start_work, with no prompt and no workspace', () => {
+  it('opens a plain terminal in Scratch and answers its session id', async () => {
+    startScratchSession.mockImplementation(opensSession('g-2'))
+    expect(await call('start_work', { runAs: 'terminal' })).toEqual({
+      id: 'c-1',
+      result: { sessionId: 'g-2' },
+    })
+    expect(startGlobalPrompt).not.toHaveBeenCalled()
+  })
+
+  it('answers an error when the Scratch terminal did not open', async () => {
+    startScratchSession.mockResolvedValue(undefined)
+    expect(await call('start_work', { runAs: 'terminal' })).toMatchObject({
+      error: 'The terminal could not be opened.',
+    })
+  })
+
+  it.each(['agent', 'claude-terminal'])(
+    'refuses to start %s with no prompt and no workspace',
+    async (runAs) => {
+      expect(await call('start_work', { runAs })).toMatchObject({
+        error: 'start_work needs a prompt or a workspace to start an agent.',
+      })
+      expect(startGlobalPrompt).not.toHaveBeenCalled()
+      expect(startScratchSession).not.toHaveBeenCalled()
+    }
+  )
+})
+
+describe('answerCall — start_work, as a plain terminal with a prompt', () => {
+  it('opens a Scratch terminal and does not type the prompt into it', async () => {
+    startScratchSession.mockImplementation(opensSession('g-3'))
+    expect(await call('start_work', { prompt: 'echo hi', runAs: 'terminal' })).toMatchObject({
+      result: { sessionId: 'g-3' },
+    })
+    expect(startGlobalPrompt).not.toHaveBeenCalled()
+  })
+
+  it('starts the prompt in the workspace as it does for any session type', async () => {
+    startWork.mockResolvedValue(null)
+    await call('start_work', { prompt: 'echo hi', runAs: 'terminal', workspace: 'notes' })
+    expect(startWork).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'prompt', text: 'echo hi', runAs: 'terminal' })
+    )
   })
 })
 

@@ -2531,7 +2531,7 @@
   },
   {
     "name": "start_work",
-    "description": "Starts work on a prompt in Terminator, as Start work on Home does.",
+    "description": "Starts work in Terminator, as Start work on Home does: on a prompt, or with no prompt opens the session empty.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -2547,14 +2547,13 @@
         },
         "runAs": {
           "type": "string",
-          "enum": ["agent", "claude-terminal"]
+          "enum": ["agent", "claude-terminal", "terminal"]
         },
         "branch": {
           "type": "string",
           "minLength": 1
         }
       },
-      "required": ["prompt"],
       "additionalProperties": false
     },
     "annotations": {
