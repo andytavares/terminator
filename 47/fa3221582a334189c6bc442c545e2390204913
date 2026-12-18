@@ -1,0 +1,23 @@
+packages/extension-sdk/package.json
+  s_ab2b506164ad1e::t_3c92ce7669df95 45
+package.json
+  s_ab2b506164ad1e::t_3c92ce7669df95 129
+package-lock.json
+  s_ab2b506164ad1e::t_7f9891aff98c72 75,6347-6349,6357,6364-6366,13020-13022,21274-21276,21282-21283,21301,21353-21355,21363-21365,21380-21382,21397-21399,21414-21416,21431-21433,21448-21450,21465-21467,21485-21487,21505-21507,21525-21527,21545-21547,21565-21567,21585-21587,21602-21604,21619-21621,21636-21638,21642,21652-21667,22328
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "47fa3221582a334189c6bc442c545e2390204913",
+  "prompts": {},
+  "sessions": {
+    "s_ab2b506164ad1e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "19243700-49b2-463b-9571-53a48604b8d9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
