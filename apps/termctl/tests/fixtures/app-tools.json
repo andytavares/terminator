@@ -2546,6 +2546,7 @@
           "minLength": 1
         },
         "runAs": {
+          "description": "'terminal' opens a plain shell and takes no prompt",
           "type": "string",
           "enum": ["agent", "claude-terminal", "terminal"]
         },

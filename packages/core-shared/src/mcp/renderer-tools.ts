@@ -16,7 +16,10 @@ export const RENDERER_TOOLS = {
     input: z.object({
       prompt: z.string().min(1).optional(),
       workspace: z.string().min(1).optional().describe('Workspace name or id'),
-      runAs: z.enum(['agent', 'claude-terminal', 'terminal']).optional(),
+      runAs: z
+        .enum(['agent', 'claude-terminal', 'terminal'])
+        .optional()
+        .describe("'terminal' opens a plain shell and takes no prompt"),
       branch: z.string().min(1).optional(),
     }),
   },

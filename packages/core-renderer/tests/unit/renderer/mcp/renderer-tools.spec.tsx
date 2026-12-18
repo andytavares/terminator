@@ -344,20 +344,14 @@ describe('answerCall — start_work, with no prompt and no workspace', () => {
 })
 
 describe('answerCall — start_work, as a plain terminal with a prompt', () => {
-  it('opens a Scratch terminal and does not type the prompt into it', async () => {
-    startScratchSession.mockImplementation(opensSession('g-3'))
-    expect(await call('start_work', { prompt: 'echo hi', runAs: 'terminal' })).toMatchObject({
-      result: { sessionId: 'g-3' },
+  it.each([{}, { workspace: 'notes' }])('refuses it and opens nothing (%o)', async (where) => {
+    expect(
+      await call('start_work', { prompt: 'echo hi', runAs: 'terminal', ...where })
+    ).toMatchObject({
+      error: 'A plain terminal takes no prompt. Leave the prompt out, or pick another runAs.',
     })
-    expect(startGlobalPrompt).not.toHaveBeenCalled()
-  })
-
-  it('starts the prompt in the workspace as it does for any session type', async () => {
-    startWork.mockResolvedValue(null)
-    await call('start_work', { prompt: 'echo hi', runAs: 'terminal', workspace: 'notes' })
-    expect(startWork).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: 'prompt', text: 'echo hi', runAs: 'terminal' })
-    )
+    expect(startScratchSession).not.toHaveBeenCalled()
+    expect(startWork).not.toHaveBeenCalled()
   })
 })
 

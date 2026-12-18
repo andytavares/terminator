@@ -683,7 +683,7 @@ Examples of what Claude can do:
 - Show an alert in **Needs you** and send a notification: `alert`. An alert with buttons needs a message, so a button never comes without its steps.
 - Hand you a step it can't do itself, such as merging a pull request: `create_handoff`. See [Handoffs](#handoffs).
 - List and stop environments in any worktree: `list_environments`, `stop_environment`, `stop_all_environments`.
-- Start work on a prompt, or with no prompt open the session empty, as **Start work** does; it can also open a plain terminal: `start_work`.
+- Start work on a prompt, or with no prompt open the session empty, as **Start work** does; it can also open a plain terminal, which takes no prompt: `start_work`.
 - Open a terminal tab in a folder, and run a command in it: `open_terminal`.
 - Show a session, or move it into its own window: `open_session`, `open_in_window`.
 - List and run quick actions: `list_quick_actions`, `run_quick_action`.

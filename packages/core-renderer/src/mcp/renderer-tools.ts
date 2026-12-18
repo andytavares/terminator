@@ -147,6 +147,10 @@ async function startScratchWork(
 
 async function startWorkTool(args: ToolArgs<'start_work'>): Promise<{ sessionId: string | null }> {
   const runAs = args.runAs ?? 'agent'
+  if (runAs === 'terminal' && args.prompt !== undefined)
+    throw new Error(
+      'A plain terminal takes no prompt. Leave the prompt out, or pick another runAs.'
+    )
   if (args.workspace === undefined) return startScratchWork(args.prompt, runAs)
   const workspace = findWorkspace(args.workspace)
   const request = workRequest(args, workspace, runAs)
