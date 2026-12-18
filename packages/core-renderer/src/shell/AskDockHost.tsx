@@ -1,10 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { create } from 'zustand'
 import { AskDock, type AskDockAnswer } from '@terminator/extension-ui'
-import { useExtensionRegistry } from '../extensions/registry'
 import { useSettingsPanel } from '../stores/settings-panel.store'
-import { useDeskSelection } from '../components/home/desk-selection'
-import { useHomeView } from '../components/home/home-view'
+import { useShownInMain } from '../components/sidebar/useShownInMain'
+import { useSessionStore } from '../stores/session.store'
 import { useDeskModel } from '../components/home/useDeskModel'
 import { openAsk, runAskAction } from '../components/home/desk-actions'
 import { SnoozeMenu } from '../components/home/SnoozeMenu'
@@ -15,7 +14,6 @@ import type { DeskAsk } from '../home/core-asks'
 import type { WorkThread } from '../home/work-threads'
 import './AskDockHost.css'
 
-const HOME_TAB_ID = 'core.home'
 const CHOICE_ACTION = /^choice-(\d+)$/
 const ANSWER_KEY = /^[1-9]$/
 
@@ -27,29 +25,25 @@ export function focusAskDock(): boolean {
   return useDockFocus.getState().focus?.() ?? false
 }
 
-/** The oldest open ask, at the foot of the stage, or of Settings while Settings hides the stage.
- * Home's Today shows its own asks, so the dock stays away while Today shows. */
-export function AskDockHost({ overSettings = false }: { overSettings?: boolean }) {
+/** The open ask of the terminal on screen, at the foot of the stage. An ask from another session
+ * stays in Home, the Inbox and Alerts, so the dock never shows one the operator cannot see. */
+export function AskDockHost() {
   const settingsOpen = useSettingsPanel((s) => s.section !== null)
-  const onHome = useExtensionRegistry((s) => s.activeGlobalTabId === HOME_TAB_ID)
-  const homeShowsToday = useHomeShowsToday()
-  if (settingsOpen !== overSettings) return null
-  if (!overSettings && onHome && homeShowsToday) return null
-  return <OldestAsk />
-}
-
-/** Home shows Today, with its asks, unless a task page or another view replaces it. */
-function useHomeShowsToday(): boolean {
-  const taskOpen = useDeskSelection((s) => s.openThreadKey !== null)
-  const view = useHomeView((s) => s.view)
-  return !taskOpen && view === 'desk'
+  const sessionId = useShownInMain()?.sessionId ?? null
+  // An agent tab docks its own asks above its composer.
+  const agentTab = useSessionStore((s) => s.sessions.get(sessionId ?? '')?.surface === 'agent')
+  if (settingsOpen || sessionId === null || agentTab) return null
+  return <SessionAsk sessionId={sessionId} />
 }
 
 const bySince = (a: DeskAsk, b: DeskAsk): number => Date.parse(a.since) - Date.parse(b.since)
 
-function OldestAsk(): React.JSX.Element | null {
+function SessionAsk({ sessionId }: { sessionId: string }): React.JSX.Element | null {
   const { asks, threads, now } = useDeskModel()
-  const open = useMemo(() => asks.filter((ask) => ask.kind === 'answer').sort(bySince), [asks])
+  const open = useMemo(
+    () => asks.filter((ask) => ask.kind === 'answer' && ask.sessionId === sessionId).sort(bySince),
+    [asks, sessionId]
+  )
   if (open.length === 0) return null
   return <ShownAsk ask={open[0]} moreCount={open.length - 1} threads={threads} now={now} />
 }
