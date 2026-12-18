@@ -1,0 +1,26 @@
+scripts/workflow-lint.mjs
+  s_ab2b506164ad1e::t_65d20c134251ac 200-206
+  s_ab2b506164ad1e::t_730f77eb3a7fbc 282-283
+  s_ab2b506164ad1e::t_ada428b7e0204d 281
+  s_ab2b506164ad1e::t_ade83b400e385d 284
+tests/unit/scripts/workflow-lint.spec.ts
+  s_ab2b506164ad1e::t_29ce264bfe3b31 138-145
+.github/workflows/ci.yml
+  s_ab2b506164ad1e::t_54f40bf8ef8040 47-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bdc277fdfb90d5a67e50c780f00d16f9510362f2",
+  "prompts": {},
+  "sessions": {
+    "s_ab2b506164ad1e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "19243700-49b2-463b-9571-53a48604b8d9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
