@@ -16,7 +16,6 @@ import { WorkspaceSettings } from './WorkspaceSettings'
 import { ExtensionsSection } from './ExtensionsSection'
 import { useWorkspaceStore } from '../../stores/workspace.store'
 import { recordUse } from '../../usage/record'
-import { AskDockHost } from '../../shell/AskDockHost'
 import type { SettingsSection as Section } from '../../stores/settings-panel.store'
 import '@terminator/extension-ui/settings-fields.css'
 import './SettingsPanel.css'
@@ -55,7 +54,6 @@ export function SettingsPanel({
           <SectionContent section={section} workspaceId={activeWorkspaceId} query={query} />
         </div>
       </div>
-      <AskDockHost overSettings />
     </section>
   )
 }
