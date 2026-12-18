@@ -83,7 +83,7 @@ function hookOptionOf(choice: ChoiceOption, options: readonly AskOption[]): AskO
 
 /** The screen's numbered choices, labelled as the question hook named them; the hook's alone when
  * the screen shows none. A screen choice the hook did not name (a later tab) keeps its own label. */
-export function choicesOf(facts: SessionFacts): ChoiceOption[] {
+function choicesOf(facts: SessionFacts): ChoiceOption[] {
   const options = facts.askOptions
   const onScreen = facts.choicePrompt?.options ?? []
   if (onScreen.length === 0)

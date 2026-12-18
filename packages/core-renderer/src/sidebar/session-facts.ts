@@ -144,6 +144,13 @@ function liveFacts(session: TerminalSession) {
     askedAt: askedAtOf(session),
     latestLine: session.latestLine ?? '',
     choicePrompt: session.choicePrompt ?? null,
+    ...hookAskFacts(session),
+  }
+}
+
+/** What the agent's hook said it asks: the message, and the options of a question. */
+function hookAskFacts(session: TerminalSession): Pick<SessionFacts, 'askMessage' | 'askOptions'> {
+  return {
     askMessage: session.agentAsk?.message ?? null,
     askOptions: session.agentAsk?.options ?? [],
   }

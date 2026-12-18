@@ -95,9 +95,14 @@ export function answersOf(ask: DeskAsk): AskDockAnswer[] {
     const choice = CHOICE_ACTION.exec(action.id)
     if (!choice) return []
     const number = Number(choice[1])
-    const description = ask.choices?.find((c) => c.number === number)?.description
-    return [{ number, label: action.label, ...(description ? { description } : {}) }]
+    return [{ number, label: action.label, ...descriptionOf(ask, number) }]
   })
+}
+
+/** What the agent said a choice means, when its question hook named it. */
+function descriptionOf(ask: DeskAsk, number: number): { description?: string } {
+  const description = ask.choices?.find((choice) => choice.number === number)?.description
+  return description ? { description } : {}
 }
 
 /** Answers as Home's row does: the choice runs, and an answer that ends the ask marks it done. */
