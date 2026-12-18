@@ -26,7 +26,9 @@ import { useDeskModel } from '../home/useDeskModel'
 import { compactAge } from '../home/thread-format'
 import { StateGlyph } from '../home/StateGlyph'
 import { SnoozeMenu } from '../home/SnoozeMenu'
-import { settleWithUndo } from '../home/InFlightMenu'
+import { InFlightMenu, settleWithUndo, useWorkMenu } from '../home/InFlightMenu'
+import { RenameField } from '../home/RenameField'
+import { useTaskRename, type TaskRename } from '../home/useTaskRename'
 import { carryThread, useDraggedThread } from '../home/thread-drag'
 import { useWorkMarks } from '../../home/work-marks'
 import { askingLaneOf } from '../../home/ask-threads'
@@ -57,6 +59,7 @@ import { threadStandsForShown } from '../../sidebar/shown-in-main'
 import { useAsksOnHome } from '../home/asks-on-home'
 import { InboxControls, type Repo, type SelectWorkspaceTab } from './InboxControls'
 import type { WorkThread } from '../../home/work-threads'
+import '../home/InFlight.css'
 import './InboxSidebar.css'
 
 const MINUTE_MS = 60_000
@@ -469,24 +472,49 @@ function OpenButton({ thread, ask, title, children }: OpenButtonProps): React.JS
   )
 }
 
-function InboxCard({ thread, now, marks, settled = false }: CardProps): React.JSX.Element {
-  const held = useDraggedThread((s) => s.thread?.key === thread.key)
+interface CardOpenAreaProps {
+  thread: WorkThread
+  rename: TaskRename
+}
+
+/** The open button, or the title field while renaming: a field cannot sit inside a button. */
+function CardOpenArea({ thread, rename }: CardOpenAreaProps): React.JSX.Element {
   const openInApp = useOpenInApp(thread)
   const line = terminalLineOf(thread)
+  if (rename.renaming) {
+    return (
+      // The field keeps the native menu, for paste; the card's work menu stays shut.
+      <div className="inbox-card__open" onContextMenu={(e) => e.stopPropagation()}>
+        <RenameField thread={thread} onRename={rename.finish} onCancelRename={rename.cancel} />
+      </div>
+    )
+  }
+  return (
+    <OpenButton thread={thread} title={openTitleOf(thread, line, openInApp)}>
+      <CardBody thread={thread} line={line} />
+    </OpenButton>
+  )
+}
+
+function InboxCard({ thread, now, marks, settled = false }: CardProps): React.JSX.Element {
+  const held = useDraggedThread((s) => s.thread?.key === thread.key)
   const pinned = thread.key in marks.pinned
   const current = useShownHere(thread)
+  const workMenu = useWorkMenu()
+  const rename = useTaskRename(thread)
   return (
     <li
       className={cardClass({ pinned, held, ask: false, current })}
       aria-label={thread.title}
       aria-current={current || undefined}
+      onContextMenu={workMenu.openWorkMenu}
     >
-      <OpenButton thread={thread} title={openTitleOf(thread, line, openInApp)}>
-        <CardBody thread={thread} line={line} />
-      </OpenButton>
+      <CardOpenArea thread={thread} rename={rename} />
       <div className="inbox-card__end">
         <CardAge thread={thread} now={now} pinned={pinned} />
-        <CardActions thread={thread} now={now} pinned={pinned} settled={settled} />
+        <CardActions thread={thread} now={now} pinned={pinned} settled={settled}>
+          <InFlightMenu thread={thread} onStartRename={rename.begin} workMenu={workMenu} />
+        </CardActions>
       </div>
       <ThreadEnvironmentLine thread={thread} />
       <ThreadHandoffLine thread={thread} />
@@ -628,7 +656,18 @@ function SettleOrRestore({ thread, settled }: { thread: WorkThread; settled: boo
   return <IconButton size="sm" icon={Check} label="Settle" onClick={() => settleWithUndo(thread)} />
 }
 
-function CardActions({ thread, now, pinned, settled = false }: PinnedCardProps): React.JSX.Element {
+interface CardActionsProps extends PinnedCardProps {
+  /** Extra controls after the built-in ones, such as the work menu. */
+  children?: React.ReactNode
+}
+
+function CardActions({
+  thread,
+  now,
+  pinned,
+  settled = false,
+  children,
+}: CardActionsProps): React.JSX.Element {
   const marks = useWorkMarks.getState
   return (
     <div className="inbox-card__actions">
@@ -643,6 +682,7 @@ function CardActions({ thread, now, pinned, settled = false }: PinnedCardProps):
       <OpenInAppButton thread={thread} />
       <SnoozeButton threadKey={thread.key} now={now} />
       <SettleOrRestore thread={thread} settled={settled} />
+      {children}
     </div>
   )
 }

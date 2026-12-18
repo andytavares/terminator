@@ -120,6 +120,7 @@ The sidebar has a second mode, **Inbox**. It lists your work as cards in place o
 - **Open:** Click a card or press `Enter` to show its most recent terminal. Work with no open terminal resumes its ended conversation when it can. Otherwise it opens the view that owns it, such as its Foundry order, or else its task drawer on Home. The drawer's first button is **Open terminal**, **Resume session** or **New terminal**, which opens a terminal on the work's branch. Each lane row has the same choice.
 - **Open in Foundry:** A card whose work is a Foundry order has a Foundry button. It opens that order in Foundry. The same item is on the row menu on Home, in the task drawer and on the branch's menu in the tree.
 - **Settle:** Hover a card and click **Settle** when you are done with it. The toast has **Undo**. The card moves into **N settled** at the bottom, which starts folded. A settled card comes back to the top when its agent ends a turn or asks something. Hover a card you settled or snoozed and click **Restore** to bring it back now.
+- **Work menu:** Hover a card and click **⋯**, or right-click the card, for **Rename…**, **Add to task…**, **Mark done**, **Archive** and the other actions a row has on Home. **Rename…** edits the title on the card. **Mark done** or **Archive** moves a settled card to **Archived tasks** on Home.
 - **Snooze:** Click the alarm clock and choose **1 hour**, **This afternoon** or **Tomorrow**. The card is settled until then, and shows the time it comes back in place of its age.
 - **Attach to an agent:** Drag a card onto an agent tab's text box to attach the card's sessions as context (see [Attach sessions and cite replies](#attach-sessions-and-cite-replies)). A card with no session, such as a ticket or a pull request, adds its title, ticket and links to your message as text. When an agent tab is on screen, the card also has **Attach to ‹tab›**.
 - **Pin:** Click the pin. A pinned card stays at the top, under the work that needs you, and never settles on its own.
@@ -422,7 +423,7 @@ Every surface draws a task's state with the same five shapes, so you can tell th
 
 A hollow, dashed **Needs you** is a guess. Terminator saw a sign that an agent is waiting, but the agent did not say so. The row and the task drawer name the sign, for example "Inferred: a numbered choice is on screen". It sits in the queue below the reported questions. A missed question leaves an agent waiting for good, while a false one costs a glance. It goes away when the agent prints again or you type into its terminal. It turns solid if Claude Code then reports it.
 
-No timer changes a task's state. Only you mark a task done or archive it. A task with no activity for 24 hours settles: it leaves the list until something happens on it, and **Settled (N)** lists it.
+You mark a task done or archive it yourself, and two timers move a task on their own. A task with no activity for 24 hours settles: it leaves the list until something happens on it, and **Settled (N)** lists it. A settled task with no sessions that stays that way for 30 days is archived. It shows under **Archived tasks**, where **Restore** brings it back. A pinned task is never archived this way.
 
 #### Needs you
 

@@ -113,6 +113,8 @@ test('an Inbox card dragged onto an agent tab attaches its terminal as context',
   await showInbox(page)
   // The card is named by its branch. Its terminal line names whichever session printed last.
   const mainCard = page.getByRole('list', { name: 'Inbox' }).getByRole('listitem', { name: 'main' })
+  // Hover first: the card's action row shows on hover and narrows the open area the drag starts on.
+  await mainCard.hover()
   await mainCard.locator('.inbox-card__open').dragTo(page.locator('.agent-composer'))
   await expect(page.locator('.agent-context-chip')).toContainText('terminal output')
 })
