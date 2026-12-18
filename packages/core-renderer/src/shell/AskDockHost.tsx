@@ -93,7 +93,10 @@ function ShownAsk({ ask, moreCount, threads, now }: ShownAskProps): React.JSX.El
 export function answersOf(ask: DeskAsk): AskDockAnswer[] {
   return ask.actions.flatMap((action) => {
     const choice = CHOICE_ACTION.exec(action.id)
-    return choice ? [{ number: Number(choice[1]), label: action.label }] : []
+    if (!choice) return []
+    const number = Number(choice[1])
+    const description = ask.choices?.find((c) => c.number === number)?.description
+    return [{ number, label: action.label, ...(description ? { description } : {}) }]
   })
 }
 

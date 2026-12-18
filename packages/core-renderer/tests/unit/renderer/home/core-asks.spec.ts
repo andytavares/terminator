@@ -204,3 +204,48 @@ describe('coreAsksFrom: told or guessed', () => {
     expect(told.inferred).toBeUndefined()
   })
 })
+
+const tea = [
+  { label: 'Yes', description: 'You like tea.' },
+  { label: 'No', description: "You don't like tea." },
+]
+const asked = (patch: Partial<Parameters<typeof fact>[0]>) =>
+  coreAsksFrom([fact({ state: 'awaiting-input', askOptions: tea, ...patch })], titles)[0]
+
+describe('coreAsksFrom: the question hook names the answers', () => {
+  it('shows the label alone where the screen joined its description onto it', () => {
+    const ask = asked({
+      choicePrompt: {
+        question: 'Do you like tea?',
+        options: [
+          { number: 1, label: 'Yes You like tea.' },
+          { number: 2, label: "No You don't like tea." },
+          { number: 3, label: 'Type something else.' },
+        ],
+      },
+    })
+    expect(ask.choices).toEqual([
+      { number: 1, label: 'Yes', description: 'You like tea.' },
+      { number: 2, label: 'No', description: "You don't like tea." },
+      { number: 3, label: 'Type something else.' },
+    ])
+    expect(ask.actions.map((a) => a.label)).toEqual(['Yes', 'No', 'Type something else.', 'Reply'])
+  })
+})
+
+describe('coreAsksFrom: the hook names only what it asked', () => {
+  it("keeps the screen's own label when it is not the hook's option, as on a later tab", () => {
+    const ask = asked({
+      choicePrompt: { question: 'Milk?', options: [{ number: 1, label: 'Oat' }] },
+    })
+    expect(ask.choices).toEqual([{ number: 1, label: 'Oat' }])
+  })
+
+  it("numbers the hook's options when the screen shows no prompt", () => {
+    const ask = asked({ choicePrompt: null })
+    expect(ask.choices).toEqual([
+      { number: 1, label: 'Yes', description: 'You like tea.' },
+      { number: 2, label: 'No', description: "You don't like tea." },
+    ])
+  })
+})

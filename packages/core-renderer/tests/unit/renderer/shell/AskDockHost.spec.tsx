@@ -6,7 +6,8 @@ import { fact } from '../sidebar/fixtures/facts'
 import { resetStore } from '../../../../../test-support/src/renderer-stores'
 import { installElectronApi } from '../../../../../test-support/src/electron-api'
 import type { SessionFacts } from '../../../../src/sidebar/session-facts'
-import { AskDockHost } from '../../../../src/shell/AskDockHost'
+import { AskDockHost, answersOf } from '../../../../src/shell/AskDockHost'
+import { coreAsksFrom } from '../../../../src/home/core-asks'
 import { useKeyboardShortcuts } from '../../../../src/hooks/useKeyboardShortcuts'
 import { useExtensionRegistry } from '../../../../src/extensions/registry'
 import { useHomeFeedStore } from '../../../../src/stores/home-feed.store'
@@ -186,5 +187,21 @@ describe('AskDockHost — ⌘⇧A', () => {
     expect(screen.getByRole('region', { name: 'Create BoardScreen.tsx?' }).matches(':focus')).toBe(
       true
     )
+  })
+})
+
+describe('answersOf: what each answer key says', () => {
+  it('carries the option description for the key to show on hover', () => {
+    const [ask] = coreAsksFrom(
+      [
+        fact({
+          state: 'awaiting-input',
+          askOptions: [{ label: 'Yes', description: 'You like tea.' }],
+          choicePrompt: { question: 'Tea?', options: [{ number: 1, label: 'Yes You like tea.' }] },
+        }),
+      ],
+      new Map()
+    )
+    expect(answersOf(ask)).toEqual([{ number: 1, label: 'Yes', description: 'You like tea.' }])
   })
 })

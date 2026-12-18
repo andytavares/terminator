@@ -1,6 +1,7 @@
 import type { HomeAsk, Sourced } from '../../../core-shared/src/schemas/home-feed.schema'
 import type { ChangeStats } from '../../../core-shared/src/schemas/git.schema'
 import type { ChoiceOption } from '../../../core-shared/src/types/index'
+import type { AskOption } from '../../../core-shared/src/agent-sessions/ask'
 import type { IssueTitles } from '../sidebar/session-filter'
 import type { SessionFacts } from '../sidebar/session-facts'
 import { REVEAL_SESSION_COMMAND } from '@terminator/extension-sdk/plain'
@@ -74,8 +75,31 @@ function baseAsk(facts: SessionFacts, titles: IssueTitles): Omit<DeskAsk, 'id' |
   }
 }
 
+/** The hook's option a screen choice shows: the screen joins its description onto its label. */
+function hookOptionOf(choice: ChoiceOption, options: readonly AskOption[]): AskOption | undefined {
+  const option = options[choice.number - 1]
+  return option !== undefined && choice.label.startsWith(option.label) ? option : undefined
+}
+
+/** The screen's numbered choices, labelled as the question hook named them; the hook's alone when
+ * the screen shows none. A screen choice the hook did not name (a later tab) keeps its own label. */
+export function choicesOf(facts: SessionFacts): ChoiceOption[] {
+  const options = facts.askOptions
+  const onScreen = facts.choicePrompt?.options ?? []
+  if (onScreen.length === 0)
+    return options.map((o, index) => ({
+      number: index + 1,
+      label: o.label,
+      description: o.description,
+    }))
+  return onScreen.map((choice) => {
+    const option = hookOptionOf(choice, options)
+    return option ? { ...choice, label: option.label, description: option.description } : choice
+  })
+}
+
 function answerAsk(facts: SessionFacts, titles: IssueTitles): DeskAsk {
-  const choices = facts.choicePrompt?.options ?? []
+  const choices = choicesOf(facts)
   const picks = choices.map((c) => ({ id: `choice-${c.number}`, label: c.label }))
   const askedAt = facts.askedAt ?? facts.lastActivityAt
   return {

@@ -5,6 +5,7 @@ const SIGNALS = {
   latestLine: '',
   choicePrompt: null,
   askMessage: null,
+  askOptions: [],
   askInferred: false,
   askSignal: null,
   runningFrom: null,
