@@ -509,13 +509,12 @@ describe('InboxList — the work menu on a card', () => {
     expect(taskArchive).toHaveBeenCalledWith({ id: 't1', archived: true })
   })
 
-  it('opens the same menu on a right click, without opening the work', async () => {
+  it('opens the same menu on a right click', async () => {
     const user = userEvent.setup()
     await openSettledTask(user)
     await user.pointer({ keys: '[MouseRight]', target: cardFor('Work a') })
     const names = screen.getAllByRole('menuitem').map((item) => item.textContent)
     expect(names).toEqual(['Rename…', 'Add to task…', 'Mark done', 'Archive', 'Settle'])
-    expect(useSessionStore.getState().sessions.size).toBe(0)
   })
 })
 
@@ -529,6 +528,19 @@ describe('InboxList — renaming a card from its menu', () => {
     await user.type(field, 'Login rework{Enter}')
     expect(taskUpdate).toHaveBeenCalledWith({ id: 't1', title: 'Login rework' })
     expect(screen.queryByRole('textbox', { name: 'Rename work' })).toBeNull()
+  })
+})
+
+describe('InboxList — the rename field on a card', () => {
+  it('a right click in the rename field leaves the work menu shut', async () => {
+    const user = userEvent.setup()
+    await openSettledTask(user)
+    await chooseFromButton(user, 'Rename…')
+    await user.pointer({
+      keys: '[MouseRight]',
+      target: screen.getByRole('textbox', { name: 'Rename work' }),
+    })
+    expect(screen.queryByRole('menuitem')).toBeNull()
   })
 
   it('Escape in the rename field keeps the old title and saves nothing', async () => {

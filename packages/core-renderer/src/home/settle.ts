@@ -5,10 +5,6 @@ import type { WorkThread } from './work-threads'
  * @internal */
 export const AUTO_SETTLE_AFTER_MS = 24 * 60 * 60 * 1000
 
-/** A settled stored task with no sessions that stays quiet this long archives itself.
- * @internal */
-export const AUTO_ARCHIVE_AFTER_MS = 30 * AUTO_SETTLE_AFTER_MS
-
 /** What the operator did to each thread, by work key. */
 export interface WorkMarks {
   /** When each thread was settled by hand. */
@@ -25,12 +21,10 @@ export interface WorkMarks {
 export const isKeptAside = (thread: WorkThread): boolean =>
   thread.archived || (thread.state === 'done' && thread.taskId !== null)
 
-/** When the thread last moved: its last activity or its last Restore, whichever is later. */
-const quietSince = (thread: WorkThread, marks: WorkMarks): number =>
-  Math.max(thread.lastActivity, marks.restored[thread.key] ?? 0)
-
+/** Quiet for a day since its last activity or its last Restore, whichever is later. */
 function quietForADay(thread: WorkThread, marks: WorkMarks, now: number): boolean {
-  return thread.state !== 'needs-you' && now - quietSince(thread, marks) >= AUTO_SETTLE_AFTER_MS
+  const quietSince = Math.max(thread.lastActivity, marks.restored[thread.key] ?? 0)
+  return thread.state !== 'needs-you' && now - quietSince >= AUTO_SETTLE_AFTER_MS
 }
 
 /** Settled by hand, snoozed, or quiet for a day; never pinned or kept-aside work, nor an unanswered ask on its own. */
@@ -41,19 +35,14 @@ export function isSettled(thread: WorkThread, marks: WorkMarks, now: number): bo
   return quietForADay(thread, marks, now)
 }
 
-/** The stored tasks to archive: settled, with no session, and quiet for 30 days. */
-export function quietTaskIds(
+/** The stored tasks that are settled and have no session, open or closed. */
+export function idleTaskIds(
   threads: readonly WorkThread[],
   marks: WorkMarks,
   now: number
 ): string[] {
   return threads.flatMap((t) =>
-    t.taskId !== null &&
-    t.sessions.length === 0 &&
-    isSettled(t, marks, now) &&
-    now - quietSince(t, marks) >= AUTO_ARCHIVE_AFTER_MS
-      ? [t.taskId]
-      : []
+    t.taskId !== null && t.sessions.length === 0 && isSettled(t, marks, now) ? [t.taskId] : []
   )
 }
 

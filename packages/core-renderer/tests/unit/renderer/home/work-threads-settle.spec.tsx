@@ -8,6 +8,7 @@ import {
 } from '../../../../src/components/home/useWorkThreads'
 import { useTaskStore } from '../../../../src/stores/task.store'
 import { useWorkMarks } from '../../../../src/home/work-marks'
+import { useIdleTasks } from '../../../../src/home/idle-tasks'
 import { AUTO_SETTLE_AFTER_MS } from '../../../../src/home/settle'
 import type { WorkThread, WorkThreadInput } from '../../../../src/home/work-threads'
 import { fact } from '../sidebar/fixtures/facts'
@@ -81,30 +82,48 @@ describe('useWakeOnActivity', () => {
   })
 })
 
-describe('useWorkThreads — a quiet stored task', () => {
-  const DAY_MS = AUTO_SETTLE_AFTER_MS
-  const taskMadeDaysAgo = (id: string, days: number) => ({
-    id,
-    title: id,
-    lanes: [],
-    ticket: null,
-    focus: false,
-    doneAt: null,
-    createdAt: new Date(Date.now() - days * DAY_MS).toISOString(),
-    archivedAt: null,
+const DAY_MS = AUTO_SETTLE_AFTER_MS
+const taskMadeDaysAgo = (id: string, days: number) => ({
+  id,
+  title: id,
+  lanes: [],
+  ticket: null,
+  focus: false,
+  doneAt: null,
+  createdAt: new Date(Date.now() - days * DAY_MS).toISOString(),
+  archivedAt: null,
+})
+const stubArchive = () => {
+  const archive = vi.fn(async ({ id }: { id: string }) => ({
+    data: { ...taskMadeDaysAgo(id, 40), archivedAt: new Date().toISOString() },
+  }))
+  vi.stubGlobal('electronAPI', { tasks: { archive } })
+  return archive
+}
+
+describe('useWorkThreads — a settled task with no sessions', () => {
+  beforeEach(() => {
+    useIdleTasks.setState({ since: {} })
+    return () => vi.unstubAllGlobals()
   })
 
-  it('archives a task with no sessions after 40 quiet days, and leaves a 5-day-old one', async () => {
-    const archive = vi.fn(async ({ id }: { id: string }) => ({
-      data: { ...taskMadeDaysAgo(id, 40), archivedAt: new Date().toISOString() },
-    }))
-    vi.stubGlobal('electronAPI', { tasks: { archive } })
-    useTaskStore.setState({
-      tasks: [taskMadeDaysAgo('old-task', 40), taskMadeDaysAgo('new-task', 5)],
-    })
+  it('starts the 30 days when it is first seen idle, not when the task was made', async () => {
+    const archive = stubArchive()
+    useTaskStore.setState({ tasks: [taskMadeDaysAgo('old-task', 40)] })
     renderHook(() => useWorkThreads())
+    await waitFor(() => expect(useIdleTasks.getState().since['old-task']).toBeDefined())
+    expect(archive).not.toHaveBeenCalled()
+  })
+
+  it('archives a task idle for 30 days once, however many screens read the threads', async () => {
+    const archive = stubArchive()
+    useTaskStore.setState({
+      tasks: [taskMadeDaysAgo('old-task', 40), taskMadeDaysAgo('new-task', 40)],
+    })
+    const since = { 'old-task': Date.now() - 31 * DAY_MS, 'new-task': Date.now() - 5 * DAY_MS }
+    useIdleTasks.setState({ since })
+    renderHook(() => [useWorkThreads(), useWorkThreads()])
     await waitFor(() => expect(archive).toHaveBeenCalledWith({ id: 'old-task', archived: true }))
     expect(archive).toHaveBeenCalledTimes(1)
-    vi.unstubAllGlobals()
   })
 })

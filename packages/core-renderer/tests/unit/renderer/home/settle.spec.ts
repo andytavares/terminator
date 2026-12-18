@@ -1,9 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import {
-  AUTO_ARCHIVE_AFTER_MS,
   AUTO_SETTLE_AFTER_MS,
   isSettled,
-  quietTaskIds,
+  idleTaskIds,
   wokenKeys,
   type WorkMarks,
 } from '../../../../src/home/settle'
@@ -67,16 +66,17 @@ const bareTask = (id: string, quietDays: number, patch: Partial<WorkThread> = {}
     ...patch,
   })
 const idsOf = (threads: WorkThread[], marks: WorkMarks = noMarks): string[] =>
-  quietTaskIds(threads, marks, LATER)
+  idleTaskIds(threads, marks, LATER)
 
-describe('quietTaskIds', () => {
-  it('names a settled stored task with no sessions once it has been quiet for 30 days', () => {
-    expect(AUTO_ARCHIVE_AFTER_MS).toBe(30 * DAY)
-    expect(idsOf([bareTask('old', 31), bareTask('exactly', 30)])).toEqual(['old', 'exactly'])
+describe('idleTaskIds', () => {
+  it('names each settled stored task that has no sessions', () => {
+    const settledByHand = bareTask('by-hand', 0)
+    const marks = { ...noMarks, settled: { 'by-hand': LATER } }
+    expect(idsOf([bareTask('quiet', 2), settledByHand], marks)).toEqual(['quiet', 'by-hand'])
   })
 
-  it('leaves a task quiet for 29 days', () => {
-    expect(idsOf([bareTask('young', 29)])).toEqual([])
+  it('leaves a stored task that has not settled', () => {
+    expect(idsOf([bareTask('active', 0)])).toEqual([])
   })
 
   it('leaves a task that has a session, even a closed one', () => {
@@ -85,7 +85,7 @@ describe('quietTaskIds', () => {
   })
 })
 
-describe('quietTaskIds — what never archives itself', () => {
+describe('idleTaskIds — what never archives itself', () => {
   it('leaves a pinned task', () => {
     expect(idsOf([bareTask('pinned', 40)], { ...noMarks, pinned: { pinned: 1 } })).toEqual([])
   })
@@ -98,11 +98,6 @@ describe('quietTaskIds — what never archives itself', () => {
 
   it('leaves a thread that has no stored task', () => {
     expect(idsOf([bareTask('loose', 40, { taskId: null })])).toEqual([])
-  })
-
-  it('counts the 30 days from the last Restore', () => {
-    const restoredTenDaysAgo = { ...noMarks, restored: { restored: LATER - 10 * DAY } }
-    expect(idsOf([bareTask('restored', 40)], restoredTenDaysAgo)).toEqual([])
   })
 })
 

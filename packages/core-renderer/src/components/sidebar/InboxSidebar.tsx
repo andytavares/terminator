@@ -483,7 +483,8 @@ function CardOpenArea({ thread, rename }: CardOpenAreaProps): React.JSX.Element 
   const line = terminalLineOf(thread)
   if (rename.renaming) {
     return (
-      <div className="inbox-card__open">
+      // The field keeps the native menu, for paste; the card's work menu stays shut.
+      <div className="inbox-card__open" onContextMenu={(e) => e.stopPropagation()}>
         <RenameField thread={thread} onRename={rename.finish} onCancelRename={rename.cancel} />
       </div>
     )
