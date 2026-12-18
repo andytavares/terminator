@@ -44,7 +44,7 @@ async function theRepeatFormKeepsScheduleOnScreen(): Promise<void> {
   await launcher
     .getByLabel('Tell an agent what to do, or search your tickets and branches')
     .fill(PROMPT)
-  await launcher.getByRole('button', { name: /^Agent: / }).click()
+  await launcher.getByRole('button', { name: /^Options: / }).click()
   await launcher.getByRole('checkbox', { name: 'Work in a new worktree' }).uncheck()
   await launcher.getByRole('button', { name: /^When: / }).click()
   await launcher.getByRole('radio', { name: 'Repeat' }).click()

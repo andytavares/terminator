@@ -173,13 +173,13 @@ function needsTargetSentence(view: LauncherView): string {
 /** The one sentence above the button: what Start will do, or what to do first. */
 function Sentence({ view, actions }: Pick<Launcher, 'view' | 'actions'>): React.ReactNode {
   if (!view.hasTarget) return needsTargetSentence(view)
-  if (view.selected?.kind === 'workspace') return workspaceSentence(view)
+  if (!view.isPrompt && view.selected?.kind === 'workspace') return workspaceSentence(view)
   return startSentence(view, actions)
 }
 
 function buttonLabel(view: LauncherView): string {
   if (view.editing !== null) return 'Save changes'
-  if (view.runAs === 'terminal') return 'Open terminal'
+  if (view.runAs === 'terminal' && !view.isPrompt) return 'Open terminal'
   if (view.when.when === 'once') return `Schedule for ${onceWords(view.when).split(' at ')[0]}`
   if (view.when.when === 'repeat')
     return `Schedule ${describeRepeat(view.when.rule, runTime(view.when))}`

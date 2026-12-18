@@ -519,6 +519,41 @@ describe('StartWork — Terminal as the session type', () => {
   })
 })
 
+describe('StartWork — a new scheduled run after a Terminal start', () => {
+  it('keeps Terminal and the typed command, and offers to Schedule, not Open terminal', async () => {
+    const user = userEvent.setup()
+    localStorage.setItem('terminator.start-work.run-as', JSON.stringify('terminal'))
+    useStartWorkStore.getState().openScheduledRun()
+    render(<StartWork onClose={vi.fn()} />)
+    await user.type(await screen.findByRole('textbox', { name: FIELD }), 'npm test')
+    expect(checkedType()).toBe('Terminal')
+    expect(screen.queryByRole('button', { name: /^Open terminal/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /^Schedule/ })).toBeTruthy()
+    expect(receipt()).not.toMatch(/No agent, no ticket/)
+  })
+})
+
+describe('StartWork — switching the session type', () => {
+  it('keeps the chosen row when Terminal drops the prompt row above it', async () => {
+    const user = userEvent.setup()
+    await open()
+    await typePrompt(user, 'dev')
+    await pressInBox(user, '{ArrowDown}')
+    await pressInBox(user, '{Meta>}1{/Meta}')
+    expect(screen.getByRole('option', { selected: true }).textContent).toMatch(/^No ticket/)
+  })
+
+  it('closes the Options panel, so the next Esc closes the launcher', async () => {
+    const user = userEvent.setup()
+    const onClose = await open()
+    await typePrompt(user, 'tidy the readme')
+    await openChip(user, 'Options')
+    await pickType(user, 'Terminal')
+    await pressInBox(user, '{Escape}')
+    expect(onClose).toHaveBeenCalled()
+  })
+})
+
 describe('StartWork — the session types', () => {
   it('says Opens in an agent tab and its questions show on Home, never Desk', async () => {
     await open()
@@ -544,7 +579,7 @@ describe('StartWork — run it as, remembered', () => {
     const user = userEvent.setup()
     const onClose = await open()
     await typePrompt(user, 'tidy')
-    await pressInBox(user, '{Tab}')
+    await pickType(user, 'Claude in a terminal')
     await pressInBox(user, '{Enter}')
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     cleanup()
@@ -564,13 +599,13 @@ describe('StartWork — run it as, remembered', () => {
 describe('StartWork — run it as', () => {
   const checked = () => screen.getByRole('radio', { checked: true }).getAttribute('aria-label')
 
-  it('offers the agent tab, Claude in a terminal and Terminal only when no extension adds one', async () => {
+  it('offers Terminal, Claude in a terminal and the agent tab when no extension adds one', async () => {
     const user = userEvent.setup()
     await open()
     expect(screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual([
-      'Claude Code',
-      'Claude in a terminal',
       'Terminal',
+      'Claude in a terminal',
+      'Claude Code',
     ])
     expect(document.body.textContent).not.toMatch(/Foundry/)
     await pressInBox(user, '{Tab}{Tab}{Tab}')
@@ -584,18 +619,18 @@ describe('StartWork — run it as, with the arrow keys', () => {
     await open()
     await startFrom(user, 'Prompt')
     const choices = screen.getByRole('radiogroup', { name: 'Session type' })
-    const [first, second] = within(choices).getAllByRole('radio')
+    const [, second, third] = within(choices).getAllByRole('radio')
     const runAs = () =>
       within(choices).getByRole('radio', { checked: true }).getAttribute('aria-label')
-    act(() => first.focus())
-    expect(first.matches(':focus')).toBe(true)
+    act(() => third.focus())
+    expect(third.matches(':focus')).toBe(true)
     expect(runAs()).toBe('Claude Code')
 
-    await user.keyboard('{ArrowDown}')
+    await user.keyboard('{ArrowUp}')
     expect(runAs()).toBe('Claude in a terminal')
     expect(second.matches(':focus')).toBe(true)
 
-    await user.keyboard('{ArrowUp}')
+    await user.keyboard('{ArrowDown}')
     expect(runAs()).toBe('Claude Code')
   })
 })
@@ -608,14 +643,14 @@ describe('StartWork — run it as, with an extension option', () => {
     registerFoundryOption()
     await open()
     expect(screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual([
-      'Claude Code',
-      'Claude in a terminal',
       'Terminal',
+      'Claude in a terminal',
+      'Claude Code',
       'Foundry order',
     ])
-    await pressInBox(user, '{Tab}{Tab}{Tab}')
-    expect(checked()).toBe('Foundry order')
     await pressInBox(user, '{Tab}')
+    expect(checked()).toBe('Foundry order')
+    await pressInBox(user, '{Tab}{Tab}{Tab}')
     expect(checked()).toBe('Claude Code')
   })
 
@@ -697,7 +732,7 @@ describe('StartWork — Enter on a ticket, run another way', () => {
   it('starts a plain terminal in the ticket worktree for Terminal', async () => {
     const user = userEvent.setup()
     await open()
-    await pressInBox(user, '{Tab}{Tab}{ArrowDown}')
+    await pressInBox(user, '{Tab}{ArrowDown}')
     await pressInBox(user, '{Enter}')
     await waitFor(() => expect(launched.inBranch).toHaveBeenCalledWith('p-new', undefined, false))
     expect(setLink).toHaveBeenCalled()
@@ -790,7 +825,7 @@ describe('StartWork — an extension option', () => {
     registerFoundryOption()
     useExtensionCommandsRegistered()
     const onClose = await open()
-    await pressInBox(user, '{Tab}{Tab}{Tab}{ArrowDown}')
+    await pressInBox(user, '{Tab}{ArrowDown}')
     await pressInBox(user, '{Enter}')
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(executeCommand).toHaveBeenCalledWith(
@@ -816,7 +851,7 @@ describe('StartWork — an extension option given a typed prompt', () => {
     await startFrom(user, 'Prompt')
     await user.type(searchBox(), 'fix the build')
     await useRepoFolder(user)
-    await pressInBox(user, '{Tab}{Tab}{Tab}')
+    await pressInBox(user, '{Tab}')
     await pressInBox(user, '{Enter}')
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(executeCommand).toHaveBeenCalledWith('x.command.new-order', expect.anything(), {
@@ -831,7 +866,7 @@ describe('StartWork — an extension option whose command is not running', () =>
     const user = userEvent.setup()
     registerFoundryOption()
     const onClose = await open()
-    await pressInBox(user, '{Tab}{Tab}{Tab}{ArrowDown}')
+    await pressInBox(user, '{Tab}{ArrowDown}')
     await pressInBox(user, '{Enter}')
     expect((await screen.findByRole('alert')).textContent).toBe(
       'Foundry order is not turned on, so it cannot take this.'
@@ -898,7 +933,7 @@ describe('StartWork — other tabs, Claude in a terminal', () => {
     await startFrom(user, 'Prompt')
     await user.type(searchBox(), "fix the dev's build")
     await useRepoFolder(user)
-    await pressInBox(user, '{Tab}')
+    await pickType(user, 'Claude in a terminal')
     await pressInBox(user, '{Enter}')
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(launched.inBranch).toHaveBeenCalledWith(
@@ -913,7 +948,7 @@ describe('StartWork — other tabs, Claude in a terminal', () => {
     await open()
     await startFrom(user, 'Prompt')
     await pasteInto(user, searchBox(), 'x'.repeat(1200))
-    await pressInBox(user, '{Tab}')
+    await pickType(user, 'Claude in a terminal')
     await pressInBox(user, '{Enter}')
     expect((await screen.findByRole('alert')).textContent).toMatch(/too long/i)
     expect(launched.inBranch).not.toHaveBeenCalled()
@@ -1336,7 +1371,7 @@ describe('StartWork — the branch summary of a prompt — the repo folder', () 
     const user = userEvent.setup()
     await open()
     await typePrompt(user, 'tidy the readme')
-    await pressInBox(user, '{Tab}{Tab}')
+    await pressInBox(user, '{Tab}')
     expect(screen.queryByRole('checkbox', { name: 'Work in a new worktree' })).toBeNull()
   })
 })
@@ -1624,7 +1659,7 @@ describe('StartWork — an extension option on a repeat', () => {
     await open()
     await startFrom(user, 'Prompt')
     await user.type(searchBox(), 'fix the build')
-    await pressInBox(user, '{Tab}{Tab}{Tab}')
+    await pressInBox(user, '{Tab}')
     await openChip(user, 'When')
     await user.click(screen.getByRole('radio', { name: 'Repeat' }))
     expect(screen.getByText('Foundry order cannot repeat. Pick Once or Now.')).toBeTruthy()
@@ -1692,7 +1727,7 @@ describe('StartWork — Global chosen', () => {
     await typePrompt(user, 'sum up the PRs')
     await pickGlobal(user)
     expect(pickerButton().textContent).toMatch(/No workspace/)
-    expect(runAsNames()).toEqual(['Claude Code', 'Claude in a terminal'])
+    expect(runAsNames()).toEqual(['Claude in a terminal', 'Claude Code'])
     expect(screen.getByRole('radio', { checked: true, name: 'Claude Code' })).toBeTruthy()
     expect(receipt()).toMatch(/your home folder\. It shows in Scratch/)
     expect(screen.queryByRole('checkbox', { name: 'Work in a new worktree' })).toBeNull()
@@ -1974,7 +2009,7 @@ describe('StartWork — the session type row', () => {
     const names = within(sessionTypes())
       .getAllByRole('radio')
       .map((radio) => radio.getAttribute('aria-label'))
-    expect(names).toEqual(['Claude Code', 'Claude in a terminal', 'Terminal'])
+    expect(names).toEqual(['Terminal', 'Claude in a terminal', 'Claude Code'])
     expect(
       within(sessionTypes())
         .getAllByText(/^⌘\d$/)
@@ -2024,7 +2059,7 @@ describe('StartWork — the session type keys, Tab', () => {
   it('Tab in the field still cycles the types', async () => {
     const user = userEvent.setup()
     await open()
-    await pressInBox(user, '{Tab}')
+    await pressInBox(user, '{Shift>}{Tab}{/Shift}')
     expect(checkedType()).toBe('Claude in a terminal')
     expect(screen.getByText('type')).toBeTruthy()
   })

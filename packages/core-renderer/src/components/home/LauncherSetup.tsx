@@ -5,8 +5,14 @@ import { describeRepeat } from '../../../../core-shared/src/recurrence'
 import { SavedRunsLine } from './PromptPane'
 import { Ring, Swatch, WorkspacePanel } from './WorkspacePicker'
 import { WhenChoices, onceAt, runLabel, runTime, type WhenValue } from './WhenChoices'
-import { isAgentRun } from './start-work'
-import type { Launcher, LauncherView, SetupPanel } from './use-launcher'
+import {
+  optionValues,
+  showsAgentSelect,
+  showsWorktree,
+  type Launcher,
+  type LauncherView,
+  type SetupPanel,
+} from './use-launcher'
 
 /** What the When chip shows: Now, the one time, or the repeat in words. */
 function whenValueOf(when: WhenValue): string {
@@ -84,7 +90,7 @@ export function LauncherSetup({
         <Chips {...{ view, actions }} />
         <KeyHints view={view} />
       </div>
-      {view.panel !== null && (view.panel !== 'options' || optionValues(view).length > 0) && (
+      {view.panel !== null && (
         <div className="start-work__panel">
           <PanelBody {...{ view, actions }} />
         </div>
@@ -106,21 +112,6 @@ export function ReachChip({
     </Button>
   )
 }
-
-/** What the Options chip holds right now: the agent to pick and where the work happens. */
-function optionValues(view: LauncherView): string[] {
-  const agent = showsAgentSelect(view) ? [view.agentName] : []
-  const where = showsWorktree(view)
-    ? [view.useRepoFolder ? 'Workspace folder' : 'New worktree']
-    : []
-  return [...agent, ...where]
-}
-
-const showsAgentSelect = (view: LauncherView): boolean =>
-  view.choices.agents.length >= 2 && view.runAs === 'agent'
-
-const showsWorktree = (view: LauncherView): boolean =>
-  view.isPrompt && isAgentRun(view.runAs) && !view.global
 
 function Chips({ view, actions }: Pick<Launcher, 'view' | 'actions'>): React.JSX.Element {
   const options = optionValues(view).join(', ')

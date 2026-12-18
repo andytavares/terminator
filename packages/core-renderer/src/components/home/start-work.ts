@@ -60,21 +60,21 @@ export interface RunAsOption {
 
 function builtInRunAs(agentName: string): RunAsOption[] {
   return [
-    {
-      value: 'agent',
-      label: agentName,
-      hint: 'Opens in an agent tab. Its questions show on Home.',
-    },
+    { value: 'terminal', label: 'Terminal', hint: 'A shell. No agent.' },
     {
       value: 'claude-terminal',
       label: 'Claude in a terminal',
       hint: 'The claude program in a shell, as before.',
     },
-    { value: 'terminal', label: 'Terminal', hint: 'A shell. No agent.' },
+    {
+      value: 'agent',
+      label: agentName,
+      hint: 'Opens in an agent tab. Its questions show on Home.',
+    },
   ]
 }
 
-/** The session types: the agent tab, Claude in a terminal and Terminal, then every option an extension declared. */
+/** The session types: Terminal, Claude in a terminal and the agent tab, then every option an extension declared. */
 export function useRunAsOptions(agentName: string): RunAsOption[] {
   const registered = useExtensionRegistry((s) => s.startWorkOptions)
   return useMemo(

@@ -122,6 +122,10 @@ export interface RowSource {
 
 const promptRow = (text: string): LauncherRow => ({ kind: 'prompt', text })
 
+/** Whether the list starts with the typed prompt: a Terminal has none, so typing only searches. */
+export const hasPromptRow = (query: string, runAs: RunAs): boolean =>
+  query.trim() !== '' && runAs !== 'terminal'
+
 /** The rows the arrow keys move through, top to bottom: the prompt, the workspace with no ticket,
  * then tickets, then branches. A Terminal has no prompt, so what is typed only searches. */
 export function useRows(source: RowSource): { groups: TicketGroup[]; rows: LauncherRow[] } {
@@ -132,7 +136,7 @@ export function useRows(source: RowSource): { groups: TicketGroup[]; rows: Launc
     const tickets = groups.flatMap((g) =>
       g.issues.map((issue) => ({ kind: 'ticket' as const, issue }))
     )
-    const typed = text === '' || runAs === 'terminal' ? [] : [promptRow(text)]
+    const typed = hasPromptRow(query, runAs) ? [promptRow(text)] : []
     const workspace: LauncherRow = { kind: 'workspace' }
     return { groups, rows: [...typed, workspace, ...tickets, ...branchChoices(git, text)] }
   }, [query, issues, git, runAs])
