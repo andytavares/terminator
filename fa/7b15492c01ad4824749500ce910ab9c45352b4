@@ -1,0 +1,21 @@
+electron.vite.config.ts
+  s_ab2b506164ad1e::t_7796b0b9a3966c 70-72
+packages/extension-sdk/src/vite.js
+  s_ab2b506164ad1e::t_05cbb71bd78c0d 16-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fa7b15492c01ad4824749500ce910ab9c45352b4",
+  "prompts": {},
+  "sessions": {
+    "s_ab2b506164ad1e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "19243700-49b2-463b-9571-53a48604b8d9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
