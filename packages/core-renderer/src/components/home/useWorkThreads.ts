@@ -8,7 +8,7 @@ import { useSessionFacts } from '../session/useSessionFacts'
 import { useNow } from '../session/useNow'
 import { useParkedThreads } from './parked-threads'
 import { useWorkMarks } from '../../home/work-marks'
-import { isSettled, wokenKeys, type WorkMarks } from '../../home/settle'
+import { isSettled, quietTaskIds, wokenKeys, type WorkMarks } from '../../home/settle'
 import {
   allWorkThreads,
   buildWorkThreads,
@@ -114,6 +114,19 @@ export function useWakeOnActivity(threads: readonly WorkThread[]): void {
   }, [threads])
 }
 
+/** Archives the settled stored tasks that stayed quiet and sessionless for 30 days; Restore brings one back. */
+function useArchiveQuietTasks(
+  settledThreads: readonly WorkThread[],
+  marks: WorkMarks,
+  now: number
+) {
+  useEffect(() => {
+    for (const id of quietTaskIds(settledThreads, marks, now)) {
+      void useTaskStore.getState().archive(id, true)
+    }
+  }, [settledThreads, marks, now])
+}
+
 /** Everything the threads are joined from; the clock ticks each minute. */
 function useThreadInput(): WorkThreadInput {
   const facts = useSessionFacts()
@@ -142,9 +155,12 @@ export function useWorkThreads(): WorkThreads {
   const pinned = useWorkMarks((s) => s.pinned)
   const snoozed = useWorkMarks((s) => s.snoozed)
   const restored = useWorkMarks((s) => s.restored)
+  const marks = useMemo(
+    () => ({ settled, pinned, snoozed, restored }),
+    [settled, pinned, snoozed, restored]
+  )
   const result = useMemo(() => {
     // `allThreads` keeps settled threads so a Focus item's done check still sees the work.
-    const marks = { settled, pinned, snoozed, restored }
     const { threads, settledThreads } = shownThreads(input, parkedKeys, marks)
     return {
       threads,
@@ -152,12 +168,13 @@ export function useWorkThreads(): WorkThreads {
       groups: groupThreads(threads),
       allThreads: parkedByHand(allWorkThreads(input), parkedKeys),
     }
-  }, [input, parkedKeys, settled, pinned, snoozed, restored])
+  }, [input, parkedKeys, marks])
   useWakeOnActivity(result.allThreads)
   useEffect(() => {
     const live = new Set(result.allThreads.map((t) => t.key))
     useParkedThreads.getState().forgetGone(live, Date.now())
     useWorkMarks.getState().forgetGone(live, Date.now())
   }, [result.allThreads])
+  useArchiveQuietTasks(result.settledThreads, marks, input.now)
   return result
 }

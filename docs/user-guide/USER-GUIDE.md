@@ -422,7 +422,7 @@ Every surface draws a task's state with the same five shapes, so you can tell th
 
 A hollow, dashed **Needs you** is a guess. Terminator saw a sign that an agent is waiting, but the agent did not say so. The row and the task drawer name the sign, for example "Inferred: a numbered choice is on screen". It sits in the queue below the reported questions. A missed question leaves an agent waiting for good, while a false one costs a glance. It goes away when the agent prints again or you type into its terminal. It turns solid if Claude Code then reports it.
 
-No timer changes a task's state. Only you mark a task done or archive it. A task with no activity for 24 hours settles: it leaves the list until something happens on it, and **Settled (N)** lists it.
+You mark a task done or archive it yourself, and two timers move a task on their own. A task with no activity for 24 hours settles: it leaves the list until something happens on it, and **Settled (N)** lists it. A settled task with no sessions that stays quiet for 30 days is archived. It shows under **Archived tasks**, where **Restore** brings it back. A pinned task is never archived this way.
 
 #### Needs you
 
