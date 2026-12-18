@@ -89,8 +89,7 @@ function AskDockAnswers({ answers, onAnswer }: AskDockProps): React.JSX.Element 
           title={description ? `${label} — ${description}` : label}
           onClick={() => onAnswer(number)}
         >
-          <kbd>{number}</kbd>
-          <span className="tmui-ask-dock__answer-label">{label}</span>
+          <kbd>{number}</kbd> <span className="tmui-ask-dock__answer-label">{label}</span>
         </button>
       ))}
     </span>
