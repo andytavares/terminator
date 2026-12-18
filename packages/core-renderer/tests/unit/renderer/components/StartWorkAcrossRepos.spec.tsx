@@ -175,11 +175,11 @@ describe('Start work, Across repos — Enter on a control', () => {
   })
 })
 
-describe('Start work, Across repos — Terminal only', () => {
-  it('starts a terminal in each lane for Terminal only, and no agent', async () => {
+describe('Start work, Across repos — Terminal', () => {
+  it('starts a terminal in each lane for Terminal, and no agent', async () => {
     const user = userEvent.setup()
     const onClose = await openAcrossRepos(user)
-    await user.click(screen.getByRole('radio', { name: 'Terminal only' }))
+    await user.click(screen.getByRole('radio', { name: 'Terminal' }))
     await user.click(startButton(/Start in 3 workspaces/))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(launched.inBranch.mock.calls.map(([projectId]) => projectId)).toEqual([

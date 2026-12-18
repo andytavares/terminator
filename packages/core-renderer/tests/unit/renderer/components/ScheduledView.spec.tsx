@@ -142,7 +142,7 @@ describe('ScheduledView — a row', () => {
 
 describe('ScheduledView — how a run starts', () => {
   it.each([
-    ['Triage the inbox', 'Runs as Terminal only'],
+    ['Triage the inbox', 'Runs as Terminal'],
     ['Summarise merged pull requests', 'Runs as Claude Code'],
   ])('says in the menu of "%s" how it starts: %s', async (prompt, runsAs) => {
     const user = userEvent.setup()

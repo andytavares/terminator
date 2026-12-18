@@ -452,7 +452,7 @@ The drawer holds:
 
 A branch that is in no task is still a task of one lane, so you do not have to make a task. To join work, use one of these:
 
-- **Start work → Across workspaces** (`Cmd+N`, then the **Across workspaces** tab). Enter a title such as "Rate limits across services". The branch name follows the title (`rate-limits-across-services`) until you type your own. Tick the repos. Choose how to run it (**an agent in an agent tab**, **Claude in a terminal**, **Terminal only**, or **Foundry**). Optionally add a ticket and a first prompt for each agent. Press **Start 3 lanes**. Terminator makes a worktree on that branch in each repo, opens a terminal in each and records one task. If a repo already has the branch name, that repo says so, and nothing starts until you fix the name or untick the repo.
+- **Start work → Across workspaces** (`Cmd+N`, then the **Across workspaces** tab). Enter a title such as "Rate limits across services". The branch name follows the title (`rate-limits-across-services`) until you type your own. Tick the repos. Choose how to run it (**an agent in an agent tab**, **Claude in a terminal**, **Terminal**, or **Foundry**). Optionally add a ticket and a first prompt for each agent. Press **Start 3 lanes**. Terminator makes a worktree on that branch in each repo, opens a terminal in each and records one task. If a repo already has the branch name, that repo says so, and nothing starts until you fix the name or untick the repo.
 - **Add to task…** on work already under way. It is on a branch row in the sidebar, on a terminal's tab, on a Wall tile (right-click it), and on a Home row's menu. The picker lists open tasks and **+ New task from api-gateway/rate-limits**. If other repos have a branch of the same name, the picker offers to add them too. They join only when you confirm.
 
 - **Drag one Home row onto another** to merge them. The row you drop on keeps its name and takes every lane of the row you dragged. The dragged task is gone afterwards. A toast says what moved, with **Undo**. You cannot merge a row with no branch.
@@ -467,16 +467,18 @@ A ticket linked to several branches joins them as a task, and Terminator stores 
 
 #### Start work
 
-**Start work** (`Cmd+N`, the header button, the Inbox's **+**, or Quick Actions) opens a launcher with six tabs:
+**Start work** (`Cmd+N`, the header button, the Inbox's **+**, or Quick Actions) opens a launcher. Its top row is the **session type**: **Terminal**, **Claude in a terminal**, the agent tab (your default agent, such as **Claude Code**), or a **Foundry** order. Press `Cmd+1` to `Cmd+4` to pick one, or `Tab` in the field to move through them. The launcher opens on the type you used last.
 
-- **My tickets** lists your open Linear tickets by state. Type to search.
-- **Prompt** starts from a sentence that describes the task.
-- **Branch** starts on an existing branch.
-- **Across workspaces** starts one task in several repos (see above).
-- **Terminal** opens a plain shell in the chosen workspace's folder, on its current branch. It needs no ticket and no prompt, and makes no new worktree.
-- **Scratch terminal** opens a terminal that belongs to no branch.
+Under the type, one list holds what the session starts from:
 
-Press `Tab` to choose how to run it: as an **agent in an agent tab** (the default agent, with a picker when you have more than one), **Claude in a terminal**, **Terminal only**, or a **Foundry** order. In an agent tab, the ticket is the agent's first prompt and has no length limit. The agent's questions show in the tab and on Home. **Claude in a terminal** types `claude '<prompt>'` into a shell and refuses a prompt over 1024 bytes. The **Workspace** button at the right of the tabs shows where the work will run and why Terminator suggested that workspace. Press the button or `Cmd+R` to pick another. Type to filter, and press `Enter` to choose. `Enter` starts the work, and Terminator opens what it started so you land in it.
+- **No ticket, just** your workspace comes first and is chosen when the field is empty. `Enter` then starts the session in the workspace's own folder, on its current branch. A terminal opens a shell, Claude in a terminal runs `claude`, and an agent tab opens with no first message.
+- Type a sentence to start an agent on it. With **Terminal** chosen, what you type only searches.
+- **Your tickets** lists your open Linear tickets by state. Type to search. A ticket starts on its own branch, in a new worktree.
+- **Branches** lists the workspace's branches that match what you typed.
+
+In an agent tab, the ticket is the agent's first prompt and has no length limit. The agent's questions show in the tab and on Home. **Claude in a terminal** types `claude '<prompt>'` into a shell and refuses a prompt over 1024 bytes. **Options** picks the agent when you have more than one, and whether a prompt gets a new worktree.
+
+The **Workspace** button shows where the work will run and why Terminator suggested that workspace. Press it or `Cmd+R` to pick another. Type to filter, and press `Enter` to choose. **No workspace** opens a terminal or a prompt in your home folder, under **Scratch** in the sidebar. **Reach** switches to **Several workspaces**, which starts one task in several repos (see above). `Enter` starts the work, and Terminator opens what it started so you land in it.
 
 #### Search
 
@@ -681,7 +683,7 @@ Examples of what Claude can do:
 - Show an alert in **Needs you** and send a notification: `alert`. An alert with buttons needs a message, so a button never comes without its steps.
 - Hand you a step it can't do itself, such as merging a pull request: `create_handoff`. See [Handoffs](#handoffs).
 - List and stop environments in any worktree: `list_environments`, `stop_environment`, `stop_all_environments`.
-- Start work on a prompt, as **Start work** does: `start_work`.
+- Start work on a prompt, or with no prompt open the session empty, as **Start work** does; it can also open a plain terminal, which takes no prompt: `start_work`.
 - Open a terminal tab in a folder, and run a command in it: `open_terminal`.
 - Show a session, or move it into its own window: `open_session`, `open_in_window`.
 - List and run quick actions: `list_quick_actions`, `run_quick_action`.

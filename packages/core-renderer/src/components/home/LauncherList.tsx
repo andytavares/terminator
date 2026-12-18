@@ -1,21 +1,27 @@
 import React from 'react'
-import { Bot, GitBranch, SquareTerminal, Ticket } from 'lucide-react'
+import { Bot, Folder, GitBranch, Ticket } from 'lucide-react'
 import { Button, Chip } from '@terminator/extension-ui'
 import { useSettingsPanel } from '../../stores/settings-panel.store'
 import { useIntegrationsStore } from '../../stores/integrations.store'
 import type { Launcher } from './use-launcher'
 import type { IssueSummary } from '../../../../core-shared/src/types/index'
-import type { LauncherMode, LauncherRow } from './start-work-model'
+import type { LauncherRow } from './start-work-model'
 
-/** The one list under the field: the typed prompt, then your tickets, then branches. */
+/** The one list under the field: the typed prompt, the workspace with no ticket, your tickets, then branches. */
 export function LauncherList({ view, actions, selectedIndex }: Launcher): React.JSX.Element {
-  const typed = view.query.trim() !== ''
+  const typed = view.rows[0]?.kind === 'prompt'
   const branchCount = view.rows.filter((row) => row.kind === 'branch').length
   const select = actions.select
+  const workspaceAt = typed ? 1 : 0
   return (
     <div className="start-work__list" role="listbox" aria-label="Choices">
       {typed && <PromptGroup text={view.query.trim()} {...{ selectedIndex, select }} />}
-      <Tickets {...{ view, selectedIndex, select, start: typed ? 1 : 0 }} />
+      <WorkspaceRow
+        view={view}
+        selected={selectedIndex === workspaceAt}
+        onSelect={() => select(workspaceAt)}
+      />
+      <Tickets {...{ view, selectedIndex, select, start: workspaceAt + 1 }} />
       <Branches {...{ view, selectedIndex, select }} start={view.rows.length - branchCount} />
     </div>
   )
@@ -35,6 +41,24 @@ function PromptGroup({ text, selectedIndex, select }: GroupProps & { text: strin
         <small>"{text}"</small>
       </Row>
     </>
+  )
+}
+
+/** The way to start with no ticket: the session type, in the chosen workspace. */
+function WorkspaceRow({
+  view,
+  selected,
+  onSelect,
+}: Pick<RowProps, 'selected' | 'onSelect'> & { view: Launcher['view'] }): React.JSX.Element {
+  const none = view.global || view.repo === null
+  return (
+    <Row
+      {...{ selected, onSelect }}
+      icon={<Folder />}
+      tag={none || view.git.base === null ? undefined : <Chip>{view.git.base}</Chip>}
+    >
+      <b>{none ? 'No ticket, no workspace' : `No ticket, just ${view.repo?.name}`}</b>
+    </Row>
   )
 }
 
@@ -155,40 +179,6 @@ function NoTickets({ connected }: { connected: boolean }): React.JSX.Element {
       <Button size="sm" variant="ghost" onClick={() => useSettingsPanel.getState().open()}>
         Connect in Settings
       </Button>
-    </div>
-  )
-}
-
-interface OrOpenProps {
-  mode: LauncherMode
-  workspaceName: string | null
-  onMode: (mode: LauncherMode) => void
-}
-
-/** Terminals, which are not a prompt, ticket or branch. */
-export function OrOpen({ mode, workspaceName, onMode }: OrOpenProps): React.JSX.Element {
-  const choices: Array<{ mode: LauncherMode; label: string; icon: typeof SquareTerminal }> = [
-    {
-      mode: 'terminal',
-      label: `Terminal in ${workspaceName ?? 'a workspace'}`,
-      icon: SquareTerminal,
-    },
-    { mode: 'scratch', label: 'Scratch terminal', icon: SquareTerminal },
-  ]
-  return (
-    <div className="start-work__alt">
-      <span>Or open</span>
-      {choices.map((choice) => (
-        <Button
-          key={choice.mode}
-          size="sm"
-          icon={choice.icon}
-          aria-pressed={mode === choice.mode}
-          onClick={() => onMode(choice.mode)}
-        >
-          {choice.label}
-        </Button>
-      ))}
     </div>
   )
 }

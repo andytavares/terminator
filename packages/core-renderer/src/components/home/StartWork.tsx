@@ -2,17 +2,19 @@ import React from 'react'
 import { Plus } from 'lucide-react'
 import { Kbd, ModalShell } from '@terminator/extension-ui'
 import { AcrossRepos } from './AcrossRepos'
-import { LauncherList, OrOpen } from './LauncherList'
+import { LauncherList } from './LauncherList'
 import { LauncherReceipt } from './LauncherReceipt'
 import { LauncherSetup, ReachChip } from './LauncherSetup'
+import { RunAsChoices } from './RunAsChoices'
 import { runLabel } from './WhenChoices'
 import { nextRunOf } from './scheduled-runs'
-import { cycleRunAs } from './start-work'
+import { cycleRunAs, type RunAsOption } from './start-work'
 import { useLauncher, type Launcher } from './use-launcher'
 import type { Schedule } from '../../../../core-shared/src/schemas/schedules.schema'
 import './StartWork.css'
 
 const FIELD_LABEL = 'Tell an agent what to do, or search your tickets and branches'
+const TERMINAL_FIELD_LABEL = 'Search tickets and branches, or press Enter to just open it'
 
 /** Tab, Enter and the arrow keys belong to the field; on any other control they do what it does. */
 const fromField = (target: EventTarget): boolean => target instanceof HTMLTextAreaElement
@@ -33,11 +35,19 @@ function keyMoves(e: React.KeyboardEvent, { view, actions, selectedIndex }: Laun
   } as Record<string, () => void>
 }
 
-/** The key's action: ⌘R anywhere, the field's own keys only from the field. */
+/** ⌘1 to ⌘9 pick the Nth session type. The app's own ⌘1 to ⌘9 switch workspace, so the key stops here
+ * even when there is no Nth type. */
+function pickByNumber(e: React.KeyboardEvent, { view, actions }: Launcher): void {
+  e.stopPropagation()
+  const option = view.runAsOptions[Number(e.key) - 1] as RunAsOption | undefined
+  if (option !== undefined) actions.setRunAs(option.value)
+}
+
+/** The key's action: ⌘R and ⌘1 to ⌘9 anywhere, the field's own keys only from the field. */
 function keyAction(e: React.KeyboardEvent, launcher: Launcher): (() => void) | undefined {
-  const { mode } = launcher.view
-  if (e.key.toLowerCase() === 'r' && (e.metaKey || e.ctrlKey))
-    return mode === 'scratch' ? undefined : () => launcher.actions.togglePanel('workspace')
+  const command = e.metaKey || e.ctrlKey
+  if (command && e.key.toLowerCase() === 'r') return () => launcher.actions.togglePanel('workspace')
+  if (command && /^[1-9]$/.test(e.key)) return () => pickByNumber(e, launcher)
   if (!fromField(e.target) || (e.key === 'Enter' && e.shiftKey)) return undefined
   return keyMoves(e, launcher)[e.key]
 }
@@ -64,15 +74,16 @@ export function StartWork({ onClose }: { onClose: () => void }): React.JSX.Eleme
           <AcrossRepos prompt={view.query} onClose={onClose} field={<AcrossTop {...launcher} />} />
         ) : (
           <>
+            <div className="start-work__types">
+              <RunAsChoices
+                numbered
+                options={view.runAsOptions}
+                runAs={view.runAs}
+                onPick={actions.setRunAs}
+              />
+            </div>
             {field}
             {!view.promptOnly && <LauncherList {...launcher} />}
-            {!view.promptOnly && (
-              <OrOpen
-                mode={view.mode}
-                workspaceName={view.repo?.name ?? null}
-                onMode={actions.setMode}
-              />
-            )}
             <LauncherSetup {...{ view, actions }} />
             <LauncherReceipt {...{ view, actions }} />
           </>
@@ -96,6 +107,9 @@ function AcrossTop(launcher: Launcher): React.JSX.Element {
 
 /** The one always-present field: a prompt to start, or a search of tickets and branches. */
 function Field({ view, actions }: Launcher): React.JSX.Element {
+  // A Terminal has no prompt to type, so its field only searches.
+  const searchOnly = view.mode === 'start' && !view.promptOnly && view.runAs === 'terminal'
+  const label = searchOnly ? TERMINAL_FIELD_LABEL : FIELD_LABEL
   return (
     <div className="start-work__input">
       <Plus aria-hidden="true" />
@@ -103,8 +117,8 @@ function Field({ view, actions }: Launcher): React.JSX.Element {
         autoFocus
         rows={1}
         value={view.query}
-        placeholder={FIELD_LABEL}
-        aria-label={FIELD_LABEL}
+        placeholder={label}
+        aria-label={label}
         onChange={(e) => actions.typeQuery(e.target.value)}
       />
       <Kbd>Esc</Kbd>

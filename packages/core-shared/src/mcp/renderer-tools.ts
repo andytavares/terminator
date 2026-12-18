@@ -11,11 +11,15 @@ const ExtensionCommandInput = z.object({
 
 export const RENDERER_TOOLS = {
   start_work: {
-    description: 'Starts work on a prompt in Terminator, as Start work on Home does.',
+    description:
+      'Starts work in Terminator, as Start work on Home does: on a prompt, or with no prompt opens the session empty.',
     input: z.object({
-      prompt: z.string().min(1),
+      prompt: z.string().min(1).optional(),
       workspace: z.string().min(1).optional().describe('Workspace name or id'),
-      runAs: z.enum(['agent', 'claude-terminal']).optional(),
+      runAs: z
+        .enum(['agent', 'claude-terminal', 'terminal'])
+        .optional()
+        .describe("'terminal' opens a plain shell and takes no prompt"),
       branch: z.string().min(1).optional(),
     }),
   },

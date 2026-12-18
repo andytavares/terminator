@@ -82,7 +82,7 @@ async function settingsOffHeight(page: Page): Promise<string[]> {
 
 const LAUNCHER_FIELD = 'Tell an agent what to do, or search your tickets and branches'
 
-/** The launcher's list, then each chip's choices and the terminal mode, which show different controls. */
+/** The launcher's list, then each chip's choices and the Terminal type, which show different controls. */
 async function offHeightFieldsInEachLauncherState(
   page: Page,
   launcher: Locator
@@ -91,15 +91,15 @@ async function offHeightFieldsInEachLauncherState(
   const field = launcher.getByRole('textbox', { name: LAUNCHER_FIELD })
   const states: Array<[string, () => Promise<void>]> = [
     ['list', async () => {}],
-    ['Agent chip', () => launcher.getByRole('button', { name: /^Agent: / }).click()],
     [
-      'When chip',
+      'Options chip',
       async () => {
         await field.fill('Tidy the readme')
-        await launcher.getByRole('button', { name: /^When: / }).click()
+        await launcher.getByRole('button', { name: /^Options: / }).click()
       },
     ],
-    ['Terminal', () => launcher.getByRole('button', { name: /^Terminal in / }).click()],
+    ['When chip', () => launcher.getByRole('button', { name: /^When: / }).click()],
+    ['Terminal', () => launcher.getByRole('radio', { name: 'Terminal', exact: true }).click()],
   ]
   for (const [state, show] of states) {
     await show()

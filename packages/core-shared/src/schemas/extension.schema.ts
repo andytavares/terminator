@@ -55,7 +55,7 @@ export const ExtensionContributesSchema = z
       )
       .optional(),
     quickActions: z.object({ group: QuickActionsGroupSchema.optional() }).optional(),
-    /** Ways to run work from Home's Start work launcher, listed after Claude agent and Terminal only. */
+    /** Ways to run work from Home's Start work launcher, listed after the agent tab, Claude in a terminal and Terminal. */
     startWorkOptions: z.array(StartWorkOptionSchema).optional(),
     /** Controls and actions the extension counts with `api.usage.record` (ADR 134). */
     usage: z.array(UsageItemSchema).optional(),

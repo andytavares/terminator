@@ -6,6 +6,7 @@ import {
   askBranchName,
   groupTickets,
   defaultWorkspaceId,
+  type RunAs,
   type SuggestionReason,
   type TicketGroup,
 } from './start-work'
@@ -13,12 +14,14 @@ import type { IssueSummary, Workspace } from '../../../../core-shared/src/types/
 
 // What the Start work launcher shows: the lists on its left and the facts on its right.
 
-/** What Start does: the one launcher (a prompt, ticket or branch), or one of the "Or open" modes. */
-export type LauncherMode = 'start' | 'terminal' | 'scratch' | 'across'
+/** What Start does: the one launcher (a prompt, workspace, ticket or branch), or several workspaces. */
+export type LauncherMode = 'start' | 'across'
 
 export type LauncherRow =
   | { kind: 'ticket'; issue: IssueSummary }
   | { kind: 'prompt'; text: string }
+  /** No ticket: just the session type, in the chosen workspace. */
+  | { kind: 'workspace' }
   | { kind: 'branch'; name: string; hasWorktree: boolean }
 
 /** Every open ticket assigned to the person, read once when the launcher opens. */
@@ -114,28 +117,30 @@ export interface RowSource {
   query: string
   issues: IssueSummary[]
   git: RepoGit
+  runAs: RunAs
 }
 
 const promptRow = (text: string): LauncherRow => ({ kind: 'prompt', text })
 
-/** The rows the arrow keys move through, top to bottom: the prompt, then tickets, then branches. */
+/** Whether the list starts with the typed prompt: a Terminal has none, so typing only searches. */
+export const hasPromptRow = (query: string, runAs: RunAs): boolean =>
+  query.trim() !== '' && runAs !== 'terminal'
+
+/** The rows the arrow keys move through, top to bottom: the prompt, the workspace with no ticket,
+ * then tickets, then branches. A Terminal has no prompt, so what is typed only searches. */
 export function useRows(source: RowSource): { groups: TicketGroup[]; rows: LauncherRow[] } {
-  const { query, issues, git } = source
+  const { query, issues, git, runAs } = source
   return useMemo(() => {
     const text = query.trim()
     const groups = groupTickets(issues, query)
     const tickets = groups.flatMap((g) =>
       g.issues.map((issue) => ({ kind: 'ticket' as const, issue }))
     )
-    const typed = text === '' ? [] : [promptRow(text)]
-    return { groups, rows: [...typed, ...tickets, ...branchChoices(git, text)] }
-  }, [query, issues, git])
+    const typed = hasPromptRow(query, runAs) ? [promptRow(text)] : []
+    const workspace: LauncherRow = { kind: 'workspace' }
+    return { groups, rows: [...typed, workspace, ...tickets, ...branchChoices(git, text)] }
+  }, [query, issues, git, runAs])
 }
-
-/** The row Enter acts on before an arrow key or click chose one: the prompt or the first ticket.
- * A branch is never chosen for the person; -1 means nothing is chosen. */
-export const defaultRowIndex = (rows: LauncherRow[]): number =>
-  rows[0]?.kind === 'branch' ? -1 : 0
 
 /** A filter that keeps names holding `text`, ignoring case and surrounding spaces. */
 export const holdsText =

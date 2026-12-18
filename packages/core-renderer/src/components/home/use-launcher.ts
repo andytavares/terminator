@@ -9,7 +9,7 @@ import { rememberRunAs, saveSchedule, startingFields } from './start-work-edit'
 import {
   globalStartFailure,
   isAgentRun,
-  openWorkspaceTerminal,
+  isExtensionRun,
   startWork,
   useRunAsOptions,
   useStartWorkStore,
@@ -19,7 +19,7 @@ import {
 import {
   GLOBAL_CHOICE,
   NO_GIT,
-  defaultRowIndex,
+  hasPromptRow,
   useAgentBranchName,
   useChosenRepo,
   useMyTicketList,
@@ -31,7 +31,7 @@ import {
 import type { Workspace } from '../../../../core-shared/src/types/index'
 
 /** The choices a chip opens inside the launcher, one at a time. */
-export type SetupPanel = 'workspace' | 'agent' | 'when'
+export type SetupPanel = 'workspace' | 'options' | 'when'
 
 /** What the person has typed, picked and been told so far. */
 function useLauncherFields() {
@@ -65,8 +65,9 @@ function useLauncherFields() {
 
 type Fields = ReturnType<typeof useLauncherFields>
 
+/** Enter acts on the first row until an arrow key or a click chose another. */
 const clampIndex = (rows: LauncherRow[], chosen: number | null): number =>
-  Math.min(chosen ?? defaultRowIndex(rows), rows.length - 1)
+  Math.min(chosen ?? 0, rows.length - 1)
 
 /** What decides the workspace: only a ticket row names one. */
 const guessKeyOf = (row: LauncherRow | undefined): string =>
@@ -85,29 +86,58 @@ function useWorkspaceGuess(
   return guess
 }
 
-/** The lists, the selected row and the workspace, which depend on one another in that order. */
-function useLauncherData(fields: Fields, promptOnly: boolean) {
-  const { mode, query, selectedIndex, pickedRepoId } = fields
-  const { issues, loading: ticketsLoading } = useMyTicketList()
-  const guessRows = useRows({ query, issues, git: NO_GIT }).rows
-  const guess = useWorkspaceGuess(guessRows, promptOnly ? 0 : selectedIndex)
-  // No workspace belongs to a typed prompt only.
-  const keepsGlobal = mode === 'start' && (promptOnly || guess?.kind === 'prompt')
-  const picked = pickedRepoId === GLOBAL_CHOICE && !keepsGlobal ? null : pickedRepoId
-  const { workspace: repo, reason: repoReason, global } = useChosenRepo(guess, picked)
-  const git = useRepoGit(repo)
-  const { groups, rows } = useRows({ query, issues, git })
-  const index = clampIndex(rows, selectedIndex)
-  const selected = rows[index] as LauncherRow | undefined
-  return { repo, repoReason, global, git, groups, rows, selected, index, ticketsLoading, issues }
+/** No workspace belongs to a typed prompt, or to a Terminal with no ticket. */
+function offersGlobal(
+  fields: Fields,
+  guess: LauncherRow | undefined,
+  promptOnly: boolean
+): boolean {
+  if (fields.mode !== 'start') return false
+  if (promptOnly || guess?.kind === 'prompt') return true
+  return guess?.kind === 'workspace' && fields.runAs === 'terminal'
 }
 
-/** The ways to run it: a global run has no workspace, so only the agent tab and Claude in a terminal. */
-function useRunAs(fields: Fields, global: boolean) {
+/** The lists, the selected row and the workspace, which depend on one another in that order. */
+function useLauncherData(fields: Fields, promptOnly: boolean) {
+  const { query, selectedIndex, pickedRepoId } = fields
+  // A scheduled or edited run is always a prompt, so its list keeps the prompt row.
+  const runAs = promptOnly ? 'agent' : fields.runAs
+  const { issues, loading: ticketsLoading } = useMyTicketList()
+  const guessRows = useRows({ query, issues, git: NO_GIT, runAs }).rows
+  const guess = useWorkspaceGuess(guessRows, promptOnly ? 0 : selectedIndex)
+  const offerGlobal = offersGlobal(fields, guess, promptOnly)
+  const picked = pickedRepoId === GLOBAL_CHOICE && !offerGlobal ? null : pickedRepoId
+  const { workspace: repo, reason: repoReason, global } = useChosenRepo(guess, picked)
+  const git = useRepoGit(repo)
+  const { groups, rows } = useRows({ query, issues, git, runAs })
+  const index = clampIndex(rows, selectedIndex)
+  const selected = rows[index] as LauncherRow | undefined
+  return {
+    repo,
+    repoReason,
+    global,
+    offerGlobal,
+    git,
+    groups,
+    rows,
+    selected,
+    index,
+    ...{ issues, ticketsLoading },
+  }
+}
+
+type LauncherData = ReturnType<typeof useLauncherData>
+
+/** The session types on offer. A run with no workspace is the agent tab or Claude in a terminal,
+ * and a Terminal too when it opens bare: not a scheduled or edited run, which always has a prompt. */
+function useRunAs(fields: Fields, { global, selected }: LauncherData, promptOnly: boolean) {
   const choices = useAgentChoices()
   const agentName = agentLabel(choices, fields.agentId)
   const all = useRunAsOptions(agentName)
-  const runAsOptions = global ? all.filter((o) => isAgentRun(o.value)) : all
+  const terminalAllowed = !global || (!promptOnly && selected?.kind === 'workspace')
+  const runAsOptions = all.filter((o) =>
+    o.value === 'terminal' ? terminalAllowed : !global || isAgentRun(o.value)
+  )
   const allowed = runAsOptions.some((o) => o.value === fields.runAs)
   return { choices, agentName, runAsOptions, runAs: allowed ? fields.runAs : 'agent' }
 }
@@ -127,13 +157,48 @@ function useShownBranch(text: string, ownBranch: boolean, typedBranch: string | 
   }
 }
 
+/** A ticket, a branch or the workspace itself; an extension's type has nothing to make from the last. */
+const hasNonPromptTarget = (selected: LauncherRow | undefined, runAs: RunAs): boolean =>
+  selected !== undefined && !(selected.kind === 'workspace' && isExtensionRun(runAs))
+
+/** The facts the Options chip is drawn from. */
+interface OptionFacts {
+  choices: { agents: readonly unknown[] }
+  runAs: RunAs
+  agentName: string
+  isPrompt: boolean
+  global: boolean
+  useRepoFolder: boolean
+}
+
+export const showsAgentSelect = (view: OptionFacts): boolean =>
+  view.choices.agents.length >= 2 && view.runAs === 'agent'
+
+export const showsWorktree = (view: OptionFacts): boolean =>
+  view.isPrompt && isAgentRun(view.runAs) && !view.global
+
+/** What the Options chip holds right now: the agent to pick and where the work happens. */
+export function optionValues(view: OptionFacts): string[] {
+  const agent = showsAgentSelect(view) ? [view.agentName] : []
+  const where = showsWorktree(view)
+    ? [view.useRepoFolder ? 'Workspace folder' : 'New worktree']
+    : []
+  return [...agent, ...where]
+}
+
+/** The open panel, while its chip still shows: a type with no options or no When closes them. */
+function shownPanel(panel: SetupPanel | null, facts: OptionFacts): SetupPanel | null {
+  if (panel === 'options' && optionValues(facts).length === 0) return null
+  return panel === 'when' && !facts.isPrompt ? null : panel
+}
+
 /** Everything the launcher draws and the actions read, worked out from the fields. */
 function useLauncherView(fields: Fields) {
   const editing = useStartWorkStore((s) => s.editing)
   const scheduling = useStartWorkStore((s) => s.repeat)
   const promptOnly = editing !== null || scheduling
   const data = useLauncherData(fields, promptOnly)
-  const { choices, agentName, runAsOptions, runAs } = useRunAs(fields, data.global)
+  const { choices, agentName, runAsOptions, runAs } = useRunAs(fields, data, promptOnly)
   const { mode, query, agentId, useRepoFolder } = fields
   const isPrompt = mode === 'start' && (promptOnly || data.selected?.kind === 'prompt')
   const when = isPrompt ? fields.when : { ...fields.when, when: 'now' as const }
@@ -141,10 +206,12 @@ function useLauncherView(fields: Fields) {
   const ownBranch = isPrompt && isAgentRun(runAs) && !useRepoFolder && !data.global
   const text = query.trim()
   const { shownBranch, naming } = useShownBranch(text, ownBranch, fields.typedBranch)
-  const hasTarget = isPrompt ? text !== '' : data.selected !== undefined
+  const hasTarget = isPrompt ? text !== '' : hasNonPromptTarget(data.selected, runAs)
+  const facts = { choices, runAs, agentName, isPrompt, global: data.global, useRepoFolder }
   const view = {
     ...{ mode, query, runAs, agentId, agentName, choices, runAsOptions, ...data },
-    ...{ panel: fields.panel, error: fields.error, when, useRepoFolder, isPrompt, ownBranch },
+    ...{ panel: shownPanel(fields.panel, facts), error: fields.error, when, useRepoFolder },
+    ...{ isPrompt, ownBranch },
     ...{ shownBranch, naming, editing, promptOnly, hasTarget, editingBranch: fields.editingBranch },
     repoPicked: fields.pickedRepoId !== null,
   }
@@ -167,6 +234,14 @@ interface ActionsInput {
   onClose: () => void
 }
 
+/** The chosen row after a type change: the prompt row comes or goes, so the rows below it move. */
+function keptRow(fields: Fields, next: RunAs): number | null {
+  if (fields.selectedIndex === null) return null
+  const shift =
+    Number(hasPromptRow(fields.query, next)) - Number(hasPromptRow(fields.query, fields.runAs))
+  return Math.max(0, fields.selectedIndex + shift)
+}
+
 function launcherActions({ fields, view, onClose }: ActionsInput) {
   const fresh = (): void => (fields.setSelectedIndex(null), fields.setError(null))
   return {
@@ -176,7 +251,10 @@ function launcherActions({ fields, view, onClose }: ActionsInput) {
       fields.setError(null)
     },
     typeQuery: (next: string) => (fields.setQuery(next), fresh()),
-    setRunAs: fields.setRunAs,
+    setRunAs: (next: RunAs) => (
+      fields.setRunAs(next),
+      fields.setSelectedIndex(keptRow(fields, next))
+    ),
     setAgentId: fields.setAgentId,
     setWhen: fields.setWhen,
     setUseRepoFolder: fields.setUseRepoFolder,
@@ -187,12 +265,12 @@ function launcherActions({ fields, view, onClose }: ActionsInput) {
       fields.setPickedRepoId(id)
       fields.setPanel(null)
     },
-    togglePanel: (panel: SetupPanel) => fields.setPanel(fields.panel === panel ? null : panel),
+    togglePanel: (panel: SetupPanel) => fields.setPanel(view.panel === panel ? null : panel),
     setBranchName: (name: string) => fields.setTypedBranch(name.trim() === '' ? null : name),
     toggleBranchEdit: () => fields.setEditingBranch(!fields.editingBranch),
     start: () => submit({ view, onClose, setError: fields.setError }),
     cancel: onClose,
-    dismiss: () => (fields.panel === null ? onClose() : fields.setPanel(null)),
+    dismiss: () => (view.panel === null ? onClose() : fields.setPanel(null)),
   }
 }
 
@@ -205,13 +283,19 @@ interface SubmitInput {
 function requestFor(view: LauncherView, repo: Workspace): WorkRequest | null {
   const { selected, runAs, agentId, query, isPrompt, ownBranch, shownBranch } = view
   const common = { workspace: repo, runAs, ...(agentId === null ? {} : { agentId }) }
-  if (isPrompt) {
-    if (query.trim() === '') return null
-    const branch = shownBranch === null ? {} : { branch: shownBranch }
-    return { kind: 'prompt', text: query, newWorktree: ownBranch, ...branch, ...common }
-  }
+  if (!isPrompt) return chosenRequest(selected, common)
+  if (query.trim() === '') return null
+  const branch = shownBranch === null ? {} : { branch: shownBranch }
+  return { kind: 'prompt', text: query, newWorktree: ownBranch, ...branch, ...common }
+}
+
+type RequestBase = Pick<WorkRequest, 'workspace' | 'runAs' | 'agentId'>
+
+/** The request for the ticket, branch or workspace row the person chose. */
+function chosenRequest(selected: LauncherRow | undefined, common: RequestBase): WorkRequest | null {
   if (selected?.kind === 'ticket') return { kind: 'ticket', issue: selected.issue, ...common }
   if (selected?.kind === 'branch') return { kind: 'branch', branch: selected.name, ...common }
+  if (selected?.kind === 'workspace') return { kind: 'workspace', ...common }
   return null
 }
 
@@ -219,9 +303,15 @@ function requestFor(view: LauncherView, repo: Workspace): WorkRequest | null {
 async function launch(view: LauncherView): Promise<string | null | undefined> {
   if (!view.hasTarget) return undefined
   if (view.when.when !== 'now') return saveSchedule({ ...view, agentBranch: view.shownBranch })
-  if (view.global) return startGlobal(view)
+  if (view.global) return view.isPrompt ? startGlobal(view) : startScratch()
   const request = view.repo === null ? null : requestFor(view, view.repo)
   return request === null ? undefined : startWork(request)
+}
+
+/** A terminal in the home folder, with no workspace, ticket or prompt; it shows under Scratch. */
+async function startScratch(): Promise<null> {
+  await startScratchSession()
+  return null
 }
 
 async function startGlobal({ query, runAs, agentId }: LauncherView): Promise<string | null> {
@@ -232,11 +322,6 @@ async function startGlobal({ query, runAs, agentId }: LauncherView): Promise<str
 }
 
 async function submit({ view, onClose, setError }: SubmitInput): Promise<void> {
-  if (view.mode === 'scratch') {
-    onClose()
-    return void startScratchSession()
-  }
-  if (view.mode === 'terminal') return startTerminal(view, onClose, setError)
   if (view.repo === null && !view.global) return setError('Add a workspace in the sidebar first.')
   const problem = scheduleProblem(view)
   if (problem !== null) return setError(problem)
@@ -261,17 +346,6 @@ function recordStart(view: LauncherView): void {
   recordUse(view.when.when === 'now' ? 'core.start-work.launch' : SCHEDULE_FEATURE, 'click', {
     declare: view.when.when === 'now' ? undefined : SCHEDULE_DECLARATION,
   })
-}
-
-async function startTerminal(
-  view: LauncherView,
-  onClose: () => void,
-  setError: (message: string | null) => void
-): Promise<void> {
-  if (view.repo === null) return setError('Add a workspace in the sidebar first.')
-  const message = await openWorkspaceTerminal(view.repo)
-  if (message === null) onClose()
-  else setError(message)
 }
 
 type ScheduleView = Pick<LauncherView, 'isPrompt' | 'runAs' | 'when'>

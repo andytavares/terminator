@@ -120,10 +120,27 @@ function ChosenBranch({ view }: { view: LauncherView }): React.JSX.Element {
   )
 }
 
+/** The sentence for the row with no ticket: a terminal, or an agent waiting for its first message. */
+function workspaceSentence(view: LauncherView): React.ReactNode {
+  if (view.global)
+    return 'A terminal opens in your home folder. It belongs to no workspace, so it shows under Scratch in the sidebar.'
+  const base = <Mono>{view.git.base ?? ''}</Mono>
+  if (view.runAs === 'terminal')
+    return (
+      <>
+        A terminal opens in <b>{view.repo?.name}</b> on {base}. No agent, no ticket.
+      </>
+    )
+  return (
+    <>
+      <b>{whoOf(view)}</b> opens in <b>{view.repo?.name}</b>, in the workspace folder on {base}. It
+      waits for your first message.
+    </>
+  )
+}
+
 function startSentence(view: LauncherView, actions: Launcher['actions']): React.ReactNode {
   const { selected, when } = view
-  const option = view.runAsOptions.find((o) => o.value === view.runAs)
-  const who = view.runAs === 'agent' ? view.agentName : (option?.label ?? view.runAs)
   const ticket =
     selected?.kind === 'ticket' ? (
       <>
@@ -133,7 +150,7 @@ function startSentence(view: LauncherView, actions: Launcher['actions']): React.
     ) : null
   return (
     <>
-      <b>{who}</b> starts{ticket}
+      <b>{whoOf(view)}</b> starts{ticket}
       {wherePart(view, actions)}
       {whenSentence(when, view.editing?.createdAt)}
       {'.'}
@@ -141,27 +158,28 @@ function startSentence(view: LauncherView, actions: Launcher['actions']): React.
   )
 }
 
+/** Who does the work: the chosen agent, or the name of the session type. */
+function whoOf(view: LauncherView): string {
+  if (view.runAs === 'agent') return view.agentName
+  return view.runAsOptions.find((o) => o.value === view.runAs)?.label ?? view.runAs
+}
+
+/** Why Start is off, and what to do about it. */
+function needsTargetSentence(view: LauncherView): string {
+  if (view.promptOnly) return 'Type what the agent should do. Save stays off until you do.'
+  return `${whoOf(view)} needs a ticket or a prompt. Pick a ticket, or type what it should do.`
+}
+
 /** The one sentence above the button: what Start will do, or what to do first. */
 function Sentence({ view, actions }: Pick<Launcher, 'view' | 'actions'>): React.ReactNode {
-  if (view.mode === 'scratch')
-    return 'A terminal opens in your home folder. It belongs to no workspace, so it shows under Scratch in the sidebar.'
-  if (view.mode === 'terminal')
-    return (
-      <>
-        A terminal opens in the <b>{view.repo?.name}</b> folder, on its current branch{' '}
-        <Mono>{view.git.base ?? ''}</Mono>. No agent starts.
-      </>
-    )
-  if (!view.hasTarget)
-    return view.promptOnly
-      ? 'Type what the agent should do. Save stays off until you do.'
-      : 'Type what the agent should do, or pick a ticket or branch. Start stays off until you do.'
+  if (!view.hasTarget) return needsTargetSentence(view)
+  if (!view.isPrompt && view.selected?.kind === 'workspace') return workspaceSentence(view)
   return startSentence(view, actions)
 }
 
 function buttonLabel(view: LauncherView): string {
   if (view.editing !== null) return 'Save changes'
-  if (view.mode === 'scratch' || view.mode === 'terminal') return 'Open terminal'
+  if (view.runAs === 'terminal' && !view.isPrompt) return 'Open terminal'
   if (view.when.when === 'once') return `Schedule for ${onceWords(view.when).split(' at ')[0]}`
   if (view.when.when === 'repeat')
     return `Schedule ${describeRepeat(view.when.rule, runTime(view.when))}`
@@ -182,7 +200,7 @@ export function LauncherReceipt({
   view,
   actions,
 }: Pick<Launcher, 'view' | 'actions'>): React.JSX.Element {
-  const blocked = scheduleProblem(view) !== null || (view.mode === 'start' && !view.hasTarget)
+  const blocked = scheduleProblem(view) !== null || !view.hasTarget
   const message = problemOf(view)
   const warn = warning(view)
   return (
