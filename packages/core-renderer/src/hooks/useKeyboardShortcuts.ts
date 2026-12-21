@@ -7,7 +7,6 @@ import { useExtensionRegistry, matchesAccelerator } from '../extensions/registry
 import { useStartWorkStore } from '../components/home/start-work'
 import { startChat } from '../terminal/chat'
 import { trackNavigation, goBack, goForward } from '../stores/navigation-sync'
-import { focusAskDock } from '../shell/AskDockHost'
 import {
   cycleMostRecentlyAttended,
   jumpToNextAwaitingInput,
@@ -218,11 +217,7 @@ const SESSION_KEYS: CoreKey[] = [
   {
     test: (e, at) => at.isMeta && e.shiftKey && (e.key === 'a' || e.key === 'A') && !at.inTextField,
     actionId: 'core.next-waiting',
-    // An ask with answer keys takes focus in the dock; else the jump to a waiting session.
-    run: (c) => {
-      if (!focusAskDock())
-        jumpToNextAwaitingInput(effectiveProjectOf(c), useSessionStore.getState())
-    },
+    run: (c) => jumpToNextAwaitingInput(effectiveProjectOf(c), useSessionStore.getState()),
   },
   {
     test: (e, at) =>
