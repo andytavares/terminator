@@ -12,9 +12,8 @@ const TOKENS = 'packages/extension-ui/src/tokens.css'
 /** The ask and handoff parts that may paint amber. */
 const ASK_PARTS = [
   TOKENS,
-  'packages/extension-ui/src/{AskDock,AskSheet}.tsx',
-  'packages/extension-ui/src/{ask-dock,ask-sheet}.css',
-  'packages/core-renderer/src/shell/AskDockHost.{tsx,css}',
+  'packages/extension-ui/src/AskSheet.tsx',
+  'packages/extension-ui/src/ask-sheet.css',
   'packages/core-renderer/src/components/home/{YourMove,AnswerInPlace,NeedsYou}.{tsx,css}',
   'packages/core-renderer/src/components/home/*Ask*.{tsx,css}',
   'packages/core-renderer/src/components/agent/{QuestionsBand,AgentView}.css',
@@ -101,7 +100,7 @@ describe('the amber rule', () => {
 describe('the amber rule leaves alone', () => {
   it('the ask token in an ask part and in a test', () => {
     const root = fixtureOf({
-      'packages/extension-ui/src/ask-dock.css': '.dock { background: var(--tm-ask); }',
+      'packages/extension-ui/src/ask-sheet.css': '.sheet { background: var(--tm-ask); }',
       'packages/core-renderer/tests/unit/contrast.spec.ts': "const ask = 'var(--tm-ask)'",
     })
     expect(amberViolations(root)).toEqual([])

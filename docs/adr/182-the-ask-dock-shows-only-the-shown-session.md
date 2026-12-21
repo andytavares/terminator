@@ -1,6 +1,6 @@
 # ADR 182: The ask dock shows only the ask of the session on screen
 
-**Status**: Accepted
+**Status**: Superseded by [ADR 183](183-no-ask-dock.md)
 
 **Date**: 2026-12-18
 
