@@ -1,3 +1,5 @@
+import { useDeskSelection } from '../components/home/desk-selection'
+import { useHomeView } from '../components/home/home-view'
 import { useExtensionRegistry } from '../extensions/registry'
 import { useNavigationStore, type NavigationEntry } from './navigation.store'
 import { useSessionStore } from './session.store'
@@ -15,6 +17,8 @@ function currentEntry(): NavigationEntry {
     projectTabId: registry.activeProjectTabId,
     projectId,
     sessionId: projectId ? useSessionStore.getState().getActiveSessionForProject(projectId) : null,
+    homeTaskKey: useDeskSelection.getState().openThreadKey,
+    homeView: useHomeView.getState().view,
   }
 }
 
@@ -25,9 +29,13 @@ function recordCurrent(): void {
 /** Records every change of what the main area shows. Returns the function that stops it. */
 export function trackNavigation(): () => void {
   recordCurrent()
-  const stops = [useExtensionRegistry, useWorkspaceStore, useSessionStore].map((store) =>
-    store.subscribe(recordCurrent)
-  )
+  const stops = [
+    useExtensionRegistry.subscribe(recordCurrent),
+    useWorkspaceStore.subscribe(recordCurrent),
+    useSessionStore.subscribe(recordCurrent),
+    useDeskSelection.subscribe(recordCurrent),
+    useHomeView.subscribe(recordCurrent),
+  ]
   return () => stops.forEach((stop) => stop())
 }
 
@@ -44,6 +52,8 @@ function restore(entry: NavigationEntry): void {
     if (entry.projectId && entry.sessionId && sessions.sessions.has(entry.sessionId)) {
       sessions.setActiveSessionForProject(entry.projectId, entry.sessionId)
     }
+    useDeskSelection.setState({ openThreadKey: entry.homeTaskKey })
+    useHomeView.setState({ view: entry.homeView })
   } finally {
     restoring = false
   }
