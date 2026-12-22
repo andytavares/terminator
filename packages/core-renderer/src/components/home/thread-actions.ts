@@ -10,6 +10,7 @@ import type { ThreadLane } from './lane-details'
 import { useTaskStore } from '../../stores/task.store'
 import { useParkedThreads } from './parked-threads'
 import { workKeyId, type WorkThread } from '../../home/work-threads'
+import type { Project } from '../../../../core-shared/src/types/index'
 import type { SessionFacts } from '../../sidebar/session-facts'
 import { leadSessionOf } from '../../home/ask-threads'
 
@@ -42,6 +43,68 @@ export function toggleArchived(thread: WorkThread): void {
   const parked = useParkedThreads.getState()
   if (thread.archived) parked.unpark(thread.key)
   else parked.park(thread.key)
+}
+
+/** The worktree project on this lane's repo and branch, when the app made one. */
+function worktreeProjectOf(lane: ThreadLane): Project | undefined {
+  const { workspaces, projectsByWorkspaceId } = useWorkspaceStore.getState()
+  const workspace = workspaces.find((w) => w.folderPath === lane.repoRoot)
+  const projects = workspace ? (projectsByWorkspaceId.get(workspace.id) ?? []) : []
+  return projects.find((p) => p.isWorktree && p.gitBranch === lane.branch)
+}
+
+/** What was kept: `what` when `step` throws or answers `false`, otherwise null. */
+async function keptIfFailed(what: string, step: () => Promise<boolean>): Promise<string | null> {
+  try {
+    return (await step()) ? null : what
+  } catch {
+    return what
+  }
+}
+
+/** Removes the lane's worktree, then its branch; the worktree goes first because git keeps a branch
+ *  that is checked out in one. A branch the app made no worktree for, such as main, stays. */
+async function deleteLane(lane: ThreadLane): Promise<Array<string | null>> {
+  const project = worktreeProjectOf(lane)
+  if (!project) return []
+  const worktree = await keptIfFailed(`the worktree of ${lane.branch}`, async () => {
+    await useWorkspaceStore.getState().deleteProject(project.id)
+    return true
+  })
+  const branch = await keptIfFailed(`the branch ${lane.branch}`, async () => {
+    const result = await window.electronAPI.git.deleteBranch(lane.repoRoot, lane.branch)
+    return !('error' in result)
+  })
+  return [worktree, branch]
+}
+
+/** Deletes a kept-aside thread for good: its worktrees and branches, its closed session records and
+ *  its stored task. Never throws; one error toast names whatever could not be deleted. */
+export async function deleteForGood(thread: WorkThread): Promise<void> {
+  const kept: Array<string | null> = []
+  for (const lane of thread.lanes) kept.push(...(await deleteLane(lane)))
+  for (const { sessionId, isClosed } of thread.sessions) {
+    if (!isClosed) continue
+    kept.push(
+      await keptIfFailed(`the record of session ${sessionId}`, async () => {
+        const result = await window.electronAPI.sessionRecords.forget({ sessionId })
+        return !('error' in result)
+      })
+    )
+  }
+  if (thread.taskId !== null) {
+    const taskId = thread.taskId
+    kept.push(
+      await keptIfFailed(`the task ${thread.title}`, () => useTaskStore.getState().remove(taskId))
+    )
+  }
+  useParkedThreads.getState().unpark(thread.key)
+  const failed = kept.filter((what) => what !== null)
+  if (failed.length > 0) {
+    useToastStore
+      .getState()
+      .addToast({ type: 'error', message: `Some of it was kept: ${failed.join(', ')}.` })
+  }
 }
 
 export function openLinkExternally(url: string): void {

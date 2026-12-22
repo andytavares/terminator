@@ -383,6 +383,7 @@ const FRAME_API_PATHS = [
   'git.checkout',
   'git.createBranch',
   'git.createWorktree',
+  'git.deleteBranch',
   'git.currentBranch',
   'git.isRepo',
   'git.listBranches',

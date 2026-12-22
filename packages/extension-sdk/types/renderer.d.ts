@@ -70,6 +70,7 @@ export interface ElectronAPI {
     ): Promise<{ branches: Array<{ name: string; isCurrent: boolean; isRemote: boolean }> }>
     checkout(path: string, branch: string): Promise<{ success: true } | { error: string }>
     createBranch(path: string, branch: string): Promise<{ success: true } | { error: string }>
+    deleteBranch(path: string, branch: string): Promise<{ success: true } | { error: string }>
     suggestWorktreePath(
       repoRoot: string,
       branch: string,

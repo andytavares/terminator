@@ -234,6 +234,8 @@ export interface TermctlStatus {
   state: 'installed' | 'not-installed' | 'other'
   path: string
 }
+type BranchOutcome = Promise<{ success: true } | Failure>
+const branchPayload = (path: string, branch: string) => ({ path, branch })
 type DetailedFailure = { error: string; message?: string }
 type SessionRecordResult<Data> = Promise<{ data: Data } | { error: string; message: string }>
 type TaskResult = Promise<{ data: Task } | { error: string; message: string }>
@@ -696,6 +698,19 @@ export const ELECTRON_API_MANIFEST = [
     signature: signature<(path: string, branch: string) => Promise<{ success: true } | Failure>>(),
     toPayload: (path, branch) => ({ path, branch }),
     extensionView: 'shared',
+  }),
+  method({
+    path: 'git.deleteBranch',
+    kind: 'invoke',
+    channel: 'git:delete-branch',
+    mcp: {
+      tool: 'delete_branch',
+      description: 'Deletes a git branch, including commits that are not merged or pushed.',
+      destructive: true,
+    },
+    extensionView: 'shared',
+    signature: signature<(path: string, branch: string) => BranchOutcome>(),
+    toPayload: branchPayload,
   }),
   method({
     path: 'git.suggestWorktreePath',

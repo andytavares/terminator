@@ -6,6 +6,7 @@ import { makeTempDir } from '../../../../test-support/src/temp-dir'
 import {
   createBranch,
   createWorktree,
+  deleteBranch,
   fetchRemotes,
   getChangeStats,
   getCurrentBranch,
@@ -89,6 +90,23 @@ describe('git-service against a real repository — listing and making branches'
       expect.objectContaining({ path: worktreePath, branch: 'feature/busy-state' })
     )
     await expect(getCurrentBranch(worktreePath)).resolves.toBe('feature/busy-state')
+  })
+})
+
+describe('git-service against a real repository — deleting branches', () => {
+  it('deletes a branch with commits that were never merged', async () => {
+    const repo = repository()
+    git(repo, 'checkout', '-q', '-b', 'unmerged')
+    git(repo, 'commit', '-q', '--allow-empty', '-m', 'unpushed work')
+    git(repo, 'checkout', '-q', 'main')
+    await deleteBranch(repo, 'unmerged')
+    expect(git(repo, 'branch', '--list', 'unmerged')).toBe('')
+  })
+
+  it('refuses to delete the branch that is checked out', async () => {
+    const repo = repository()
+    await expect(deleteBranch(repo, 'main')).rejects.toThrow()
+    expect(git(repo, 'branch', '--list', 'main')).toContain('main')
   })
 })
 

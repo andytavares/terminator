@@ -244,6 +244,10 @@ export async function createBranch(dirPath: string, branch: string): Promise<voi
   await git(['checkout', '-b', branch], dirPath)
 }
 
+export async function deleteBranch(dirPath: string, branch: string): Promise<void> {
+  await git(['branch', '-D', branch], dirPath)
+}
+
 export async function listWorktrees(dirPath: string): Promise<WorktreeInfo[]> {
   const output = await git(['worktree', 'list', '--porcelain'], dirPath)
   const worktrees: WorktreeInfo[] = []
