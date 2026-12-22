@@ -90,7 +90,9 @@ describe('Delete on an archived task', () => {
     await user.click(screen.getByRole('button', { name: 'Delete Rate limits' }))
     expect(screen.getByText(/Delete for good\? Rate limits/)).toBeTruthy()
     expect(
-      screen.getByText(/worktree and branch are deleted too, including unpushed commits/)
+      screen.getByText(
+        /worktrees and their branches are deleted too, with uncommitted changes and unpushed commits/
+      )
     ).toBeTruthy()
     expect(api.tasks.delete).not.toHaveBeenCalled()
   })
@@ -155,6 +157,14 @@ describe('Delete that cannot finish', () => {
 })
 
 describe('Delete on a lane the app made no worktree for', () => {
+  it('warns only that the task goes, since its branch stays', async () => {
+    shown.threads = [archivedThread({ lanes: [{ repoRoot: REPO_ROOT, branch: 'main' }] } as never)]
+    const user = await openRow()
+    await user.click(screen.getByRole('button', { name: 'Delete Rate limits' }))
+    expect(screen.getByText(/Its branches stay\./)).toBeTruthy()
+    expect(screen.queryByText(/worktrees/)).toBeNull()
+  })
+
   it('keeps the branch, such as main, and still deletes the task', async () => {
     shown.threads = [archivedThread({ lanes: [{ repoRoot: REPO_ROOT, branch: 'main' }] } as never)]
     const user = await openRow()

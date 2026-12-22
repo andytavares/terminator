@@ -53,6 +53,11 @@ function worktreeProjectOf(lane: ThreadLane): Project | undefined {
   return projects.find((p) => p.isWorktree && p.gitBranch === lane.branch)
 }
 
+/** True when deleting the task also removes a worktree the app made, and that worktree's branch. */
+export function hasWorktree(thread: WorkThread): boolean {
+  return thread.lanes.some((lane) => worktreeProjectOf(lane) !== undefined)
+}
+
 /** What was kept: `what` when `step` throws or answers `false`, otherwise null. */
 async function keptIfFailed(what: string, step: () => Promise<boolean>): Promise<string | null> {
   try {

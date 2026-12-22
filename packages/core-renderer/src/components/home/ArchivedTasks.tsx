@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Button, Popover } from '@terminator/extension-ui'
 import { useWorkThreads } from './useWorkThreads'
-import { deleteForGood, toggleArchived } from './thread-actions'
+import { deleteForGood, hasWorktree, toggleArchived } from './thread-actions'
 import { toggleDone } from './task-actions'
 import { recordUse } from '../../usage/record'
 import { isKeptAside } from '../../home/settle'
@@ -53,7 +53,9 @@ function ConfirmDelete({
     <li className="archived-tasks__row archived-tasks__row--confirm">
       <span className="archived-tasks__title">{`Delete for good? ${thread.title}`}</span>
       <span className="archived-tasks__warning">
-        Its worktree and branch are deleted too, including unpushed commits.
+        {hasWorktree(thread)
+          ? 'Its worktrees and their branches are deleted too, with uncommitted changes and unpushed commits.'
+          : 'Only the task and its closed sessions go. Its branches stay.'}
       </span>
       <span className="archived-tasks__actions">
         <Button size="sm" variant="danger" onClick={() => void deleteForGood(thread)}>

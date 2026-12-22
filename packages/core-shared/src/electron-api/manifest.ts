@@ -703,11 +703,8 @@ export const ELECTRON_API_MANIFEST = [
     path: 'git.deleteBranch',
     kind: 'invoke',
     channel: 'git:delete-branch',
-    mcp: {
-      tool: 'delete_branch',
-      description: 'Deletes a git branch, including commits that are not merged or pushed.',
-      destructive: true,
-    },
+    // Only Delete on an archived task calls it, after the person confirms; no agent tool.
+    mcp: false,
     extensionView: 'shared',
     signature: signature<(path: string, branch: string) => BranchOutcome>(),
     toPayload: branchPayload,
