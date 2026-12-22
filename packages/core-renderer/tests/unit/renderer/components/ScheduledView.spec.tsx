@@ -94,6 +94,14 @@ const menuItems = () =>
     .getAllByRole('menuitem')
     .map((item) => item.textContent)
 
+describe('ScheduledView — loading', () => {
+  it('shows the loading status until the runs arrive', async () => {
+    schedules.list.mockReturnValue(new Promise(() => {}))
+    render(<ScheduledView />)
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeTruthy()
+  })
+})
+
 describe('ScheduledView — the table', () => {
   it('counts the runs in the summary line without quoting a prompt', async () => {
     await shown()

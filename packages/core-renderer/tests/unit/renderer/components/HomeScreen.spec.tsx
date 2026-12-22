@@ -161,6 +161,16 @@ describe('HomeScreen — Desk and Insights', () => {
   })
 })
 
+describe('HomeScreen — Today', () => {
+  it('closes an open task page when Today is chosen', async () => {
+    const user = userEvent.setup()
+    useDeskSelection.setState({ openThreadKey: 'task-1' })
+    renderUnderTopBar(<HomeScreen />)
+    await user.click(screen.getByRole('radio', { name: 'Today' }))
+    expect(useDeskSelection.getState().openThreadKey).toBeNull()
+  })
+})
+
 describe('HomeScreen — Scheduled', () => {
   it('shows the Scheduled view from its segment and from G then S', async () => {
     const user = userEvent.setup()

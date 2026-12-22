@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { SCRATCH_PROJECT_ID } from '../../../core-shared/src/types/index'
 import { useExtensionRegistry } from '../extensions/registry'
+import { showHomeToday } from '../components/home/home-navigation'
 import { useWorkspaceStore } from '../stores/workspace.store'
 import { useSessionStore } from '../stores/session.store'
 import { isBrokenOut } from '../stores/breakout.store'
@@ -106,9 +107,7 @@ function subscribeSurfaceMenu(events: MenuEvents | undefined): Unsubscribe[] {
     events?.onTogglePanel?.((panelId) => registry().togglePanel(panelId)),
     events?.onSelectProjectTab?.((tabId) => registry().setActiveProjectTab(tabId)),
     // Home is a Window-menu accelerator (Cmd+Shift+H), not a renderer keydown.
-    events?.onMenuOpenHome?.(
-      countedShortcut('core.open-home', () => registry().setActiveGlobalTab('core.home'))
-    ),
+    events?.onMenuOpenHome?.(countedShortcut('core.open-home', showHomeToday)),
   ]
 }
 

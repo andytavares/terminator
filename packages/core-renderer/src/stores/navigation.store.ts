@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { HomeViewName } from '../components/home/home-view'
 
 /** What the main area shows: the registry's active tabs, and the branch and terminal behind them. */
 export interface NavigationEntry {
@@ -7,6 +8,9 @@ export interface NavigationEntry {
   projectTabId: string | null
   projectId: string | null
   sessionId: string | null
+  /** The task page open on Home, if any. */
+  homeTaskKey: string | null
+  homeView: HomeViewName
 }
 
 /** What reopening a closed terminal needs. Scrollback is not kept. */
@@ -38,7 +42,9 @@ const sameEntry = (a: NavigationEntry | undefined, b: NavigationEntry): boolean 
   a.workspaceTabId === b.workspaceTabId &&
   a.projectTabId === b.projectTabId &&
   a.projectId === b.projectId &&
-  a.sessionId === b.sessionId
+  a.sessionId === b.sessionId &&
+  a.homeTaskKey === b.homeTaskKey &&
+  a.homeView === b.homeView
 
 export const useNavigationStore = create<NavigationState>((set, get) => ({
   entries: [],

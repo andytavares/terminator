@@ -1,10 +1,12 @@
+import { useDeskSelection } from '../components/home/desk-selection'
+import { useHomeView } from '../components/home/home-view'
 import { useExtensionRegistry } from '../extensions/registry'
 import { useNavigationStore, type NavigationEntry } from './navigation.store'
 import { useSessionStore } from './session.store'
 import { useWorkspaceStore } from './workspace.store'
 
-/** True while back or forward writes the stores, so the writes are not recorded as new entries. */
-let restoring = false
+/** True while back, forward or a one-step move writes the stores, so those writes are not recorded one by one. */
+let holding = false
 
 function currentEntry(): NavigationEntry {
   const registry = useExtensionRegistry.getState()
@@ -15,24 +17,42 @@ function currentEntry(): NavigationEntry {
     projectTabId: registry.activeProjectTabId,
     projectId,
     sessionId: projectId ? useSessionStore.getState().getActiveSessionForProject(projectId) : null,
+    homeTaskKey: useDeskSelection.getState().openThreadKey,
+    homeView: useHomeView.getState().view,
   }
 }
 
 function recordCurrent(): void {
-  if (!restoring) useNavigationStore.getState().record(currentEntry())
+  if (!holding) useNavigationStore.getState().record(currentEntry())
 }
 
 /** Records every change of what the main area shows. Returns the function that stops it. */
 export function trackNavigation(): () => void {
   recordCurrent()
-  const stops = [useExtensionRegistry, useWorkspaceStore, useSessionStore].map((store) =>
-    store.subscribe(recordCurrent)
-  )
+  const stops = [
+    useExtensionRegistry.subscribe(recordCurrent),
+    useWorkspaceStore.subscribe(recordCurrent),
+    useSessionStore.subscribe(recordCurrent),
+    useDeskSelection.subscribe(recordCurrent),
+    useHomeView.subscribe(recordCurrent),
+  ]
   return () => stops.forEach((stop) => stop())
 }
 
+/** Runs a move that writes several stores, and records only where it ends, so Back undoes it in one step. */
+export function inOneStep(change: () => void): void {
+  const wasHolding = holding
+  holding = true
+  try {
+    change()
+  } finally {
+    holding = wasHolding
+  }
+  recordCurrent()
+}
+
 function restore(entry: NavigationEntry): void {
-  restoring = true
+  holding = true
   try {
     useExtensionRegistry.setState({
       activeGlobalTabId: entry.globalTabId,
@@ -44,8 +64,10 @@ function restore(entry: NavigationEntry): void {
     if (entry.projectId && entry.sessionId && sessions.sessions.has(entry.sessionId)) {
       sessions.setActiveSessionForProject(entry.projectId, entry.sessionId)
     }
+    useDeskSelection.setState({ openThreadKey: entry.homeTaskKey })
+    useHomeView.setState({ view: entry.homeView })
   } finally {
-    restoring = false
+    holding = false
   }
 }
 

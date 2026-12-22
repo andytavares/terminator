@@ -41,6 +41,8 @@ describe('closeSettingsOnNavigation', () => {
     projectTabId: null,
     projectId,
     sessionId: null,
+    homeTaskKey: null,
+    homeView: 'desk' as const,
   })
 
   it('closes Settings when the main area moves to something else, such as a branch', () => {

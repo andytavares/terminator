@@ -8,6 +8,8 @@ function entry(projectId: string): NavigationEntry {
     projectTabId: null,
     projectId,
     sessionId: null,
+    homeTaskKey: null,
+    homeView: 'desk',
   }
 }
 
@@ -16,6 +18,15 @@ const navigation = () => useNavigationStore.getState()
 beforeEach(() => useNavigationStore.setState(useNavigationStore.getInitialState(), true))
 
 describe('navigation history — recording', () => {
+  it.each([
+    ['task page', { homeTaskKey: 'task-1' }],
+    ['Home view', { homeView: 'insights' as const }],
+  ])('records a change of the %s alone', (_name, change) => {
+    navigation().record(entry('a'))
+    navigation().record({ ...entry('a'), ...change })
+    expect(navigation().entries).toHaveLength(2)
+  })
+
   it('records each change in order', () => {
     navigation().record(entry('a'))
     navigation().record(entry('b'))

@@ -11,12 +11,16 @@ import {
   type TaskUpdateInput,
 } from '../../../core-shared/src/schemas/tasks.schema.js'
 import { sameLane } from '../../../core-shared/src/task-lanes.js'
+import { RETENTION_MS } from '../../../core-shared/src/session-records/retention.js'
+import { makeLogger } from '../logger.js'
 
 // The operator's pieces of work: each groups lanes (a branch in a repository)
 // across repositories. Held in memory for synchronous readers and mirrored to
 // disk with a tmp-then-rename write, like session-record-store.
 
 const FILE_NAME = 'tasks.json'
+const PURGE_EVERY_MS = 60 * 60 * 1000
+const logger = makeLogger('task-store')
 
 type TaskChangeHandler = (tasks: Task[]) => void
 
@@ -210,4 +214,48 @@ export function onTaskChange(handler: TaskChangeHandler): () => void {
   return () => {
     handlers.delete(handler)
   }
+}
+
+// The longest retention until main reads the operator's setting, so nothing goes early.
+let retentionMs: () => number = () => RETENTION_MS
+let inUse: (task: Task) => boolean = () => true
+
+/** Reads how long an archived task is kept from `retention`, and whether a terminal still works on
+ * it from `isInUse`, each time it purges. A task in use stays, since its open session would come
+ * back on Home as a row with no task. */
+export function configureTaskRetention(
+  retention: () => number,
+  isInUse: (task: Task) => boolean
+): void {
+  retentionMs = retention
+  inUse = isInUse
+}
+
+function isAgedOut(task: Task, now: number): boolean {
+  if (task.archivedAt === null || inUse(task)) return false
+  return now - Date.parse(task.archivedAt) > retentionMs()
+}
+
+/** Deletes the task records archived longer ago than the retention, in one write.
+ * Never touches a worktree or branch. Writes only when one goes. */
+export async function purgeAgedOutTasks(now = Date.now()): Promise<void> {
+  await loaded
+  const due = listTasks().filter((task) => isAgedOut(task, now))
+  if (due.length === 0) return
+  const before = new Map(tasks)
+  for (const task of due) tasks.delete(task.id)
+  try {
+    await commit(before)
+  } catch (error) {
+    logger.error('could not purge aged-out tasks', { error: String(error) })
+  }
+}
+
+/** Purges at once, then every hour, so an aged-out task goes without a restart and without
+ * waiting an hour after launch. Returns the stop. */
+export function startTaskPurging(schedule: typeof setInterval = setInterval): () => void {
+  void purgeAgedOutTasks()
+  const timer = schedule(() => void purgeAgedOutTasks(), PURGE_EVERY_MS)
+  timer.unref?.()
+  return () => clearInterval(timer)
 }

@@ -15,6 +15,7 @@ const gitService = vi.hoisted(() => ({
   fetchRemotes: vi.fn(),
   checkoutBranch: vi.fn(),
   createBranch: vi.fn(),
+  deleteBranch: vi.fn(),
   suggestWorktreePath: vi.fn(),
   createWorktree: vi.fn(),
   removeWorktree: vi.fn(),
@@ -249,6 +250,31 @@ describe('git:checkout and git:create-branch', () => {
     gitService.createBranch.mockRejectedValue(new Error('exists'))
     await expect(handler('git:create-branch')({}, { path: '/r', branch: 'x' })).resolves.toEqual({
       error: 'Error: exists',
+    })
+  })
+})
+
+describe('git:delete-branch', () => {
+  it('deletes the branch and reports success', async () => {
+    gitService.deleteBranch.mockResolvedValue(undefined)
+    await expect(handler('git:delete-branch')({}, { path: '/r', branch: 'old' })).resolves.toEqual({
+      success: true,
+    })
+    expect(gitService.deleteBranch).toHaveBeenCalledWith('/r', 'old')
+  })
+
+  it('reports why git refused, such as a branch that is checked out', async () => {
+    gitService.deleteBranch.mockRejectedValue(new Error('checked out'))
+    await expect(handler('git:delete-branch')({}, { path: '/r', branch: 'main' })).resolves.toEqual(
+      {
+        error: 'Error: checked out',
+      }
+    )
+  })
+
+  it('refuses a request with no branch', async () => {
+    await expect(handler('git:delete-branch')({}, { path: '/r' })).resolves.toEqual({
+      error: 'VALIDATION_ERROR',
     })
   })
 })

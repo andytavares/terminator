@@ -157,15 +157,19 @@ function usePageFocus(key: string | undefined): React.RefObject<HTMLElement | nu
 export function ThreadDrawer(): React.JSX.Element | null {
   const openKey = useDeskSelection((s) => s.openThreadKey)
   const closeThread = useDeskSelection((s) => s.closeThread)
-  const { threads } = useWorkThreads()
+  const { allThreads } = useWorkThreads()
   const now = useNow(MINUTE_MS)
-  const thread = threads.find((t) => t.key === openKey)
+  const thread = allThreads.find((t) => t.key === openKey)
   useReturnFocusToRow(thread?.key)
   const page = usePageFocus(thread?.key)
   const openedKey = thread?.key
   useEffect(() => {
     if (openedKey !== undefined) recordUse('core.home.thread-drawer', 'click')
   }, [openedKey])
+  const missing = openKey !== null && thread === undefined
+  useEffect(() => {
+    if (missing) closeThread()
+  }, [missing, closeThread])
   if (!thread) return null
   return (
     <section className="desk__body task-page" aria-label={thread.title} tabIndex={-1} ref={page}>

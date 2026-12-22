@@ -229,6 +229,18 @@
   gap: 12px;
   padding: 4px 0;
 }
+.archived-tasks__row--confirm {
+  flex-wrap: wrap;
+}
+.archived-tasks__warning {
+  flex-basis: 100%;
+  color: var(--tm-text-faint);
+  font-size: var(--tm-font-size-sm);
+}
+.archived-tasks__actions {
+  display: inline-flex;
+  gap: 4px;
+}
 .task-row__activity {
   display: inline-flex;
   width: 56px;

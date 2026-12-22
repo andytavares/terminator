@@ -1,0 +1,24 @@
+.home-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-3);
+  padding: var(--tm-space-4);
+}
+
+.home-skeleton__bar {
+  height: 14px;
+  background-color: var(--tm-overlay-soft);
+}
+.home-skeleton__bar--title {
+  height: 20px;
+  width: 30%;
+}
+.home-skeleton__bar--short {
+  width: 60%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-skeleton__bar {
+    animation: none;
+  }
+}

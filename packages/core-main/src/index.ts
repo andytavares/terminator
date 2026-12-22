@@ -29,6 +29,7 @@ import { registerIntegrationsHandlers } from './ipc/integrations.ipc.js'
 import { loadLinks, registerLinkGarbageCollection } from './integrations/issue-link-store.js'
 import {
   configureRetention,
+  listRecords,
   loadRecords,
   markClosed,
   startPurging,
@@ -44,7 +45,7 @@ import { registerAgentTurnHandlers } from './ipc/agent-turn.ipc.js'
 import { registerAgentsHandlers } from './ipc/agents.ipc.js'
 import { disposeAgentService, startAgentService } from './agents/acp/agent-service-instance.js'
 import { registerTaskHandlers } from './ipc/task.ipc.js'
-import { loadTasks } from './tasks/task-store.js'
+import { configureTaskRetention, loadTasks, startTaskPurging } from './tasks/task-store.js'
 import { registerAttentionHandlers } from './ipc/attention.ipc.js'
 import { registerUsageHandlers } from './ipc/usage.ipc.js'
 import { initUsageStore, getUsageStore, closeUsageStore } from './usage/usage-store.js'
@@ -70,6 +71,7 @@ import { registerHandoffHandlers } from './ipc/handoffs.ipc.js'
 import { registerSessionNameHandlers } from './ipc/sessions.ipc.js'
 import { notificationManager } from './notifications/notification-manager.js'
 import type { Handoff } from '../../core-shared/src/schemas/handoff.schema.js'
+import type { Task } from '../../core-shared/src/schemas/tasks.schema.js'
 import type { ToolProvider } from './mcp/tool-types.js'
 import { ensureHookScript } from './integrations/context-sync.js'
 import { startMcpServer } from './mcp/mcp-server.js'
@@ -465,6 +467,25 @@ function announceHandoff(handoff: Handoff): void {
   })
 }
 
+/** A session still open on one of the task's branches. Matching on the branch alone keeps a task
+ * longer, never shorter. */
+function hasOpenTerminal(task: Task): boolean {
+  return listRecords().some(
+    (r) => r.closedAt === undefined && task.lanes.some((lane) => lane.branch === r.branch)
+  )
+}
+
+/** Closed session records, and archived tasks with no open session, are kept as long as the
+ * operator's setting says, read at each purge. */
+function startRetentionPurging(): void {
+  const retentionMs = (): number =>
+    getGlobalSettings().sessions.deleteClosedAfterHours * 60 * 60 * 1000
+  configureRetention(retentionMs)
+  startPurging()
+  configureTaskRetention(retentionMs, hasOpenTerminal)
+  startTaskPurging()
+}
+
 /** Issue links, session records and the agent session hook, read and installed in the background. */
 function startIntegrationsAndRecords(): void {
   // Links are read once and held in memory; every reader of them is on a hot
@@ -475,9 +496,7 @@ function startIntegrationsAndRecords(): void {
   // Nothing can be open at startup: sessions die with the app, so whatever the
   // last run left open is closed at its last update before anyone reads it.
   void loadTasks().catch((error) => logger.error('could not load tasks', { error: String(error) }))
-  // A closed session's record is kept as long as the operator's setting says, read at each purge.
-  configureRetention(() => getGlobalSettings().sessions.deleteClosedAfterHours * 60 * 60 * 1000)
-  startPurging()
+  startRetentionPurging()
   void loadRecords()
     .then(sweepOpenRecords)
     .then(() =>

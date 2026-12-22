@@ -6,6 +6,8 @@ import { AppBand } from '../../../../src/components/sidebar/AppBand'
 import { useExtensionRegistry } from '../../../../src/extensions/registry'
 import { useSettingsPanel } from '../../../../src/stores/settings-panel.store'
 import { useNotificationStore } from '../../../../src/stores/notification.store'
+import { useDeskSelection } from '../../../../src/components/home/desk-selection'
+import { useHomeView } from '../../../../src/components/home/home-view'
 
 const noop = () => null
 
@@ -90,6 +92,37 @@ describe('AppBand — choosing a place', () => {
     renderBand()
     await user.click(places().getByRole('button', { name: 'Notes' }))
     expect(useExtensionRegistry.getState().activeGlobalTabId).toBeNull()
+  })
+})
+
+describe('AppBand — Home', () => {
+  beforeEach(() => {
+    useDeskSelection.setState({ selectedThreadKey: null, openThreadKey: null })
+    useHomeView.setState({ view: 'desk' })
+  })
+
+  it('stays on Today with no task page when Home is chosen while shown', async () => {
+    const user = userEvent.setup()
+    showPlaces('core.home')
+    useDeskSelection.setState({ openThreadKey: 'task-1' })
+    useHomeView.setState({ view: 'insights' })
+    renderBand()
+    await user.click(places().getByRole('button', { name: /^Home/ }))
+    expect(useExtensionRegistry.getState().activeGlobalTabId).toBe('core.home')
+    expect(useDeskSelection.getState().openThreadKey).toBeNull()
+    expect(useHomeView.getState().view).toBe('desk')
+  })
+
+  it('shows Today with no task page when Home is chosen from another place', async () => {
+    const user = userEvent.setup()
+    showPlaces('notes')
+    useDeskSelection.setState({ openThreadKey: 'task-1' })
+    useHomeView.setState({ view: 'scheduled' })
+    renderBand()
+    await user.click(places().getByRole('button', { name: /^Home/ }))
+    expect(useExtensionRegistry.getState().activeGlobalTabId).toBe('core.home')
+    expect(useDeskSelection.getState().openThreadKey).toBeNull()
+    expect(useHomeView.getState().view).toBe('desk')
   })
 })
 

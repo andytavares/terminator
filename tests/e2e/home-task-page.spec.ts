@@ -4,8 +4,8 @@ import { closeApp, createWorkspace, e2eTempDir, launchApp, projectGroup } from '
 import type { AppHandle } from './helpers'
 import { openHome } from './session-views'
 
-// The ways out of a task page that only a rendered window shows: its Home button and Escape. In a
-// narrow window the page still scrolls only up and down.
+// The ways out of a task page that only a rendered window shows: its Home button, Escape, the top
+// bar's Back and the band's Home (ADR 184). In a narrow window the page still scrolls only up and down.
 
 function gitFolder(): string {
   const folder = e2eTempDir('task-page-')
@@ -58,7 +58,7 @@ async function fitsANarrowWindow(page: Page): Promise<void> {
     .toBeLessThanOrEqual(1)
 }
 
-test('a task opens as a page that Home and Escape leave, and fits a narrow window', async () => {
+test('a task opens as a page that Home, Escape and Back leave, and fits a narrow window', async () => {
   const { page } = handle
   await createWorkspace(page, 'reports', gitFolder())
   await projectGroup(page, 'main').click()
@@ -67,5 +67,14 @@ test('a task opens as a page that Home and Escape leave, and fits a narrow windo
     leavesBy(page, () => taskPage(page).getByRole('button', { name: 'Home', exact: true }).click()))
   await test.step('Escape leaves it for Today', () =>
     leavesBy(page, () => page.keyboard.press('Escape')))
+  await test.step("the top bar's Back leaves it for Today", () =>
+    leavesBy(page, () => page.getByRole('button', { name: 'Back', exact: true }).click()))
+  await test.step("the band's Home leaves it for Today, and Home stays open", () =>
+    leavesBy(page, () =>
+      page
+        .getByRole('navigation', { name: 'Places' })
+        .getByRole('button', { name: /^Home/ })
+        .click()
+    ))
   await test.step('in a 760px window it scrolls only up and down', () => fitsANarrowWindow(page))
 })

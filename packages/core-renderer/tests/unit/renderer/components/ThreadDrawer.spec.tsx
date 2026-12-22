@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ThreadDrawer } from '../../../../src/components/home/ThreadDrawer'
 import { useDeskSelection } from '../../../../src/components/home/desk-selection'
@@ -8,6 +8,7 @@ import { useHomeFeedStore } from '../../../../src/stores/home-feed.store'
 import { useIntegrationsStore } from '../../../../src/stores/integrations.store'
 import { resumableSessionOf } from '../../../../src/components/home/thread-actions'
 import { useParkedThreads } from '../../../../src/components/home/parked-threads'
+import { useWorkMarks } from '../../../../src/home/work-marks'
 import { useDismissalsStore } from '../../../../src/home/dismissals'
 import { askSignature } from '../../../../src/home/desk-order'
 import { coreAsksFrom } from '../../../../src/home/core-asks'
@@ -46,6 +47,7 @@ function resetDrawerWorld(): void {
   useDeskSelection.setState({ selectedThreadKey: null, openThreadKey: null, groupBy: 'move' })
   useDeskSelection.setState({ expandedGroupIds: [] })
   useParkedThreads.setState({ keys: [] })
+  useWorkMarks.setState({ settled: {}, pinned: {}, snoozed: {}, restored: {} })
 }
 
 beforeEach(() => {
@@ -386,5 +388,22 @@ describe('resumableSessionOf', () => {
 
   it('finds none when no session can be resumed', () => {
     expect(resumableSessionOf([fact({ sessionId: 'live' })])).toBeUndefined()
+  })
+})
+
+describe('ThreadDrawer settled and missing tasks', () => {
+  it('draws the page of a settled task, which the active list leaves out', () => {
+    useWorkMarks.getState().settle('linear:TAV-20', Date.now())
+    openDrawerFor([fact({ ...OPEN_SESSION })], 'linear:TAV-20')
+    render(<ThreadDrawer />)
+    expect(
+      screen.getByRole('region', { name: 'PR overview shows status before story' })
+    ).toBeTruthy()
+  })
+
+  it('closes the page when the open key matches no task, so Home falls back to Today', async () => {
+    openDrawerFor([], 'linear:NO-SUCH-TASK')
+    render(<ThreadDrawer />)
+    await waitFor(() => expect(useDeskSelection.getState().openThreadKey).toBeNull())
   })
 })

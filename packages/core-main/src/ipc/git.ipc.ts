@@ -10,6 +10,7 @@ import {
   fetchRemotes,
   checkoutBranch,
   createBranch,
+  deleteBranch,
   suggestWorktreePath,
   createWorktree,
   removeWorktree,
@@ -107,6 +108,16 @@ const branchChannels: ChannelSpec[] = [
     invalid: { error: 'VALIDATION_ERROR' },
     run: async ({ path, branch }) => {
       await createBranch(path, branch)
+      return { success: true }
+    },
+    onError: (e) => ({ error: String(e) }),
+  }),
+  defineChannel({
+    channel: 'git:delete-branch',
+    schema: PathAndBranchSchema,
+    invalid: { error: 'VALIDATION_ERROR' },
+    run: async ({ path, branch }) => {
+      await deleteBranch(path, branch)
       return { success: true }
     },
     onError: (e) => ({ error: String(e) }),

@@ -6,6 +6,8 @@
 
 **Supersedes**: the place and footer layout of [ADR 175](175-the-deck-replaces-the-band-and-tree.md)
 
+**Amended by**: [ADR 184](184-home-always-opens-today.md) (Home always opens Today)
+
 ## Context
 
 ADR 175 put nine places at the top of the deck, over the work. So the workspaces started halfway down the deck, and the footer with Quick actions, notifications and Settings sat at the very bottom. The maintainer found the deck busy and the footer hard to reach. On 2026-12-17 they asked for the labelled band back for places, and for the deck to hold only work.

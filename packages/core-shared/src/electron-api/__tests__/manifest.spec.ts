@@ -80,6 +80,7 @@ const EXPECTED_REMOTE_CHANNELS = [
   'git:create-branch',
   'git:cancel-worktree',
   'git:create-worktree',
+  'git:delete-branch',
   'git:list-worktrees',
   'git:remove-leftover-worktree',
   'git:remove-worktree',

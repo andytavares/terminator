@@ -10,6 +10,7 @@ import { useDeskController, type DeskController } from './use-desk-controller'
 import { useDeskKeys } from './use-desk-keys'
 import { useDeskSelection, useOpenRequestedResume } from './desk-selection'
 import './HomeScreen.css'
+import { HomeSkeleton } from './HomeSkeleton'
 
 // Shown on demand, so each is its own chunk (https://react.dev/reference/react/lazy).
 const Insights = lazy(() => import('./Insights').then((m) => ({ default: m.Insights })))
@@ -48,7 +49,7 @@ export function HomeScreen(_props: HomeScreenProps = {}): React.JSX.Element {
   return (
     <section className="desk" aria-label="Home" tabIndex={-1} ref={rootRef} onKeyDown={onKeyDown}>
       <DeskHeader firstRun={firstRun} />
-      <Suspense fallback={null}>
+      <Suspense fallback={<HomeSkeleton />}>
         <HomeView desk={desk} controller={controller} />
       </Suspense>
     </section>

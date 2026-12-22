@@ -4,6 +4,7 @@ import { useExtensionRegistry } from '../extensions/registry'
 import { useSettingsStore } from '../stores/settings.store'
 import { useEnvironmentsStore } from '../stores/environments.store'
 import { openHandoffCount, useHandoffsStore } from '../stores/handoffs.store'
+import { HomeSkeleton } from '../components/home/HomeSkeleton'
 import { recordUse } from '../usage/record'
 import { isRunningEnvironment } from '../../../core-shared/src/schemas/environment.schema'
 
@@ -36,7 +37,7 @@ export function useCoreTabs(openQuickActions: () => void): void {
       label: 'Home',
       icon: createElement(House),
       component: () => (
-        <Suspense fallback={null}>
+        <Suspense fallback={<HomeSkeleton />}>
           <HomeScreen onOpenQuickActions={openQuickActions} />
         </Suspense>
       ),
