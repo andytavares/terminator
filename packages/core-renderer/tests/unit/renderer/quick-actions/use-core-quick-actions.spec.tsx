@@ -8,6 +8,7 @@ import { useSessionStore } from '../../../../src/stores/session.store'
 import { useWorkspaceStore } from '../../../../src/stores/workspace.store'
 import { useIntegrationsStore } from '../../../../src/stores/integrations.store'
 import { useDeskSelection } from '../../../../src/components/home/desk-selection'
+import { useHomeView } from '../../../../src/components/home/home-view'
 import { useSessionRecordsStore } from '../../../../src/stores/session-records.store'
 import { useExtensionRegistry } from '../../../../src/extensions/registry'
 import type { QuickActionTarget } from '../../../../src/quick-actions/use-active-scope'
@@ -131,6 +132,14 @@ describe('useCoreQuickActions — the global tabs', () => {
     useExtensionRegistry.getState().setActiveGlobalTab(null)
     await runCoreAction('core.open-home')
     expect(useExtensionRegistry.getState().activeGlobalTabId).toBe('core.home')
+  })
+
+  it('Home shows Today with no task page open', async () => {
+    useDeskSelection.setState({ openThreadKey: 'task-1' })
+    useHomeView.setState({ view: 'insights' })
+    await runCoreAction('core.open-home')
+    expect(useDeskSelection.getState().openThreadKey).toBeNull()
+    expect(useHomeView.getState().view).toBe('desk')
   })
 
   it('Usage opens the Usage screen', async () => {

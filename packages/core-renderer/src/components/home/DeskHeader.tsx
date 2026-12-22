@@ -4,6 +4,7 @@ import { Button, Kbd, SegmentedControl } from '@terminator/extension-ui'
 import { useStartWorkStore } from './start-work'
 import { startChat } from '../../terminal/chat'
 import { useHomeView, type HomeViewName } from './home-view'
+import { useDeskSelection } from './desk-selection'
 import { InsightsBar } from './InsightsBar'
 import { TopBarActions, TopBarTabs } from '../../shell/top-bar-slots'
 
@@ -46,6 +47,10 @@ function DeskHeaderTools({ view, firstRun }: { view: HomeViewName; firstRun: boo
 export function DeskHeader({ firstRun }: { firstRun: boolean }): React.JSX.Element {
   const view = useHomeView((s) => s.view)
   const show = useHomeView((s) => s.show)
+  const chooseView = (next: HomeViewName) => {
+    if (next === 'desk') useDeskSelection.getState().closeThread()
+    show(next)
+  }
   return (
     <>
       <TopBarTabs>
@@ -53,7 +58,7 @@ export function DeskHeader({ firstRun }: { firstRun: boolean }): React.JSX.Eleme
           label="View"
           options={VIEWS}
           value={view}
-          onChange={show}
+          onChange={chooseView}
           size="sm"
         />
       </TopBarTabs>

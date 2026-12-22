@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { Bell, Command, Puzzle, Settings } from 'lucide-react'
 import { useExtensionRegistry, type GlobalTabRegistration } from '../../extensions/registry'
+import { showHomeToday } from '../home/home-view'
 import { useSettingsPanel } from '../../stores/settings-panel.store'
 import { useNotificationStore } from '../../stores/notification.store'
 import './AppBand.css'
@@ -42,7 +43,7 @@ function usePlaces(): GlobalTabRegistration[] {
   )
 }
 
-/** Choosing the place shown leaves it, and choosing any place leaves Settings. */
+/** Choosing the place shown leaves it, except Home, which stays on Today; any place leaves Settings. */
 function AppBandPlaces(): React.JSX.Element {
   const places = usePlaces()
   const activeGlobalTabId = useExtensionRegistry((s) => s.activeGlobalTabId)
@@ -50,7 +51,8 @@ function AppBandPlaces(): React.JSX.Element {
   const shownId = settingsOpen ? null : activeGlobalTabId
   const select = (id: string) => {
     useSettingsPanel.getState().close()
-    useExtensionRegistry.getState().setActiveGlobalTab(id === shownId ? null : id)
+    if (id === 'core.home') showHomeToday()
+    else useExtensionRegistry.getState().setActiveGlobalTab(id === shownId ? null : id)
   }
   return (
     <nav className="app-band__places" aria-label="Places">

@@ -373,9 +373,10 @@ function showTab(projectId: string, sessionId: string): void {
   useSessionStore.getState().setActiveSessionForProject(projectId, sessionId)
 }
 
-/** The operator leaves Home for the main area, as clicking Home in the deck does. */
+/** The operator leaves Home for the main area, as opening a terminal does. Home stays on Home when
+ *  it is chosen again (ADR 184), so its button is no way out. */
 async function leaveHome(): Promise<void> {
-  await userEvent.click(screen.getByRole('button', { name: /^Home/ }))
+  act(() => useExtensionRegistry.getState().setActiveGlobalTab(null))
 }
 
 const registry = () => useExtensionRegistry.getState()

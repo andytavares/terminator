@@ -14,6 +14,7 @@ import { useStartWorkStore } from '../components/home/start-work'
 import { startChat } from '../terminal/chat'
 import { useTaskSwitcher } from '../components/task-switcher/task-switcher.store'
 import { useDeskSelection } from '../components/home/desk-selection'
+import { showHomeToday } from '../components/home/home-view'
 import { useSessionRecordsStore } from '../stores/session-records.store'
 import { useRunningEnvironment } from './use-running-environment'
 import { openLinkExternally } from '../components/home/thread-actions'
@@ -198,12 +199,11 @@ function nextWaiting(c: CoreContext): void {
   revealSession(waiting[(idx + 1) % waiting.length].id)
 }
 
-const showHome = (): void => useExtensionRegistry.getState().setActiveGlobalTab('core.home')
 const showUsage = (): void => useExtensionRegistry.getState().setActiveGlobalTab('core.usage')
 
 /** Home, with the drawer of the latest resumable conversation open when there is one. */
 function showResumable(): void {
-  showHome()
+  showHomeToday()
   const records = [...useSessionRecordsStore.getState().records.values()]
   if (records.some((r) => r.closedAt !== undefined && r.resumable)) {
     useDeskSelection.getState().requestResume()
@@ -218,7 +218,7 @@ function sessionHandlers(
     onSelectSession: (session) => revealSession(session.id),
     onNextWaiting: () => nextWaiting(c),
     onResume: showResumable,
-    onHome: showHome,
+    onHome: showHomeToday,
   }
 }
 
