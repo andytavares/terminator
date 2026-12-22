@@ -469,7 +469,7 @@ function announceHandoff(handoff: Handoff): void {
 
 /** A session still open on one of the task's branches. Matching on the branch alone keeps a task
  * longer, never shorter. */
-function hasOpenSession(task: Task): boolean {
+function hasOpenTerminal(task: Task): boolean {
   return listRecords().some(
     (r) => r.closedAt === undefined && task.lanes.some((lane) => lane.branch === r.branch)
   )
@@ -482,7 +482,7 @@ function startRetentionPurging(): void {
     getGlobalSettings().sessions.deleteClosedAfterHours * 60 * 60 * 1000
   configureRetention(retentionMs)
   startPurging()
-  configureTaskRetention(retentionMs, hasOpenSession)
+  configureTaskRetention(retentionMs, hasOpenTerminal)
   startTaskPurging()
 }
 
