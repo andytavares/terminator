@@ -29,6 +29,7 @@ import { useSessionStore } from '../../stores/session.store'
 import { revealSession } from '../../terminal/navigate-to-session'
 import { useScheduledRunSessions } from './scheduled-run-sessions'
 import { SESSION_DRAG_TYPE } from '../agent/session-drag'
+import { HomeSkeleton } from './HomeSkeleton'
 import './ScheduledView.css'
 
 type SavedRuns = ReturnType<typeof useSavedRuns>
@@ -346,7 +347,7 @@ export function ScheduledView(): React.JSX.Element | null {
   const [rows, workspaceNames] = useRunsByWorkspace(saved.runs ?? [])
   const [removing, setRemoving] = useState<Schedule | null>(null)
   const columns = useColumns(saved, setRemoving, workspaceNames)
-  if (saved.runs === null) return null
+  if (saved.runs === null) return <HomeSkeleton />
   return (
     <div className="scheduled">
       {saved.runs.length === 0 ? (
