@@ -44,7 +44,7 @@ import { registerAgentTurnHandlers } from './ipc/agent-turn.ipc.js'
 import { registerAgentsHandlers } from './ipc/agents.ipc.js'
 import { disposeAgentService, startAgentService } from './agents/acp/agent-service-instance.js'
 import { registerTaskHandlers } from './ipc/task.ipc.js'
-import { loadTasks } from './tasks/task-store.js'
+import { configureTaskRetention, loadTasks, startTaskPurging } from './tasks/task-store.js'
 import { registerAttentionHandlers } from './ipc/attention.ipc.js'
 import { registerUsageHandlers } from './ipc/usage.ipc.js'
 import { initUsageStore, getUsageStore, closeUsageStore } from './usage/usage-store.js'
@@ -465,6 +465,17 @@ function announceHandoff(handoff: Handoff): void {
   })
 }
 
+/** Closed session records, and archived and done tasks, are kept as long as the operator's setting
+ * says, read at each purge. */
+function startRetentionPurging(): void {
+  const retentionMs = (): number =>
+    getGlobalSettings().sessions.deleteClosedAfterHours * 60 * 60 * 1000
+  configureRetention(retentionMs)
+  startPurging()
+  configureTaskRetention(retentionMs)
+  startTaskPurging()
+}
+
 /** Issue links, session records and the agent session hook, read and installed in the background. */
 function startIntegrationsAndRecords(): void {
   // Links are read once and held in memory; every reader of them is on a hot
@@ -475,9 +486,7 @@ function startIntegrationsAndRecords(): void {
   // Nothing can be open at startup: sessions die with the app, so whatever the
   // last run left open is closed at its last update before anyone reads it.
   void loadTasks().catch((error) => logger.error('could not load tasks', { error: String(error) }))
-  // A closed session's record is kept as long as the operator's setting says, read at each purge.
-  configureRetention(() => getGlobalSettings().sessions.deleteClosedAfterHours * 60 * 60 * 1000)
-  startPurging()
+  startRetentionPurging()
   void loadRecords()
     .then(sweepOpenRecords)
     .then(() =>
