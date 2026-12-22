@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { SCRATCH_PROJECT_ID } from '../../../core-shared/src/types/index'
 import { useExtensionRegistry } from '../extensions/registry'
-import { showHomeToday } from '../components/home/home-view'
+import { showHomeToday } from '../components/home/home-navigation'
 import { useWorkspaceStore } from '../stores/workspace.store'
 import { useSessionStore } from '../stores/session.store'
 import { isBrokenOut } from '../stores/breakout.store'

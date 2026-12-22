@@ -5,6 +5,7 @@ import { useExtensionRegistry } from '../../../../src/extensions/registry'
 import { useWorkspaceStore } from '../../../../src/stores/workspace.store'
 import { useDeskSelection } from '../../../../src/components/home/desk-selection'
 import { useHomeView } from '../../../../src/components/home/home-view'
+import { chooseHomeView, showHomeToday } from '../../../../src/components/home/home-navigation'
 import { resetStore } from '../../../../../test-support/src/renderer-stores'
 
 let stopTracking: () => void
@@ -72,5 +73,33 @@ describe("trackNavigation — Home's task page and view", () => {
   it('records nothing when only the selected row changes', () => {
     useDeskSelection.getState().select('task-1')
     expect(useNavigationStore.getState().entries).toHaveLength(1)
+  })
+})
+
+describe('trackNavigation — one Back step per move', () => {
+  beforeEach(() => {
+    useExtensionRegistry.getState().setActiveGlobalTab('core.home')
+    useHomeView.getState().show('insights')
+    useDeskSelection.getState().openThread('task-1')
+    useExtensionRegistry.getState().setActiveGlobalTab('core.overview')
+  })
+
+  it('records going Home as one entry, and one Back returns to the place before it', () => {
+    const recorded = useNavigationStore.getState().entries.length
+    showHomeToday()
+    expect(useNavigationStore.getState().entries).toHaveLength(recorded + 1)
+
+    goBack()
+    expect(useExtensionRegistry.getState().activeGlobalTabId).toBe('core.overview')
+    expect(useDeskSelection.getState().openThreadKey).toBe('task-1')
+    expect(useHomeView.getState().view).toBe('insights')
+  })
+
+  it('records choosing Today from a task page as one entry', () => {
+    useExtensionRegistry.getState().setActiveGlobalTab('core.home')
+    const recorded = useNavigationStore.getState().entries.length
+    chooseHomeView('desk')
+    expect(useNavigationStore.getState().entries).toHaveLength(recorded + 1)
+    expect(useDeskSelection.getState().openThreadKey).toBeNull()
   })
 })

@@ -4,7 +4,7 @@ import { Button, Kbd, SegmentedControl } from '@terminator/extension-ui'
 import { useStartWorkStore } from './start-work'
 import { startChat } from '../../terminal/chat'
 import { useHomeView, type HomeViewName } from './home-view'
-import { useDeskSelection } from './desk-selection'
+import { chooseHomeView } from './home-navigation'
 import { InsightsBar } from './InsightsBar'
 import { TopBarActions, TopBarTabs } from '../../shell/top-bar-slots'
 
@@ -46,11 +46,6 @@ function DeskHeaderTools({ view, firstRun }: { view: HomeViewName; firstRun: boo
 /** Home's Today | Insights | Scheduled switch and the view's own tools, in the app's top bar. */
 export function DeskHeader({ firstRun }: { firstRun: boolean }): React.JSX.Element {
   const view = useHomeView((s) => s.view)
-  const show = useHomeView((s) => s.show)
-  const chooseView = (next: HomeViewName) => {
-    if (next === 'desk') useDeskSelection.getState().closeThread()
-    show(next)
-  }
   return (
     <>
       <TopBarTabs>
@@ -58,7 +53,7 @@ export function DeskHeader({ firstRun }: { firstRun: boolean }): React.JSX.Eleme
           label="View"
           options={VIEWS}
           value={view}
-          onChange={chooseView}
+          onChange={chooseHomeView}
           size="sm"
         />
       </TopBarTabs>
