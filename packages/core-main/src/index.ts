@@ -29,6 +29,7 @@ import { registerIntegrationsHandlers } from './ipc/integrations.ipc.js'
 import { loadLinks, registerLinkGarbageCollection } from './integrations/issue-link-store.js'
 import {
   configureRetention,
+  listRecords,
   loadRecords,
   markClosed,
   startPurging,
@@ -70,6 +71,7 @@ import { registerHandoffHandlers } from './ipc/handoffs.ipc.js'
 import { registerSessionNameHandlers } from './ipc/sessions.ipc.js'
 import { notificationManager } from './notifications/notification-manager.js'
 import type { Handoff } from '../../core-shared/src/schemas/handoff.schema.js'
+import type { Task } from '../../core-shared/src/schemas/tasks.schema.js'
 import type { ToolProvider } from './mcp/tool-types.js'
 import { ensureHookScript } from './integrations/context-sync.js'
 import { startMcpServer } from './mcp/mcp-server.js'
@@ -465,14 +467,22 @@ function announceHandoff(handoff: Handoff): void {
   })
 }
 
-/** Closed session records, and archived and done tasks, are kept as long as the operator's setting
- * says, read at each purge. */
+/** A session still open on one of the task's branches. Matching on the branch alone keeps a task
+ * longer, never shorter. */
+function hasOpenSession(task: Task): boolean {
+  return listRecords().some(
+    (r) => r.closedAt === undefined && task.lanes.some((lane) => lane.branch === r.branch)
+  )
+}
+
+/** Closed session records, and archived tasks with no open session, are kept as long as the
+ * operator's setting says, read at each purge. */
 function startRetentionPurging(): void {
   const retentionMs = (): number =>
     getGlobalSettings().sessions.deleteClosedAfterHours * 60 * 60 * 1000
   configureRetention(retentionMs)
   startPurging()
-  configureTaskRetention(retentionMs)
+  configureTaskRetention(retentionMs, hasOpenSession)
   startTaskPurging()
 }
 

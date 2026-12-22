@@ -218,23 +218,25 @@ export function onTaskChange(handler: TaskChangeHandler): () => void {
 
 // The longest retention until main reads the operator's setting, so nothing goes early.
 let retentionMs: () => number = () => RETENTION_MS
+let inUse: (task: Task) => boolean = () => true
 
-/** Reads how long an archived or done task is kept from `retention`, each time it purges. */
-export function configureTaskRetention(retention: () => number): void {
+/** Reads how long an archived task is kept from `retention`, and whether a terminal still works on
+ * it from `isInUse`, each time it purges. A task in use stays, since its open session would come
+ * back on Home as a row with no task. */
+export function configureTaskRetention(
+  retention: () => number,
+  isInUse: (task: Task) => boolean
+): void {
   retentionMs = retention
-}
-
-/** The time a task left the working lists: archived wins, then done. Null while it is open. */
-function settledAt(task: Task): string | null {
-  return task.archivedAt ?? task.doneAt
+  inUse = isInUse
 }
 
 function isAgedOut(task: Task, now: number): boolean {
-  const settled = settledAt(task)
-  return settled !== null && now - Date.parse(settled) > retentionMs()
+  if (task.archivedAt === null || inUse(task)) return false
+  return now - Date.parse(task.archivedAt) > retentionMs()
 }
 
-/** Deletes the task records archived or done longer ago than the retention, in one write.
+/** Deletes the task records archived longer ago than the retention, in one write.
  * Never touches a worktree or branch. Writes only when one goes. */
 export async function purgeAgedOutTasks(now = Date.now()): Promise<void> {
   await loaded
@@ -249,8 +251,10 @@ export async function purgeAgedOutTasks(now = Date.now()): Promise<void> {
   }
 }
 
-/** Purges every hour, so an aged-out task goes without a restart. Returns the stop. */
+/** Purges at once, then every hour, so an aged-out task goes without a restart and without
+ * waiting an hour after launch. Returns the stop. */
 export function startTaskPurging(schedule: typeof setInterval = setInterval): () => void {
+  void purgeAgedOutTasks()
   const timer = schedule(() => void purgeAgedOutTasks(), PURGE_EVERY_MS)
   timer.unref?.()
   return () => clearInterval(timer)

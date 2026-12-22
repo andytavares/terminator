@@ -290,9 +290,9 @@ describe('task store write failures', () => {
 const HOUR_MS = 60 * 60 * 1000
 const RETENTION_HOURS = 24
 
-async function loadWithRetention() {
+async function loadWithRetention(inUse: (task: { id: string }) => boolean = () => false) {
   const store = await load()
-  store.configureTaskRetention(() => RETENTION_HOURS * HOUR_MS)
+  store.configureTaskRetention(() => RETENTION_HOURS * HOUR_MS, inUse)
   return store
 }
 
@@ -308,12 +308,18 @@ describe('task store retention — deletes', () => {
     expect(JSON.parse(fs.readFileSync(FILE(), 'utf8'))).toEqual([])
   })
 
-  it('deletes a done task that is not archived once its done time is past the retention', async () => {
-    const store = await loadWithRetention()
+  it('purges once as soon as it starts, before the first hour is up', async () => {
+    const store = await load()
+    // Any archive time is past a retention below zero, so the start-up purge alone deletes it.
+    store.configureTaskRetention(
+      () => -1,
+      () => false
+    )
     const task = await store.createTask({ title: 'Billing', lanes: [api] })
-    await store.updateTask({ id: task.id, done: true })
-    await store.purgeAgedOutTasks(hoursFromNow(RETENTION_HOURS + 1))
-    expect(store.listTasks()).toEqual([])
+    await store.archiveTask(task.id, true)
+    const stop = store.startTaskPurging((() => ({ unref() {} })) as never)
+    await expect.poll(() => store.listTasks()).toEqual([])
+    stop()
   })
 })
 
@@ -325,7 +331,27 @@ describe('task store retention — keeps', () => {
     await store.purgeAgedOutTasks(hoursFromNow(RETENTION_HOURS - 1))
     expect(store.listTasks().map((t) => t.id)).toEqual([task.id])
   })
+})
 
+describe('task store retention — keeps done work and work in use', () => {
+  it('keeps a done task that is not archived, however old it is', async () => {
+    const store = await loadWithRetention()
+    const task = await store.createTask({ title: 'Billing', lanes: [api] })
+    await store.updateTask({ id: task.id, done: true })
+    await store.purgeAgedOutTasks(hoursFromNow(RETENTION_HOURS * 100))
+    expect(store.listTasks().map((t) => t.id)).toEqual([task.id])
+  })
+
+  it('keeps an archived task while a terminal of it is still open', async () => {
+    const store = await loadWithRetention(() => true)
+    const task = await store.createTask({ title: 'Billing', lanes: [api] })
+    await store.archiveTask(task.id, true)
+    await store.purgeAgedOutTasks(hoursFromNow(RETENTION_HOURS + 1))
+    expect(store.listTasks().map((t) => t.id)).toEqual([task.id])
+  })
+})
+
+describe('task store retention — keeps open tasks and writes only when due', () => {
   it('keeps an open task however old it is', async () => {
     const store = await loadWithRetention()
     const task = await store.createTask({ title: 'Billing', lanes: [api] })
