@@ -6,6 +6,7 @@ declare global {
     terminatorE2E?: {
       terminalRows(): string[]
       terminalRowsIn(element: Element): string[]
+      choicePromptQuestions(): string[]
     }
   }
 }
@@ -21,10 +22,14 @@ function rowsOfTerminalIn(element: Element): string[] {
 
 /** Lets the e2e specs read the terminals' xterm buffers, as WebGL leaves no text in the DOM:
  * `terminalRows` reads every open terminal in turn, `terminalRowsIn` one pane's, for a spec that
- * needs a row's place on screen. */
+ * needs a row's place on screen. `choicePromptQuestions` lists the prompts the sessions hold. */
 export function exposeTerminalRows(): void {
   window.terminatorE2E = {
     terminalRows: () => openTerminalInstances().flatMap((terminal) => terminal.readVisibleRows()),
     terminalRowsIn: rowsOfTerminalIn,
+    choicePromptQuestions: () =>
+      [...useSessionStore.getState().sessions.values()].flatMap((session) =>
+        session.choicePrompt ? [session.choicePrompt.question] : []
+      ),
   }
 }
