@@ -2,6 +2,7 @@ import { create, type StoreApi } from 'zustand'
 import type { ChoicePrompt, TerminalSession, PaneNode } from '../../../core-shared/src/types/index'
 import { SCRATCH_PROJECT_ID } from '../../../core-shared/src/types/index'
 import { useNavigationStore } from './navigation.store'
+import { samePrompt } from '../sidebar/choice-prompt'
 import type { AgentAsk } from '../../../core-shared/src/agent-sessions/ask'
 import {
   splitLeaf,
@@ -602,6 +603,12 @@ function titleSlice(set: SetSessions): Slice<'renameSession' | 'nameAutomaticall
   }
 }
 
+/** Whether a screen read leaves the shown prompt as it is: the same options and the same question. */
+function sameShownPrompt(shown: ChoicePrompt | undefined, read: ChoicePrompt | null): boolean {
+  if (shown === undefined || read === null) return shown === undefined && read === null
+  return samePrompt(shown, read) && shown.question === read.question
+}
+
 /** What the tabs show and what they ask for: the active tab, bells, busy and the screen. */
 function activitySlice(
   set: SetSessions
@@ -616,6 +623,12 @@ function activitySlice(
       set((s) => {
         const session = s.sessions.get(sessionId)
         if (!session) return s
+        // Every write builds a new sessions Map; a screen read that changed nothing writes nothing.
+        if (
+          session.latestLine === latestLine &&
+          sameShownPrompt(session.choicePrompt, choicePrompt)
+        )
+          return s
         const next = { bellCount: session.bellCount, choicePrompt: choicePrompt ?? undefined }
         const askedAt = askedAtAfter(session, next)
         return (

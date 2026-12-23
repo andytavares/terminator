@@ -113,9 +113,10 @@ function onBusy(sessionId: string, instance: TerminalInstance): void {
   const stamped = stampActivity(sessionId)
   const store = useSessionStore.getState()
   store.setSessionBusy(sessionId)
-  // The latest line refreshes on the activity stamp's once-a-second beat.
-  const shown = store.sessions.get(sessionId)?.choicePrompt ?? null
-  if (stamped || shown !== null) {
+  // The screen is read on the activity stamp's once-a-second beat, never per chunk. A shown prompt
+  // a redraw hides is held by busyPrompt until it has been missing for PROMPT_MISS_LIMIT_MS.
+  if (stamped) {
+    const shown = store.sessions.get(sessionId)?.choicePrompt ?? null
     const rows = instance.readVisibleRows()
     const read = parseChoicePrompt(rows)
     reportingChoicePrompt(sessionId, () =>
