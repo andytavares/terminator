@@ -6,7 +6,7 @@
 
 **Supersedes**: the place and footer layout of [ADR 175](175-the-deck-replaces-the-band-and-tree.md)
 
-**Amended by**: [ADR 184](184-home-always-opens-today.md) (Home always opens Today)
+**Amended by**: [ADR 184](184-home-always-opens-today.md) (Home always opens Today), [ADR 185](185-the-status-bar-spans-the-window.md) (the status bar spans the window)
 
 ## Context
 

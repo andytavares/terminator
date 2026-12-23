@@ -1,0 +1,12 @@
+/* The status bar runs under the band, the deck and the stage, so each of them ends above it
+   (ADR 185). */
+.app-status-bar {
+  flex: none;
+  display: block;
+  padding: var(--tm-space-2) var(--tm-space-3);
+  border-top: 1px solid var(--tm-border);
+  background: var(--tm-bg-surface);
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-faint);
+  white-space: nowrap;
+}
