@@ -4,7 +4,7 @@ import { TerminalInstance } from '../components/terminal/TerminalSession'
 import { dispatchNotification } from '../lib/notifications'
 import { latestLineOf } from '../sidebar/screen'
 import { isFocusReport, isNavigationKey } from '../../../core-shared/src/agent-sessions/ask'
-import { parseChoicePrompt, samePrompt } from '../sidebar/choice-prompt'
+import { parseChoicePrompt, samePrompt, sameShownPrompt } from '../sidebar/choice-prompt'
 import { forgetActivity, recordActivity } from '../home/activity-history'
 import type { ChoicePrompt, PaneSplitDirection } from '../../../core-shared/src/types/index'
 
@@ -85,10 +85,8 @@ function reportingChoicePrompt(sessionId: string, write: () => void): void {
   const before = choicePromptOf(sessionId)
   write()
   const after = choicePromptOf(sessionId)
-  const unchanged =
-    (before === null && after === null) ||
-    (samePrompt(before, after) && before?.question === after?.question)
-  if (!unchanged) window.electronAPI.terminal.reportChoicePrompt(sessionId, after)
+  if (!sameShownPrompt(before, after))
+    window.electronAPI.terminal.reportChoicePrompt(sessionId, after)
 }
 
 // A redraw can hide a prompt for a frame or two; a prompt answered where this terminal's keys never

@@ -2,7 +2,7 @@ import { create, type StoreApi } from 'zustand'
 import type { ChoicePrompt, TerminalSession, PaneNode } from '../../../core-shared/src/types/index'
 import { SCRATCH_PROJECT_ID } from '../../../core-shared/src/types/index'
 import { useNavigationStore } from './navigation.store'
-import { samePrompt } from '../sidebar/choice-prompt'
+import { sameShownPrompt } from '../sidebar/choice-prompt'
 import type { AgentAsk } from '../../../core-shared/src/agent-sessions/ask'
 import {
   splitLeaf,
@@ -601,12 +601,6 @@ function titleSlice(set: SetSessions): Slice<'renameSession' | 'nameAutomaticall
     nameAutomatically: (sessionId, title, link) =>
       set((s) => automaticName(s, sessionId, { title, link })),
   }
-}
-
-/** Whether a screen read leaves the shown prompt as it is: the same options and the same question. */
-function sameShownPrompt(shown: ChoicePrompt | undefined, read: ChoicePrompt | null): boolean {
-  if (shown === undefined || read === null) return shown === undefined && read === null
-  return samePrompt(shown, read) && shown.question === read.question
 }
 
 /** What the tabs show and what they ask for: the active tab, bells, busy and the screen. */
