@@ -2,6 +2,7 @@ import { create, type StoreApi } from 'zustand'
 import type { ChoicePrompt, TerminalSession, PaneNode } from '../../../core-shared/src/types/index'
 import { SCRATCH_PROJECT_ID } from '../../../core-shared/src/types/index'
 import { useNavigationStore } from './navigation.store'
+import { sameShownPrompt } from '../sidebar/choice-prompt'
 import type { AgentAsk } from '../../../core-shared/src/agent-sessions/ask'
 import {
   splitLeaf,
@@ -616,6 +617,12 @@ function activitySlice(
       set((s) => {
         const session = s.sessions.get(sessionId)
         if (!session) return s
+        // Every write builds a new sessions Map; a screen read that changed nothing writes nothing.
+        if (
+          session.latestLine === latestLine &&
+          sameShownPrompt(session.choicePrompt, choicePrompt)
+        )
+          return s
         const next = { bellCount: session.bellCount, choicePrompt: choicePrompt ?? undefined }
         const askedAt = askedAtAfter(session, next)
         return (

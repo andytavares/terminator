@@ -8,6 +8,7 @@ vi.mock('../../../../src/lib/notifications', () => ({
 // Capture constructor args + hooks so tests can drive bell/busy/idle events.
 let screenRows: string[] = []
 let screenCursor = 99
+let screenReads = 0
 let capturedCtorArgs: Array<{
   sessionId: string
   scrollbackLimit: number
@@ -35,6 +36,7 @@ vi.mock('../../../../src/components/terminal/TerminalSession', () => ({
       capturedCtorArgs.push({ sessionId, scrollbackLimit, hooks })
     }
     readVisibleRows(): string[] {
+      screenReads++
       return screenRows
     }
     cursorRow(): number {
@@ -80,6 +82,7 @@ beforeEach(() => {
   capturedCtorArgs = []
   screenRows = []
   screenCursor = 99
+  screenReads = 0
   terminalApi.create.mockResolvedValue({ sessionId: 'session-123' })
   useSessionStore.setState(useSessionStore.getInitialState(), true)
   useWorkspaceStore.setState({ activeProjectId: 'other-project' })
@@ -543,6 +546,32 @@ describe('reading a choice prompt off the screen — a redraw while the prompt i
   })
 })
 
+describe('reading a choice prompt off the screen — reads only on the once-a-second beat', () => {
+  it('reads the screen once for a burst of output inside one second while a prompt is up', async () => {
+    await createTerminalSession(terminalRequest())
+    screenRows = PROMPT_ROWS
+    capturedCtorArgs[0].hooks!.onIdle!()
+    screenReads = 0
+    vi.setSystemTime(1_000)
+    for (let i = 0; i < 100; i++) capturedCtorArgs[0].hooks!.onBusy!()
+    expect(screenReads).toBe(1)
+  })
+
+  it('holds a prompt a redraw hides until it has been missing for the limit on the beat', async () => {
+    await createTerminalSession(terminalRequest())
+    screenRows = PROMPT_ROWS
+    capturedCtorArgs[0].hooks!.onIdle!()
+    screenRows = ['⏺ Writing a.txt', '']
+    const heldAt: Record<number, boolean> = {}
+    for (const at of [1_000, 2_000, 3_000, 4_000]) {
+      vi.setSystemTime(at)
+      capturedCtorArgs[0].hooks!.onBusy!()
+      heldAt[at] = sessionOf('session-123')!.choicePrompt !== undefined
+    }
+    expect(heldAt).toEqual({ 1_000: true, 2_000: true, 3_000: true, 4_000: false })
+  })
+})
+
 describe('reading a choice prompt off the screen (054) — refreshes the latest line of a session that never settles, once a second', () => {
   it('refreshes the latest line of a session that never settles, once a second', async () => {
     await createTerminalSession(terminalRequest())
@@ -804,7 +833,8 @@ describe('a choice prompt on screen — answered where its keys never passed', (
     vi.setSystemTime(3_900)
     hooks.onBusy!()
     expect(sessionOf('session-123')!.choicePrompt).toEqual(PROMPT)
-    vi.setSystemTime(4_000)
+    // Reads happen on the once-a-second beat, so the drop comes on the first beat past 3 s.
+    vi.setSystemTime(4_900)
     hooks.onBusy!()
     expect(sessionOf('session-123')!.choicePrompt ?? null).toBeNull()
   })

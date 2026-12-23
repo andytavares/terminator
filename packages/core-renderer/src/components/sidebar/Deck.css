@@ -1,4 +1,4 @@
-/* The deck: the work, then the system meter (ADR 175, 178). */
+/* The deck: its head, then the work (ADR 175, 178). */
 .deck-head {
   flex: none;
   display: flex;
@@ -22,17 +22,6 @@
   font-size: var(--tm-font-size-xs);
   font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-muted);
-}
-
-/* The system meter closes the deck, while the metrics setting is on. */
-.deck-meter {
-  flex: none;
-  display: block;
-  padding: var(--tm-space-2) var(--tm-space-3);
-  border-top: 1px solid var(--tm-border);
-  font-size: var(--tm-font-size-xs);
-  color: var(--tm-text-faint);
-  white-space: nowrap;
 }
 
 /* Only a click in the work dismisses the shown place, since the head and the meter do not

@@ -98,8 +98,8 @@ const UI_FACE_CHROME: Record<string, string[]> = {
   'sidebar/BranchRow.css': ['.branch-row__name', '.branch-row__rename', '.branch-row__age'],
   'sidebar/RepoHeader.css': ['.repo-header__count'],
   'sidebar/UnifiedSidebar.css': ['.unified-sidebar__scratch-count'],
-  'sidebar/Deck.css': ['.deck-meter'],
   'sidebar/AppBand.css': ['.app-band__count'],
+  'StatusBar.css': ['.app-status-bar'],
   'sidebar/TerminalRow.css': ['.terminal-row__bell'],
   'sidebar/InboxSidebar.css': [
     '.inbox-card__line',
