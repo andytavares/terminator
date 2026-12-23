@@ -1,6 +1,6 @@
 {
   "name": "@terminator/extension-task-vault",
-  "version": "0.1.26",
+  "version": "0.1.27",
   "private": true,
   "description": "Vault: GTD+BuJo+PARA daily productivity system backed by the shared SQLite database",
   "scripts": {
