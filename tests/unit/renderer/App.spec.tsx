@@ -116,7 +116,6 @@ vi.mock('../../../packages/core-renderer/src/components/sidebar/UnifiedSidebar',
     return (
       <div data-testid="unified-sidebar" className={props.visible ? '' : 'unified-sidebar--hidden'}>
         {props.top}
-        {props.bottom}
       </div>
     )
   },
@@ -903,6 +902,17 @@ describe('App — command core.toggle-overview action opens Overview', () => {
       scrollbackLimit: 10000,
     })
     await waitFor(() => expect(useWorkspaceStore.getState().scratchActive).toBe(true))
+  })
+})
+
+describe('App — the status bar', () => {
+  it('renders outside the deck, so it can span the window', () => {
+    setupApp({
+      globalSettings: settingsWith({ ui: { hasSeenWelcome: true, showMetricsBar: true } }),
+    })
+    render(<App />)
+    const bar = screen.getByRole('group', { name: 'System metrics' })
+    expect(screen.getByTestId('unified-sidebar').contains(bar)).toBe(false)
   })
 })
 

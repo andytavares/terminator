@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { parseChoicePrompt, samePrompt } from '../../../../src/sidebar/choice-prompt'
+import {
+  parseChoicePrompt,
+  samePrompt,
+  sameShownPrompt,
+} from '../../../../src/sidebar/choice-prompt'
 
 // Captured from Claude Code 2.1.273 running in the app's own terminal,
 // blank rows below it included.
@@ -143,5 +147,32 @@ describe('samePrompt', () => {
   it('is false when either side has no prompt', () => {
     expect(samePrompt(a, null)).toBe(false)
     expect(samePrompt(null, null)).toBe(false)
+  })
+})
+
+describe('sameShownPrompt', () => {
+  const shown = {
+    question: 'Proceed?',
+    options: [
+      { number: 1, label: 'Yes' },
+      { number: 2, label: 'No' },
+    ],
+  }
+
+  it('is true for no prompt on both sides, however each side says so', () => {
+    expect(sameShownPrompt(undefined, null)).toBe(true)
+  })
+
+  it('is false when a prompt appears or goes away', () => {
+    expect(sameShownPrompt(undefined, shown)).toBe(false)
+    expect(sameShownPrompt(shown, null)).toBe(false)
+  })
+
+  it('is false for a reworded question over the same options', () => {
+    expect(sameShownPrompt(shown, { ...shown, question: 'Continue?' })).toBe(false)
+  })
+
+  it('is true for an equal prompt', () => {
+    expect(sameShownPrompt(shown, { ...shown, options: [...shown.options] })).toBe(true)
   })
 })

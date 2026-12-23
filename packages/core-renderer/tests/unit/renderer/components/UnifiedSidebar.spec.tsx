@@ -454,14 +454,6 @@ describe('UnifiedSidebar — a click here dismisses what covers the terminal', (
     expect(useExtensionRegistry.getState().activeGlobalTabId).toBe('core.home')
   })
 
-  it('leaves the Wall showing when a deck footer button opens a panel over it', async () => {
-    const user = userEvent.setup()
-    useExtensionRegistry.getState().setActiveGlobalTab('core.overview')
-    renderSidebar({ bottom: <button type="button">Quick actions (⌘P)</button> })
-    await user.click(screen.getByRole('button', { name: 'Quick actions (⌘P)' }))
-    expect(useExtensionRegistry.getState().activeGlobalTabId).toBe('core.overview')
-  })
-
   it('leaves the Wall showing after a click on the deck head', async () => {
     const user = userEvent.setup()
     useExtensionRegistry.getState().setActiveGlobalTab('core.overview')

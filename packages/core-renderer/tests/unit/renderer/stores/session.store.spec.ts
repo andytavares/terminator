@@ -1238,6 +1238,65 @@ describe('setSessionScreen', () => {
   })
 })
 
+const SHOWN_PROMPT = {
+  question: 'Do you want to create a.txt?',
+  options: [
+    { number: 1, label: 'Yes' },
+    { number: 2, label: 'No' },
+  ],
+}
+
+async function sessionShowing(line: string) {
+  mockElectronAPI.terminal.create.mockResolvedValue({ sessionId: 'scr-2' })
+  await useSessionStore.getState().createSession(shellRequest())
+  useSessionStore
+    .getState()
+    .setSessionScreen('scr-2', { latestLine: line, choicePrompt: SHOWN_PROMPT })
+}
+
+describe('setSessionScreen — a read that matches what the session already shows', () => {
+  setUpUseSessionStore()
+
+  it('leaves the sessions map as it was for the same line and an equal prompt', async () => {
+    await sessionShowing('Do you want to create a.txt?')
+    const before = useSessionStore.getState().sessions
+    useSessionStore.getState().setSessionScreen('scr-2', {
+      latestLine: 'Do you want to create a.txt?',
+      choicePrompt: { ...SHOWN_PROMPT, options: SHOWN_PROMPT.options.map((o) => ({ ...o })) },
+    })
+    expect(useSessionStore.getState().sessions).toBe(before)
+  })
+})
+
+describe('setSessionScreen — a read that differs from what the session shows', () => {
+  setUpUseSessionStore()
+
+  it('writes a changed latest line', async () => {
+    await sessionShowing('before')
+    useSessionStore
+      .getState()
+      .setSessionScreen('scr-2', { latestLine: 'after', choicePrompt: SHOWN_PROMPT })
+    expect(useSessionStore.getState().sessions.get('scr-2')?.latestLine).toBe('after')
+  })
+
+  it('writes a reworded question over the same options', async () => {
+    await sessionShowing('line')
+    useSessionStore.getState().setSessionScreen('scr-2', {
+      latestLine: 'line',
+      choicePrompt: { ...SHOWN_PROMPT, question: 'Overwrite a.txt?' },
+    })
+    expect(useSessionStore.getState().sessions.get('scr-2')?.choicePrompt?.question).toBe(
+      'Overwrite a.txt?'
+    )
+  })
+
+  it('writes when the prompt goes away', async () => {
+    await sessionShowing('line')
+    useSessionStore.getState().setSessionScreen('scr-2', { latestLine: 'line', choicePrompt: null })
+    expect(useSessionStore.getState().sessions.get('scr-2')?.choicePrompt).toBeUndefined()
+  })
+})
+
 describe('createSession — resuming', () => {
   setUpUseSessionStore()
 
