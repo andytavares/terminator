@@ -12,7 +12,7 @@
     "test:coverage": "cd ../.. && vitest run apps/termctl/ --coverage.enabled --coverage.reportsDirectory=apps/termctl/coverage --coverage.include='apps/termctl/src/**/*.{ts,tsx}' --coverage.include='packages/core-shared/src/**/*.{ts,tsx}' --coverage.include='packages/core-main/src/**/*.{ts,tsx}'"
   },
   "dependencies": {
-    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/client": "2.5.0",
     "@terminator/core-shared": "1.0.0",
     "ink": "8.0.0",
     "react": "19.3.1"
