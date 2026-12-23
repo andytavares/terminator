@@ -19,17 +19,26 @@ function workLabel(workKey: WorkKey | null): string {
 export function QueueKeyHints(): React.JSX.Element {
   return (
     <span className="move__hint">
-      <span>
-        <Kbd>1</Kbd>–<Kbd>9</Kbd> answer · <Kbd>R</Kbd> reply · <Kbd>T</Kbd> open terminal ·{' '}
-        <Kbd>H</Kbd> snooze · <Kbd>E</Kbd> settle
-      </span>{' '}
-      ·{' '}
-      <span>
-        <Kbd>⌘⇧A</Kbd> from anywhere
+      <span className="move__key">
+        <Kbd>1</Kbd>–<Kbd>9</Kbd> answer
       </span>
+      {KEY_HINTS.map(([key, action]) => (
+        <span key={key} className="move__key">
+          <Kbd>{key}</Kbd> {action}
+        </span>
+      ))}
     </span>
   )
 }
+
+/** Each key the queue takes, after 1–9, with what it does. */
+const KEY_HINTS = [
+  ['R', 'reply'],
+  ['T', 'open terminal'],
+  ['H', 'snooze'],
+  ['E', 'settle'],
+  ['⌘⇧A', 'from anywhere'],
+] as const
 
 export interface AskRowProps {
   ask: DeskAsk
