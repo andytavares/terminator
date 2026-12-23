@@ -62,6 +62,7 @@ export function App(): JSX.Element {
             />
             <ShellOverlays {...overlays} />
           </div>
+          <StatusBar />
         </div>
       </TopBarSlotsProvider>
     </ErrorBoundary>
@@ -85,6 +86,11 @@ function useShellParts() {
   const quickActions = palette.isOpen ? { ...palette.host, ...paletteInputs } : null
   const overlays = { ...windows, ...launch, quickActions, paletteInputs }
   return { windows, palette, launch, note, overlays }
+}
+
+/** The bar across the window's bottom, under every column, while the metrics setting is on (ADR 185). */
+function StatusBar(): JSX.Element | null {
+  return useMetricsBar() ? <GlobalMetricsBar /> : null
 }
 
 /** Whether the metrics bar is on, polling system metrics while it is. */
@@ -258,7 +264,6 @@ function ShellDeck({ windows, onNewScratch }: ShellDeckProps): JSX.Element {
   // No `sessions` here: they change every second while a terminal prints.
   const shown = useShownInMain()
   const activeScratchSessionId = shown?.projectId === SCRATCH_PROJECT_ID ? shown.sessionId : null
-  const showMetrics = useMetricsBar()
   return (
     <UnifiedSidebar
       activeWorkspaceTabId={activeWorkspaceTabId}
@@ -269,7 +274,6 @@ function ShellDeck({ windows, onNewScratch }: ShellDeckProps): JSX.Element {
       onSelectScratchSession={(sessionId) => revealSession(sessionId)}
       visible={windows.sidebarVisible}
       top={<DeckHead onHide={windows.toggleSidebar} />}
-      bottom={showMetrics && <GlobalMetricsBar />}
     />
   )
 }

@@ -88,3 +88,13 @@ export function samePrompt(a: ChoicePrompt | null, b: ChoicePrompt | null): bool
     (o, i) => o.number === b.options[i].number && o.label === b.options[i].label
   )
 }
+
+/** Whether a screen shows what was shown before: no prompt on both sides, or the same options and
+ * the same question. */
+export function sameShownPrompt(
+  a: ChoicePrompt | null | undefined,
+  b: ChoicePrompt | null | undefined
+): boolean {
+  if (!a || !b) return !a && !b
+  return samePrompt(a, b) && a.question === b.question
+}

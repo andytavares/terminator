@@ -44,8 +44,6 @@ interface UnifiedSidebarProps {
   visible: boolean
   /** Above the work: the deck's head and its places. */
   top?: React.ReactNode
-  /** Under the work: the system meter. */
-  bottom?: React.ReactNode
   /** Injected by tests so relative times and staleness are deterministic. */
   now?: number
 }
@@ -69,7 +67,6 @@ export function UnifiedSidebar(props: UnifiedSidebarProps): React.JSX.Element {
         <div className="deck-work" {...dismissSurfaceHandlers}>
           <SidebarContent props={props} views={views} rows={rows} ctx={ctx} dialogs={dialogs} />
         </div>
-        {props.bottom}
         <ResizeHandle onMouseDown={onResizeMouseDown} onDoubleClick={onResizeDoubleClick} />
       </div>
       <IssueDialogs {...data} />
