@@ -1,8 +1,14 @@
 import { test, expect } from '@playwright/test'
-import { mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { AppHandle, addAndSelectProject, closeApp, createWorkspace, launchApp } from './helpers'
+import {
+  AppHandle,
+  addAndSelectProject,
+  closeApp,
+  createWorkspace,
+  e2eTempDir,
+  launchApp,
+} from './helpers'
 
 // The status bar runs across the whole bottom of the window, and the band, the deck and the stage
 // all end above it (ADR 185). Layout exists only in a real window, so this stays end to end.
@@ -10,13 +16,13 @@ import { AppHandle, addAndSelectProject, closeApp, createWorkspace, launchApp } 
 let handle: AppHandle
 
 test.beforeAll(async () => {
-  const profile = mkdtempSync(join(tmpdir(), 'terminator-e2e-status-bar-'))
+  const profile = e2eTempDir('status-bar-')
   writeFileSync(
     join(profile, 'settings.json'),
     JSON.stringify({ global: { ui: { showMetricsBar: true } } })
   )
   handle = await launchApp(profile)
-  const folder = mkdtempSync(join(tmpdir(), 'terminator-e2e-status-bar-ws-'))
+  const folder = e2eTempDir('status-bar-ws-')
   await createWorkspace(handle.page, 'Bar', folder)
   await addAndSelectProject(handle.page, 'Bar', 'bar-branch')
   await expect(handle.page.locator('.terminal-pane').first()).toBeVisible()

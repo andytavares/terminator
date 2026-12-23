@@ -1,7 +1,4 @@
 import { test, type Page } from '@playwright/test'
-import { writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import {
   launchApp,
   closeApp,
@@ -72,5 +69,4 @@ test('measure terminal throughput, plain and with a prompt shown', async () => {
   for (let i = 0; i < RUNS; i++) withPrompt.push(await floodMs(page, `q${i}`, true))
   const result = { lines: LINES, plain, withPrompt, memoryMB: await memoryByProcess(handle.app) }
   console.log(JSON.stringify(result))
-  writeFileSync(join(tmpdir(), 'terminator-throughput.json'), JSON.stringify(result, null, 2))
 })
