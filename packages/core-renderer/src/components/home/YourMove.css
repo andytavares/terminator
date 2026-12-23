@@ -7,8 +7,9 @@
 }
 .move__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--tm-space-2);
+  gap: var(--tm-space-1) var(--tm-space-2);
   font-size: var(--tm-font-size-sm);
   color: var(--tm-text-secondary);
 }
@@ -18,16 +19,26 @@
   font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-primary);
 }
+.move__title,
+.move__count {
+  flex: none;
+  white-space: nowrap;
+}
 .move__count {
   color: var(--tm-text-muted);
 }
+/* When the keys don't fit beside the title they take the next line, and break only between pairs. */
 .move__hint {
   margin-left: auto;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--tm-space-2);
+  gap: var(--tm-space-1) var(--tm-space-3);
   align-items: center;
   color: var(--tm-text-faint);
+}
+.move__key {
+  white-space: nowrap;
 }
 .move__list {
   display: flex;

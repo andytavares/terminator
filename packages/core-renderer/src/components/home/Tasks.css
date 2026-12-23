@@ -26,6 +26,11 @@
   gap: 10px;
   margin-bottom: 8px;
 }
+.task-list__head h2,
+.task-list__count {
+  flex: none;
+  white-space: nowrap;
+}
 .task-list__head h2 {
   margin: 0;
   font-size: var(--tm-font-size-md);

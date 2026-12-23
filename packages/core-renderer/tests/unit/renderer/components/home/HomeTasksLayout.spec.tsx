@@ -255,6 +255,15 @@ describe('Home — Needs you leads with the question', () => {
   })
 })
 
+const QUEUE_KEYS = [
+  '1–9 answer',
+  'R reply',
+  'T open terminal',
+  'H snooze',
+  'E settle',
+  '⌘⇧A from anywhere',
+]
+
 describe('Home — Needs you, a finished agent and the key hints', () => {
   it('says Finished before the line of a finished agent', () => {
     state.facts = [
@@ -277,9 +286,10 @@ describe('Home — Needs you, a finished agent and the key hints', () => {
     renderUnderTopBar(<HomeScreen />)
     const queue = screen.getByRole('region', { name: 'Needs you' })
     act(() => within(queue).getByRole('button', { name: 'T Terminal' }).focus())
-    expect(within(queue).getByText(/answer/).textContent).toBe(
-      '1–9 answer · R reply · T open terminal · H snooze · E settle'
-    )
+    // Each key and its action is one element, so a wrap falls between pairs.
+    for (const key of QUEUE_KEYS) {
+      expect(within(queue).getByText((_, element) => element?.textContent === key)).toBeTruthy()
+    }
   })
 })
 

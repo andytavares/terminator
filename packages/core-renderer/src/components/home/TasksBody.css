@@ -98,6 +98,11 @@
   align-items: baseline;
   gap: var(--tm-space-2);
 }
+.today-sect h2,
+.today-sect__count {
+  flex: none;
+  white-space: nowrap;
+}
 .today-sect h2 {
   margin: 0;
   font-size: var(--tm-font-size-sm);
