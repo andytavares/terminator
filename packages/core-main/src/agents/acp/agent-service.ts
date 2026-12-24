@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { mkdirSync, realpathSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
+import { basename } from 'node:path'
 import { PROTOCOL_VERSION } from '@agentclientprotocol/sdk/unstable'
 import type { z } from 'zod'
 import type {
@@ -35,7 +36,10 @@ import type {
   RunAgentOnceResult,
   StartAgentInput,
 } from '@terminator/extension-sdk'
-import type { QueuedMessage } from '../../../../core-shared/src/schemas/agents.schema.js'
+import type {
+  AgentFolders,
+  QueuedMessage,
+} from '../../../../core-shared/src/schemas/agents.schema.js'
 import { makeLogger } from '../../logger.js'
 import { clearTurn, setTurn } from '../agent-turns.js'
 import { clearAsk, raiseAsk } from '../ask-watcher.js'
@@ -47,6 +51,14 @@ import type {
 import type { AgentStartInputSchema } from '../../../../core-shared/src/schemas/agents.schema.js'
 import type { AgentLog, TimedUpdate } from './agent-log.js'
 import { questionFieldsOf } from './agent-questions.js'
+import {
+  canonical,
+  changedFolders,
+  foldersNotice,
+  normalizedFolders,
+  valueToRestore,
+} from './agent-folders.js'
+import { withClaudeMdMeta } from './claude-md-meta.js'
 
 const logger = makeLogger('agent-service')
 const DEFAULT_TIMEOUT_MS = 300_000
@@ -105,6 +117,10 @@ export interface AgentServiceDeps {
   now(): number
   /** The agent conversations the session records hold, for `sessionsIn`. */
   conversations?(): AgentConversation[]
+  /** A session's folders beside its own changed: keep them on its record for Resume. */
+  recordFolders?(sessionId: string, additionalDirectories: string[]): void
+  /** The name of a folder, and whether it is a workspace's folder or one of its worktrees. */
+  folderPlace?(folder: string): { name: string; workspace: boolean }
   /** A turn ended, however it stopped: what the agent made may have changed. */
   onTurnEnd?(sessionId: string): void
   /** How long an agent may take to open a session before it is killed. Default 60 s. */
@@ -137,6 +153,11 @@ export interface AgentService extends AgentsAPI {
   babysitOf(sessionId: string): AgentBabysit
   /** The session's config options (agent, model, effort…) as they stand; none when it is not live. */
   configOf(sessionId: string): AgentConfigOption[]
+  /** Where the session works and the change it waits for; null when it is not live. */
+  foldersOf(sessionId: string): AgentFolders | null
+  /** Replaces the folders beside the session's own: waits for the running turns, then reloads
+   * the conversation in a new process. True when done, else the reason in plain words. */
+  setFolders(sessionId: string, additionalDirectories: string[]): Promise<true | string>
   readHistory(sessionId: string): AgentUpdate[]
   readTimedHistory(sessionId: string): TimedUpdate[]
   disposeAll(): Promise<void>
@@ -172,6 +193,14 @@ interface Session {
   cwd: string
   /** The folders it works in beside `cwd`; sent again on every load. */
   additionalDirectories: string[]
+  /** The folders asked for last; they differ from `additionalDirectories` until the change is done. */
+  wanted: string[]
+  /** True while the agent reloads its conversation with the wanted folders. */
+  changing: boolean
+  /** False for a session that has had no message: its agent has no conversation to load yet. */
+  hasMessages: boolean
+  /** The agent meta the session started with; sent again on every load. */
+  agentMeta: Record<string, unknown> | undefined
   link: AgentLink
   /** Nobody can answer: asks are rejected. */
   unattended: boolean
@@ -280,7 +309,15 @@ function logStartFailure(error: unknown): string {
   return errorMessage(error)
 }
 
-const ONE_FOLDER_MESSAGE = 'can work in one folder only. Remove the other folders and try again.'
+const ONE_FOLDER_ONLY = 'can work in one folder only.'
+
+const ONE_FOLDER_MESSAGE = `${ONE_FOLDER_ONLY} Remove the other folders and try again.`
+
+const FIRST_MESSAGE_MESSAGE = 'Send a message first, then add folders.'
+
+const NOT_RUNNING_MESSAGE = 'This session is not running.'
+
+const SESSION_ENDED_MESSAGE = 'The session ended before its folders changed.'
 
 const UNAVAILABLE_MESSAGE = 'The agent could not start. Check that it is installed and signed in.'
 
@@ -290,11 +327,31 @@ const PROMPT_FAILED_MESSAGE =
 const timeoutMessage = (timeoutMs: number): string =>
   `The agent did not finish within ${Math.round(timeoutMs / 1000)} seconds.`
 
-function newSession(
-  fields: Pick<Session, 'id' | 'agentId' | 'cwd' | 'additionalDirectories' | 'link' | 'unattended'>
-): Session {
+const newListeners = () => ({
+  updateListeners: new Set<(update: AgentUpdate) => void>(),
+  permissionListeners: new Set<(ask: AgentPermissionAsk) => void>(),
+  settledListeners: new Set<(settled: AgentPermissionSettled) => void>(),
+  endListeners: new Set<(exitCode: number | null) => void>(),
+  idleListeners: new Set<() => void>(),
+})
+
+type SessionFields = Pick<
+  Session,
+  | 'id'
+  | 'agentId'
+  | 'cwd'
+  | 'additionalDirectories'
+  | 'link'
+  | 'unattended'
+  | 'hasMessages'
+  | 'agentMeta'
+>
+
+function newSession(fields: SessionFields): Session {
   return {
     ...fields,
+    wanted: fields.additionalDirectories,
+    changing: false,
     hasTab: false,
     replaying: false,
     logged: 0,
@@ -303,11 +360,7 @@ function newSession(
     asks: new Map(),
     questions: new Map(),
     toolCallMeta: new Map(),
-    updateListeners: new Set(),
-    permissionListeners: new Set(),
-    settledListeners: new Set(),
-    endListeners: new Set(),
-    idleListeners: new Set(),
+    ...newListeners(),
     babysit: { on: false, status: null },
     pending: new Set(),
     sent: 0,
@@ -381,6 +434,11 @@ function capabilitiesOf(response: InitializeResponse): AgentCapabilities {
   }
 }
 
+const INITIALIZE_REQUEST: InitializeRequest = {
+  protocolVersion: PROTOCOL_VERSION,
+  clientCapabilities: { elicitation: { form: {} } },
+}
+
 const textPrompt = (text: string): PromptRequest['prompt'] => [{ type: 'text', text }]
 
 type PromptImage = { mimeType: string; data: string }
@@ -391,15 +449,6 @@ const messagePrompt = (text: string, images: PromptImage[] = []): PromptRequest[
 ]
 
 const IMAGES_REFUSED_MESSAGE = 'This agent cannot read images. Send the message without them.'
-
-/** Where two spellings of a folder meet; a folder that is gone keeps its own spelling. */
-function canonical(folder: string): string {
-  try {
-    return realpathSync(folder)
-  } catch {
-    return folder
-  }
-}
 
 /** Starts collecting the session's reply text; the returned function reads what came so far. */
 function collectReply(session: Session): () => string {
@@ -554,6 +603,13 @@ class AcpAgentService implements AgentService {
     return this.raiseQuestions(session, ask)
   }
 
+  /** The session ends with the exit of its own process; a process it left behind does not end it. */
+  private endWithExitOf(session: Session, link: AgentLink): void {
+    link.onExit((exitCode) => {
+      if (session.link === link) this.finish(session, exitCode)
+    })
+  }
+
   private finish(session: Session, exitCode: number | null): void {
     if (session.ended) return
     session.ended = true
@@ -570,12 +626,13 @@ class AcpAgentService implements AgentService {
 
   private async begin(session: Session, input: AgentStartInput): Promise<AgentConfigOption[]> {
     const { agent } = session.link
-    const initialized = await agent.initialize({
-      protocolVersion: PROTOCOL_VERSION,
-      clientCapabilities: { elicitation: { form: {} } },
-    })
+    const initialized = await agent.initialize(INITIALIZE_REQUEST)
     session.capabilities = capabilitiesOf(initialized)
-    const request = { ...this.folderFields(session), mcpServers: [], _meta: input.agentMeta ?? {} }
+    const request = {
+      ...this.folderFields(session),
+      mcpServers: [],
+      _meta: this.metaFor(session.agentMeta, session.additionalDirectories),
+    }
     if (input.resume === undefined) {
       const created = await agent.newSession(request)
       session.id = created.sessionId
@@ -633,8 +690,10 @@ class AcpAgentService implements AgentService {
       additionalDirectories: input.additionalDirectories ?? [],
       link,
       unattended,
+      hasMessages: input.resume !== undefined,
+      agentMeta: input.agentMeta,
     })
-    link.onExit((exitCode) => this.finish(session, exitCode))
+    this.endWithExitOf(session, link)
     try {
       const limit = this.deps.startTimeoutMs ?? DEFAULT_START_TIMEOUT_MS
       const opening = Promise.race([this.openSession(session, input), whenExited(link)])
@@ -781,6 +840,7 @@ class AcpAgentService implements AgentService {
   ): Promise<{ stopReason: string }> {
     // Read now: a cancel after this point waits for this turn, so the turn must not wait for it.
     const asked = { cancels: session.cancels, cancelling: session.cancelling }
+    session.hasMessages = true
     const turn = session.lastTurn.then(() => this.runTurn(session, content, asked))
     session.lastTurn = turn.catch(() => undefined)
     session.pending.add(turn)
@@ -890,6 +950,152 @@ class AcpAgentService implements AgentService {
       logger.error('agent setting was refused', { error: String(error) })
       return false
     }
+  }
+
+  foldersOf(sessionId: string): AgentFolders | null {
+    const session = this.live(sessionId)
+    if (!session) return null
+    const { cwd, additionalDirectories, wanted, changing } = session
+    const takesFolders = session.capabilities.additionalDirectories
+    return { cwd, additionalDirectories, wanted, changing, takesFolders }
+  }
+
+  async setFolders(sessionId: string, additionalDirectories: string[]): Promise<true | string> {
+    const session = this.live(sessionId)
+    if (!session) return NOT_RUNNING_MESSAGE
+    const refusal = this.folderRefusal(session)
+    if (refusal) return refusal
+    session.wanted = normalizedFolders(session.cwd, additionalDirectories)
+    this.publishFolders(session)
+    // Chained on the turns, and in front of the messages asked after it: none reaches the old process.
+    const change = session.lastTurn.then(() => this.applyFolders(session))
+    session.lastTurn = change
+    return change
+  }
+
+  private folderRefusal(session: Session): string | null {
+    if (!session.capabilities.additionalDirectories) {
+      return `${this.labelOf(session.agentId)} ${ONE_FOLDER_ONLY}`
+    }
+    return session.hasMessages ? null : FIRST_MESSAGE_MESSAGE
+  }
+
+  private publishFolders(session: Session): void {
+    const folders = this.foldersOf(session.id)
+    if (folders) this.deps.broadcast('agents:folders', { sessionId: session.id, folders })
+  }
+
+  /** Runs when the turns before it have ended. It applies the list asked for last, so a call made
+   * after it while both waited finds nothing left to do. */
+  private async applyFolders(session: Session): Promise<true | string> {
+    if (session.ended) return SESSION_ENDED_MESSAGE
+    const { additionalDirectories: current, wanted } = session
+    const { added, removed } = changedFolders(current, wanted)
+    if (added.length + removed.length === 0) return true
+    session.changing = true
+    this.publishFolders(session)
+    try {
+      await this.reloadWithFolders(session, wanted)
+      this.deps.recordFolders?.(session.id, wanted)
+      const names = (folders: string[]) => folders.map((folder) => this.placeOf(folder).name)
+      const notice = foldersNotice(names(added), names(removed))
+      if (notice) this.publishUpdate(session, noticeOf(notice))
+      return true
+    } catch (error) {
+      if (session.wanted === wanted) session.wanted = current
+      return logStartFailure(error)
+    } finally {
+      session.changing = false
+      this.publishFolders(session)
+    }
+  }
+
+  private placeOf(folder: string): { name: string; workspace: boolean } {
+    return this.deps.folderPlace?.(folder) ?? { name: basename(folder), workspace: false }
+  }
+
+  private metaFor(agentMeta: Record<string, unknown> | undefined, folders: string[]) {
+    return withClaudeMdMeta(agentMeta, folders, (folder) => this.placeOf(folder).workspace)
+  }
+
+  /** Loads the conversation in a new process, then swaps it in; the old one stays until then. */
+  private async reloadWithFolders(session: Session, directories: string[]): Promise<void> {
+    let live = false
+    const client: AgentClient = {
+      ...this.client,
+      // The new process replays the conversation the log already holds.
+      sessionUpdate: (params) => live && this.client.sessionUpdate(params),
+    }
+    const link = await this.deps.connect({ agentId: session.agentId, client })
+    try {
+      const limit = this.deps.startTimeoutMs ?? DEFAULT_START_TIMEOUT_MS
+      const loading = Promise.race([
+        this.loadWithFolders(session, link, directories),
+        whenExited(link),
+      ])
+      const loaded = await withinTime(loading, limit)
+      if (session.ended) throw new Error(SESSION_ENDED_MESSAGE)
+      this.swapLink(session, link, loaded)
+      live = true
+    } catch (error) {
+      link.kill()
+      throw new StartFailure(error, link.stderrTail())
+    }
+  }
+
+  private async loadWithFolders(session: Session, link: AgentLink, directories: string[]) {
+    const initialized = await link.agent.initialize(INITIALIZE_REQUEST)
+    const capabilities = capabilitiesOf(initialized)
+    if (!capabilities.additionalDirectories) {
+      throw new Error(`${this.labelOf(session.agentId)} ${ONE_FOLDER_ONLY}`)
+    }
+    const loaded = await link.agent.loadSession({
+      sessionId: session.id,
+      cwd: session.cwd,
+      additionalDirectories: directories,
+      mcpServers: [],
+      _meta: this.metaFor(session.agentMeta, directories),
+    })
+    const options = await this.restoreOptions(session, link, loaded?.configOptions ?? [])
+    return { capabilities, options, directories }
+  }
+
+  /** Sets the mode, model and the like back to what the conversation had; each set rebuilds the rest. */
+  private async restoreOptions(
+    session: Session,
+    link: AgentLink,
+    loaded: SessionConfigOption[]
+  ): Promise<SessionConfigOption[]> {
+    let latest = loaded
+    for (const before of session.configOptions) {
+      const value = valueToRestore(before, toConfigOptions(latest))
+      if (value === null) continue
+      const answer = await link.agent.setSessionConfigOption({
+        sessionId: session.id,
+        configId: before.id,
+        value,
+      })
+      latest = answer.configOptions
+    }
+    return latest
+  }
+
+  private swapLink(
+    session: Session,
+    link: AgentLink,
+    loaded: {
+      capabilities: AgentCapabilities
+      options: SessionConfigOption[]
+      directories: string[]
+    }
+  ): void {
+    const old = session.link
+    session.link = link
+    session.capabilities = loaded.capabilities
+    session.additionalDirectories = loaded.directories
+    this.endWithExitOf(session, link)
+    old.kill()
+    this.publishConfig(session, loaded.options)
   }
 
   async close(sessionId: string): Promise<void> {

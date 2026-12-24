@@ -16,7 +16,7 @@ import {
 } from '@agentclientprotocol/sdk/unstable'
 import { availableAdapterModes } from '../../../../../test-support/src/acp-modes'
 import { connectClient } from '../../../../src/agents/acp/agent-connection'
-import type { AgentClient, AgentLink } from '../../../../src/agents/acp/agent-service'
+import type { AgentCalls, AgentClient, AgentLink } from '../../../../src/agents/acp/agent-service'
 
 /** The calls the agent makes on the client. */
 interface ToClient {
@@ -43,6 +43,8 @@ export interface FakeAgent {
   failures: { newSession?: Error; setSessionMode?: Error }
   /** Settles when the client cancels. */
   cancelled: Promise<void>
+  /** The value each select option holds now, by id; a setting the client makes lands here. */
+  values: Record<string, string>
   /** What the agent advertises in its `initialize` response. */
   advertised: Advertised
   /** How the agent answers `_session/steering`; by default the text joins the running turn. */
@@ -82,7 +84,20 @@ const CONFIG_OPTIONS = [
   { id: 'fast', name: 'Fast', type: 'boolean' as const, currentValue: false },
 ]
 
-const configOptionsAnswer = async () => ({ configOptions: CONFIG_OPTIONS })
+/** The options as this agent holds them: the defaults, with the values the client set. */
+const optionsOf = (fake: FakeAgent) =>
+  CONFIG_OPTIONS.map((option) =>
+    option.type === 'select' && option.id in fake.values
+      ? { ...option, currentValue: fake.values[option.id] }
+      : option
+  )
+
+function configOptionsAnswer(fake: FakeAgent) {
+  return async ({ configId, value }: { configId: string; value: unknown }) => {
+    if (typeof value === 'string') fake.values[configId] = value
+    return { configOptions: optionsOf(fake) }
+  }
+}
 
 function initializeAnswer(advertised: Advertised) {
   return {
@@ -133,20 +148,20 @@ function withSessionHandlers(app: AgentApp, fake: FakeAgent, recorded: Recorder)
       methods.agent.session.new,
       recorded('newSession', async () => {
         if (fake.failures.newSession) throw fake.failures.newSession
-        return { sessionId: SESSION_ID, configOptions: CONFIG_OPTIONS }
+        return { sessionId: SESSION_ID, configOptions: optionsOf(fake) }
       })
     )
     .onRequest(
       methods.agent.session.load,
       recorded('loadSession', async () => {
         await fake.onLoad()
-        return { configOptions: CONFIG_OPTIONS }
+        return { configOptions: optionsOf(fake) }
       })
     )
     .onRequest(methods.agent.session.setMode, recorded('setSessionMode', setModeAnswer(fake)))
     .onRequest(
       methods.agent.session.setConfigOption,
-      recorded('setSessionConfigOption', configOptionsAnswer)
+      recorded('setSessionConfigOption', configOptionsAnswer(fake))
     )
 }
 
@@ -193,6 +208,7 @@ function newFake(
     killed: false,
     failures,
     advertised,
+    values: {},
     onSteer: async () => ({ outcome: 'steered' }),
     onLoad: async () => undefined,
     exit: () => undefined,
@@ -205,11 +221,31 @@ function newFake(
     ndJsonStream(toClient.writable, toAgent.readable)
   )
   fake.toClient = toClientOf(connection.client)
-  const severable = new TransformStream<Uint8Array, Uint8Array>({
+  return { fake, agentStream: ndJsonStream(toAgent.writable, severable(fake, toClient.readable)) }
+}
+
+/** The stream the agent writes to the client, which `fake.disconnect()` ends. */
+function severable(
+  fake: FakeAgent,
+  written: ReadableStream<Uint8Array>
+): ReadableStream<Uint8Array> {
+  const stream = new TransformStream<Uint8Array, Uint8Array>({
     start: (controller) => void (fake.disconnect = () => controller.terminate()),
   })
-  void toClient.readable.pipeTo(severable.writable).catch(() => undefined)
-  return { fake, agentStream: ndJsonStream(toAgent.writable, severable.readable) }
+  void written.pipeTo(stream.writable).catch(() => undefined)
+  return stream.readable
+}
+
+/** The process the service sees: its exit is `fake.exit`, its kill marks `fake.killed`. */
+function linkTo(fake: FakeAgent, calls: AgentCalls): AgentLink {
+  const exitListeners: Array<(code: number | null) => void> = []
+  fake.exit = (code) => exitListeners.forEach((listener) => listener(code))
+  return {
+    agent: calls,
+    onExit: (listener) => void exitListeners.push(listener),
+    kill: () => void (fake.killed = true),
+    stderrTail: () => '',
+  }
 }
 
 /** A `connect` for the service whose agent runs in memory, over two streams, with no process.
@@ -221,22 +257,24 @@ export function fakeConnector(
   connect(request: { agentId: string; client: AgentClient }): Promise<AgentLink>
   agents: FakeAgent[]
   firstAgent: Promise<FakeAgent>
+  /** Called with each agent as it is started, before the service talks to it. */
+  onConnect: (fake: FakeAgent) => void
 } {
   const agents: FakeAgent[] = []
   let announce: (fake: FakeAgent) => void = () => undefined
   const firstAgent = new Promise<FakeAgent>((resolve) => (announce = resolve))
   async function connect({ client }: { agentId: string; client: AgentClient }): Promise<AgentLink> {
     const { fake, agentStream } = newFake(failures, advertised)
-    const exitListeners: Array<(code: number | null) => void> = []
-    fake.exit = (code) => exitListeners.forEach((listener) => listener(code))
     agents.push(fake)
     announce(fake)
-    return {
-      agent: connectClient(client, agentStream),
-      onExit: (listener) => void exitListeners.push(listener),
-      kill: () => void (fake.killed = true),
-      stderrTail: () => '',
-    }
+    connector.onConnect(fake)
+    return linkTo(fake, connectClient(client, agentStream))
   }
-  return { connect, agents, firstAgent }
+  const connector = {
+    connect,
+    agents,
+    firstAgent,
+    onConnect: (_fake: FakeAgent): void => undefined,
+  }
+  return connector
 }

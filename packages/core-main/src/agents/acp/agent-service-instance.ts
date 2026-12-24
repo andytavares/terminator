@@ -6,8 +6,13 @@ import { createAgentLog } from './agent-log.js'
 import { createConnector } from './agent-connection.js'
 import { listAgents } from './agent-registry.js'
 import { recordAgentTab } from './record-agent-tab.js'
-import { listRecords, onRecordChange } from '../../sessions/session-record-store.js'
+import {
+  listRecords,
+  onRecordChange,
+  setAdditionalDirectories,
+} from '../../sessions/session-record-store.js'
 import { createAgentService, type AgentService } from './agent-service.js'
+import { folderPlace } from './folder-place.js'
 import { recordAgentOutputs } from '../agent-outputs.js'
 
 let service: AgentService | undefined
@@ -35,6 +40,8 @@ export function startAgentService(
     recordTab: (session) => recordAgentTab(session, () => new Date().toISOString()),
     now: Date.now,
     conversations: () => listRecords().flatMap((record) => (record.agent ? [record.agent] : [])),
+    recordFolders: (sessionId, folders) => void setAdditionalDirectories(sessionId, folders),
+    folderPlace,
     onTurnEnd: (sessionId) => void recordAgentOutputs(sessionId),
   })
   return service

@@ -15,9 +15,11 @@ vi.mock('../../../../src/agents/acp/agent-connection', () => ({ createConnector:
 vi.mock('../../../../src/agents/acp/agent-registry', () => ({ listAgents: vi.fn() }))
 vi.mock('../../../../src/agents/acp/record-agent-tab', () => ({ recordAgentTab: vi.fn() }))
 vi.mock('../../../../src/agents/acp/agent-service', () => ({ createAgentService: vi.fn() }))
+vi.mock('../../../../src/agents/acp/folder-place', () => ({ folderPlace: vi.fn() }))
 vi.mock('../../../../src/agents/agent-outputs', () => ({ recordAgentOutputs: vi.fn() }))
 vi.mock('../../../../src/sessions/session-record-store', () => ({
   listRecords: () => [],
+  setAdditionalDirectories: vi.fn(),
   onRecordChange: (handler: typeof recordChanged) => {
     recordChanged = handler
     return () => {}
@@ -28,6 +30,7 @@ import { startAgentService } from '../../../../src/agents/acp/agent-service-inst
 import { createAgentService } from '../../../../src/agents/acp/agent-service'
 import { createAgentLog } from '../../../../src/agents/acp/agent-log'
 import { recordAgentOutputs } from '../../../../src/agents/agent-outputs'
+import { setAdditionalDirectories } from '../../../../src/sessions/session-record-store'
 
 const logDirectory = (): string => join(userData, 'agent-log')
 
@@ -58,5 +61,11 @@ describe('the agent service of the app', () => {
     startAgentService(() => {})
     vi.mocked(createAgentService).mock.calls[0][0].onTurnEnd?.('s1')
     expect(recordAgentOutputs).toHaveBeenCalledWith('s1')
+  })
+
+  it('saves the folders of a session on its record when they change', () => {
+    startAgentService(() => {})
+    vi.mocked(createAgentService).mock.calls[0][0].recordFolders?.('s1', ['/docs'])
+    expect(setAdditionalDirectories).toHaveBeenCalledWith('s1', ['/docs'])
   })
 })
