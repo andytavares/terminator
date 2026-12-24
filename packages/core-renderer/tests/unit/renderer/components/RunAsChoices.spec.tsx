@@ -7,8 +7,8 @@ import { RunAsChoices } from '../../../../src/components/home/RunAsChoices'
 import type { RunAs, RunAsOption } from '../../../../src/components/home/start-work'
 
 const options: RunAsOption[] = [
-  { value: 'agent', label: 'Claude in an agent tab', hint: 'First prompt.' },
-  { value: 'terminal', label: 'Terminal', hint: 'A shell.' },
+  { value: 'agent', label: 'Claude in an agent tab' },
+  { value: 'terminal', label: 'Terminal' },
 ]
 
 function Harness(): React.JSX.Element {
@@ -34,5 +34,13 @@ describe('RunAsChoices keyboard', () => {
 
     await user.keyboard('{ArrowUp}')
     expect(screen.getByRole('radio', { name: options[0].label, checked: true })).toBeTruthy()
+  })
+})
+
+describe("RunAsChoices — an extension's option", () => {
+  it('shows the words of the extension as a tooltip', () => {
+    const foundry = { value: 'foundry', label: 'Foundry order', description: 'Plans, then builds.' }
+    render(<RunAsChoices options={[...options, foundry]} runAs="agent" onPick={vi.fn()} />)
+    expect(screen.getByTitle('Plans, then builds.').textContent).toBe('Foundry order')
   })
 })

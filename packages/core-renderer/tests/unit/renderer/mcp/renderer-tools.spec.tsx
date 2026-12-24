@@ -316,7 +316,7 @@ describe('answerCall — start_work, with no prompt', () => {
 
 describe('answerCall — start_work, with no prompt and no workspace', () => {
   it('opens a plain terminal in Scratch and answers its session id', async () => {
-    startScratchSession.mockImplementation(opensSession('g-2'))
+    startScratchSession.mockResolvedValue('g-2')
     expect(await call('start_work', { runAs: 'terminal' })).toEqual({
       id: 'c-1',
       result: { sessionId: 'g-2' },
@@ -325,7 +325,7 @@ describe('answerCall — start_work, with no prompt and no workspace', () => {
   })
 
   it('answers an error when the Scratch terminal did not open', async () => {
-    startScratchSession.mockResolvedValue(undefined)
+    startScratchSession.mockResolvedValue(null)
     expect(await call('start_work', { runAs: 'terminal' })).toMatchObject({
       error: 'The terminal could not be opened.',
     })

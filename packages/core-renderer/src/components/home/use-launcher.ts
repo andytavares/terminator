@@ -11,6 +11,7 @@ import {
   isAgentRun,
   isExtensionRun,
   startWork,
+  TERMINAL_NOT_OPENED,
   useRunAsOptions,
   useStartWorkStore,
   type RunAs,
@@ -223,7 +224,12 @@ export type LauncherView = ReturnType<typeof useLauncherView>
 export function useLauncher(onClose: () => void) {
   const fields = useLauncherFields()
   const view = useLauncherView(fields)
-  return { view, actions: launcherActions({ fields, view, onClose }), selectedIndex: view.index }
+  const actions = {
+    ...launcherActions({ fields, view, onClose }),
+    openScratch: (via: ScratchInput['via']) =>
+      openScratch({ via, onClose, setError: fields.setError }),
+  }
+  return { view, actions, selectedIndex: view.index }
 }
 
 export type Launcher = ReturnType<typeof useLauncher>
@@ -308,10 +314,27 @@ async function launch(view: LauncherView): Promise<string | null | undefined> {
   return request === null ? undefined : startWork(request)
 }
 
-/** A terminal in the home folder, with no workspace, ticket or prompt; it shows under Scratch. */
-async function startScratch(): Promise<null> {
-  await startScratchSession()
-  return null
+/** A terminal in the home folder, with no workspace, ticket or prompt; it shows under Scratch.
+ * Null when done, the reason when it did not open. */
+async function startScratch(): Promise<string | null> {
+  return (await startScratchSession()) === null ? TERMINAL_NOT_OPENED : null
+}
+
+const SCRATCH_FEATURE = 'core.start-work.scratch'
+const SCRATCH_DECLARATION = { label: 'Scratch terminal', kind: 'control' as const, source: 'core' }
+
+interface ScratchInput {
+  via: 'click' | 'shortcut'
+  onClose: () => void
+  setError: (message: string | null) => void
+}
+
+/** The Scratch terminal button and its key: opens one and closes Start work, or says why not. */
+async function openScratch({ via, onClose, setError }: ScratchInput): Promise<void> {
+  const message = await startScratch()
+  recordUse(SCRATCH_FEATURE, via, { failed: message !== null, declare: SCRATCH_DECLARATION })
+  if (message === null) onClose()
+  else setError(message)
 }
 
 async function startGlobal({ query, runAs, agentId }: LauncherView): Promise<string | null> {

@@ -16,11 +16,12 @@ const launched = vi.hoisted(() => ({
   inBranch: vi.fn(),
   agentInBranch: vi.fn(),
   createFromDraft: vi.fn(),
+  scratch: vi.fn(),
 }))
 vi.mock('../../../../src/terminal/start-session', () => ({
   startSessionInBranch: launched.inBranch,
   startAgentInBranch: launched.agentInBranch,
-  startScratchSession: vi.fn(),
+  startScratchSession: launched.scratch,
 }))
 vi.mock('../../../../src/components/sidebar/create-project', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -289,5 +290,23 @@ describe('Start work, Across repos — every repo fails', () => {
     expect(useTaskStore.getState().tasks).toEqual([])
     expect(startButton(/Start in 3 workspaces/)).toBeTruthy()
     expect(onClose).not.toHaveBeenCalled()
+  })
+})
+
+describe('Start work, Across repos — no Scratch terminal', () => {
+  it('has no Scratch terminal button, and the key opens nothing anywhere', async () => {
+    const user = userEvent.setup()
+    let windowSawT = false
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === 't') windowSawT = true
+    }
+    await openAcrossRepos(user)
+    window.addEventListener('keydown', onKey)
+    await user.click(screen.getByRole('textbox', { name: FIELD }))
+    await user.keyboard('{Meta>}{Shift>}t{/Shift}{/Meta}')
+    window.removeEventListener('keydown', onKey)
+    expect(screen.queryByRole('button', { name: 'Scratch terminal' })).toBeNull()
+    expect(launched.scratch).not.toHaveBeenCalled()
+    expect(windowSawT).toBe(false)
   })
 })

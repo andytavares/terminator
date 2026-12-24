@@ -18,6 +18,7 @@ import { environmentRowsOf } from '../components/environments/environment-rows'
 import {
   globalStartFailure,
   startWork,
+  TERMINAL_NOT_OPENED,
   type RunAs,
   type WorkRequest,
 } from '../components/home/start-work'
@@ -134,8 +135,8 @@ async function startScratchWork(
   runAs: RunAs
 ): Promise<{ sessionId: string }> {
   if (runAs === 'terminal') {
-    const [, sessionId] = await withOpenedSession(startScratchSession)
-    if (sessionId === null) throw new Error('The terminal could not be opened.')
+    const sessionId = await startScratchSession()
+    if (sessionId === null) throw new Error(TERMINAL_NOT_OPENED)
     return { sessionId }
   }
   if (prompt === undefined)

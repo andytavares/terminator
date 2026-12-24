@@ -11,7 +11,7 @@ interface RunAsChoicesProps {
   numbered?: boolean
 }
 
-/** The Session type radio group: the agent, Claude in a terminal, Terminal, and each extension's option, each with its one-line hint. */
+/** The Session type radio group: one compact option per type, with its ⌘ digit where the launcher binds them. */
 export function RunAsChoices({
   options,
   runAs,
@@ -54,10 +54,7 @@ function OptionLabel({
   return (
     <>
       <span className="start-work__radio" aria-hidden="true" />
-      <span>
-        {option.label}
-        <small>{option.hint}</small>
-      </span>
+      <span title={option.description}>{option.label}</span>
       {shortcut !== null && <Kbd>{`⌘${shortcut}`}</Kbd>}
     </>
   )

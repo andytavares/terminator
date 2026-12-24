@@ -5,6 +5,7 @@ import { useSettingsStore } from '../stores/settings.store'
 import { useSessionStore } from '../stores/session.store'
 import { useTerminalOpenErrorStore } from '../stores/terminal-open-error.store'
 import { useTerminalSession } from '../hooks/useTerminalSession'
+import { startScratchSession } from '../terminal/start-session'
 
 // Opening terminals from the shell: a new tab where the operator is, a scratch
 // terminal, and a branch's first terminal when it has none.
@@ -48,20 +49,6 @@ function openPendingTab(createSession: CreateSession, tab: PendingTab, title: st
   void createSession({ projectId, type: 'human', title, cwd, scrollbackLimit }).catch(() => {})
 }
 
-/** A scratch terminal, and the scratch view once it is up. */
-function openScratch(createSession: CreateSession): void {
-  const { cwd, scrollbackLimit } = terminalPlace()
-  createSession({
-    projectId: SCRATCH_PROJECT_ID,
-    type: 'human',
-    title: 'Scratch',
-    cwd,
-    scrollbackLimit,
-  })
-    .then(() => useWorkspaceStore.getState().setScratchActive(true))
-    .catch(() => {})
-}
-
 /** The shell's two ways to open a terminal, and the name prompt one of them may raise. */
 export function useTerminalLaunch() {
   const { createSession } = useTerminalSession()
@@ -86,7 +73,7 @@ export function useTerminalLaunch() {
 
   return {
     newTab,
-    newScratch: () => openScratch(createSession),
+    newScratch: () => void startScratchSession(),
     pendingTab,
     confirmPendingTab,
     cancelPendingTab: () => setPendingTab(null),
