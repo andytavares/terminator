@@ -24,10 +24,8 @@ function settingsWith(settings: unknown, excludes: string[]): unknown {
   return { ...kept, claudeMdExcludes: [...mine, ...excludes] }
 }
 
-/**
- * The caller's agent meta, plus what makes Claude Code read the CLAUDE.md of the additional
- * folders that are workspaces and not of a plain folder. Other agents ignore `claudeCode`.
- */
+/** The caller's agent meta, plus what makes Claude Code read the CLAUDE.md of the additional
+ *  folders that are workspaces and not of a plain folder. Other agents ignore `claudeCode`. */
 export function withClaudeMdMeta(
   agentMeta: Meta | undefined,
   additionalDirectories: string[],
