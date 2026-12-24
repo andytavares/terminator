@@ -77,7 +77,7 @@ import {
 } from './use-agent-transcript'
 import { QuestionsBand } from './QuestionsBand'
 import { ContextRail, LineCounts, useWorkspaceName } from './ContextRail'
-import { ChatFolders, ChatGreeting } from './ChatContext'
+import { ChatGreeting } from './ChatContext'
 import { AgentMarkdown } from './AgentMarkdown'
 import { SentImages } from './SentImages'
 import { openLinkExternally } from '../home/thread-actions'
@@ -1373,13 +1373,12 @@ function useTabPlace(sessionId: string) {
   return { running, cwd, worktree: useWorktree(sessionId) }
 }
 
-/** Above the transcript: the find bar while open, the work's links and the chat's folders. */
+/** Above the transcript: the find bar while open, the work's links. */
 function ViewTop({ sessionId, controls }: { sessionId: string; controls: FindControls }) {
   return (
     <>
       {controls.find && <FindBar find={controls.find} controls={controls} />}
       <WorkLinks sessionId={sessionId} />
-      <ChatFolders sessionId={sessionId} />
     </>
   )
 }

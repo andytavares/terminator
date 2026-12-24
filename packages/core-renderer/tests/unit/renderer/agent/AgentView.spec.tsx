@@ -99,6 +99,7 @@ const agents = {
   setBabysit: vi.fn(),
   babysitGet: vi.fn(),
   configGet: vi.fn(),
+  foldersGet: vi.fn(),
 }
 const queues = pushedEvent<[{ sessionId: string; messages: QueuedMessage[] }]>()
 const babysits =
@@ -121,6 +122,7 @@ const agentsApi = {
   onQueueChanged: queues.addListener,
   onBabysitChanged: babysits.addListener,
   onConfigChanged: configs.addListener,
+  onFoldersChanged: pushedEvent<[never]>().addListener,
 }
 
 const box = (): HTMLTextAreaElement => screen.getByLabelText('Message the agent')
@@ -140,6 +142,7 @@ beforeEach(() => {
   agents.setBabysit.mockResolvedValue({ data: true })
   agents.babysitGet.mockResolvedValue({ data: { on: false, status: null } })
   agents.configGet.mockResolvedValue({ data: [] })
+  agents.foldersGet.mockResolvedValue({ data: null })
   readiness.mockResolvedValue({ data: { state: 'no-spec', reason: 'No spec' } })
   installElectronApi({ shell, agents: agentsApi, environments: { readiness } })
   facts.list = []

@@ -134,6 +134,7 @@ window.electronAPI = electronApiOf({
     queueGet: () => ok(queueOf()),
     babysitGet: () => ok({ on: false, status: null }),
     configGet: () => ok([]),
+    foldersGet: () => ok(null),
     onUpdate: (listener) => {
       pushUpdate = listener
       return () => {}
@@ -144,6 +145,7 @@ window.electronAPI = electronApiOf({
     onQueueChanged: never,
     onBabysitChanged: never,
     onConfigChanged: never,
+    onFoldersChanged: never,
   },
 })
 
