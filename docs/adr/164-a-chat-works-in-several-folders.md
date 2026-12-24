@@ -4,6 +4,8 @@
 
 **Date**: 2026-12-07
 
+**Amended by**: [ADR 186](186-a-session-changes-its-folders.md) (folders can change at any time)
+
 **Extends**: [ADR 135](135-a-failed-agent-start-carries-its-reason.md), [ADR 143](143-a-global-scheduled-run-starts-in-scratch.md)
 
 ## Context

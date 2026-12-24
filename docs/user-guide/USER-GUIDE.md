@@ -143,7 +143,7 @@ Home and the Inbox share one list of settled, pinned and snoozed work. Settle wo
 ### Opening sessions
 
 - **New tab on this branch:** Click `+` in the tab bar or press `Cmd+T`.
-- **New scratch terminal:** Press `Cmd+Shift+T` or click the `~` button in the workspace rail (see [Scratch Terminals](#7-scratch-terminals)).
+- **New scratch terminal:** Press `Cmd+Shift+T`, also inside **Start work** (see [Scratch Terminals](#7-scratch-terminals)).
 
 ### Navigating tabs
 
@@ -195,9 +195,10 @@ A split belongs to the tab where you made it. A new tab opens on its own termina
 
 ![Scratch terminal](screenshots/15-scratch-terminal.png)
 
-A scratch terminal gives you an instant shell. You do not select a repo or branch first.
+A scratch terminal gives you an instant shell. You do not select a repo or branch first. It always starts in your home folder.
 
-- **Open a scratch terminal:** Click the `~` button in the workspace rail or press `Cmd+Shift+T`.
+- **Open a scratch terminal:** Press `Cmd+Shift+T` anywhere, or click `+` in the sidebar's **Scratch** row.
+- **From Start work:** Press `Cmd+N`, then click **Scratch terminal** or press `Cmd+Shift+T`. Start work closes and the terminal takes the keyboard. The button is not there while you schedule a run or start work in several workspaces.
 - Scratch sessions appear as a **Scratch** group at the bottom of the sidebar, with a count like any other group.
 - **Promote a scratch session:** Right-click its tab and choose **Move to branch…** to attach it to an existing branch or create a new branch.
 
@@ -481,7 +482,7 @@ Under the type, one list holds what the session starts from:
 
 In an agent tab, the ticket is the agent's first prompt and has no length limit. The agent's questions show in the tab and on Home. **Claude in a terminal** types `claude '<prompt>'` into a shell and refuses a prompt over 1024 bytes. **Options** picks the agent when you have more than one, and whether a prompt gets a new worktree.
 
-The **Workspace** button shows where the work will run and why Terminator suggested that workspace. Press it or `Cmd+R` to pick another. Type to filter, and press `Enter` to choose. **No workspace** opens a terminal or a prompt in your home folder, under **Scratch** in the sidebar. **Reach** switches to **Several workspaces**, which starts one task in several repos (see above). `Enter` starts the work, and Terminator opens what it started so you land in it.
+The **Workspace** button shows where the work will run and why Terminator suggested that workspace. Press it or `Cmd+R` to pick another. Type to filter, and press `Enter` to choose. **No workspace** opens a terminal or a prompt in your home folder, under **Scratch** in the sidebar. For just a terminal, click **Scratch terminal** beside the session types, or press `Cmd+Shift+T`. **Reach** switches to **Several workspaces**, which starts one task in several repos (see above). `Enter` starts the work, and Terminator opens what it started so you land in it.
 
 #### Search
 
@@ -573,9 +574,22 @@ Terminator starts agents over the Agent Client Protocol (ACP) and shows each age
 
 The row above the text box says where the agent works. With nothing attached it says **No folders · works on its own**. The chat then runs in a new empty folder of its own and is listed under Scratch, like a scratch terminal.
 
-**Add workspace or folder** attaches context before your first message. Tick any of your workspaces, or press **Choose a folder…** for any folder on this Mac. **New worktree** is the default. Your first message names one branch, such as `feat/per-key-rate-limits`. Each attached repo then gets a worktree on it at `.worktrees/<branch>`. **Current checkout** works in the repos' own folders instead. A folder that isn't a git repo is used as it is. When you send, the agent starts in the first folder and can also read and edit the others. A **Working in** strip at the top of the tab then names each repo and its branch. A chat in two or more repos is one task on Home, with a lane for each repo. If a repo already has that branch checked out somewhere else, the chat says so. Then nothing starts.
+**Add workspace or folder** sets where the agent works. You can use it before your first message or [at any point after](#adding-a-workspace-or-folder-later). Tick any of your workspaces, or press **Choose a folder…** for any folder on this Mac. **New worktree** is the default. Your first message names one branch, such as `feat/per-key-rate-limits`. Each attached repo then gets a worktree on it at `.worktrees/<branch>`. **Current checkout** works in the repos' own folders instead. A folder that isn't a git repo is used as it is. When you send, the agent starts in the first folder and can also read and edit the others. The **Works in** row then names each repo and its branch. A chat in two or more repos is one task on Home, with a lane for each repo. If a repo already has that branch checked out somewhere else, the chat says so. Then nothing starts.
 
 Some agents can work in only one folder. The chat then says so when you send, so remove the other folders and send again. Resume brings a chat back with all its folders. Closing a chat never deletes its worktrees.
+
+#### Adding a workspace or folder later
+
+Every agent tab has the **Works in** row above the text box, however you started it. Press **Add workspace or folder** there to give the agent another place to work. The agent keeps its conversation, model, effort and permission mode, and your next message can use the new folder.
+
+- **While the agent works,** the folder waits and says **Adds when this turn ends**. Adding never stops a turn. Remove the waiting folder to cancel it.
+- **New worktree** uses the branch this session is on, so both workspaces share one branch name. The added workspace also joins the session's task on Home. **Current checkout** uses the workspace's own folder and changes no task.
+- **Claude Code** follows an added workspace's `CLAUDE.md`. It doesn't load the one in a plain folder.
+- **To take a folder away,** press the X on it. Its files, worktree and task stay. The folder the session started in can't be removed.
+- **If a folder can't be added,** the row says why and the agent goes on where it was. An agent that works in one folder says so and shows no button.
+- **Send a message first** when a tab started with no prompt. An agent can't reload an empty conversation.
+
+A command the agent left running in the background stops when you add or remove a folder, because the agent restarts to pick up the change.
 
 #### How a conversation reads
 
