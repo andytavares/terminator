@@ -252,10 +252,10 @@ describe('useKeyboardShortcuts — cycles tabs on Cmd+ArrowRight when sessions e
 })
 
 describe('useKeyboardShortcuts — calls onNewScratch when Cmd+Shift+T is pressed', () => {
-  it('calls onNewScratch when Cmd+Shift+T is pressed', () => {
+  it.each(['t', 'T'])('calls onNewScratch when Cmd+Shift+T arrives as %s', (key) => {
     const onNewScratch = vi.fn()
     renderHook(() => useKeyboardShortcuts({ onNewScratch }))
-    pressKey('t', { metaKey: true, shiftKey: true })
+    pressKey(key, { metaKey: true, shiftKey: true })
     expect(onNewScratch).toHaveBeenCalled()
   })
 

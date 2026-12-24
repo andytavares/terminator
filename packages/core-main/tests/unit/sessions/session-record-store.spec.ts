@@ -701,6 +701,61 @@ describe('session-record-store — what the agent made', () => {
   })
 })
 
+describe('session-record-store — the folders of an agent session', () => {
+  it('keeps the folders across a reload', async () => {
+    const first = await load()
+    await first.setAgent(SNAP, CONVERSATION)
+    await first.setAdditionalDirectories('s1', ['/code/docs', '/code/api'])
+    const second = await load()
+    await second.loadRecords()
+    expect(second.listRecords()[0]?.agent?.additionalDirectories).toEqual([
+      '/code/docs',
+      '/code/api',
+    ])
+  })
+
+  it('announces the record with its new folders', async () => {
+    const store = await load()
+    await store.setAgent(SNAP, CONVERSATION)
+    const seen: unknown[] = []
+    store.onRecordChange((_id, record) => seen.push(record?.agent?.additionalDirectories))
+    await store.setAdditionalDirectories('s1', ['/code/docs'])
+    expect(seen).toEqual([['/code/docs']])
+  })
+
+  it('drops the folders from the conversation when none are left', async () => {
+    const store = await load()
+    await store.setAgent(SNAP, { ...CONVERSATION, additionalDirectories: ['/code/docs'] })
+    await store.setAdditionalDirectories('s1', [])
+    expect(store.listRecords()[0]?.agent).toEqual(CONVERSATION)
+  })
+})
+
+describe('session-record-store — folders that change nothing', () => {
+  it('neither writes nor announces a list that did not change', async () => {
+    const store = await load()
+    await store.setAgent(SNAP, { ...CONVERSATION, additionalDirectories: ['/code/docs'] })
+    fs.rmSync(FILE())
+    const seen: unknown[] = []
+    store.onRecordChange((id) => seen.push(id))
+    await store.setAdditionalDirectories('s1', ['/code/docs'])
+    expect(seen).toEqual([])
+    expect(fs.existsSync(FILE())).toBe(false)
+  })
+
+  it('changes no record that has no agent, is closed, or does not exist', async () => {
+    const store = await load()
+    await store.setDescription(SNAP, 'why')
+    await store.setAdditionalDirectories('s1', ['/code/docs'])
+    await store.setAdditionalDirectories('nobody', ['/code/docs'])
+    expect(store.listRecords()[0]?.agent).toBeNull()
+    await store.setAgent(SNAP, CONVERSATION)
+    await store.markClosed('s1', new Date())
+    await store.setAdditionalDirectories('s1', ['/code/docs'])
+    expect(store.listRecords()[0]?.agent?.additionalDirectories).toBeUndefined()
+  })
+})
+
 describe('session-record-store — outputs that change nothing', () => {
   it('neither writes nor announces outputs that did not change', async () => {
     const store = await load()

@@ -341,6 +341,25 @@ export async function setOutputs(sessionId: string, outputs: AgentOutput[]): Pro
   announce(sessionId)
 }
 
+const sameFolders = (kept: string[], read: string[]): boolean =>
+  kept.length === read.length && kept.every((folder, i) => folder === read[i])
+
+/** Record the folders an open agent session works in beside its own, so Resume brings them back. */
+export async function setAdditionalDirectories(
+  sessionId: string,
+  additionalDirectories: string[]
+): Promise<void> {
+  const existing = records.get(sessionId)
+  if (!existing?.agent || existing.closedAt !== undefined) return
+  if (sameFolders(existing.agent.additionalDirectories ?? [], additionalDirectories)) return
+  const { additionalDirectories: _replaced, ...conversation } = existing.agent
+  const agent =
+    additionalDirectories.length > 0 ? { ...conversation, additionalDirectories } : conversation
+  records.set(sessionId, { ...existing, agent, updatedAt: new Date().toISOString() })
+  await persist()
+  announce(sessionId)
+}
+
 /**
  * Move one session's context onto another, in a single write.
  *

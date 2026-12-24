@@ -128,3 +128,48 @@ test('a chat with a workspace in New worktree mode starts its first message in a
   await expect.poll(() => existsSync(worktree)).toBe(true)
   await expect(page.getByRole('heading', { name: GREETING })).toBeHidden()
 })
+
+/** Each time the stub agent started or loaded a session, in order. */
+function sessionsOpened(userDataDir: string) {
+  return readFileSync(agentRecordFile(userDataDir), 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map(
+      (line) =>
+        JSON.parse(line) as {
+          kind: string
+          sessionId: string
+          additionalDirectories?: string[]
+          resumed?: boolean
+        }
+    )
+    .filter((entry) => entry.kind === 'session')
+}
+
+test('a workspace added after the first message reaches the same conversation', async () => {
+  const { page } = handle
+  const repo = gitFolder()
+  await createWorkspace(page, 'quicknote', repo)
+  await page.keyboard.press('ControlOrMeta+Alt+KeyN')
+  await sendMessage(page, 'Hello')
+  await expect(page.getByText(REPLY)).toBeVisible()
+  const [first] = sessionsOpened(handle.userDataDir)
+
+  await page.getByRole('button', { name: 'Add workspace or folder' }).click()
+  await page.getByRole('radio', { name: 'Current checkout' }).click()
+  await page.getByRole('checkbox', { name: 'quicknote' }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByText(/quicknote added\. The agent keeps this conversation/)).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Remove quicknote/ })).toBeVisible()
+  expect(sessionsOpened(handle.userDataDir).at(-1)).toMatchObject({
+    sessionId: first.sessionId,
+    additionalDirectories: [repo],
+    resumed: true,
+  })
+
+  await sendMessage(page, 'Now look in quicknote')
+  await expect(page.getByText(REPLY)).toHaveCount(2)
+  await expect
+    .poll(() => promptsSent(handle.userDataDir))
+    .toEqual(['Hello', 'Now look in quicknote'])
+})

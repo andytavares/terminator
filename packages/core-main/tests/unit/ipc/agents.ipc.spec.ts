@@ -14,6 +14,8 @@ const service = vi.hoisted(() => ({
   answer: vi.fn(),
   answerQuestions: vi.fn(),
   setConfig: vi.fn(),
+  setFolders: vi.fn(),
+  foldersOf: vi.fn((): unknown => null),
   close: vi.fn(),
   readTimedHistory: vi.fn(),
   openAsks: vi.fn(),
@@ -65,6 +67,7 @@ describe('agents channels', () => {
         'agents:chat-folder',
         'agents:close',
         'agents:config-get',
+        'agents:folders-get',
         'agents:history',
         'agents:known',
         'agents:list',
@@ -74,6 +77,7 @@ describe('agents channels', () => {
         'agents:queue-set',
         'agents:set-babysit',
         'agents:set-config',
+        'agents:set-folders',
         'agents:start',
         'agents:steer',
       ].sort()
@@ -229,5 +233,48 @@ describe('agents:config-get', () => {
       ],
     })
     expect(service.configOf).toHaveBeenCalledWith('s1')
+  })
+})
+
+describe('agents:folders-get', () => {
+  it('answers the folders of a session as they stand', async () => {
+    const folders = {
+      cwd: '/work',
+      additionalDirectories: ['/docs'],
+      wanted: ['/docs'],
+      changing: false,
+      takesFolders: true,
+    }
+    service.foldersOf.mockReturnValueOnce(folders)
+    expect(await invoke('agents:folders-get', { sessionId: 's1' })).toEqual({ data: folders })
+    expect(service.foldersOf).toHaveBeenCalledWith('s1')
+  })
+
+  it('answers null for a session that is not live', async () => {
+    expect(await invoke('agents:folders-get', { sessionId: 's1' })).toEqual({ data: null })
+  })
+})
+
+describe('agents:set-folders', () => {
+  it('answers true when the folders changed', async () => {
+    service.setFolders.mockResolvedValueOnce(true)
+    expect(
+      await invoke('agents:set-folders', { sessionId: 's1', additionalDirectories: ['/docs'] })
+    ).toEqual({ data: true })
+    expect(service.setFolders).toHaveBeenCalledWith('s1', ['/docs'])
+  })
+
+  it('answers the reason when they could not change', async () => {
+    service.setFolders.mockResolvedValueOnce('Send a message first, then add folders.')
+    expect(
+      await invoke('agents:set-folders', { sessionId: 's1', additionalDirectories: ['/docs'] })
+    ).toEqual({ error: 'FOLDERS_FAILED', message: 'Send a message first, then add folders.' })
+  })
+
+  it('refuses an empty folder', async () => {
+    expect(
+      await invoke('agents:set-folders', { sessionId: 's1', additionalDirectories: [''] })
+    ).toMatchObject({ error: expect.any(String) })
+    expect(service.setFolders).not.toHaveBeenCalled()
   })
 })

@@ -40,6 +40,7 @@ import type { WorkThread } from '../../home/work-threads'
 import { attachFiles } from './attached-file'
 import { CitationCommentPopover } from './cite'
 import { ChatContextRow } from './ChatContext'
+import { SessionFolders } from './SessionFolders'
 import { useChatContextStore } from '../../stores/chat-context.store'
 import { sendFirstMessage } from '../../terminal/chat'
 import { readBase64 } from '../../../../core-shared/src/read-base64'
@@ -883,6 +884,7 @@ function ComposerField(field: FieldProps) {
         problem={field.chatProblem}
         onRetry={() => onSubmit(false)}
       />
+      <SessionFolders sessionId={props.sessionId} />
       {field.children}
       <ComposerText
         {...{ draft, placeholder, menu, onSubmit, onFiles }}

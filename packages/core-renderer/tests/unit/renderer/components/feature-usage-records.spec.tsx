@@ -89,8 +89,8 @@ describe('feature usage: Home choices', () => {
 
   it('counts a Run it as choice under the id of the choice, with its label', async () => {
     const options = [
-      { value: 'agent', label: 'Claude agent', hint: '' },
-      { value: 'foundry:order', label: 'Foundry order', hint: '' },
+      { value: 'agent', label: 'Claude agent' },
+      { value: 'foundry:order', label: 'Foundry order' },
     ]
     render(<RunAsChoices options={options} runAs="agent" onPick={vi.fn()} />)
     await userEvent.click(screen.getByRole('radio', { name: 'Foundry order' }))

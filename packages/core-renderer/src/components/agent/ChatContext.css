@@ -210,16 +210,26 @@
   color: var(--tm-text-muted);
 }
 
-.chat-folders {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--tm-space-2);
-  padding: var(--tm-space-2) var(--tm-space-4);
-  border-bottom: 1px solid var(--tm-border);
+.chat-context__note {
+  margin: var(--tm-space-2) 0 0;
+  font-size: var(--tm-font-size-xs);
+  color: var(--tm-text-muted);
 }
 
-.chat-folders__label {
-  color: var(--tm-text-muted);
-  font-size: var(--tm-font-size-sm);
+/* A folder asked for and not applied yet. */
+.chat-context__pending .tmui-chip {
+  border: 1px dashed var(--tm-border-strong);
+  background: transparent;
+}
+
+.chat-context__roots > li {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.chat-context__roots .tmui-chip {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

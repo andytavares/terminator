@@ -77,7 +77,9 @@ import type {
   AgentQueueInputSchema,
   AgentSteerInputSchema,
   AgentSessionInputSchema,
+  AgentFolders,
   AgentSetConfigInputSchema,
+  AgentSetFoldersInputSchema,
   AgentStartInputSchema,
   KnownAgentStatus,
   QueuedMessage,
@@ -1996,6 +1998,32 @@ export const ELECTRON_API_MANIFEST = [
     remote: 'omit',
   }),
   method({
+    path: 'agents.foldersGet',
+    kind: 'invoke',
+    channel: 'agents:folders-get',
+    mcp: false,
+    signature:
+      signature<
+        (
+          input: z.input<typeof AgentSessionInputSchema>
+        ) => Promise<{ data: AgentFolders | null } | { error: string; message: string }>
+      >(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'agents.setFolders',
+    kind: 'invoke',
+    channel: 'agents:set-folders',
+    mcp: false,
+    signature:
+      signature<
+        (
+          input: z.input<typeof AgentSetFoldersInputSchema>
+        ) => Promise<{ data: true } | { error: string; message: string }>
+      >(),
+    remote: 'omit',
+  }),
+  method({
     path: 'agents.answerQuestions',
     kind: 'invoke',
     channel: 'agents:answer-questions',
@@ -2149,6 +2177,16 @@ export const ELECTRON_API_MANIFEST = [
         (
           handler: (payload: { sessionId: string; configOptions: AgentConfigOption[] }) => void
         ) => Unsubscribe
+      >(),
+    remote: 'omit',
+  }),
+  method({
+    path: 'agents.onFoldersChanged',
+    kind: 'event',
+    channel: 'agents:folders',
+    signature:
+      signature<
+        (handler: (payload: { sessionId: string; folders: AgentFolders }) => void) => Unsubscribe
       >(),
     remote: 'omit',
   }),

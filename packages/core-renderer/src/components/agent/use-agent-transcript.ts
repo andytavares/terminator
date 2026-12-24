@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { AgentConfigOption, AgentPermissionAsk, AgentUpdate } from '@terminator/extension-sdk'
 import type { AgentQuestionsAsk } from '../../../../core-shared/src/types/index'
-import type { QueuedMessage } from '../../../../core-shared/src/schemas/agents.schema'
+import type { AgentFolders, QueuedMessage } from '../../../../core-shared/src/schemas/agents.schema'
 import { emptyTranscript, foldHistory, foldUpdates, type Transcript } from './fold-updates'
 
 /** What an agent waits on a person for: a tool call to allow, or questions to answer. */
@@ -158,4 +158,29 @@ export function useAgentConfig(sessionId: string): AgentConfigOption[] {
     })
   }, [sessionId])
   return held?.sessionId === sessionId ? held.options : []
+}
+
+/** Where the session's agent works and the folder change it waits for. Main holds them, and
+ * pushes each change; null until main answers, and for a session it does not know. */
+export function useAgentFolders(sessionId: string): AgentFolders | null {
+  // Kept with the session they belong to, so a switch shows nothing until the new ones come.
+  const [held, setHeld] = useState<{ sessionId: string; folders: AgentFolders | null }>()
+  useEffect(() => {
+    // A push that lands while the first read is out is newer than that read's answer.
+    let pushed = false
+    let left = false
+    void window.electronAPI.agents.foldersGet({ sessionId }).then((answer) => {
+      if (!pushed && !left && 'data' in answer) setHeld({ sessionId, folders: answer.data })
+    })
+    const stop = window.electronAPI.agents.onFoldersChanged((p) => {
+      if (p.sessionId !== sessionId) return
+      pushed = true
+      setHeld({ sessionId, folders: p.folders })
+    })
+    return () => {
+      left = true
+      stop()
+    }
+  }, [sessionId])
+  return held?.sessionId === sessionId ? held.folders : null
 }

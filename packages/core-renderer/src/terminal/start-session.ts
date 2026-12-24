@@ -90,24 +90,42 @@ export async function startAgentInBranch(request: AgentInBranch): Promise<string
   return started.sessionId
 }
 
-/** Opens a scratch terminal — one that belongs to no branch — and shows it. */
-export async function startScratchSession(): Promise<void> {
+/** "Scratch", then "Scratch 2" and so on: the first name no open scratch terminal has. */
+function freeScratchTitle(): string {
+  const taken = new Set(
+    useSessionStore
+      .getState()
+      .getScratchSessions()
+      .map((s) => s.tabTitle)
+  )
+  for (let number = 1; ; number++) {
+    const title = number === 1 ? 'Scratch' : `Scratch ${number}`
+    if (!taken.has(title)) return title
+  }
+}
+
+/** Opens a scratch terminal in the home folder, leaves Home for it and focuses it. Returns the new
+ * session's id, or null when none opened. */
+export async function startScratchSession(): Promise<string | null> {
   const workspaces = useWorkspaceStore.getState()
   const { scrollbackLimit } = useSettingsStore
     .getState()
     .resolveSettings(workspaces.activeWorkspaceId ?? null).terminal
   try {
-    await createTerminalSession({
+    const sessionId = await createTerminalSession({
       projectId: SCRATCH_PROJECT_ID,
       type: 'human',
-      title: 'Scratch',
-      cwd: workspaces.resolveActiveCwd(),
+      title: freeScratchTitle(),
+      cwd: '~',
       scrollbackLimit,
     })
     workspaces.setScratchActive(true)
     useExtensionRegistry.getState().setActiveGlobalTab(null)
+    revealSession(sessionId)
+    return sessionId
   } catch {
-    // Nothing started, so there is nothing to show.
+    // The controller has already said why; Home stays where it is.
+    return null
   }
 }
 

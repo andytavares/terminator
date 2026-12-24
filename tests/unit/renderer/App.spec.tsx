@@ -96,6 +96,13 @@ vi.mock('../../../packages/core-renderer/src/hooks/useTerminalSession', () => ({
 const createSession = vi.mocked<TerminalSessionApi['createSession']>(terminals.createSession)
 const splitSession = vi.mocked<TerminalSessionApi['splitSession']>(terminals.splitSession)
 
+// The scratch terminal opens through the controller, not the hook, so it needs its own stand-in.
+const controller = vi.hoisted(() => ({ createTerminalSession: vi.fn() }))
+vi.mock('../../../packages/core-renderer/src/terminal/session-controller', async (original) => ({
+  ...(await original<object>()),
+  createTerminalSession: controller.createTerminalSession,
+}))
+
 const palette = vi.hoisted(() => ({ props: null as QuickActionsProps | null }))
 vi.mock('../../../packages/core-renderer/src/components/QuickActions', () => ({
   QuickActions: (props: QuickActionsProps) => {
@@ -408,6 +415,7 @@ beforeEach(async () => {
   facts.sessionFacts = []
   localStorage.clear()
   createSession.mockResolvedValue('ses-1')
+  controller.createTerminalSession.mockResolvedValue('ses-scratch-new')
   splitSession.mockResolvedValue(undefined)
   resetStore(useExtensionRegistry)
   resetStore(useToastStore)
@@ -889,19 +897,23 @@ describe('App — command core.toggle-overview action opens Overview', () => {
     await user.click(await screen.findByText('Close About'))
     await waitFor(() => expect(screen.queryByTestId('about-dialog')).toBeNull())
   })
+})
 
-  it('opens a scratch terminal and switches to scratch once it is up', async () => {
+describe('App — the scratch terminal shortcut', () => {
+  it('opens a scratch terminal in the home folder and leaves Home for it', async () => {
     setupApp({ activeWorkspaceId: 'ws-1', workspaces: [WS1] })
+    useExtensionRegistry.getState().setActiveGlobalTab('core.home')
     render(<App />)
     act(() => shortcuts.callbacks.onNewScratch?.())
-    expect(createSession).toHaveBeenCalledWith({
+    await waitFor(() => expect(useWorkspaceStore.getState().scratchActive).toBe(true))
+    expect(controller.createTerminalSession).toHaveBeenCalledWith({
       projectId: SCRATCH_PROJECT_ID,
       type: 'human',
       title: 'Scratch',
-      cwd: '/a',
+      cwd: '~',
       scrollbackLimit: 10000,
     })
-    await waitFor(() => expect(useWorkspaceStore.getState().scratchActive).toBe(true))
+    expect(registry().activeGlobalTabId).toBeNull()
   })
 })
 
@@ -1914,10 +1926,10 @@ describe('App — terminals that fail to start', () => {
   })
 
   it('stays out of scratch when its first terminal fails to start', async () => {
-    createSession.mockRejectedValue(new Error('pty'))
+    controller.createTerminalSession.mockRejectedValue(new Error('pty'))
     render(<App />)
     act(() => shortcuts.callbacks.onNewScratch?.())
-    await waitFor(() => expect(createSession).toHaveBeenCalled())
+    await waitFor(() => expect(controller.createTerminalSession).toHaveBeenCalled())
     expect(useWorkspaceStore.getState().scratchActive).toBe(false)
   })
 

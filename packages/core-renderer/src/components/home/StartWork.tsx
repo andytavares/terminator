@@ -1,5 +1,5 @@
-import React from 'react'
-import { Plus } from 'lucide-react'
+import React, { useEffect, useRef } from 'react'
+import { Plus, Terminal } from 'lucide-react'
 import { Kbd, ModalShell } from '@terminator/extension-ui'
 import { AcrossRepos } from './AcrossRepos'
 import { LauncherList } from './LauncherList'
@@ -9,7 +9,7 @@ import { RunAsChoices } from './RunAsChoices'
 import { runLabel } from './WhenChoices'
 import { nextRunOf } from './scheduled-runs'
 import { cycleRunAs, type RunAsOption } from './start-work'
-import { useLauncher, type Launcher } from './use-launcher'
+import { useLauncher, type Launcher, type LauncherView } from './use-launcher'
 import type { Schedule } from '../../../../core-shared/src/schemas/schedules.schema'
 import './StartWork.css'
 
@@ -52,7 +52,22 @@ function keyAction(e: React.KeyboardEvent, launcher: Launcher): (() => void) | u
   return keyMoves(e, launcher)[e.key]
 }
 
+/** The app opens a scratch terminal on ⌘⇧T too, so a run that has none here must stop the key. */
+const isScratchKey = (e: React.KeyboardEvent): boolean =>
+  (e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 't'
+
+/** A scheduled run and the several-workspaces form start no terminal of their own. */
+const offersScratch = ({ mode, promptOnly }: LauncherView): boolean =>
+  mode === 'start' && !promptOnly
+
+function scratchKey(e: React.KeyboardEvent, { view, actions }: Launcher): void {
+  e.stopPropagation()
+  e.preventDefault()
+  if (offersScratch(view)) void actions.openScratch('shortcut')
+}
+
 function handleKey(e: React.KeyboardEvent, launcher: Launcher): void {
+  if (isScratchKey(e)) return scratchKey(e, launcher)
   // The several-workspaces mode has its own Enter.
   if (launcher.view.mode === 'across') return
   const run = keyAction(e, launcher)
@@ -74,14 +89,7 @@ export function StartWork({ onClose }: { onClose: () => void }): React.JSX.Eleme
           <AcrossRepos prompt={view.query} onClose={onClose} field={<AcrossTop {...launcher} />} />
         ) : (
           <>
-            <div className="start-work__types">
-              <RunAsChoices
-                numbered
-                options={view.runAsOptions}
-                runAs={view.runAs}
-                onPick={actions.setRunAs}
-              />
-            </div>
+            <SessionTypes {...launcher} />
             {field}
             {!view.promptOnly && <LauncherList {...launcher} />}
             <LauncherSetup {...{ view, actions }} />
@@ -90,6 +98,41 @@ export function StartWork({ onClose }: { onClose: () => void }): React.JSX.Eleme
         )}
       </div>
     </ModalShell>
+  )
+}
+
+/** The session types, and at the end of the row the Scratch terminal button. */
+function SessionTypes({ view, actions }: Launcher): React.JSX.Element {
+  return (
+    <div className="start-work__types">
+      <RunAsChoices
+        numbered
+        options={view.runAsOptions}
+        runAs={view.runAs}
+        onPick={actions.setRunAs}
+      />
+      {offersScratch(view) && <ScratchButton onOpen={() => void actions.openScratch('click')} />}
+    </div>
+  )
+}
+
+/** A tiny terminal at the end of the session type row: one click opens a scratch terminal. */
+function ScratchButton({ onOpen }: { onOpen: () => void }): React.JSX.Element {
+  return (
+    <div className="start-work__scratch-slot">
+      <button
+        type="button"
+        className="start-work__scratch"
+        aria-label="Scratch terminal"
+        aria-keyshortcuts="Meta+Shift+T"
+        title="Opens in your home folder"
+        onClick={onOpen}
+      >
+        <Terminal aria-hidden="true" />
+        <span>Scratch terminal</span>
+        <Kbd>⌘⇧T</Kbd>
+      </button>
+    </div>
   )
 }
 
@@ -105,8 +148,20 @@ function AcrossTop(launcher: Launcher): React.JSX.Element {
   )
 }
 
+/** Puts the cursor back in the field when the workspace list closes, so Enter starts. */
+function useFieldFocusAfterWorkspace(panel: LauncherView['panel']) {
+  const field = useRef<HTMLTextAreaElement>(null)
+  const previous = useRef(panel)
+  useEffect(() => {
+    if (previous.current === 'workspace' && panel === null) field.current?.focus()
+    previous.current = panel
+  }, [panel])
+  return field
+}
+
 /** The one always-present field: a prompt to start, or a search of tickets and branches. */
 function Field({ view, actions }: Launcher): React.JSX.Element {
+  const field = useFieldFocusAfterWorkspace(view.panel)
   // A Terminal has no prompt to type, so its field only searches.
   const searchOnly = view.mode === 'start' && !view.promptOnly && view.runAs === 'terminal'
   const label = searchOnly ? TERMINAL_FIELD_LABEL : FIELD_LABEL
@@ -114,6 +169,7 @@ function Field({ view, actions }: Launcher): React.JSX.Element {
     <div className="start-work__input">
       <Plus aria-hidden="true" />
       <textarea
+        ref={field}
         autoFocus
         rows={1}
         value={view.query}

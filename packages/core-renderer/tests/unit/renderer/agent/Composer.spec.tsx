@@ -42,6 +42,7 @@ const agents = {
   steer: vi.fn(),
   queueSet: vi.fn(),
   queueGet: vi.fn(),
+  foldersGet: vi.fn(),
 }
 const queues = pushedEvent<[{ sessionId: string; messages: Array<{ text: string }> }]>()
 const onShowSource = vi.fn()
@@ -73,7 +74,14 @@ beforeEach(() => {
   agents.steer.mockResolvedValue({ data: true })
   agents.queueSet.mockResolvedValue({ data: true })
   agents.queueGet.mockResolvedValue({ data: [] })
-  installElectronApi({ agents: { ...agents, onQueueChanged: queues.addListener } })
+  agents.foldersGet.mockResolvedValue({ data: null })
+  installElectronApi({
+    agents: {
+      ...agents,
+      onQueueChanged: queues.addListener,
+      onFoldersChanged: pushedEvent<[never]>().addListener,
+    },
+  })
   useAttachedContextStore.setState({ byTab: new Map(), sendRequests: new Map() })
   useTabDragStore.setState({ sessionId: null, overSessionId: null, overContextDrop: null })
   useDraggedThread.setState({ thread: null })
@@ -526,7 +534,11 @@ describe('Composer — image tiles', () => {
 
 const withFilePath = (path: string): void => {
   installElectronApi({
-    agents: { ...agents, onQueueChanged: queues.addListener },
+    agents: {
+      ...agents,
+      onQueueChanged: queues.addListener,
+      onFoldersChanged: pushedEvent<[never]>().addListener,
+    },
     getFilePath: () => path,
   })
 }

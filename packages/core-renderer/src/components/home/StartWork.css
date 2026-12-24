@@ -25,24 +25,20 @@
 }
 
 .start-work__options {
-  display: grid;
-  gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tm-space-2);
   padding: 0;
   border: 0;
   background: transparent;
 }
 
 .start-work__options .tmui-segmented__option {
-  display: grid;
-  grid-template-columns: 16px 1fr;
-  align-items: start;
-  gap: 8px;
-  padding: 8px 10px;
+  gap: var(--tm-space-2);
+  padding: var(--tm-space-1) var(--tm-space-3);
   border: 1px solid var(--tm-border-strong);
-  border-radius: 8px;
+  border-radius: var(--tm-radius-sm);
   font-size: inherit;
-  text-align: left;
-  white-space: normal;
 }
 
 .start-work__options .tmui-segmented__option[aria-checked='true'] {
@@ -51,39 +47,52 @@
   font-weight: inherit;
 }
 
-.start-work__options small {
-  display: block;
-  margin-top: 2px;
-  color: var(--tm-text-muted);
-  font-size: var(--tm-font-size-xs);
-}
-
 .start-work__types {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tm-space-2);
   padding: var(--tm-space-3) var(--tm-space-4);
   border-bottom: 1px solid var(--tm-border);
 }
 
-.start-work__types .start-work__options {
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+/* The divider is the slot's own left border, so it goes with the button when the row wraps. */
+.start-work__scratch-slot {
+  margin-left: auto;
+  padding-left: var(--tm-space-3);
+  border-left: 1px solid var(--tm-border-strong);
+}
+
+/* A tiny terminal: the pane's own colours, the one bold element of the row. */
+.start-work__scratch {
+  display: inline-flex;
+  align-items: center;
   gap: var(--tm-space-2);
+  padding: var(--tm-space-1) var(--tm-space-3);
+  border: 1px solid var(--tm-border-strong);
+  border-radius: var(--tm-radius-sm);
+  background: var(--tm-term-bg);
+  color: var(--tm-term-fg);
+  font-family: var(--tm-font-mono);
+  font-size: inherit;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-.start-work__types .tmui-segmented__option {
-  grid-template-columns: 16px 1fr auto;
+.start-work__scratch svg {
+  width: 14px;
+  height: 14px;
+  color: var(--tm-term-green);
 }
 
-.start-work__radio {
-  box-sizing: border-box;
-  width: 13px;
-  height: 13px;
-  margin-top: 1px;
-  border: 1.5px solid var(--tm-text-muted);
-  border-radius: 50%;
+.start-work__scratch:hover {
+  border-color: var(--tm-term-green);
+  background: color-mix(in srgb, var(--tm-term-bg) 88%, var(--tm-term-fg));
 }
 
-.start-work__options [aria-checked='true'] .start-work__radio {
-  border: 4px solid var(--tm-accent-text);
+.start-work__scratch:focus-visible {
+  outline: 2px solid var(--tm-accent);
+  outline-offset: 2px;
 }
 
 .workspace-picker__swatch {

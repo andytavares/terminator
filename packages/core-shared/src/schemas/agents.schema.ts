@@ -59,6 +59,25 @@ export const AgentSetConfigInputSchema = z.object({
   value: z.string(),
 })
 
+/** The whole list of folders beside the session's own one; it replaces the list before it. */
+export const AgentSetFoldersInputSchema = z.object({
+  sessionId: SessionId,
+  additionalDirectories: z.array(z.string().min(1)),
+})
+
+/** Where an agent session works, and the change it still waits for. */
+export interface AgentFolders {
+  cwd: string
+  /** The folders beside `cwd` the agent works in now. */
+  additionalDirectories: string[]
+  /** The list asked for last. It differs from `additionalDirectories` until the turn ends. */
+  wanted: string[]
+  /** True while the agent reloads its conversation with the wanted folders. */
+  changing: boolean
+  /** False for an agent that works in one folder only. */
+  takesFolders: boolean
+}
+
 /** A preset agent and whether its binary is on the user's PATH; the answer of `agents:known`. */
 export interface KnownAgentStatus {
   id: string

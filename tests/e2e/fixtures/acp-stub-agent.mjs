@@ -52,16 +52,30 @@ function reply() {
 }
 
 const sessionHandlers = {
-  newSession: async ({ cwd, _meta }) => {
+  newSession: async ({ cwd, additionalDirectories = [], _meta }) => {
     const sessionId = randomUUID()
     const inherited = Boolean(process.env.CLAUDE_CODE_BRIDGE_SESSION_ID)
     sessions.set(sessionId, { cwd, meta: _meta })
-    record({ kind: 'session', sessionId, cwd, meta: _meta ?? null, inherited })
+    record({
+      kind: 'session',
+      sessionId,
+      cwd,
+      additionalDirectories,
+      meta: _meta ?? null,
+      inherited,
+    })
     return { sessionId, configOptions: CONFIG_OPTIONS }
   },
-  loadSession: async ({ sessionId, cwd, _meta }) => {
+  loadSession: async ({ sessionId, cwd, additionalDirectories = [], _meta }) => {
     sessions.set(sessionId, { cwd, meta: _meta })
-    record({ kind: 'session', sessionId, cwd, meta: _meta ?? null, resumed: true })
+    record({
+      kind: 'session',
+      sessionId,
+      cwd,
+      additionalDirectories,
+      meta: _meta ?? null,
+      resumed: true,
+    })
     return { configOptions: CONFIG_OPTIONS }
   },
   setSessionMode: async ({ sessionId, modeId }) => {
@@ -184,7 +198,11 @@ const withParams =
 const app = agent()
   .onRequest(methods.agent.initialize, async () => ({
     protocolVersion: PROTOCOL_VERSION,
-    agentCapabilities: { loadSession: true, promptCapabilities: { image: true } },
+    agentCapabilities: {
+      loadSession: true,
+      promptCapabilities: { image: true },
+      sessionCapabilities: { additionalDirectories: {} },
+    },
   }))
   .onRequest(methods.agent.authenticate, async () => ({}))
   .onRequest(methods.agent.session.new, withParams(sessionHandlers.newSession))

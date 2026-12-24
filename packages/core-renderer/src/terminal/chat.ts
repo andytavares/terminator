@@ -1,5 +1,10 @@
 import type { AgentConfigOption, AgentStarted } from '@terminator/extension-sdk'
-import { useChatContextStore, type ChatContext, type ChatRoot } from '../stores/chat-context.store'
+import {
+  useChatContextStore,
+  type ChatContext,
+  type ChatRoot,
+  type SettingUp,
+} from '../stores/chat-context.store'
 import { useWorkspaceStore } from '../stores/workspace.store'
 import { useSessionStore } from '../stores/session.store'
 import { useSettingsStore } from '../stores/settings.store'
@@ -53,22 +58,24 @@ export async function startChat(): Promise<string | null> {
   })
   if (started === null) return null
   useChatContextStore.getState().open(started.sessionId)
-  forgetWhenClosed(started.sessionId)
+  forgetWhenClosed(started.sessionId, () =>
+    useChatContextStore.getState().forget(started.sessionId)
+  )
   useWorkspaceStore.getState().setScratchActive(true)
   useExtensionRegistry.getState().setActiveGlobalTab(null)
   revealSession(started.sessionId)
   return started.sessionId
 }
 
-/** A chat closed before its first message leaves no entry behind. The tab joins the session list
- * after the start answers, so only a session seen there and then gone counts as closed. */
-function forgetWhenClosed(sessionId: string): void {
-  let seen = false
+/** Runs `forget` once the tab is closed, so it leaves no entry behind. A tab can join the session
+ * list after its start answers, so only a session seen there and then gone counts as closed. */
+export function forgetWhenClosed(sessionId: string, forget: () => void): void {
+  let seen = useSessionStore.getState().sessions.has(sessionId)
   const stop = useSessionStore.subscribe(({ sessions }) => {
     if (sessions.has(sessionId)) seen = true
     else if (seen) {
       stop()
-      useChatContextStore.getState().forget(sessionId)
+      forget()
     }
   })
 }
@@ -141,7 +148,10 @@ async function chatBranch(sessionId: string, chat: ChatContext, text: string) {
 }
 
 /** The first workspace that cannot take the branch, in plain words; null when all can. */
-async function branchProblem(workspaces: Workspace[], branch: string): Promise<string | null> {
+export async function branchProblem(
+  workspaces: Workspace[],
+  branch: string
+): Promise<string | null> {
   const problems = await checkRepos(workspaces, branch)
   return problems.values().next().value ?? null
 }
@@ -153,24 +163,26 @@ function placedIn(projectId: string | Error): Placed | Error {
   return place === null ? new Error(NOT_STARTED) : { folder: place.cwd, projectId }
 }
 
-/** Where `root` runs: on `branch` in a worktree of its own, else in the repo's own checkout. */
-async function placeRoot(
+type SetSettingUp = (settingUp: SettingUp | undefined) => void
+
+/** Where `root` runs: on `branch` in a worktree of its own, else in the repo's own checkout.
+ *  `setSettingUp` is told of the worktree being made, and when it is done. */
+export async function placeRoot(
   root: ChatRoot,
   branch: string | null,
-  sessionId: string
+  setSettingUp: SetSettingUp
 ): Promise<Placed | Error> {
   if (root.kind === 'folder') return { folder: root.path, projectId: SCRATCH_PROJECT_ID }
   const workspace = openWorkspace(root.workspaceId)
   if (workspace === undefined) return new Error('A workspace in this chat is no longer open.')
   if (branch === null) return placedIn(mainProjectId(workspace))
-  const { setSettingUp } = useChatContextStore.getState()
   try {
     const projectId = await projectForBranch(workspace, branch, (worktreePath) =>
-      setSettingUp(sessionId, { branch, workspaceName: workspace.name, worktreePath })
+      setSettingUp({ branch, workspaceName: workspace.name, worktreePath })
     )
     return placedIn(projectId)
   } finally {
-    setSettingUp(sessionId, undefined)
+    setSettingUp(undefined)
   }
 }
 
@@ -178,11 +190,11 @@ async function placeRoot(
 async function placeRoots(
   roots: ChatRoot[],
   branch: string | null,
-  sessionId: string
+  setSettingUp: SetSettingUp
 ): Promise<Placed[] | Error> {
   const placed: Placed[] = []
   for (const root of roots) {
-    const place = await placeRoot(root, branch, sessionId)
+    const place = await placeRoot(root, branch, setSettingUp)
     if (place instanceof Error) return place
     placed.push(place)
   }
@@ -249,7 +261,9 @@ async function moveChat(sessionId: string, chat: ChatContext, message: FirstMess
   const branch = await chatBranch(sessionId, chat, message.text)
   const problem = branch === null ? null : await branchProblem(workspaces, branch)
   if (problem !== null) return problem
-  const placed = await placeRoots(chat.roots, branch, sessionId)
+  const placed = await placeRoots(chat.roots, branch, (settingUp) =>
+    useChatContextStore.getState().setSettingUp(sessionId, settingUp)
+  )
   if (placed instanceof LeftoverWorktreeError) {
     useChatContextStore.getState().setLeftover(sessionId, placed.leftover)
   }

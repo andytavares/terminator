@@ -18,8 +18,8 @@ import {
   type SettingUp,
 } from '../../stores/chat-context.store'
 import { useWorkspaceStore } from '../../stores/workspace.store'
-import { useSessionRecordsStore } from '../../stores/session-records.store'
 import type { Project, Workspace } from '../../../../core-shared/src/types/index'
+import { rootName } from './folder-places'
 import { worktreeFolder } from '../home/start-work'
 import type { AgentCommand, Transcript } from './fold-updates'
 import './ChatContext.css'
@@ -34,11 +34,24 @@ const MODES = [
 const useChat = (sessionId: string): ChatContext | undefined =>
   useChatContextStore((s) => s.chats.get(sessionId))
 
-const lastSegment = (path: string): string => path.split('/').filter(Boolean).pop() ?? path
-
-function rootName(root: ChatRoot, workspaces: Workspace[]): string {
-  if (root.kind === 'folder') return lastSegment(root.path)
-  return workspaces.find((w) => w.id === root.workspaceId)?.name ?? root.workspaceId
+/** A folder as a chip, with a button that takes it off the list. `pending` draws it dashed: the
+ *  folder is asked for and not applied yet. A chip with no `onRemove` cannot be taken off. */
+export function FolderChip(props: {
+  name: string
+  title?: string
+  icon: React.ReactNode
+  pending?: boolean
+  onRemove?: () => void
+}) {
+  const { name, title, icon, pending, onRemove } = props
+  return (
+    <li title={title} className={pending ? 'chat-context__pending' : undefined}>
+      <Chip icon={icon}>
+        {name}
+        {onRemove && <IconButton icon={X} size="sm" label={`Remove ${name}`} onClick={onRemove} />}
+      </Chip>
+    </li>
+  )
 }
 
 function RootChip({ sessionId, root }: { sessionId: string; root: ChatRoot }) {
@@ -48,42 +61,55 @@ function RootChip({ sessionId, root }: { sessionId: string; root: ChatRoot }) {
   )
   const Icon = root.kind === 'folder' ? Folder : FolderGit2
   return (
-    <li title={root.kind === 'folder' ? root.path : undefined}>
-      <Chip icon={<Icon aria-hidden />}>
-        {name}
-        <IconButton
-          icon={X}
-          size="sm"
-          label={`Remove ${name}`}
-          onClick={() => useChatContextStore.getState().detach(sessionId, root)}
-        />
-      </Chip>
-    </li>
+    <FolderChip
+      name={name}
+      title={root.kind === 'folder' ? root.path : undefined}
+      icon={<Icon aria-hidden />}
+      onRemove={() => useChatContextStore.getState().detach(sessionId, root)}
+    />
   )
 }
 
-function WorkspaceChoice(props: { sessionId: string; workspace: Workspace; chat: ChatContext }) {
-  const { sessionId, workspace, chat } = props
-  const root: ChatRoot = { kind: 'workspace', workspaceId: workspace.id }
-  const ticked = chat.roots.some((r) => r.kind === 'workspace' && r.workspaceId === workspace.id)
-  const { attach, detach } = useChatContextStore.getState()
-  const setTicked = (on: boolean): void => (on ? attach(sessionId, root) : detach(sessionId, root))
+/** What the picker needs to know, whoever the workspaces are added to. */
+export interface Picker {
+  isTicked: (workspace: Workspace) => boolean
+  /** The workspace a running session started in: ticked, and it cannot be unticked. */
+  startedId?: string
+  onTick: (workspace: Workspace, on: boolean) => void
+  onChooseFolder: () => void
+  mode: ChatMode
+  onMode: (mode: ChatMode) => void
+  modeNote: string | null
+}
+
+function WorkspaceChoice({ workspace, picker }: { workspace: Workspace; picker: Picker }) {
+  const started = picker.startedId === workspace.id
+  const ticked = started || picker.isTicked(workspace)
+  const setTicked = (on: boolean): void => picker.onTick(workspace, on)
   return (
     <li className="chat-picker__choice">
-      <Checkbox checked={ticked} label={workspace.name} onChange={setTicked} />
+      <Checkbox
+        checked={ticked}
+        label={workspace.name}
+        onChange={started ? undefined : setTicked}
+      />
       {/* The checkbox carries the name and the keyboard; the words are a larger click target. */}
-      <span aria-hidden="true" onClick={() => setTicked(!ticked)}>
+      <span aria-hidden="true" onClick={started ? undefined : () => setTicked(!ticked)}>
         {workspace.name}
       </span>
+      {started && <small className="chat-picker__note">Started here</small>}
     </li>
   )
 }
 
-async function chooseFolder(sessionId: string): Promise<void> {
+/** Asks for a folder, and hands over its path; nothing happens when the dialog is cancelled. */
+async function chooseFolder(onPicked: (path: string) => void): Promise<void> {
   const picked = await window.electronAPI.dialog.openDirectory()
-  if ('cancelled' in picked) return
-  useChatContextStore.getState().attach(sessionId, { kind: 'folder', path: picked.filePath })
+  if (!('cancelled' in picked)) onPicked(picked.filePath)
 }
+
+const attachFolder = (sessionId: string) => (path: string) =>
+  useChatContextStore.getState().attach(sessionId, { kind: 'folder', path })
 
 /** The branch the chat will work on: the one named for it, else the workspace's checkout. */
 function rootBranch(root: ChatRoot, chat: ChatContext, projects: Map<string, Project[]>) {
@@ -149,7 +175,7 @@ function StartingPoints({ sessionId }: { sessionId: string }) {
       <StartCard
         name="Other folder…"
         line="Any folder on this Mac"
-        onClick={() => void chooseFolder(sessionId)}
+        onClick={() => void chooseFolder(attachFolder(sessionId))}
       />
     </div>
   )
@@ -212,50 +238,44 @@ export function ChatGreeting({ sessionId, transcript, onPick }: ChatGreetingProp
   )
 }
 
-/** Whether attached repos run on a new branch in a worktree each, or in their own checkout. */
-function ModeChoice({ sessionId, mode }: { sessionId: string; mode: ChatMode }) {
+/** Whether added workspaces run on a new branch in a worktree each, or in their own checkout. */
+function ModeChoice({ picker }: { picker: Picker }) {
   return (
     <>
       <SegmentedControl<ChatMode>
         label="Where attached repos run"
         options={MODES}
-        value={mode}
-        onChange={(next) => useChatContextStore.getState().setMode(sessionId, next)}
+        value={picker.mode}
+        onChange={picker.onMode}
         size="sm"
       />
-      {mode === 'worktree' && (
-        <p className="chat-picker__note">
-          Each repo gets .worktrees/&lt;branch&gt; on one branch, named from your first message.
-        </p>
+      {picker.mode === 'worktree' && picker.modeNote && (
+        <p className="chat-picker__note">{picker.modeNote}</p>
       )}
     </>
   )
 }
 
-function ContextPicker({ sessionId, chat }: { sessionId: string; chat: ChatContext }) {
+function ContextPicker({ picker }: { picker: Picker }) {
   const workspaces = useWorkspaceStore((s) => s.workspaces)
   return (
     <div className="chat-picker">
       <p className="chat-picker__heading">Workspaces</p>
       <ul className="chat-picker__list">
         {workspaces.map((workspace) => (
-          <WorkspaceChoice key={workspace.id} {...{ sessionId, workspace, chat }} />
+          <WorkspaceChoice key={workspace.id} {...{ workspace, picker }} />
         ))}
       </ul>
-      <Button
-        variant="ghost"
-        size="sm"
-        icon={FolderPlus}
-        onClick={() => void chooseFolder(sessionId)}
-      >
+      <Button variant="ghost" size="sm" icon={FolderPlus} onClick={picker.onChooseFolder}>
         Choose a folder…
       </Button>
-      <ModeChoice sessionId={sessionId} mode={chat.mode} />
+      <ModeChoice picker={picker} />
     </div>
   )
 }
 
-function AddContext({ sessionId, chat }: { sessionId: string; chat: ChatContext }) {
+/** The Add workspace or folder button, and the picker it opens. */
+export function AddContext({ picker }: { picker: Picker }) {
   const [open, setOpen] = useState(false)
   return (
     <li className="chat-context__add">
@@ -264,7 +284,7 @@ function AddContext({ sessionId, chat }: { sessionId: string; chat: ChatContext 
       </Button>
       {open && (
         <Popover label={ADD_LABEL} onDismiss={() => setOpen(false)}>
-          <ContextPicker sessionId={sessionId} chat={chat} />
+          <ContextPicker picker={picker} />
         </Popover>
       )}
     </li>
@@ -272,7 +292,7 @@ function AddContext({ sessionId, chat }: { sessionId: string; chat: ChatContext 
 }
 
 /** The setup in progress, said plainly, with a way to stop it. */
-function SettingUpStatus({ settingUp }: { settingUp: SettingUp }) {
+export function SettingUpStatus({ settingUp }: { settingUp: SettingUp }) {
   const { branch, workspaceName, worktreePath } = settingUp
   return (
     <div role="status" className="chat-context__status">
@@ -290,9 +310,9 @@ function SettingUpStatus({ settingUp }: { settingUp: SettingUp }) {
   )
 }
 
-/** Removes the leftover folder; on success the chat forgets it and `onRetry` sends again. The
- *  error to show when it could not be removed, else null. */
-function useRemoveLeftover(sessionId: string, onRetry: () => void) {
+/** Removes the leftover folder, then `onRemoved` goes on. The error to show when it could not be
+ *  removed, else null. */
+function useRemoveLeftover(onRemoved: () => void) {
   const [removeError, setRemoveError] = useState<string | null>(null)
   const remove = async ({ repoRoot, worktreePath, branch }: LeftoverWorktree): Promise<void> => {
     const removed = await window.electronAPI.git.removeLeftoverWorktree(
@@ -305,21 +325,20 @@ function useRemoveLeftover(sessionId: string, onRetry: () => void) {
       return
     }
     setRemoveError(null)
-    useChatContextStore.getState().setLeftover(sessionId, undefined)
-    onRetry()
+    onRemoved()
   }
   return { removeError, remove }
 }
 
-/** Why the first message did not start, with Remove folder when a leftover folder is the cause. */
-function ChatProblem(props: {
-  sessionId: string
+/** Why a folder change did not start, with Remove folder when a leftover folder is the cause;
+ *  `onRemoved` asks again. */
+export function ChatProblem(props: {
   problem: string
   leftover?: LeftoverWorktree
-  onRetry: () => void
+  onRemoved: () => void
 }) {
-  const { sessionId, problem, leftover, onRetry } = props
-  const { removeError, remove } = useRemoveLeftover(sessionId, onRetry)
+  const { problem, leftover, onRemoved } = props
+  const { removeError, remove } = useRemoveLeftover(onRemoved)
   return (
     <div className="chat-context__problem-row">
       <p role="alert" className="chat-context__problem">
@@ -334,6 +353,38 @@ function ChatProblem(props: {
   )
 }
 
+/** The chat's attached roots as chips, or No folder while it has none. */
+function RootChips({ sessionId, roots }: { sessionId: string; roots: ChatRoot[] }) {
+  if (roots.length > 0) {
+    return roots.map((root) => (
+      <RootChip key={JSON.stringify(root)} sessionId={sessionId} root={root} />
+    ))
+  }
+  return (
+    <li className="chat-context__alone">
+      <Chip icon={<MessageSquare aria-hidden />}>No folder</Chip>
+    </li>
+  )
+}
+
+/** The picker of a new chat: it attaches to the chat's entry, which its first message reads. */
+function useChatPicker(sessionId: string, chat: ChatContext): Picker {
+  const { attach, detach, setMode } = useChatContextStore.getState()
+  return {
+    isTicked: (workspace) =>
+      chat.roots.some((r) => r.kind === 'workspace' && r.workspaceId === workspace.id),
+    onTick: (workspace, on) => {
+      const root: ChatRoot = { kind: 'workspace', workspaceId: workspace.id }
+      if (on) attach(sessionId, root)
+      else detach(sessionId, root)
+    },
+    onChooseFolder: () => void chooseFolder(attachFolder(sessionId)),
+    mode: chat.mode,
+    onMode: (mode) => setMode(sessionId, mode),
+    modeNote: 'Each repo gets .worktrees/<branch> on one branch, named from your first message.',
+  }
+}
+
 /** Where a new chat will work: its attached workspaces and folders, and the picker that adds them.
  *  `problem` is why its first message could not start, in plain words; `onRetry` sends it again. */
 export function ChatContextRow(props: {
@@ -343,56 +394,21 @@ export function ChatContextRow(props: {
 }) {
   const { sessionId, problem, onRetry } = props
   const chat = useChat(sessionId)
+  const picker = useChatPicker(sessionId, chat ?? { roots: [], mode: 'worktree' })
   if (chat === undefined) return null
+  const onRemoved = (): void => {
+    useChatContextStore.getState().setLeftover(sessionId, undefined)
+    onRetry()
+  }
   return (
     <div className="chat-context">
       <ul className="chat-context__roots" aria-label="Where the agent works">
         <li className="chat-context__label">Works in</li>
-        {chat.roots.length === 0 ? (
-          <li className="chat-context__alone">
-            <Chip icon={<MessageSquare aria-hidden />}>No folder</Chip>
-          </li>
-        ) : (
-          chat.roots.map((root) => (
-            <RootChip key={JSON.stringify(root)} sessionId={sessionId} root={root} />
-          ))
-        )}
-        <AddContext sessionId={sessionId} chat={chat} />
+        <RootChips sessionId={sessionId} roots={chat.roots} />
+        <AddContext picker={picker} />
       </ul>
       {chat.settingUp && <SettingUpStatus settingUp={chat.settingUp} />}
-      {problem && <ChatProblem {...{ sessionId, problem, onRetry }} leftover={chat.leftover} />}
-    </div>
-  )
-}
-
-/** "api-gateway · feat/limits" for a repo's checkout or worktree; a plain folder by its name. */
-function folderName(folder: string, workspaces: Workspace[], projects: Project[]): string {
-  const project = projects.find((p) => p.worktreePath === folder)
-  const workspace = workspaces.find((w) => w.id === project?.workspaceId || w.folderPath === folder)
-  if (workspace === undefined) return lastSegment(folder)
-  return project?.gitBranch ? `${workspace.name} · ${project.gitBranch}` : workspace.name
-}
-
-/** Where a chat that started in several folders works: each repo with its branch. */
-export function ChatFolders({ sessionId }: { sessionId: string }): React.JSX.Element | null {
-  const agent = useSessionRecordsStore((s) => s.records.get(sessionId)?.agent ?? null)
-  const workspaces = useWorkspaceStore((s) => s.workspaces)
-  const projectsByWorkspace = useWorkspaceStore((s) => s.projectsByWorkspaceId)
-  const others = agent?.additionalDirectories ?? []
-  if (agent === null || others.length === 0) return null
-  const projects = [...projectsByWorkspace.values()].flat()
-  return (
-    <div className="chat-folders" role="group" aria-label="Working in">
-      <span className="chat-folders__label">Working in</span>
-      <ul className="chat-context__roots">
-        {[agent.cwd, ...others].map((folder) => (
-          <li key={folder} title={folder}>
-            <Chip icon={<FolderGit2 aria-hidden />}>
-              {folderName(folder, workspaces, projects)}
-            </Chip>
-          </li>
-        ))}
-      </ul>
+      {problem && <ChatProblem {...{ problem, onRemoved }} leftover={chat.leftover} />}
     </div>
   )
 }

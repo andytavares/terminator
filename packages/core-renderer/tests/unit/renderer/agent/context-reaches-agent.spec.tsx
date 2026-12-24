@@ -30,7 +30,11 @@ const text = (sessionUpdate: string, value: string): AgentUpdate => ({
   content: { type: 'text', text: value },
 })
 
+const noEvents = () => () => {}
+
 const agents = {
+  foldersGet: async () => ({ data: null }),
+  onFoldersChanged: noEvents,
   history: vi.fn(),
   openAsks: vi.fn(),
   prompt: vi.fn(),
@@ -39,7 +43,6 @@ const agents = {
   queueSet: vi.fn(),
   queueGet: vi.fn(),
 }
-const noEvents = () => () => {}
 
 // jsdom lays nothing out, so a range has no box of its own.
 if (!Range.prototype.getBoundingClientRect) {

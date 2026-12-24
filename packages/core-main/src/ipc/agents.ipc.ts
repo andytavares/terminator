@@ -16,12 +16,13 @@ import {
   AgentQueueInputSchema,
   AgentSessionInputSchema,
   AgentSetConfigInputSchema,
+  AgentSetFoldersInputSchema,
   AgentStartInputSchema,
   AgentSteerInputSchema,
 } from '../../../core-shared/src/schemas/agents.schema.js'
 
 // Core-only. The renderer's side of the agents over ACP; the pushes (`agents:update`,
-// `agents:permission`, `agents:permission-settled`, `agents:end`, `agents:babysit`, `agents:config`) are broadcast
+// `agents:permission`, `agents:permission-settled`, `agents:end`, `agents:babysit`, `agents:config`, `agents:folders`) are broadcast
 // by the service.
 
 /** Where each chat gets a folder of its own. The system may empty it; a chat keeps its history
@@ -159,6 +160,21 @@ const agentChannels: ChannelSpec[] = [
     run: async ({ sessionId, configId, value }) => ({
       data: await agentService().setConfig(sessionId, configId, value),
     }),
+  }),
+  defineChannel({
+    channel: 'agents:folders-get',
+    schema: AgentSessionInputSchema,
+    invalid: validationError,
+    run: ({ sessionId }) => ({ data: agentService().foldersOf(sessionId) }),
+  }),
+  defineChannel({
+    channel: 'agents:set-folders',
+    schema: AgentSetFoldersInputSchema,
+    invalid: validationError,
+    run: async ({ sessionId, additionalDirectories }) => {
+      const result = await agentService().setFolders(sessionId, additionalDirectories)
+      return result === true ? { data: true } : { error: 'FOLDERS_FAILED', message: result }
+    },
   }),
   defineChannel({
     channel: 'agents:close',

@@ -678,7 +678,9 @@ describe('config options', () => {
     await service.setConfig(sessionId, 'model', 'haiku')
     expect(broadcast).toHaveBeenCalledWith('agents:config', {
       sessionId,
-      configOptions: FAKE_AGENT_OPTIONS,
+      configOptions: FAKE_AGENT_OPTIONS.map((option) =>
+        option.id === 'model' ? { ...option, currentValue: 'haiku' } : option
+      ),
     })
   })
 })

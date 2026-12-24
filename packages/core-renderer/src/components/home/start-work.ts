@@ -49,28 +49,24 @@ export const useStartWorkStore = create<{
   closeLauncher: () => set({ open: false, prefill: '', editing: null, repeat: false }),
 }))
 
+/** What a person is told when a terminal they asked for did not open. */
+export const TERMINAL_NOT_OPENED = 'The terminal could not be opened.'
+
 /** 'agent', 'claude-terminal', 'terminal', or the key of an extension's start-work option. */
 export type RunAs = string
 
 export interface RunAsOption {
   value: RunAs
   label: string
-  hint: string
+  /** An extension's own words for its option; shown as a tooltip. */
+  description?: string
 }
 
 function builtInRunAs(agentName: string): RunAsOption[] {
   return [
-    { value: 'terminal', label: 'Terminal', hint: 'A shell. No agent.' },
-    {
-      value: 'claude-terminal',
-      label: 'Claude in a terminal',
-      hint: 'The claude program in a shell, as before.',
-    },
-    {
-      value: 'agent',
-      label: agentName,
-      hint: 'Opens in an agent tab. Its questions show on Home.',
-    },
+    { value: 'terminal', label: 'Terminal' },
+    { value: 'claude-terminal', label: 'Claude in a terminal' },
+    { value: 'agent', label: agentName },
   ]
 }
 
@@ -83,7 +79,7 @@ export function useRunAsOptions(agentName: string): RunAsOption[] {
       ...[...registered.values()].map((o) => ({
         value: o.key,
         label: o.label,
-        hint: o.description,
+        description: o.description,
       })),
     ],
     [registered, agentName]
@@ -414,9 +410,7 @@ export async function startWork(request: WorkRequest): Promise<Outcome> {
         })
       : await startSessionInBranch(projectId, command, request.unattended !== undefined)
   if (sessionId === null)
-    return request.runAs === 'agent'
-      ? 'The agent could not be started.'
-      : 'The terminal could not be opened.'
+    return request.runAs === 'agent' ? 'The agent could not be started.' : TERMINAL_NOT_OPENED
   if (request.kind === 'ticket') await linkTicket(sessionId, request.issue)
   restoreStarted(request)
   request.onStarted?.(sessionId)

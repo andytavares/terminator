@@ -151,36 +151,63 @@ describe("startSessionInBranch — falls back to the home directory when the bra
 })
 
 describe('startScratchSession', () => {
-  it('starts a scratch terminal and leaves Home for it', async () => {
-    await startScratchSession()
-    expect(create).toHaveBeenCalledWith({
-      projectId: SCRATCH_PROJECT_ID,
-      type: 'human',
-      title: 'Scratch',
-      cwd: '/code/repo',
-      scrollbackLimit: REPO_SCROLLBACK,
-    })
-    expect(useWorkspaceStore.getState().scratchActive).toBe(true)
-    expect(useExtensionRegistry.getState().activeGlobalTabId).toBeNull()
-  })
-
-  it('resolves settings globally when no repo is active', async () => {
-    useWorkspaceStore.setState({ activeWorkspaceId: null })
+  it('opens in the home folder, whichever workspace is active, and leaves Home for it', async () => {
     await startScratchSession()
     expect(create).toHaveBeenCalledWith({
       projectId: SCRATCH_PROJECT_ID,
       type: 'human',
       title: 'Scratch',
       cwd: '~',
-      scrollbackLimit: GLOBAL_SCROLLBACK,
+      scrollbackLimit: REPO_SCROLLBACK,
     })
+    expect(useWorkspaceStore.getState().scratchActive).toBe(true)
+    expect(useExtensionRegistry.getState().activeGlobalTabId).toBeNull()
+  })
+
+  it('returns the new session id and shows and focuses that terminal', async () => {
+    expect(await startScratchSession()).toBe('new-session')
+    expect(navigate).toHaveBeenCalledWith('new-session')
+  })
+
+  it('resolves settings globally when no repo is active', async () => {
+    useWorkspaceStore.setState({ activeWorkspaceId: null })
+    await startScratchSession()
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ cwd: '~', scrollbackLimit: GLOBAL_SCROLLBACK })
+    )
+  })
+})
+
+describe('startScratchSession — naming', () => {
+  it('names a second scratch terminal so the two rows differ', async () => {
+    useSessionStore.setState({
+      sessions: new Map([
+        ['s1', terminalSessionOf({ id: 's1', projectId: SCRATCH_PROJECT_ID, tabTitle: 'Scratch' })],
+      ]),
+    })
+    await startScratchSession()
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ title: 'Scratch 2' }))
+  })
+
+  it('reuses a name that has been freed', async () => {
+    useSessionStore.setState({
+      sessions: new Map([
+        [
+          's2',
+          terminalSessionOf({ id: 's2', projectId: SCRATCH_PROJECT_ID, tabTitle: 'Scratch 2' }),
+        ],
+      ]),
+    })
+    await startScratchSession()
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ title: 'Scratch' }))
   })
 })
 
 describe('startScratchSession — stays on Home when the scratch terminal cannot start', () => {
-  it('stays on Home when the scratch terminal cannot start', async () => {
+  it('returns null and stays on Home', async () => {
     create.mockRejectedValueOnce(new Error('nope'))
-    await startScratchSession()
+    expect(await startScratchSession()).toBeNull()
+    expect(navigate).not.toHaveBeenCalled()
     expect(useWorkspaceStore.getState().scratchActive).toBe(false)
     expect(useExtensionRegistry.getState().activeGlobalTabId).toBe('core.home')
   })

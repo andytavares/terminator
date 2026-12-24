@@ -182,6 +182,7 @@ function stubStarts(): void {
   launched.agentInBranch.mockResolvedValue('s-new')
   launched.createFromDraft.mockResolvedValue('p-new')
   launched.global.mockResolvedValue('g-1')
+  launched.scratch.mockResolvedValue('s-scratch')
   useStartWorkStore.setState({ prefill: '', editing: null })
 }
 
@@ -318,7 +319,6 @@ describe('StartWork — one launcher', () => {
     expect(screen.queryByRole('tab')).toBeNull()
     expect(screen.queryByRole('button', { name: 'More' })).toBeNull()
     expect(screen.queryByText('Or open')).toBeNull()
-    expect(screen.queryByRole('button', { name: /^Scratch terminal/ })).toBeNull()
     expect(within(sessionTypes()).getByRole('radio', { name: 'Terminal' })).toBeTruthy()
   })
 
@@ -555,11 +555,11 @@ describe('StartWork — switching the session type', () => {
 })
 
 describe('StartWork — the session types', () => {
-  it('says Opens in an agent tab and its questions show on Home, never Desk', async () => {
+  it('names the agent tab type by its label alone, with no hint under it and never Desk', async () => {
     await open()
     const radios = within(screen.getByRole('radiogroup', { name: 'Session type' }))
     expect(radios.getByRole('radio', { name: 'Claude Code' })).toBeTruthy()
-    expect(screen.getByText('Opens in an agent tab. Its questions show on Home.')).toBeTruthy()
+    expect(screen.queryByText('Opens in an agent tab. Its questions show on Home.')).toBeNull()
     expect(document.body.textContent).not.toMatch(/Desk/)
   })
 
@@ -2015,7 +2015,7 @@ describe('StartWork — the session type row', () => {
         .getAllByText(/^⌘\d$/)
         .map((key) => key.textContent)
     ).toEqual(['⌘1', '⌘2', '⌘3'])
-    expect(screen.getByText('A shell. No agent.')).toBeTruthy()
+    expect(screen.queryByText('A shell. No agent.')).toBeNull()
   })
 
   it('stays when a scheduled run is edited, where only the prompt shows', async () => {
@@ -2230,5 +2230,145 @@ describe('StartWork — the Options chip', () => {
     expect(screen.getByRole('button', { name: 'Options: Claude Code, New worktree' })).toBeTruthy()
     await openChip(user, 'Options')
     expect(screen.getByRole('combobox', { name: 'Agent' })).toBeTruthy()
+  })
+})
+
+const scratchButton = () => screen.queryByRole('button', { name: 'Scratch terminal' })
+/** Watches the window the way the app's shortcut handler does: for the T key only. */
+function watchWindowForT(): { reached: () => boolean; stop: () => void } {
+  let reached = false
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key.toLowerCase() === 't') reached = true
+  }
+  window.addEventListener('keydown', onKey)
+  return { reached: () => reached, stop: () => window.removeEventListener('keydown', onKey) }
+}
+const SCRATCH_KEYS = '{Meta>}{Shift>}t{/Shift}{/Meta}'
+
+describe('StartWork — the Scratch terminal button', () => {
+  it('opens one scratch terminal and closes Start work on a click', async () => {
+    const user = userEvent.setup()
+    const onClose = await open()
+    await user.click(scratchButton()!)
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+    expect(launched.scratch).toHaveBeenCalledTimes(1)
+    expect(recordUse).toHaveBeenCalledWith('core.start-work.scratch', 'click', expect.anything())
+  })
+
+  it('says where it opens', async () => {
+    await open()
+    expect(scratchButton()!.getAttribute('title')).toBe('Opens in your home folder')
+  })
+
+  it('opens it from the key while typing in the field, and the app never sees the key', async () => {
+    const user = userEvent.setup()
+    const watcher = watchWindowForT()
+    const onClose = await open()
+    await pressInBox(user, SCRATCH_KEYS)
+    watcher.stop()
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+    expect(launched.scratch).toHaveBeenCalledTimes(1)
+    expect(watcher.reached()).toBe(false)
+    expect(recordUse).toHaveBeenCalledWith('core.start-work.scratch', 'shortcut', expect.anything())
+  })
+})
+
+describe('StartWork — the Scratch terminal button, asked for twice', () => {
+  it('opens one terminal when asked again before the first one is open', async () => {
+    const user = userEvent.setup()
+    let opened: (id: string) => void = () => {}
+    launched.scratch.mockReturnValue(new Promise((resolve) => (opened = resolve)))
+    const onClose = await open()
+    await user.dblClick(scratchButton()!)
+    await pressInBox(user, SCRATCH_KEYS)
+    opened('s-scratch')
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+    expect(launched.scratch).toHaveBeenCalledTimes(1)
+  })
+
+  it('tries again after one that could not open', async () => {
+    const user = userEvent.setup()
+    launched.scratch.mockResolvedValueOnce(null)
+    const onClose = await open()
+    await user.click(scratchButton()!)
+    await screen.findByRole('alert')
+    await user.click(scratchButton()!)
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+  })
+})
+
+describe('StartWork — the Scratch terminal button, when it cannot open', () => {
+  it('stays open, keeps the typed text and says why', async () => {
+    const user = userEvent.setup()
+    launched.scratch.mockResolvedValue(null)
+    const onClose = await open()
+    await typePrompt(user, 'tidy the readme')
+    await user.click(scratchButton()!)
+    expect(await screen.findByRole('alert')).toHaveProperty(
+      'textContent',
+      'The terminal could not be opened.'
+    )
+    expect((searchBox() as HTMLTextAreaElement).value).toBe('tidy the readme')
+    expect(onClose).not.toHaveBeenCalled()
+    expect(recordUse).toHaveBeenCalledWith(
+      'core.start-work.scratch',
+      'click',
+      expect.objectContaining({ failed: true })
+    )
+  })
+})
+
+describe('StartWork — the Scratch terminal button, in a scheduled run', () => {
+  it.each([
+    ['created', () => useStartWorkStore.getState().openScheduledRun()],
+    ['edited', () => useStartWorkStore.getState().openLauncher('', savedRun)],
+  ])('has no button, and the key opens nothing anywhere, when one is %s', async (_how, openIt) => {
+    const user = userEvent.setup()
+    const watcher = watchWindowForT()
+    openIt()
+    render(<StartWork onClose={vi.fn()} />)
+    await screen.findByRole('radiogroup', { name: 'Session type' })
+    await pressInBox(user, SCRATCH_KEYS)
+    watcher.stop()
+    expect(scratchButton()).toBeNull()
+    expect(launched.scratch).not.toHaveBeenCalled()
+    expect(watcher.reached()).toBe(false)
+  })
+})
+
+describe('StartWork — Terminal with no workspace, when it cannot open', () => {
+  it('stays open and says why', async () => {
+    const user = userEvent.setup()
+    launched.scratch.mockResolvedValue(null)
+    const onClose = await open()
+    await pickType(user, 'Terminal')
+    await pickGlobal(user)
+    await pressInBox(user, '{Enter}')
+    expect(await screen.findByRole('alert')).toHaveProperty(
+      'textContent',
+      'The terminal could not be opened.'
+    )
+    expect(onClose).not.toHaveBeenCalled()
+  })
+})
+
+describe('StartWork — after picking a workspace', () => {
+  beforeEach(seedTwoWorkspaces)
+
+  it('puts the cursor back in the field, so Enter starts', async () => {
+    const user = userEvent.setup()
+    useWorkspaceStore.setState({
+      projectsByWorkspaceId: new Map([
+        ['ws-1', [mainProject]],
+        ['ws-2', [secondWorkspaceProject]],
+      ]),
+    })
+    await open()
+    await pickType(user, 'Terminal')
+    await user.click(pickerButton())
+    await user.click(within(listbox()).getByRole('option', { name: /atlas/ }))
+    expect(searchBox().matches(':focus')).toBe(true)
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(launched.inBranch).toHaveBeenCalledWith('p-atlas', undefined, false))
   })
 })
