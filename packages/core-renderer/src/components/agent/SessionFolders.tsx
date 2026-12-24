@@ -7,7 +7,7 @@ import { useWorkspaceStore } from '../../stores/workspace.store'
 import { useHomeDir } from '../../hooks/useHomeDir'
 import { addToSession, removeFromSession } from '../../terminal/session-folders'
 import { AddContext, ChatProblem, FolderChip, SettingUpStatus, type Picker } from './ChatContext'
-import { folderName, folderOwner, type FolderPlaces } from './folder-places'
+import { folderName, folderOwner, isChatFolder, type FolderPlaces } from './folder-places'
 import { useAgentFolders } from './use-agent-transcript'
 import './ChatContext.css'
 
@@ -128,11 +128,13 @@ function LoadedRow({ sessionId, folders }: { sessionId: string; folders: AgentFo
   const places = usePlaces()
   const picker = useSessionPicker(sessionId, folders, places)
   const settingUp = useSessionFoldersStore((s) => s.sessions.get(sessionId)?.settingUp)
+  // A chat's own empty folder says "No folder", which is wrong beside a real one.
+  const showsStart = !isChatFolder(folders.cwd) || folders.additionalDirectories.length === 0
   return (
     <div className="chat-context">
       <ul className="chat-context__roots" aria-label="Where the agent works">
         <li className="chat-context__label">Works in</li>
-        <SessionChip sessionId={sessionId} folder={folders.cwd} places={places} />
+        {showsStart && <SessionChip sessionId={sessionId} folder={folders.cwd} places={places} />}
         {addedFolders(folders).map(({ folder, state }) => (
           <SessionChip key={folder} {...{ sessionId, folder, places, state }} />
         ))}

@@ -15,6 +15,8 @@ const lastSegment = (path: string): string => path.split('/').filter(Boolean).po
 
 const withoutTrailingSlash = (path: string): string => path.replace(/\/+$/, '')
 
+export const isChatFolder = (path: string): boolean => CHAT_FOLDER.test(path)
+
 export function rootName(root: ChatRoot, workspaces: Workspace[]): string {
   if (root.kind === 'folder') return lastSegment(root.path)
   return workspaces.find((w) => w.id === root.workspaceId)?.name ?? root.workspaceId
@@ -34,7 +36,7 @@ export function folderOwner(folder: string, { workspaces, projects }: FolderPlac
 /** "api-gateway on feat/limits" for a checkout or worktree of a workspace; a plain folder by its
  *  last segment. The home folder and a chat's own empty folder are said as they are. */
 export function folderName(folder: string, places: FolderPlaces): string {
-  if (CHAT_FOLDER.test(folder)) return 'No folder'
+  if (isChatFolder(folder)) return 'No folder'
   if (
     places.homeDir !== undefined &&
     withoutTrailingSlash(places.homeDir) === withoutTrailingSlash(folder)

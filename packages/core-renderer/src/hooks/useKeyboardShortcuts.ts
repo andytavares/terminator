@@ -109,7 +109,7 @@ const APP_KEYS: CoreKey[] = [
     run: () => void startChat(),
   },
   {
-    test: (e, at) => at.isMeta && e.shiftKey && e.key === 't',
+    test: (e, at) => at.isMeta && e.shiftKey && (e.key === 't' || e.key === 'T'),
     actionId: 'core.new-scratch',
     run: (c) => c.options.onNewScratch?.(),
   },

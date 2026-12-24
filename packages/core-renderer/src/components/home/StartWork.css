@@ -95,19 +95,6 @@
   outline-offset: 2px;
 }
 
-.start-work__radio {
-  box-sizing: border-box;
-  width: 13px;
-  height: 13px;
-  margin-top: 1px;
-  border: 1.5px solid var(--tm-text-muted);
-  border-radius: 50%;
-}
-
-.start-work__options [aria-checked='true'] .start-work__radio {
-  border: 4px solid var(--tm-accent-text);
-}
-
 .workspace-picker__swatch {
   width: 8px;
   height: 8px;

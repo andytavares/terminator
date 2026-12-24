@@ -131,7 +131,9 @@ describe('SessionFolders — its folders', () => {
     expect(screen.getByRole('button', { name: 'Remove web on main' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Remove notes' })).toBeTruthy()
   })
+})
 
+describe('SessionFolders — folders with no name of their own', () => {
   it('says Home folder for the home folder and No folder for a chat folder', async () => {
     foldersGet.mockResolvedValue({
       data: foldersOf({ cwd: '/Users/me', additionalDirectories: ['/tmp/terminator-chats/c1'] }),
@@ -139,6 +141,18 @@ describe('SessionFolders — its folders', () => {
     await mount()
     expect(screen.getByText('Home folder')).toBeTruthy()
     expect(screen.getByText('No folder')).toBeTruthy()
+  })
+
+  it('stops saying No folder for the starting folder once another folder is added', async () => {
+    foldersGet.mockResolvedValue({
+      data: foldersOf({ cwd: '/tmp/terminator-chats/c1', additionalDirectories: ['/work/notes'] }),
+    })
+    await mount()
+    expect(chips().map((li) => li.textContent)).toEqual([
+      'Works in',
+      'notes',
+      'Add workspace or folder',
+    ])
   })
 })
 

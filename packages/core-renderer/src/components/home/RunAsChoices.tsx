@@ -53,7 +53,6 @@ function OptionLabel({
 }): React.JSX.Element {
   return (
     <>
-      <span className="start-work__radio" aria-hidden="true" />
       <span title={option.description}>{option.label}</span>
       {shortcut !== null && <Kbd>{`⌘${shortcut}`}</Kbd>}
     </>
