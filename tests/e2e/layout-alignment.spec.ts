@@ -5,12 +5,14 @@ import {
   animationsSettled,
   closeApp,
   closeSettingsPanel,
+  createWorkspace,
   e2eTempDir,
   launchApp,
   openSettingsSection,
   type AppHandle,
 } from './helpers'
 import { treeSettled } from './extension-page'
+import { openHome } from './session-views'
 import type { Handoff } from '../../packages/core-shared/src/schemas/handoff.schema'
 import type {
   EgressEvent,
@@ -180,6 +182,8 @@ let handle: AppHandle
 
 test.beforeAll(async () => {
   handle = await launchApp(profileWithEnvironmentsOn())
+  // A workspace takes Home past first run, so it shows the handoff queue.
+  await createWorkspace(handle.page, 'storefront', e2eTempDir('layout-'))
   await serveSampleData(handle.app)
 })
 
@@ -401,6 +405,29 @@ function offCentreMarkers(root: string): string[] {
   })
 }
 
+/** Each button under `root` that another element's bottom border runs through or touches. */
+function buttonsOnDividers(root: string): string[] {
+  const scope = scopeOf(root)
+  const dividers = [scope, ...scope.querySelectorAll('*')].filter(
+    (el) => shown(el) && parseFloat(getComputedStyle(el).borderBottomWidth) > 0
+  )
+  const buttons = [...scope.querySelectorAll(BUTTONS)].filter(shown)
+  return buttons.flatMap((button) => {
+    const b = button.getBoundingClientRect()
+    return dividers
+      .filter((divider) => !divider.contains(button) && !button.contains(divider))
+      .filter((divider) => {
+        const d = divider.getBoundingClientRect()
+        const across = d.left < b.right && b.left < d.right
+        return across && d.bottom > b.top - 1 && d.bottom - 1 < b.bottom + 1
+      })
+      .map(
+        (divider) =>
+          `${nameOf(divider)} line at ${divider.getBoundingClientRect().bottom.toFixed(1)} meets ${nameOf(button)} [${boxText(b)}]`
+      )
+  })
+}
+
 const IN_PAGE = [
   nameOf,
   shown,
@@ -418,6 +445,7 @@ const IN_PAGE = [
   clippedPaths,
   staggeredTops,
   offCentreMarkers,
+  buttonsOnDividers,
 ]
 
 type Check =
@@ -428,11 +456,12 @@ type Check =
   | typeof clippedPaths
   | typeof staggeredTops
   | typeof offCentreMarkers
+  | typeof buttonsOnDividers
 
 // The helpers' own source only: every value reaches the page as an argument.
 const MEASURE_IN_PAGE = `({ CONTROLS, BUTTONS, check, target }) => {
   ${IN_PAGE.map(String).join('\n')}
-  const checks = { spilledControls, offCentreButtons, wrappedCommands, textOverButtons, clippedPaths, staggeredTops, offCentreMarkers }
+  const checks = { spilledControls, offCentreButtons, wrappedCommands, textOverButtons, clippedPaths, staggeredTops, offCentreMarkers, buttonsOnDividers }
   return checks[check](target)
 }`
 
@@ -546,6 +575,15 @@ async function panelTabsHoldTheirButtons(): Promise<void> {
   expect([...network, ...log, ...ports]).toEqual([])
 }
 
+async function homeHandoffButtonsClearTheLine(): Promise<void> {
+  const { page } = handle
+  await openHome(page)
+  const handoffs = page.getByRole('region', { name: 'Handoffs' })
+  await expect(handoffs.getByRole('button', { name: 'Mark done' })).toBeVisible()
+
+  expect(await measure(page, buttonsOnDividers, 'section[aria-label="Handoffs"]')).toEqual([])
+}
+
 async function sizeFieldsStartAtOneTop(): Promise<void> {
   const { page } = handle
   await openSettingsSection(page, 'Terminal')
@@ -574,6 +612,10 @@ for (const size of WINDOW_SIZES) {
     test(
       'Environment panel: each tab holds its header and tab buttons on one centre line',
       panelTabsHoldTheirButtons
+    )
+    test(
+      "Home Handoffs: the first row's buttons sit clear of every divider line",
+      homeHandoffButtonsClearTheLine
     )
     test('Settings: the three environment size fields start at one top', sizeFieldsStartAtOneTop)
   })

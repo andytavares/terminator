@@ -10,6 +10,15 @@
   list-style: none;
 }
 
+/* The line goes under the whole item, so the first row's next step and buttons sit above it. */
+.home-handoffs__list > li {
+  border-bottom: 1px solid var(--tm-border);
+}
+
+.home-handoffs__list .handoff-row {
+  border-bottom: 0;
+}
+
 .home-handoffs__next {
   display: flex;
   align-items: center;
