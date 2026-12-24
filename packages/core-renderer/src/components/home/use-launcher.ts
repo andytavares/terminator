@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useExtensionRegistry } from '../../extensions/registry'
 import { promptBranch } from '../../../../core-shared/src/home/branch-name'
 import { whenProblem, type WhenValue } from './WhenChoices'
@@ -224,10 +224,16 @@ export type LauncherView = ReturnType<typeof useLauncherView>
 export function useLauncher(onClose: () => void) {
   const fields = useLauncherFields()
   const view = useLauncherView(fields)
+  const opening = useRef(false)
   const actions = {
     ...launcherActions({ fields, view, onClose }),
-    openScratch: (via: ScratchInput['via']) =>
-      openScratch({ via, onClose, setError: fields.setError }),
+    // A held key or a double click asks again before the first terminal is open.
+    openScratch: async (via: ScratchInput['via']) => {
+      if (opening.current) return
+      opening.current = true
+      await openScratch({ via, onClose, setError: fields.setError })
+      opening.current = false
+    },
   }
   return { view, actions, selectedIndex: view.index }
 }

@@ -236,6 +236,28 @@ describe('SessionFolders — the picker', () => {
   })
 })
 
+describe('SessionFolders — what loads late', () => {
+  it('starts on New worktree when the branch cards load after the row shows', async () => {
+    resetStore(useWorkspaceStore, { workspaces: [], projectsByWorkspaceId: new Map() })
+    await mount()
+    act(seedWorkspaces)
+    await userEvent.click(screen.getByRole('button', { name: 'Add workspace or folder' }))
+    expect(screen.getByRole('radio', { name: 'New worktree' }).getAttribute('aria-checked')).toBe(
+      'true'
+    )
+  })
+
+  it('ignores an answer for the session it showed before', async () => {
+    let answerFirst: (reply: unknown) => void = () => {}
+    foldersGet.mockReturnValueOnce(new Promise((resolve) => (answerFirst = resolve)))
+    const { rerender } = render(<SessionFolders sessionId="agent-1" />)
+    rerender(<SessionFolders sessionId="agent-2" />)
+    expect(await screen.findByText('api on feat/limits')).toBeTruthy()
+    await act(async () => answerFirst({ data: foldersOf({ cwd: '/repos/web' }) }))
+    expect(screen.getByText('api on feat/limits')).toBeTruthy()
+  })
+})
+
 describe('SessionFolders — ticking in the picker', () => {
   const open = () =>
     userEvent.click(screen.getByRole('button', { name: 'Add workspace or folder' }))

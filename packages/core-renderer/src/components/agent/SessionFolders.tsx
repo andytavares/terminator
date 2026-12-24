@@ -23,7 +23,8 @@ function usePlaces(): FolderPlaces {
 function useSessionPicker(sessionId: string, folders: AgentFolders, places: FolderPlaces): Picker {
   const own = folderOwner(folders.cwd, places)
   const branch = own.project?.isWorktree ? own.project.gitBranch : undefined
-  const [mode, setMode] = useState<ChatMode>(branch === undefined ? 'checkout' : 'worktree')
+  const [picked, setMode] = useState<ChatMode>()
+  const mode = picked ?? (branch === undefined ? 'checkout' : 'worktree')
   const asked = (workspace: { id: string }): string[] =>
     folders.wanted.filter((folder) => folderOwner(folder, places).workspace?.id === workspace.id)
   return {
@@ -34,9 +35,9 @@ function useSessionPicker(sessionId: string, folders: AgentFolders, places: Fold
         ? addToSession(sessionId, { kind: 'workspace', workspaceId: workspace.id }, mode)
         : removeFromSession(sessionId, asked(workspace))),
     onChooseFolder: () =>
-      void window.electronAPI.dialog.openDirectory().then((picked) => {
-        if (!('cancelled' in picked))
-          void addToSession(sessionId, { kind: 'folder', path: picked.filePath }, mode)
+      void window.electronAPI.dialog.openDirectory().then((chosen) => {
+        if (!('cancelled' in chosen))
+          void addToSession(sessionId, { kind: 'folder', path: chosen.filePath }, mode)
       }),
     mode,
     onMode: setMode,

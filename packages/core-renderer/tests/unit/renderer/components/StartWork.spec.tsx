@@ -2273,6 +2273,30 @@ describe('StartWork — the Scratch terminal button', () => {
   })
 })
 
+describe('StartWork — the Scratch terminal button, asked for twice', () => {
+  it('opens one terminal when asked again before the first one is open', async () => {
+    const user = userEvent.setup()
+    let opened: (id: string) => void = () => {}
+    launched.scratch.mockReturnValue(new Promise((resolve) => (opened = resolve)))
+    const onClose = await open()
+    await user.dblClick(scratchButton()!)
+    await pressInBox(user, SCRATCH_KEYS)
+    opened('s-scratch')
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+    expect(launched.scratch).toHaveBeenCalledTimes(1)
+  })
+
+  it('tries again after one that could not open', async () => {
+    const user = userEvent.setup()
+    launched.scratch.mockResolvedValueOnce(null)
+    const onClose = await open()
+    await user.click(scratchButton()!)
+    await screen.findByRole('alert')
+    await user.click(scratchButton()!)
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+  })
+})
+
 describe('StartWork — the Scratch terminal button, when it cannot open', () => {
   it('stays open, keeps the typed text and says why', async () => {
     const user = userEvent.setup()

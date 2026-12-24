@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { withClaudeMdMeta } from '../../../../src/agents/acp/claude-md-meta'
 
 const never = () => false
@@ -81,5 +81,29 @@ describe('the settings of the caller', () => {
     const meta = { claudeCode: { options: { env: { TOKEN: 'x' } } } }
     withClaudeMdMeta(meta, ['/plain/b'], never)
     expect(meta).toEqual({ claudeCode: { options: { env: { TOKEN: 'x' } } } })
+  })
+})
+
+describe('CLAUDE_MODEL_CONFIG, which the adapter reads only when it is given no settings', () => {
+  afterEach(() => vi.unstubAllEnvs())
+  const modelConfig = { modelOverrides: { opus: 'my-opus' }, availableModels: ['opus'] }
+  const settingsOf = (meta?: Record<string, unknown>) =>
+    withClaudeMdMeta(meta, ['/plain/b'], never).claudeCode
+
+  it('goes along with the excludes, without the keys the adapter ignores', () => {
+    vi.stubEnv('CLAUDE_MODEL_CONFIG', JSON.stringify({ ...modelConfig, other: 1 }))
+    expect(settingsOf()).toHaveProperty('options.settings', {
+      ...modelConfig,
+      claudeMdExcludes: ['/plain/b/**'],
+    })
+  })
+
+  it('gives way to the settings of the caller, as in the adapter', () => {
+    vi.stubEnv('CLAUDE_MODEL_CONFIG', JSON.stringify(modelConfig))
+    const meta = { claudeCode: { options: { settings: { theme: 'dark' } } } }
+    expect(settingsOf(meta)).toHaveProperty('options.settings', {
+      theme: 'dark',
+      claudeMdExcludes: ['/plain/b/**'],
+    })
   })
 })

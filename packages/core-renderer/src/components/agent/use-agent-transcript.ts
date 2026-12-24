@@ -168,14 +168,19 @@ export function useAgentFolders(sessionId: string): AgentFolders | null {
   useEffect(() => {
     // A push that lands while the first read is out is newer than that read's answer.
     let pushed = false
+    let left = false
     void window.electronAPI.agents.foldersGet({ sessionId }).then((answer) => {
-      if (!pushed && 'data' in answer) setHeld({ sessionId, folders: answer.data })
+      if (!pushed && !left && 'data' in answer) setHeld({ sessionId, folders: answer.data })
     })
-    return window.electronAPI.agents.onFoldersChanged((p) => {
+    const stop = window.electronAPI.agents.onFoldersChanged((p) => {
       if (p.sessionId !== sessionId) return
       pushed = true
       setHeld({ sessionId, folders: p.folders })
     })
+    return () => {
+      left = true
+      stop()
+    }
   }, [sessionId])
   return held?.sessionId === sessionId ? held.folders : null
 }
