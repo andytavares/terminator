@@ -553,7 +553,8 @@ ADR 145. Any Claude Code session on this Mac reaches Terminator through one MCP 
 3. `startMcpServer` (`packages/core-main/src/mcp/mcp-server.ts`) serves one MCP session per connection. It lists and calls the tools of its providers:
    - **Manifest tools** (`packages/core-main/src/mcp/manifest-tools.ts`): manifest methods that declare an `mcp` field (`mcpToolSpecs()` in `packages/core-shared/src/electron-api/manifest.ts`). A call runs the method's handler from `ipcInvokeRegistry`.
    - **App tools**: `alert` (`alert-tool.ts`), `check_for_update`, `install_update` and `show_window` (`app-tools.ts`), and `move_session_here` (`move-session.ts`).
-   - **Renderer tools** (`packages/core-shared/src/mcp/renderer-tools.ts`): Start work, sessions, quick actions and extension commands. Main pushes an `McpCall` over `mcp:call` (`packages/core-main/src/mcp/renderer-tools.ts`). `McpHost` (`packages/core-renderer/src/mcp/`) runs it and answers over `mcp:answer` with the same id.
+   - **Extension command tools** (`packages/core-main/src/mcp/extension-command-tools.ts`, ADR 187): run a command that an extension registered, wait for it, and answer what it returned or why it failed.
+   - **Renderer tools** (`packages/core-shared/src/mcp/renderer-tools.ts`): Start work, sessions and quick actions. Main pushes an `McpCall` over `mcp:call` (`packages/core-main/src/mcp/renderer-tools.ts`). `McpHost` (`packages/core-renderer/src/mcp/`) runs it and answers over `mcp:answer` with the same id.
 
 A destructive tool carries `anthropic/requiresUserInteraction` (`toolMarks` in `packages/core-main/src/mcp/tool-types.ts`), so Claude Code asks on every call, over allow rules. Quick actions and extension commands have a plain tool and a destructive tool. The plain tool refuses a destructive target. Scheduled runs add every destructive Terminator tool to their ask rules (`packages/core-main/src/home/unattended-run.ts`). The remote client has no `claudeCode` API: the server is for this Mac only.
 
@@ -723,7 +724,7 @@ The task-vault extension (`extensions/task-vault/`) implements a GTD+BuJo+PARA p
 - **recurrence.ts** — `RecurrenceRule` discriminated union, `parseRecurrenceRule` (throws `InvalidRecurrenceRuleError` on unknown input), and `computeNextDueDate` (strict mode: next date = previous + interval, never completion date).
 - **clock.ts** — the backend's clock: `zonedNow()` (a `Temporal.ZonedDateTime` in the machine's time zone), `today()` and `daysAgo(days)` (`YYYY-MM-DD`). The backend computes dates with `Temporal`. The view also runs in the phone's browser, so it stays on `Date` (`src/utils/local-date.ts`) and is type-checked without the `Temporal` types ([ADR 108](adr/108-temporal-in-extension-backends-not-in-views.md)).
 - **ensure-next-occurrence.ts** — `ensureNextOccurrence(db, taskId)` is an idempotent function. It checks whether a future `status='open'` instance already exists and inserts one if not. `backfillRecurringTasks(db)` is called at extension startup to handle days the app was closed.
-- **tags.ts** — Utilities that extract and normalise `@context`, `+project`, `#area`, and `due:` inline tags from task text.
+- **tags.ts** — Utilities that extract and normalise `@project`, `+context`, `#area`, and `due:` inline tags from task text. A web address stays whole, and nothing in it is read as a tag.
 - **types.ts** — `TaskStatus`, `IndexedTask`, `IndexedProject`, and other shared TypeScript types that both the IPC layer and renderer components use.
 
 #### IPC Layer (`src/ipc/`)
