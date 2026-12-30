@@ -7,11 +7,18 @@ import {
   type Stream,
 } from '@agentclientprotocol/sdk/unstable'
 import { loginShellPathReady } from '../../shell/login-shell-path.js'
+import { z } from 'zod'
 import type { AgentsSettings } from '../../../../core-shared/src/schemas/settings.schema.js'
 import { binaryOnPath, CLAUDE_AGENT_ID, resolveAgent } from './agent-registry.js'
 import type { AgentCalls, AgentClient, AgentServiceDeps } from './agent-service.js'
 
 const STDERR_LIMIT = 16 * 1024
+
+/** The one raw message `withWorkingState` asks the Claude adapter to forward. */
+const WorkingStateSchema = z.object({
+  sessionId: z.string(),
+  message: z.object({ state: z.enum(['running', 'requires_action', 'idle']) }),
+})
 
 /** The last `limit` characters of `text`.
  * @internal */
@@ -59,6 +66,9 @@ export function connectClient(client: AgentClient, stream: Stream): AgentCalls {
     )
     .onRequest(methods.client.elicitation.create, ({ params }) => client.createElicitation(params))
     .onNotification(methods.client.session.update, ({ params }) => client.sessionUpdate(params))
+    .onNotification('_claude/sdkMessage', WorkingStateSchema, ({ params }) =>
+      client.workingChanged(params.sessionId, params.message.state !== 'idle')
+    )
     .connect(stream)
   return {
     initialize: (params) => agent.request(methods.agent.initialize, params),

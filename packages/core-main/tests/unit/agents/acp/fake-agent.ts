@@ -23,6 +23,8 @@ interface ToClient {
   sessionUpdate(params: SessionNotification): Promise<void>
   requestPermission(params: RequestPermissionRequest): Promise<RequestPermissionResponse>
   createElicitation(params: CreateElicitationRequest): Promise<CreateElicitationResponse>
+  /** Says the agent started or stopped working, as Claude's adapter forwards it. */
+  turnState(state: 'running' | 'requires_action' | 'idle'): Promise<void>
 }
 
 export interface FakeAgent {
@@ -193,6 +195,11 @@ function toClientOf(client: AgentContext): ToClient {
     sessionUpdate: (params) => client.notify(methods.client.session.update, params),
     requestPermission: (params) => client.request(methods.client.session.requestPermission, params),
     createElicitation: (params) => client.request(methods.client.elicitation.create, params),
+    turnState: (state) =>
+      client.notify('_claude/sdkMessage', {
+        sessionId: SESSION_ID,
+        message: { type: 'system', subtype: 'session_state_changed', state },
+      }),
   }
 }
 

@@ -54,7 +54,7 @@ test.afterEach(async () => {
 
 /** A fresh agent tab, in its own session, after the agent sent what `scenario` names. */
 async function openView(
-  scenario: 'questions' | 'commands' | 'skills' | 'reply' | 'long' | 'queued'
+  scenario: 'questions' | 'commands' | 'skills' | 'reply' | 'long' | 'queued' | 'running'
 ): Promise<void> {
   await page.evaluate((name) => window.__MOUNT__(name), scenario)
 }
@@ -171,6 +171,21 @@ test('the log keeps to the latest, stays where the wheel leaves it, and Jump to 
   await jump.click()
   await expect(log.getByText('Still more.')).toBeInViewport()
   await expect(jump).toBeHidden()
+})
+
+test('a long running turn says so at both ends of its transcript', async () => {
+  await openView('running')
+  const log = page.getByRole('log', { name: 'Agent transcript' })
+  const bar = page.getByRole('group', { name: 'Agent status' })
+  await expect(log.getByText('Note 29.')).toBeInViewport()
+  await expect(bar).toBeInViewport({ ratio: 1 })
+  await expect(bar).toContainText('Runningnpm run build')
+  await expect(bar).toContainText('31 steps')
+
+  await log.hover()
+  await page.mouse.wheel(0, -50_000)
+  await expect(log.getByText('Fix the failing build')).toBeInViewport()
+  await expect(bar).toBeInViewport({ ratio: 1 })
 })
 
 /** Whether the marks layer has the box's scroll size and position, read in one frame. */

@@ -120,6 +120,8 @@ export interface TerminalSession {
   agentAsk?: AgentAsk
   /** Whether the agent is mid-turn, from its UserPromptSubmit and Stop hooks; undefined until this terminal reports one (renderer-side view state). */
   agentTurn?: boolean
+  /** Epoch ms of when the agent's turn began, as this window saw it (renderer-side view state). */
+  agentTurnStartedAt?: number
   /** Epoch ms of when the agent's last turn ended, from its Stop hook (renderer-side view state). */
   agentTurnEndedAt?: number
   /** Epoch ms of when the bell or a screen choice began to ask, until neither remains (renderer-side view state). */

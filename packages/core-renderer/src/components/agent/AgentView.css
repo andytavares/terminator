@@ -140,18 +140,71 @@
   color: var(--tm-text-muted);
 }
 
+/* What docks above the composer lines up with the transcript's column. */
+.agent-view__dock,
+.agent-running {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--agent-column) + 2 * var(--tm-space-4));
+  margin-inline: auto;
+  padding: var(--tm-space-2) var(--tm-space-4) 0;
+}
+
 /* The asks sit between the transcript and the composer, where the reader already looks.
  * Many questions scroll here, so the transcript and the composer stay in view. */
 .agent-view__dock {
   flex: 0 1 auto;
-  box-sizing: border-box;
-  width: 100%;
-  max-width: calc(var(--agent-column) + 2 * var(--tm-space-4));
   min-height: 0;
   max-height: 60%;
-  margin-inline: auto;
-  padding: var(--tm-space-2) var(--tm-space-4) 0;
   overflow-y: auto;
+}
+
+/* Outside the log, so no scroll position hides it. */
+.agent-running {
+  flex-shrink: 0;
+}
+
+.agent-running__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  height: 30px;
+  padding: 0 var(--tm-space-3);
+  background: var(--tm-bg-card);
+  border: 1px solid var(--tm-success);
+  border-radius: var(--tm-radius-lg);
+  font-size: var(--tm-font-size-sm);
+  color: var(--tm-text-secondary);
+}
+
+.agent-running__word {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--tm-space-2);
+  font-weight: var(--tm-font-weight-medium);
+  color: var(--tm-success);
+}
+
+.agent-running__word svg {
+  width: 14px;
+  height: 14px;
+}
+
+.agent-running__facts {
+  display: flex;
+  flex: none;
+  gap: var(--tm-space-3);
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.agent-running__clock {
+  color: var(--tm-text-primary);
+}
+
+.agent-running__quiet {
+  color: var(--tm-text-muted);
 }
 
 .agent-ask {
@@ -1053,15 +1106,6 @@
 .agent-composer .tmui-command-menu__name {
   flex: none;
   min-width: 120px;
-}
-
-.agent-work__sign {
-  width: 14px;
-  height: 14px;
-}
-
-.agent-work__quiet {
-  color: var(--tm-text-muted);
 }
 
 /* The work's links, at the top of the session: hidden when it has none. */

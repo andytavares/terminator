@@ -9,6 +9,8 @@ import {
   createAgentService,
   type AgentService,
 } from '../../packages/core-main/src/agents/acp/agent-service'
+import { currentTurns } from '../../packages/core-main/src/agents/agent-turns'
+import { eventually } from '../../packages/test-support/src/eventually'
 import { makeTempDir, removeTempDirs } from '../../packages/test-support/src/temp-dir'
 
 // The real Claude Code adapter and the user's own `claude`, signed in. Run with `npm run test:live`.
@@ -22,8 +24,6 @@ vi.mock('../../packages/core-main/src/agents/ask-watcher', () => ({
   raiseAsk: vi.fn(),
   clearAsk: vi.fn(),
 }))
-
-const META = { claudeCode: { options: { model: 'haiku' } } }
 
 function serviceFor(): AgentService {
   return createAgentService({
@@ -62,8 +62,10 @@ async function startedIn(
   service: AgentService,
   input: { cwd: string; mode: string; resume?: string }
 ) {
-  const started = await service.start({ ...input, agentMeta: META })
+  const started = await service.start(input)
   if (!started) throw new Error('Claude did not start; is `claude` installed and signed in?')
+  // A model in the start's meta loses to the one in the user's own settings; this one holds.
+  expect(await service.setConfig(started.sessionId, 'model', 'haiku')).toBe(true)
   return started
 }
 
@@ -150,5 +152,45 @@ describe('Claude Code over ACP — a prompt right after a cancel', () => {
     const { told, reply } = await refusedThenTold(afterTurnEnds)
     expect(told).toEqual({ stopReason: 'end_turn' })
     expect(reply).toContain('PONG')
+  })
+})
+
+const inTurn = (sessionId: string) =>
+  currentTurns().find((turn) => turn.sessionId === sessionId)?.inTurn
+
+/** Ends its turn with a command in the background, then waits for the turn Claude starts. */
+async function inItsOwnTurn() {
+  const service = newService()
+  const { sessionId } = await startedIn(service, { cwd: gitRepo(), mode: 'default' })
+  service.onPermission(sessionId, ({ requestId, options }) => {
+    const allow = options.find((option) => option.kind === 'allow_once')
+    void service.answer(sessionId, requestId, allow!.optionId).catch(console.error)
+  })
+  await service.prompt(
+    sessionId,
+    'Use the Bash tool with run_in_background true to run `sleep 8`. Then end your turn at once. ' +
+      'When you are told it finished, run `sleep 5; touch after.txt` with Bash in the foreground.'
+  )
+  await eventually(() => expect(inTurn(sessionId)).toBe(false))
+  await eventually(() => expect(inTurn(sessionId)).toBe(true))
+  return { service, sessionId }
+}
+
+describe('Claude Code over ACP — a turn it starts when a background command ends', () => {
+  it('is marked from its start to its end', async () => {
+    const { sessionId } = await inItsOwnTurn()
+    await eventually(() => expect(inTurn(sessionId)).toBe(false))
+  })
+
+  it('stops on a cancel, and the next prompt is answered', async () => {
+    const { service, sessionId } = await inItsOwnTurn()
+    await new Promise<void>((resolve) => {
+      service.onUpdate(sessionId, (update) => update.sessionUpdate === 'tool_call' && resolve())
+    })
+    service.cancel(sessionId)
+    await eventually(() => expect(inTurn(sessionId)).toBe(false))
+    expect(await service.prompt(sessionId, 'Reply with the word PONG only.')).toEqual({
+      stopReason: 'end_turn',
+    })
   })
 })

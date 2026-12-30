@@ -10,6 +10,8 @@ export type AgentAsk = AgentPermissionAsk | AgentQuestionsAsk
 export interface AgentTranscriptState {
   transcript: Transcript
   asks: AgentAsk[]
+  /** When this view last saw an ask answered: the agent works again from then. */
+  answeredAt: number | null
   /** How the agent exited; null while it runs. */
   exited: AgentExit | null
 }
@@ -55,8 +57,9 @@ function useTranscript(sessionId: string): Transcript {
 }
 
 /** The asks waiting on a person: the open ones, those that arrive, minus those settled. */
-function useOpenAsks(sessionId: string): AgentAsk[] {
+function useOpenAsks(sessionId: string): Pick<AgentTranscriptState, 'asks' | 'answeredAt'> {
   const [asks, setAsks] = useState<AgentAsk[]>([])
+  const [answeredAt, setAnsweredAt] = useState<number | null>(null)
   useEffect(() => {
     const api = window.electronAPI.agents
     const add = (ask: AgentAsk): void =>
@@ -68,15 +71,16 @@ function useOpenAsks(sessionId: string): AgentAsk[] {
     })
     const stopAsks = api.onPermission((p) => p.sessionId === sessionId && add(p.ask))
     const stopSettled = api.onPermissionSettled((p) => {
-      if (p.sessionId === sessionId)
-        setAsks((current) => current.filter((a) => a.requestId !== p.requestId))
+      if (p.sessionId !== sessionId) return
+      setAnsweredAt(Date.now())
+      setAsks((current) => current.filter((a) => a.requestId !== p.requestId))
     })
     return () => {
       stopAsks()
       stopSettled()
     }
   }, [sessionId])
-  return asks
+  return { asks, answeredAt }
 }
 
 function useExited(sessionId: string): AgentExit | null {
@@ -94,7 +98,7 @@ function useExited(sessionId: string): AgentExit | null {
 export function useAgentTranscript(sessionId: string): AgentTranscriptState {
   return {
     transcript: useTranscript(sessionId),
-    asks: useOpenAsks(sessionId),
+    ...useOpenAsks(sessionId),
     exited: useExited(sessionId),
   }
 }
