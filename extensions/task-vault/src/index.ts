@@ -27,6 +27,7 @@ import {
 import { openInVault, popPendingNavigation } from './navigation.js'
 import { startHomePublisher, type HomePublisher } from './home/publisher.js'
 import { OPEN_COMMAND } from './home/feed.js'
+import { registerAgentCommands } from './agent-commands.js'
 
 // Every notification kind task-vault ever raises, so the user can independently
 // choose its delivery target(s) (system/in-app/toast) in this extension's own
@@ -328,6 +329,7 @@ export async function activate(api: ExtensionAPI): Promise<void> {
   await registerCaptureShortcut(api)
   registerCaptureCommand(api)
   registerOpenCommand(api)
+  disposables.push(...registerAgentCommands(api))
 }
 
 function openCaptureOverlay(api: ExtensionAPI): void {

@@ -292,19 +292,23 @@ describe('calls a backend makes to main', () => {
 })
 
 describe('commands a backend registers', () => {
-  it('runs the backend handler when main runs the command, with its arguments', async () => {
+  it('runs the backend handler when main runs the command, and answers what it returned', async () => {
     const ran: unknown[] = []
     const greeter: BackendModule = {
       activate: (api) =>
         void api.commands.register(
           { id: 'hello', label: 'Hello', args: z.object({ name: z.string() }) },
-          (_context, args) => void ran.push(args)
+          (_context, args) => {
+            ran.push(args)
+            return { greeted: true }
+          }
         ),
     }
     const { main, process, record } = hostHarness({ '/demo/main.cjs': greeter })
     await process.activate(record)
     await eventually(() => expect(main.commands.has('hello')).toBe(true))
-    await main.commands.get('hello')!(NO_CONTEXT, { name: 'Ada' })
+    const answer = await main.commands.get('hello')!(NO_CONTEXT, { name: 'Ada' })
+    expect(answer).toEqual({ greeted: true })
     expect(ran).toEqual([{ name: 'Ada' }])
   })
 

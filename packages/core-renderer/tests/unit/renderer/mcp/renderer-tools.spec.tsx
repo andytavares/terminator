@@ -4,7 +4,6 @@ import { useSessionStore } from '../../../../src/stores/session.store'
 import { useWorkspaceStore } from '../../../../src/stores/workspace.store'
 import { useEnvironmentsStore } from '../../../../src/stores/environments.store'
 import { installElectronApi } from '../../../../../test-support/src/electron-api'
-import type { ElectronAPI } from '../../../../../core-shared/src/electron-api/api-type'
 import {
   RENDERER_TOOLS,
   type McpAnswer,
@@ -55,29 +54,12 @@ const worktreeCard = {
 const session = { id: 's-1', projectId: 'p-main', status: 'active' } as TerminalSession
 
 let answer: ReturnType<typeof vi.fn<(answer: McpAnswer) => Promise<void>>>
-let executeCommand: ReturnType<typeof vi.fn<ElectronAPI['extension']['executeCommand']>>
-let commands: Array<{
-  key: string
-  extensionId: string
-  id: string
-  label: string
-  destructive?: boolean
-}>
-let registeredKeys: string[]
 
 beforeEach(() => {
   vi.clearAllMocks()
   answer = vi.fn<(answer: McpAnswer) => Promise<void>>().mockResolvedValue(undefined)
-  executeCommand = vi.fn<ElectronAPI['extension']['executeCommand']>()
-  commands = []
-  registeredKeys = []
   installElectronApi({
     mcp: { answer },
-    extension: {
-      getCommands: async () => ({ commands }),
-      hasCommand: async (key: string) => registeredKeys.includes(key),
-      executeCommand,
-    },
   })
   useWorkspaceStore.setState({
     workspaces: [terminator, notes],
@@ -428,71 +410,6 @@ describe('answerCall — quick actions, refusals', () => {
   it('refuses an id that is not a quick action', async () => {
     expect(await call('run_quick_action', { id: 'core.nope' }, [action()])).toMatchObject({
       error: 'No quick action has the id core.nope. list_quick_actions lists them.',
-    })
-  })
-})
-
-const PUSH = 'git.command.push'
-const DISCARD = 'git.command.discard'
-
-/** Push and Discard listed, and Foundry's start-order, which takes args, registered only. */
-function registerCommands(): void {
-  registeredKeys = [PUSH, DISCARD, 'foundry.command.start-order']
-  commands = [
-    { key: PUSH, extensionId: 'git', id: 'push', label: 'Push' },
-    { key: DISCARD, extensionId: 'git', id: 'discard', label: 'Discard', destructive: true },
-  ]
-}
-
-describe('answerCall — extension commands', () => {
-  beforeEach(registerCommands)
-
-  it('runs a plain command with its args', async () => {
-    const reply = await call('run_extension_command', { command: PUSH, args: { force: false } })
-    expect(reply).toEqual({ id: 'c-1', result: { ran: PUSH } })
-    expect(executeCommand).toHaveBeenCalledWith(
-      PUSH,
-      { projectId: null, sessionId: null, repoRoot: null },
-      { force: false }
-    )
-  })
-
-  it('runs a command that takes args, which no list carries', async () => {
-    await call('run_extension_command', { command: 'foundry.command.start-order' })
-    expect(executeCommand).toHaveBeenCalledWith(
-      'foundry.command.start-order',
-      expect.anything(),
-      undefined
-    )
-  })
-
-  it('refuses a destructive command on the plain tool and names the destructive one', async () => {
-    expect(await call('run_extension_command', { command: DISCARD })).toMatchObject({
-      error: 'Discard closes or deletes something. Run it with run_destructive_extension_command.',
-    })
-    expect(executeCommand).not.toHaveBeenCalled()
-  })
-
-  it('runs a destructive command on the destructive tool', async () => {
-    await call('run_destructive_extension_command', { command: DISCARD })
-    expect(executeCommand).toHaveBeenCalledWith(DISCARD, expect.anything(), undefined)
-  })
-})
-
-describe('answerCall — extension commands, refusals', () => {
-  beforeEach(registerCommands)
-
-  it('refuses a plain command on the destructive tool', async () => {
-    expect(await call('run_destructive_extension_command', { command: PUSH })).toMatchObject({
-      error: 'Push does not close or delete anything. Run it with run_extension_command.',
-    })
-    expect(executeCommand).not.toHaveBeenCalled()
-  })
-
-  it('refuses a command that no running extension registered', async () => {
-    expect(await call('run_extension_command', { command: 'git.command.nope' })).toMatchObject({
-      error:
-        'No running extension has the command git.command.nope. list_extension_commands lists them.',
     })
   })
 })

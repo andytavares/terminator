@@ -18,7 +18,7 @@ import { storedSettingValue } from '../setting-scope.js'
 /** A command as the extension host keeps it: main sees neither its handler nor its schema. */
 export interface HostCommand {
   contribution: CommandContribution
-  handler: (context: CommandContext, args?: never) => void | Promise<void>
+  handler: (context: CommandContext, args?: never) => unknown
 }
 
 /** What one extension's API in the extension host is built from. */

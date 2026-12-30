@@ -773,6 +773,18 @@ describe('executeExtensionCommand', () => {
   })
 })
 
+describe('executeExtensionCommand — its answer', () => {
+  it('answers what the handler returned', async () => {
+    const api = createExtensionAPI('test.ext')
+    api.commands.register({ id: 'list', label: 'List' }, async () => ({ tasks: ['a'] }))
+
+    await expect(executeExtensionCommand('test.ext.command.list', noCtx)).resolves.toEqual({
+      ok: true,
+      result: { tasks: ['a'] },
+    })
+  })
+})
+
 describe('executeExtensionCommand — commands that are not there', () => {
   it('reports not-registered for an unknown command and after dispose', async () => {
     await expect(executeExtensionCommand('nobody.command.x', noCtx, { args: {} })).resolves.toEqual(

@@ -31,8 +31,9 @@ import { branchExcludePatternsFor } from '../git/branch-exclude-settings.js'
 import { declareUsage, recordUsage, windowViewUsageId } from './extension-usage.js'
 import type { Via } from '../../../core-shared/src/schemas/usage.schema.js'
 
-/** Outcome of running a command by id: `reason` is 'not-registered' or 'invalid-args: …'. */
-export type CommandRunResult = { ok: true } | { ok: false; reason: string }
+/** Outcome of running a command by id: what its handler returned, or a `reason` such as
+ * 'not-registered' or 'invalid-args: …'. */
+export type CommandRunResult = { ok: true; result?: unknown } | { ok: false; reason: string }
 
 interface BridgeDeps {
   invokeRegistry: Map<string, import('../remote/ipc-registry.js').IpcRegistryEntry>
@@ -124,7 +125,7 @@ interface Registry {
   /** Maps panel ID → Electron menu item id for checkbox menu items registered by extensions. */
   panelMenuItemIds: Map<string, string>
   commandContributions: Map<string, CommandContribution>
-  commandHandlers: Map<string, (ctx: CommandContext, args?: unknown) => void | Promise<void>>
+  commandHandlers: Map<string, CommandHandler>
 }
 
 // Internal to this module (and its tests). Other modules use the registry
@@ -238,6 +239,11 @@ export function listExtensionCommands(): Array<{
     }))
 }
 
+/** A registered command, one that takes args included; null when no running extension has it. */
+export function findExtensionCommand(key: string): CommandContribution | null {
+  return globalRegistry.commandContributions.get(key) ?? null
+}
+
 export function isExtensionCommandRegistered(key: string): boolean {
   return globalRegistry.commandHandlers.has(key)
 }
@@ -273,9 +279,8 @@ async function runCommandHandler(
     validated = parsed.data
   }
   try {
-    if (schema) await handler(ctx, validated)
-    else await handler(ctx)
-    return { ok: true }
+    const result = await (schema ? handler(ctx, validated) : handler(ctx))
+    return { ok: true, result }
   } catch (error) {
     apiLog.error(`Command "${key}" threw: ${String(error)}`)
     return { ok: false, reason: `failed: ${String(error)}` }
@@ -732,7 +737,7 @@ function nativeMenuApi({ extensionId, disposable }: ApiContext): ExtensionAPI['n
   }
 }
 
-type CommandHandler = (ctx: CommandContext, args?: unknown) => void | Promise<void>
+type CommandHandler = (ctx: CommandContext, args?: unknown) => unknown
 
 function commandsApi({ extensionId, deps, disposable }: ApiContext): ExtensionAPI['commands'] {
   return {

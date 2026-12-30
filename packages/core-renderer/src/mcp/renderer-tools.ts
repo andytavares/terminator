@@ -51,8 +51,6 @@ const HANDLERS: ToolHandlers = {
   list_environments: ({ all }) => listEnvironments(all === true),
   run_quick_action: ({ id }, actions) => runQuickAction(actions, id, false),
   run_destructive_quick_action: ({ id }, actions) => runQuickAction(actions, id, true),
-  run_extension_command: (args) => runExtensionCommand(args, false),
-  run_destructive_extension_command: (args) => runExtensionCommand(args, true),
 }
 
 /** Runs one call from main and always answers it, with the result or a plain-words error. */
@@ -217,47 +215,25 @@ interface Mark {
   destructive: boolean
 }
 
-/** Refuses a target whose mark differs from the tool's, naming the tool that fits it:
- * `run_<kind>` or `run_destructive_<kind>`. */
-function checkMark(
-  target: Mark,
-  viaDestructive: boolean,
-  kind: 'quick_action' | 'extension_command'
-): void {
+/** Refuses a target whose mark differs from the tool's, naming the tool that fits it. */
+function checkMark(target: Mark, viaDestructive: boolean): void {
   if (target.destructive && !viaDestructive)
     throw new Error(
-      `${target.label} closes or deletes something. Run it with run_destructive_${kind}.`
+      `${target.label} closes or deletes something. Run it with run_destructive_quick_action.`
     )
   if (!target.destructive && viaDestructive)
-    throw new Error(`${target.label} does not close or delete anything. Run it with run_${kind}.`)
+    throw new Error(
+      `${target.label} does not close or delete anything. Run it with run_quick_action.`
+    )
 }
 
 async function runQuickAction(actions: QuickAction[], id: string, viaDestructive: boolean) {
   const action = actions.find((a) => a.id === id)
   if (!action) throw new Error(`No quick action has the id ${id}. list_quick_actions lists them.`)
   const mark = { label: action.label, destructive: action.destructive === true }
-  checkMark(mark, viaDestructive, 'quick_action')
+  checkMark(mark, viaDestructive)
   if (action.disabledReason)
     throw new Error(`${action.label} cannot run now: ${action.disabledReason}.`)
   await action.run()
   return { ran: id }
-}
-
-async function runExtensionCommand(
-  args: ToolArgs<'run_extension_command'>,
-  viaDestructive: boolean
-) {
-  const { command } = args
-  const { extension } = window.electronAPI
-  if (!(await extension.hasCommand(command)))
-    throw new Error(
-      `No running extension has the command ${command}. list_extension_commands lists them.`
-    )
-  // shortcut: a command that takes args is in no list, so its mark reads as not destructive;
-  // check `destructive` in main's registry instead once such a command deletes anything.
-  const listed = (await extension.getCommands()).commands.find((c) => c.key === command)
-  const mark = { label: listed?.label ?? command, destructive: listed?.destructive === true }
-  checkMark(mark, viaDestructive, 'extension_command')
-  extension.executeCommand(command, { projectId: null, sessionId: null, repoRoot: null }, args.args)
-  return { ran: command }
 }

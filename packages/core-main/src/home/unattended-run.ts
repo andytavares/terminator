@@ -5,6 +5,7 @@ import { hasEnvironmentSpec } from '../environments/spec.js'
 import type { UnattendedLaunch } from '../../../core-shared/src/schemas/schedules.schema.js'
 import { mcpToolSpecs } from '../../../core-shared/src/electron-api/manifest.js'
 import { RENDERER_TOOLS } from '../../../core-shared/src/mcp/renderer-tools.js'
+import { DESTRUCTIVE_COMMAND_TOOL } from '../mcp/extension-command-tools.js'
 
 // A scheduled run starts in auto mode: no routine prompts, and a classifier blocks risky calls.
 // Explicit ask rules still prompt, so destructive commands keep asking
@@ -21,6 +22,7 @@ const destructiveTerminatorTools = (server: string): string[] =>
       .filter(([, tool]) => 'destructive' in tool)
       .map(([name]) => name),
     'install_update',
+    DESTRUCTIVE_COMMAND_TOOL,
   ].map((tool) => `mcp__${server}__${tool}`)
 
 const DESTRUCTIVE_COMMANDS = [
