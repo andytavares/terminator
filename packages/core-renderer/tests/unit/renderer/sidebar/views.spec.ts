@@ -102,6 +102,34 @@ describe('built-in views', () => {
   })
 })
 
+describe('the default sort', () => {
+  it.each(BUILT_IN_VIEWS.map((v) => v.id))('sorts the %s view by status', (id) => {
+    expect(loadViews().find((v) => v.id === id)!.sortBy).toBe('status')
+  })
+
+  it('lists the branch waiting on you first when nothing is stored', () => {
+    const everything = loadViews().find((v) => v.id === 'everything')!
+    const { groups } = buildBranchRows({ sessions, projects, workspaces: [repo] }, everything, {
+      now: NOW,
+      staleAfterMs: STALE_AFTER,
+    })
+    expect(groups[0].branches.map((b) => b.projectId)).toEqual([
+      'waiting',
+      'working',
+      'idle',
+      'quiet',
+    ])
+  })
+
+  it.each(['manual', 'recent', 'oldest', 'name'] as const)(
+    'keeps a sort changed to %s across a reload',
+    (sortBy) => {
+      saveViews(loadViews().map((v) => (v.id === 'everything' ? { ...v, sortBy } : v)))
+      expect(loadViews().find((v) => v.id === 'everything')!.sortBy).toBe(sortBy)
+    }
+  )
+})
+
 describe('loadViews', () => {
   it('returns the built-ins when nothing is stored', () => {
     expect(loadViews().map((v) => v.id)).toEqual(BUILT_IN_VIEWS.map((v) => v.id))
@@ -275,7 +303,7 @@ describe('a preference naming a retired option (VW-1) — falls back when the st
       VIEWS_STORAGE_KEY,
       JSON.stringify({ custom: [], overrides: { everything: { sortBy: 'nonsense' } } })
     )
-    expect(loadViews().find((v) => v.id === 'everything')!.sortBy).toBe('manual')
+    expect(loadViews().find((v) => v.id === 'everything')!.sortBy).toBe('status')
   })
 
   it.each(['none', 'task'])('keeps a valid stored grouping of %s across a reload', (groupBy) => {

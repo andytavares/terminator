@@ -20,7 +20,7 @@ export const BUILT_IN_VIEWS: SessionView[] = [
     // grouping nests its projects, so nothing the project grouping offers is
     // lost by defaulting here.
     groupBy: 'workspace',
-    sortBy: 'manual',
+    sortBy: 'status',
     filters: {},
     builtIn: true,
   },
@@ -33,7 +33,7 @@ export const BUILT_IN_VIEWS: SessionView[] = [
     // grouping is one level rather than five, so the repo grouping is the
     // useful one. A branch is kept when any of its terminals is waiting.
     groupBy: 'workspace',
-    sortBy: 'recent',
+    sortBy: 'status',
     filters: { states: ['awaiting-input'] },
     builtIn: true,
   },
@@ -41,7 +41,7 @@ export const BUILT_IN_VIEWS: SessionView[] = [
     id: 'active',
     name: 'Active',
     groupBy: 'workspace',
-    sortBy: 'recent',
+    sortBy: 'status',
     filters: { states: ['working'] },
     builtIn: true,
   },
@@ -49,7 +49,7 @@ export const BUILT_IN_VIEWS: SessionView[] = [
     id: 'stale',
     name: 'Stale',
     groupBy: 'workspace',
-    sortBy: 'oldest',
+    sortBy: 'status',
     filters: { staleOnly: true },
     builtIn: true,
   },
