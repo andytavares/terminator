@@ -1034,7 +1034,10 @@ export const ELECTRON_API_MANIFEST = [
     mcp: false,
     signature:
       signature<
-        (key: string, args?: unknown) => Promise<{ ok: true } | { ok: false; reason: string }>
+        (
+          key: string,
+          args?: unknown
+        ) => Promise<{ ok: true; result?: unknown } | { ok: false; reason: string }>
       >(),
     toPayload: (key, args) => ({ key, args }),
     extensionView: 'only',

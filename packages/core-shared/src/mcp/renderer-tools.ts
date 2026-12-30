@@ -4,11 +4,6 @@ import { z } from 'zod'
 // quick actions. Main pushes an McpCall over `mcp:call`; the renderer answers over `mcp:answer`
 // with the same id. A plain tool refuses destructive targets and names its destructive twin.
 
-const ExtensionCommandInput = z.object({
-  command: z.string().min(1),
-  args: z.record(z.string(), z.unknown()).optional(),
-})
-
 export const RENDERER_TOOLS = {
   start_work: {
     description:
@@ -59,15 +54,6 @@ export const RENDERER_TOOLS = {
   run_destructive_quick_action: {
     description: 'Runs a quick action that closes or deletes something.',
     input: z.object({ id: z.string().min(1) }),
-    destructive: true,
-  },
-  run_extension_command: {
-    description: 'Runs an extension command that does not close or delete anything.',
-    input: ExtensionCommandInput,
-  },
-  run_destructive_extension_command: {
-    description: 'Runs an extension command that closes or deletes something.',
-    input: ExtensionCommandInput,
     destructive: true,
   },
 } as const satisfies Record<

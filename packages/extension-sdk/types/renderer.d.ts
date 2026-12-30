@@ -158,7 +158,10 @@ export interface ElectronAPI {
      * command does not exist or its extension is disabled, so the caller can
      * fall back; 'invalid-args: …' and 'failed: …' otherwise.
      */
-    runCommand(key: string, args?: unknown): Promise<{ ok: true } | { ok: false; reason: string }>
+    runCommand(
+      key: string,
+      args?: unknown
+    ): Promise<{ ok: true; result?: unknown } | { ok: false; reason: string }>
     /** Whether a command is registered, by full id: `<extensionId>.command.<id>`. */
     hasCommand(key: string): Promise<boolean>
   }

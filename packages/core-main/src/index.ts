@@ -82,6 +82,7 @@ import { mcpSocketPath } from '../../core-shared/src/mcp/socket-path.js'
 import { moveSessionTool } from './mcp/move-session.js'
 import { registerRendererTools, rendererTools } from './mcp/renderer-tools.js'
 import { appTools } from './mcp/app-tools.js'
+import { extensionCommandTools } from './mcp/extension-command-tools.js'
 import { registerWithClaude } from './mcp/registration.js'
 import { registerClaudeCodeHandlers } from './ipc/claude-code.ipc.js'
 import { registerTermctlHandlers } from './ipc/termctl.ipc.js'
@@ -126,6 +127,8 @@ import {
   getPanelMenuItemId,
   setMenuRebuildCallback,
   type ExtensionAPIDeps,
+  executeExtensionCommand,
+  findExtensionCommand,
 } from './extensions/api.js'
 
 // All IPC channel registration goes through channel-registrar.ts (core) or
@@ -545,6 +548,7 @@ function mcpProviders(): ToolProvider[] {
     alertTool,
     rendererTools,
     updateTools,
+    extensionCommandTools({ find: findExtensionCommand, execute: executeExtensionCommand }),
     moveSessionTool,
     environmentTools(environmentService()),
     handoffTools({ store: handoffStore(), placeOf: handoffPlace, announce: announceHandoff }),

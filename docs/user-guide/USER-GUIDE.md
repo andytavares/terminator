@@ -704,7 +704,11 @@ Examples of what Claude can do:
 - Open a terminal tab in a folder, and run a command in it: `open_terminal`.
 - Show a session, or move it into its own window: `open_session`, `open_in_window`.
 - List and run quick actions: `list_quick_actions`, `run_quick_action`.
-- Run an extension command: `run_extension_command`.
+- Run an extension command and read what it returned: `run_extension_command`.
+- Add, list and complete Vault tasks, through `run_extension_command`:
+  - `terminator.task-vault.command.task-vault:add-task` with `{ text }` puts a task on today's log.
+  - `terminator.task-vault.command.task-vault:list-tasks` answers the unfinished tasks. Pass `{ closedSince: "2026-12-29" }` to add the ones finished or cancelled since that day.
+  - `terminator.task-vault.command.task-vault:complete-task` with `{ taskId }` completes one.
 - Work with workspaces, branches, worktrees, tasks, agents, scheduled runs and the issue tracker, for example `list_workspaces`, `create_worktree`, `create_task` and `create_schedule`.
 - Check for an update and restart into it: `check_for_update`, `install_update`.
 - Show the Terminator window: `show_window`.
@@ -1273,6 +1277,8 @@ Press **`Cmd+Shift+Space`** from anywhere to open the capture dialog. Type in th
 ```
 Task text… @project #area +context due:YYYY-MM-DD
 ```
+
+A web address stays in the task as you typed it, and nothing in it is read as a tag. The same holds when you edit a task.
 
 Press `Enter` to save or `Esc` to dismiss.
 

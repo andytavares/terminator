@@ -54,7 +54,11 @@ describe('writeUnattendedFiles, Terminator MCP tools', () => {
     const tools = [...manifest.map((spec) => spec.tool), ...renderer.map(([name]) => name)]
     expect(manifest.length).toBeGreaterThan(0)
     expect(settings.permissions.ask).toEqual(
-      expect.arrayContaining([...tools, 'install_update'].map((tool) => `mcp__terminator__${tool}`))
+      expect.arrayContaining(
+        [...tools, 'install_update', 'run_destructive_extension_command'].map(
+          (tool) => `mcp__terminator__${tool}`
+        )
+      )
     )
   })
 })

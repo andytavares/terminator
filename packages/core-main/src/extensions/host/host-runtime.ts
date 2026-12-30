@@ -113,7 +113,7 @@ export class HostRuntime {
     return dispatchChannel(spec, payload)
   }
 
-  private async runCommand(key: string, context: CommandContext, args: unknown): Promise<void> {
+  private async runCommand(key: string, context: CommandContext, args: unknown): Promise<unknown> {
     const command = this.commands.get(key)
     if (!command) throw new Error(`No extension command "${key}"`)
     const schema = command.contribution.args

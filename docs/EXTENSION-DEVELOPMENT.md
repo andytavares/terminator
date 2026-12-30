@@ -317,7 +317,7 @@ if (!result.ok && result.reason === 'not-registered') {
 await window.electronAPI.extension.hasCommand(key) // boolean
 ```
 
-`runCommand` resolves `{ ok: true }` or `{ ok: false, reason }`. `reason` is `'not-registered'`, `'invalid-args: …'` or `'failed: …'`. The remote bridge cannot reach it.
+`runCommand` resolves `{ ok: true, result }` or `{ ok: false, reason }`. `result` is what the handler returned, so return plain data. `reason` is `'not-registered'`, `'invalid-args: …'` or `'failed: …'`. The remote bridge cannot reach it.
 
 ### Watching a folder for changes
 
@@ -750,6 +750,8 @@ api.commands.register(
 A command that the manifest's `contributes.commands` declares but the backend never registers shows dimmed with "Extension did not register this command". The manifest only reserves the row.
 
 Set `destructive: true` on a command that closes, clears or deletes something. The Terminator MCP server then runs it only through `run_destructive_extension_command`, which asks the person every time. `run_extension_command` refuses it.
+
+An agent that runs a command through `run_extension_command` gets back what the handler returned, or the reason it failed.
 
 A command can declare a zod schema for `args`. A view runs such a command by id (see [Running another extension's command](#running-another-extensions-command)). The core validates the arguments before the handler runs. The panel lists only commands without `args`.
 

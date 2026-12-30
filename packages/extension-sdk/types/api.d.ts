@@ -646,9 +646,11 @@ export interface ExtensionAPI {
     addViewMenuItem(item: NativeMenuItemContribution): Disposable
   }
   commands: {
+    /** What the handler returns goes back to the caller of `runCommand` and to an agent that runs
+     * the command over MCP, so it must be plain data. */
     register(
       command: CommandContribution,
-      handler: (ctx: CommandContext, args?: never) => void | Promise<void>
+      handler: (ctx: CommandContext, args?: never) => unknown
     ): Disposable
   }
   ipc: {

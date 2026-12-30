@@ -162,7 +162,7 @@ export class ExtensionApiServer {
       contribution,
       async (context, args) => {
         const run: CommandRun = { extensionId, commandId: command.id, context, args }
-        await this.endpoint.request('command.run', run)
+        return this.endpoint.request('command.run', run)
       }
     )
     this.keep(extensionId, handleId, registration)
