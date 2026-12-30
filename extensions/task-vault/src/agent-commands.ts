@@ -3,7 +3,7 @@ import type { Disposable, ExtensionAPI, ExtensionDB } from '@terminator/extensio
 import { completeTask } from './ipc/vault-task-state.js'
 import { indexUpdated, nowIso } from './ipc/vault-shared.js'
 import { CompleteTaskRequestSchema } from './schemas/vault.schema.js'
-import { today } from './vault/clock.js'
+import { startOfLocalDay, storedInstant, today } from './vault/clock.js'
 import { randomUUID } from './vault/db.js'
 import { insertTask } from './vault/task-repository.js'
 
@@ -12,8 +12,8 @@ import { insertTask } from './vault/task-repository.js'
 const AddArgs = z.object({ text: z.string().trim().min(1) })
 const ListArgs = z.object({ closedSince: z.iso.date().optional() })
 
-/** Adds a task to today's log. The text stays as given: reading tags from it would drop every
- * link and `#` reference an agent writes. */
+/** Adds a task to today's log. The text stays as given: reading tags from it would drop the
+ * `@` names and `#` references an agent writes. */
 async function addTask(db: ExtensionDB, { text }: z.infer<typeof AddArgs>) {
   const id = randomUUID()
   const now = nowIso()
@@ -41,7 +41,7 @@ async function listTasks(db: ExtensionDB, { closedSince }: z.infer<typeof ListAr
               OR (status IN ('done','cancelled') AND updated_at >= ?))
        ORDER BY created_at`,
     // Later than any stored instant, so no closed task matches when no date is given.
-    [closedSince ?? '9999']
+    [closedSince ? storedInstant(startOfLocalDay(closedSince)) : '9999']
   )
   return { tasks }
 }

@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CommandContribution, ExtensionAPI, ExtensionDB } from '@terminator/extension-sdk'
 import { registerAgentCommands } from '../../src/agent-commands'
 import { today } from '../../src/vault/clock'
 import { partialFake } from '../../../../packages/test-support/src/fakes'
+import { restoreLocalClock, setLocalClock } from '../support/clock'
 import { createVaultDb, seedTask, selectTaskRow } from '../support/vault-db'
 
 type Handler = (context: unknown, args: unknown) => Promise<unknown>
@@ -21,6 +22,8 @@ beforeEach(async () => {
     partialFake<ExtensionAPI>({ db, commands: partialFake<ExtensionAPI['commands']>({ register }) })
   )
 })
+
+afterEach(restoreLocalClock)
 
 /** Runs a command as the core does: its schema reads the args first. */
 async function run<T>(id: string, args: unknown): Promise<T> {
@@ -71,6 +74,14 @@ describe('task-vault:list-tasks', () => {
       ['done', 'done'],
       ['off', 'cancelled'],
     ])
+  })
+
+  it("starts closedSince at local midnight, not at UTC's", async () => {
+    setLocalClock('Pacific/Auckland', '2026-01-10T00:00:00.000Z')
+    await seedTask(db, { id: 'before', status: 'done', updatedAt: '2026-01-09T10:59:59.999Z' })
+    await seedTask(db, { id: 'morning', status: 'done', updatedAt: '2026-01-09T19:00:00.000Z' })
+    const { tasks } = await list({ closedSince: '2026-01-10' })
+    expect(tasks.map((task) => task.id)).toEqual(['morning'])
   })
 })
 

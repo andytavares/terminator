@@ -22,6 +22,11 @@ export function today(): string {
   return zonedNow().toPlainDate().toString()
 }
 
+/** Midnight, in the machine's time zone, at the start of a YYYY-MM-DD date. */
+export function startOfLocalDay(date: string): Temporal.ZonedDateTime {
+  return Temporal.PlainDate.from(date).toZonedDateTime(systemTimeZone())
+}
+
 /** An instant as created_at and updated_at hold it: what Date.toISOString() writes. */
 export function storedInstant(at: Temporal.ZonedDateTime): string {
   return at.toInstant().toString({ fractionalSecondDigits: 3 })
