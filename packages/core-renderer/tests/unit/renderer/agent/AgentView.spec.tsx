@@ -552,69 +552,169 @@ describe('AgentView working rows as tool calls arrive', () => {
   })
 })
 
-/** A turn running at 4s on a fake clock, so the sign's quiet time can be moved on. */
+/** A turn that began with its prompt at 1s and is running at 4s, on a fake clock. */
 const runningTurnAt4s = (): void => {
   vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
   vi.setSystemTime(4_000)
-  useSessionStore.getState().setAgentTurn('agent-1', true)
+  useSessionStore.getState().setAgentTurn('agent-1', true, 1_000)
 }
 
-describe('AgentView working sign', () => {
+const runningBar = () => within(screen.getByRole('group', { name: 'Agent status' }))
+const noRunningBar = () => screen.queryByRole('group', { name: 'Agent status' })
+
+describe('AgentView running bar', () => {
   beforeEach(runningTurnAt4s)
   afterEach(() => vi.useRealTimers())
 
-  it('turns while updates keep arriving', async () => {
-    agents.history.mockResolvedValue(workedTurn())
+  it('says Running, the current step, the step count and the time, outside the log', async () => {
+    agents.history.mockResolvedValue(runningTurn())
     await mountView()
-    expect(screen.getByRole('img', { name: 'Still working' })).toBeTruthy()
+    expect(runningBar().getByText('Running')).toBeTruthy()
+    expect(runningBar().getByText('Read b.ts')).toBeTruthy()
+    expect(runningBar().getByText('2 steps')).toBeTruthy()
+    expect(runningBar().getByText('3s')).toBeTruthy()
+    expect(within(screen.getByRole('log')).queryByText('Running')).toBeNull()
   })
 
-  it('stops and says how long it has been quiet after a minute with no update', async () => {
+  it('shows the text of a running command', async () => {
+    const command: AgentUpdate = {
+      ...readCall('c', 'in_progress'),
+      title: 'npm test',
+      kind: 'execute',
+      rawInput: { command: 'npm test', description: 'Run the tests' },
+    }
+    agents.history.mockResolvedValue({
+      data: [text('user_message_chunk', 'Test it'), command],
+      at: [1_000, 2_000],
+    })
+    await mountView()
+    expect(runningBar().getByText('npm test')).toBeTruthy()
+  })
+})
+
+describe('AgentView running bar as time passes', () => {
+  beforeEach(runningTurnAt4s)
+  afterEach(() => vi.useRealTimers())
+
+  it('counts up every second', async () => {
+    agents.history.mockResolvedValue(runningTurn())
+    await mountView()
+    await act(async () => vi.advanceTimersByTime(2_000))
+    expect(runningBar().getByText('5s')).toBeTruthy()
+  })
+
+  it('shows before the first tool call, while the agent only thinks', async () => {
+    agents.history.mockResolvedValue({ data: [text('user_message_chunk', 'Hi')], at: [1_000] })
+    await mountView()
+    expect(runningBar().getByText('Running')).toBeTruthy()
+    expect(runningBar().queryByText(/step/)).toBeNull()
+  })
+})
+
+describe('AgentView running bar, where it counts from', () => {
+  beforeEach(runningTurnAt4s)
+  afterEach(() => vi.useRealTimers())
+
+  it('restarts at a message steered into the turn', async () => {
+    const { data, at } = runningTurn()
+    const steered = [text('user_message_chunk', 'Use b.ts'), readCall('c', 'in_progress')]
+    agents.history.mockResolvedValue({ data: [...data, ...steered], at: [...at, 3_600, 3_800] })
+    await mountView()
+    expect(runningBar().getByText('1 step')).toBeTruthy()
+    await act(async () => vi.advanceTimersByTime(3_600))
+    expect(runningBar().getByText('3s')).toBeTruthy()
+  })
+
+  it('counts a turn the agent started on its own from its start, not from the old prompt', async () => {
+    const { setAgentTurn } = useSessionStore.getState()
+    setAgentTurn('agent-1', false, 4_000)
+    vi.setSystemTime(600_000)
+    setAgentTurn('agent-1', true, 600_000)
+    const { data, at } = workedTurn()
+    agents.history.mockResolvedValue({
+      data: [...data, readCall('c', 'in_progress')],
+      at: [...at, 601_000],
+    })
+    await mountView()
+    await act(async () => vi.advanceTimersByTime(2_000))
+    expect(runningBar().getByText('1 step')).toBeTruthy()
+    expect(runningBar().getByText('2s')).toBeTruthy()
+  })
+})
+
+describe('AgentView running bar when the agent goes quiet', () => {
+  beforeEach(runningTurnAt4s)
+  afterEach(() => vi.useRealTimers())
+
+  it('still says Running, and for how long nothing arrived, after a minute', async () => {
     agents.history.mockResolvedValue(workedTurn())
     await mountView()
+    expect(runningBar().queryByText(/quiet for/)).toBeNull()
     await act(async () => vi.advanceTimersByTime(120_000))
-    expect(screen.queryByRole('img', { name: 'Still working' })).toBeNull()
-    expect(screen.getByText('quiet for 2m 0s')).toBeTruthy()
+    expect(runningBar().getByText('Running')).toBeTruthy()
+    expect(runningBar().getByRole('img', { name: 'Still working' })).toBeTruthy()
+    expect(runningBar().getByText('quiet for 2m 0s')).toBeTruthy()
+  })
+})
+
+describe('AgentView running bar, where the quiet time counts from', () => {
+  beforeEach(runningTurnAt4s)
+  afterEach(() => vi.useRealTimers())
+
+  it('is not quiet at the start of a turn the agent starts long after its last update', async () => {
+    const { setAgentTurn } = useSessionStore.getState()
+    setAgentTurn('agent-1', false, 4_000)
+    vi.setSystemTime(600_000)
+    setAgentTurn('agent-1', true, 600_000)
+    agents.history.mockResolvedValue(workedTurn())
+    await mountView()
+    expect(runningBar().queryByText(/quiet for/)).toBeNull()
   })
 
-  it('turns again when an update arrives', async () => {
+  it('is not quiet right after an ask that waited long is answered', async () => {
+    agents.openAsks.mockResolvedValue({ data: [ask] })
+    agents.history.mockResolvedValue(runningTurn())
+    await mountView()
+    await act(async () => vi.advanceTimersByTime(600_000))
+    act(() => settled.deliver({ sessionId: 'agent-1', requestId: ask.requestId }))
+    expect(runningBar().getByText('Running')).toBeTruthy()
+    expect(runningBar().queryByText(/quiet for/)).toBeNull()
+  })
+
+  it('drops the quiet time when an update arrives', async () => {
     agents.history.mockResolvedValue(workedTurn())
     await mountView()
     await act(async () => vi.advanceTimersByTime(120_000))
     const at = Date.now()
     act(() => updates.deliver({ sessionId: 'agent-1', update: readCall('c'), position: 5, at }))
-    expect(screen.getByRole('img', { name: 'Still working' })).toBeTruthy()
+    expect(runningBar().queryByText(/quiet for/)).toBeNull()
   })
 })
 
-describe('AgentView working sign while an ask waits', () => {
-  beforeEach(runningTurnAt4s)
-  afterEach(() => vi.useRealTimers())
+describe('AgentView without the running bar', () => {
+  beforeEach(() => useSessionStore.getState().setAgentTurn('agent-1', true))
 
-  it('never says quiet', async () => {
+  it('leaves the place to an open ask', async () => {
     agents.openAsks.mockResolvedValue({ data: [ask] })
     agents.history.mockResolvedValue(runningTurn())
     await mountView()
-    await act(async () => vi.advanceTimersByTime(120_000))
-    expect(screen.queryByText(/quiet for/)).toBeNull()
-  })
-})
-
-describe('AgentView working sign, start and end of a turn', () => {
-  beforeEach(runningTurnAt4s)
-  afterEach(() => vi.useRealTimers())
-
-  it('shows before the first tool call, while the agent only thinks', async () => {
-    agents.history.mockResolvedValue({ data: [text('user_message_chunk', 'Hi')], at: [3_900] })
-    await mountView()
-    expect(screen.getByRole('img', { name: 'Still working' })).toBeTruthy()
+    expect(noRunningBar()).toBeNull()
   })
 
-  it('is gone once the turn ends', async () => {
-    useSessionStore.getState().setAgentTurn('agent-1', false)
+  it('takes the bar away when the turn ends', async () => {
     agents.history.mockResolvedValue(workedTurn())
     await mountView()
-    expect(screen.queryByRole('img', { name: 'Still working' })).toBeNull()
+    expect(noRunningBar()).toBeTruthy()
+    act(() => useSessionStore.getState().setAgentTurn('agent-1', false))
+    expect(noRunningBar()).toBeNull()
+  })
+
+  it('takes the bar away when the agent exits', async () => {
+    agents.history.mockResolvedValue(runningTurn())
+    await mountView()
+    expect(noRunningBar()).toBeTruthy()
+    act(() => ends.deliver({ sessionId: 'agent-1', exitCode: 1 }))
+    expect(noRunningBar()).toBeNull()
   })
 })
 
@@ -671,13 +771,6 @@ describe('AgentView fold line', () => {
 
 describe('AgentView turn state while the agent runs', () => {
   beforeEach(() => useSessionStore.getState().setAgentTurn('agent-1', true))
-
-  it('says Running and names the step happening now', async () => {
-    agents.history.mockResolvedValue(runningTurn())
-    await mountView()
-    expect(screen.getByText('Running')).toBeTruthy()
-    expect(screen.getByText('Read b.ts')).toBeTruthy()
-  })
 
   it('says Needs you, not Running, while an ask waits on one of its steps', async () => {
     agents.openAsks.mockResolvedValue({ data: [{ ...ask, toolCallId: 'b' }] })

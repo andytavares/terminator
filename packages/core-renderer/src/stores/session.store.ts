@@ -716,9 +716,13 @@ function agentTurnSlice(set: SetSessions): Slice<'setAgentTurn' | 'restoreAgentT
       }),
     setAgentTurn: (sessionId, inTurn, now = Date.now()) =>
       set((s) => {
-        const ended = !inTurn && s.sessions.get(sessionId)?.agentTurn === true
-        const patch = ended ? { agentTurn: inTurn, agentTurnEndedAt: now } : { agentTurn: inTurn }
-        return patchSession(s, sessionId, patch) ?? s
+        if (s.sessions.get(sessionId)?.agentTurn === inTurn) return s
+        const started = { agentTurn: inTurn, agentTurnStartedAt: now }
+        const wasInTurn = s.sessions.get(sessionId)?.agentTurn === true
+        const ended = wasInTurn
+          ? { agentTurn: inTurn, agentTurnEndedAt: now }
+          : { agentTurn: inTurn }
+        return patchSession(s, sessionId, inTurn ? started : ended) ?? s
       }),
   }
 }

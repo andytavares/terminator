@@ -6,7 +6,6 @@ import {
   ChevronDown,
   ChevronRight,
   CircleAlert,
-  CircleDot,
   CircleSlash,
   CircleStop,
   CircleX,
@@ -83,7 +82,7 @@ import { SentImages } from './SentImages'
 import { openLinkExternally } from '../home/thread-actions'
 import { recordUse } from '../../usage/record'
 import { shortDuration } from './duration'
-import { WaitingSign, WorkingSign } from './working-sign'
+import { QuietSign, WaitingSign } from './working-sign'
 import { useNow } from '../session/useNow'
 import { ResumeButton } from '../session/ResumeButton'
 import { useSessionFacts } from '../session/useSessionFacts'
@@ -845,15 +844,17 @@ function WorkSteps({ steps, at }: { steps: Step[]; at: StepPlace }): React.JSX.E
   )
 }
 
-const STATE_ICON: Record<TurnState, LucideIcon> = {
-  running: CircleDot,
+/** The states a turn says itself; the running bar says the running one. */
+type SaidState = Exclude<TurnState, 'running'>
+
+const STATE_ICON: Record<SaidState, LucideIcon> = {
   'needs-you': CircleAlert,
   done: Check,
   failed: CircleX,
 }
 
 interface StateLineProps {
-  state: TurnState
+  state: SaidState
   /** Coloured with the state, beside its icon. */
   word?: string
   /** Plain text after the word. */
@@ -886,26 +887,68 @@ function currentStep(turn: Turn): ToolEntry | null {
   return last && (status === 'in_progress' || status === 'pending') ? last : null
 }
 
-interface RunningLineProps {
-  turn: Turn
-  cwd: string
-  updatedAt: number | null
-  asks: AgentAsk[]
+/** What the running step does: a command's own text, else "Read src/server.ts". */
+const nowDoing = (step: ToolEntry, cwd: string): string =>
+  step.toolKind === 'execute' && step.detail !== null ? step.detail : stepName(step, cwd)
+
+/** The latest of the times that are known. */
+function latestOf(...times: Array<number | null | undefined>): number | null {
+  const known = times.filter((at) => typeof at === 'number')
+  return known.length === 0 ? null : Math.max(...known)
 }
 
-/** "Running · Read src/server.ts", the working sign, and how long the turn has run. */
-function RunningLine({ turn, cwd, updatedAt, asks }: RunningLineProps): React.JSX.Element {
-  const now = useNow(CLOCK_MS)
-  const step = currentStep(turn)
-  const startedAt = isPrompt(turn.entries[0]) ? turn.entries[0].at : null
+interface RunningBarProps {
+  sessionId: string
+  transcript: Transcript
+  answeredAt: number | null
+  cwd: string
+}
+
+/** The step running now, the steps taken, and since when the agent works and shows nothing new. */
+function useRunningWork({ sessionId, transcript, answeredAt }: Omit<RunningBarProps, 'cwd'>) {
+  const turnStartedAt = useSessionStore((s) => s.sessions.get(sessionId)?.agentTurnStartedAt)
+  const turn = lastTurnOf(transcript.entries)
+  const [first] = turn.entries
+  // A steered message restarts the count, and so does a turn the agent starts on its own.
+  const startedAt = latestOf(isPrompt(first) ? first.at : null, turnStartedAt)
+  return {
+    step: currentStep(turn),
+    steps: toolsOf(turn).filter((tool) => tool.at >= (startedAt ?? 0)).length,
+    startedAt,
+    quietSince: latestOf(transcript.updatedAt, turnStartedAt, answeredAt),
+  }
+}
+
+/** Docked above the composer while the agent works: what it does now, how many steps it took, and
+ *  for how long. The log scrolls and this does not, so a long turn never looks frozen. */
+function RunningBar({ cwd, ...session }: RunningBarProps): React.JSX.Element {
+  const { step, steps, startedAt, quietSince } = useRunningWork(session)
   return (
-    <StateLine state="running" word="Running" text={step && stepName(step, cwd)}>
-      <WorkingSign updatedAt={updatedAt} asking={asks.length > 0} />
-      {startedAt !== null && (
-        <span className="agent-turn__clock">{shortDuration(Math.max(0, now - startedAt))}</span>
-      )}
-    </StateLine>
+    <div className="agent-running" role="group" aria-label="Agent status">
+      <div className="agent-running__bar">
+        <b className="agent-running__word">
+          <LoaderCircle role="img" aria-label="Still working" className="tmui-spin" />
+          Running
+        </b>
+        {step && <span className="agent-turn__now">{nowDoing(step, cwd)}</span>}
+        <span className="agent-running__facts">
+          <QuietSign since={quietSince} />
+          {steps > 0 && <span>{`${steps} ${plural(steps, 'step')}`}</span>}
+          {startedAt !== null && <Clock since={startedAt} />}
+        </span>
+      </div>
+    </div>
   )
+}
+
+function Clock({ since }: { since: number }): React.JSX.Element {
+  const now = useNow(CLOCK_MS)
+  return <span className="agent-running__clock">{shortDuration(Math.max(0, now - since))}</span>
+}
+
+function lastTurnOf(entries: TranscriptEntry[]): Turn {
+  const turns = splitTurns(entries)
+  return turns[turns.length - 1] ?? { entries: [], changes: [], workedMs: null }
 }
 
 const CLOCK_MS = 1_000
@@ -1080,7 +1123,6 @@ function TurnView(props: TurnViewProps) {
         </div>
       )}
       <div className="agent-turn__body" data-state={state}>
-        {state === 'running' && <RunningLine {...props} />}
         {state === 'needs-you' && <NeedsYouLine {...props} />}
         <TurnParts parts={parts} source={source} {...props} />
         {turn.changes.length > 0 && <ChangesCard turn={turn} cwd={cwd} />}
@@ -1211,7 +1253,6 @@ interface AskDockProps {
 function AskDock({ sessionId, asks, mayFocus }: AskDockProps) {
   const { agents } = window.electronAPI
   const workspace = useWorkspaceName(sessionId)
-  if (asks.length === 0) return null
   return (
     <div className="agent-view__dock">
       {asks.map((ask) =>
@@ -1383,8 +1424,17 @@ function ViewTop({ sessionId, controls }: { sessionId: string; controls: FindCon
   )
 }
 
+type DockProps = AskDockProps & RunningBarProps & { running: boolean; exited: AgentExit | null }
+
+/** Between the transcript and the composer: what the agent asks, else that it runs. */
+function Dock({ asks, mayFocus, running, exited, ...bar }: DockProps): React.JSX.Element | null {
+  if (asks.length > 0) return <AskDock sessionId={bar.sessionId} asks={asks} mayFocus={mayFocus} />
+  return running && !exited ? <RunningBar {...bar} /> : null
+}
+
 export function AgentView({ sessionId }: { sessionId: string }): React.JSX.Element {
-  const { transcript, asks, exited } = useAgentTranscript(sessionId)
+  const agent = useAgentTranscript(sessionId)
+  const { transcript, asks, exited } = agent
   const { running, cwd, worktree } = useTabPlace(sessionId)
   const controls = useFind()
   useEffect(() => recordUse('core.agent.view', 'shown'), [sessionId])
@@ -1403,10 +1453,9 @@ export function AgentView({ sessionId }: { sessionId: string }): React.JSX.Eleme
         <TranscriptLog {...transcriptProps} exited={!!exited} onMatchCount={controls.setTotal} />
         <CiteLayer log={log} tabId={sessionId} />
         <ChatGreeting sessionId={sessionId} transcript={transcript} onPick={onFill} />
-        <AskDock sessionId={sessionId} asks={asks} mayFocus={mayFocus} />
+        <Dock {...agent} {...{ sessionId, mayFocus, running, cwd }} />
         <ComposerOrExit
-          {...{ sessionId, running, exited, transcript, marks, worktree, composer, onFill }}
-          asking={asks.length > 0}
+          {...{ sessionId, running, exited, transcript, marks, worktree, composer, onFill, asks }}
         />
       </div>
       <ContextRail {...{ sessionId, transcript, cwd, running }} />
@@ -1421,7 +1470,7 @@ interface ComposerOrExitProps {
   transcript: Transcript
   marks: Pick<TranscriptMarks, 'onShowSource'>
   worktree: string | null
-  asking: boolean
+  asks: AgentAsk[]
   composer: React.Ref<ComposerHandle>
   onFill: (text: string) => void
 }
@@ -1449,7 +1498,7 @@ function ComposerOrExit({ composer, ...props }: ComposerOrExitProps): React.JSX.
         </>
       }
       context={<AgentEnvironmentLine worktree={props.worktree} onSetUp={setUp} />}
-      placeholder={props.asking ? 'Or tell the agent what to do instead' : undefined}
+      placeholder={props.asks.length > 0 ? 'Or tell the agent what to do instead' : undefined}
     />
   )
 }

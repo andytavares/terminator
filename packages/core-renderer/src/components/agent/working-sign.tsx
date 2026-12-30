@@ -1,5 +1,4 @@
 import React from 'react'
-import { LoaderCircle } from 'lucide-react'
 import { useNow } from '../session/useNow'
 import { shortDuration } from './duration'
 
@@ -7,21 +6,12 @@ import { shortDuration } from './duration'
 const QUIET_MS = 60_000
 const REFRESH_MS = 5_000
 
-interface WorkingSignProps {
-  updatedAt: number | null
-  /** An ask is open: the agent waits on a person, which is not silence. */
-  asking: boolean
-}
-
-/** Turns while updates keep arriving; after a quiet minute, says how long it has been quiet. */
-export function WorkingSign({ updatedAt, asking }: WorkingSignProps): React.JSX.Element {
+/** "quiet for 2m 0s", once a minute has passed `since` the agent last showed that it works. */
+export function QuietSign({ since }: { since: number | null }): React.JSX.Element | null {
   const now = useNow(REFRESH_MS)
-  const quietMs = updatedAt === null || asking ? 0 : now - updatedAt
-  if (quietMs < QUIET_MS)
-    return (
-      <LoaderCircle role="img" aria-label="Still working" className="tmui-spin agent-work__sign" />
-    )
-  return <span className="agent-work__quiet">{`quiet for ${shortDuration(quietMs)}`}</span>
+  const quietMs = since === null ? 0 : now - since
+  if (quietMs < QUIET_MS) return null
+  return <span className="agent-running__quiet">{`quiet for ${shortDuration(quietMs)}`}</span>
 }
 
 /** "waiting 3m 0s": how long an ask has waited on the person, from `since`. */

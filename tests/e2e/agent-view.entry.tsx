@@ -3,7 +3,7 @@
  * plain Chromium can lay it out and take keys without Electron. `window.__MOUNT__` shows a fresh
  * view, in its own session, of what the agent has sent: ten open questions, its skills and commands,
  * a new chat offered three long skills,
- * one reply, a long transcript, or a long message queued after the turn. `window.__PUSH__` delivers one more update, as main pushes it.
+ * one reply, a long transcript, a long message queued after the turn, or a long turn that still runs. `window.__PUSH__` delivers one more update, as main pushes it.
  */
 import React from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -23,7 +23,7 @@ declare global {
   }
 }
 
-type Scenario = 'questions' | 'commands' | 'skills' | 'reply' | 'long' | 'queued'
+type Scenario = 'questions' | 'commands' | 'skills' | 'reply' | 'long' | 'queued' | 'running'
 
 /** Ten single-choice questions with a free-text field each, as Claude's adapter sends them. */
 const questions: AgentQuestionsAsk = {
@@ -91,11 +91,37 @@ const say = (sessionUpdate: string, text: string): AgentUpdate => ({
   content: { type: 'text', text },
 })
 
+const readStep = (i: number): AgentUpdate => ({
+  sessionUpdate: 'tool_call',
+  toolCallId: `read-${i}`,
+  title: 'Read',
+  kind: 'read',
+  status: 'completed',
+  rawInput: { file_path: `/r/${i}.ts` },
+})
+
 /** Thirty asked-and-answered turns: far taller than the window. */
 const longTranscript: AgentUpdate[] = Array.from({ length: 30 }, (_, i) => [
   say('user_message_chunk', `Question ${i}`),
   say('agent_message_chunk', `Answer ${i}. ` + 'A sentence of the answer. '.repeat(30)),
 ]).flat()
+
+/** One turn far taller than the window: notes between steps, and a command that still runs. */
+const longRunningTurn: AgentUpdate[] = [
+  say('user_message_chunk', 'Fix the failing build'),
+  ...Array.from({ length: 30 }, (_, i) => [
+    readStep(i),
+    say('agent_message_chunk', `Note ${i}. ` + 'What the agent found. '.repeat(30)),
+  ]).flat(),
+  {
+    sessionUpdate: 'tool_call',
+    toolCallId: 'build',
+    title: 'npm run build',
+    kind: 'execute',
+    status: 'in_progress',
+    rawInput: { command: 'npm run build' },
+  },
+]
 
 const never = () => () => {}
 const ok = <T,>(data: T) => Promise.resolve({ data })
@@ -113,6 +139,7 @@ const historyOf = (): AgentUpdate[] =>
     reply,
     long: longTranscript,
     queued: reply,
+    running: longRunningTurn,
   })[scenario]
 const QUEUED_TEXT =
   'include fixes for environments they never start and produce no logs also the icons in this screen look awful they are huge'
@@ -160,7 +187,13 @@ window.__MOUNT__ = (next) => {
     sessions: new Map([
       [
         sessionId,
-        terminalSessionOf({ id: sessionId, projectId: 'p1', surface: 'agent', cwd: '/r' }),
+        terminalSessionOf({
+          id: sessionId,
+          projectId: 'p1',
+          surface: 'agent',
+          cwd: '/r',
+          agentTurn: next === 'running',
+        }),
       ],
     ]),
   })

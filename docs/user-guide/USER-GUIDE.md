@@ -595,7 +595,9 @@ A command the agent left running in the background stops when you add or remove 
 
 An agent tab reads like a chat. Your message sits on the right in a bubble, and the agent's reply sits below it. Each run of tool calls folds into a row, such as **Worked for 2m 14s · 4 tools**. The agent's own words never move into a row. So you can read, select and copy them while it works. Click a row to see each tool call, and click a tool call to see its output. A row stays folded while the agent works. Click it to watch each tool call, and it stays open. If the turn ends on a failed tool call, its last row opens on its own. A failure the agent gets past leaves it folded.
 
-While the agent works, a small spinner turns beside **Working…**. It turns as long as the agent keeps sending something. After a minute with nothing new, it stops and says how long, such as **quiet for 2m 0s**. A stuck agent reads this way, but so does one long silent command, like a test run. It starts turning again as soon as the agent sends something.
+While the agent works, a **Running** bar sits just above the text box, wherever you have scrolled. It shows a turning spinner, what the agent does now, how many steps it has taken, and a clock that counts every second. The count starts at your last message, so a message you steer in restarts it. After a minute with nothing new, the bar adds how long, such as **quiet for 2m 0s**. A stuck agent reads this way, but so does one long silent command, like a test run. The bar goes away when the turn ends, and while the agent waits for your answer.
+
+Claude Code can start work again on its own, for example when a command it left in the background finishes. The bar comes back then too, and **Stop** stops that work.
 
 The text box sits at the bottom with the paperclip, **Babysit PR**, how much context the agent has used, and the **Send** button. While the agent works, **Steer** and **Stop** take the place of **Send**.
 
