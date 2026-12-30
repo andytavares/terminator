@@ -7,6 +7,7 @@ function extractTagsTests() {
   describe('single tags', extractTagsSingleTagsTests)
   describe('metadata', extractTagsMetadataTests)
   describe('links', extractTagsLinksTests)
+  describe('web addresses', extractTagsWebAddressTests)
   describe('everything', extractTagsEverythingTests)
   describe('first occurrences', extractTagsFirstOccurrencesTests)
   describe('no tags', extractTagsNoTagsTests)
@@ -103,6 +104,22 @@ function extractTagsLinksTests() {
     const uuid = '550e8400-e29b-41d4-a716-446655440000'
     const result = extractTags(`Task terminator:${uuid}`)
     expect(result.metadata['terminator']).toBeUndefined()
+  })
+}
+
+function extractTagsWebAddressTests() {
+  it('keeps a web address whole and reads no tag from it', () => {
+    const raw = 'Read https://example.com/@sam/a+b?due:2026-06-01#notes'
+    const result = extractTags(raw)
+    expect(result).toEqual({ text: raw, metadata: {}, terminatorLinks: [] })
+  })
+
+  it('still reads and removes the tags around a web address', () => {
+    const result = extractTags('Review @my-project https://example.com/pull/1 #work due:2026-07-01')
+    expect(result.text).toBe('Review https://example.com/pull/1')
+    expect(result.project).toBe('My Project')
+    expect(result.area).toBe('Work')
+    expect(result.dueDate).toBe('2026-07-01')
   })
 }
 

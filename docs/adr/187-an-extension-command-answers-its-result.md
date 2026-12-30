@@ -14,7 +14,8 @@ An agent could not add, list or complete a Vault task. [ADR 020](020-mcp-sidecar
 
 - What a command handler returns goes back to its caller. `executeExtensionCommand` answers `{ ok: true, result }`. The result crosses the extension host's port, so it must be plain data.
 - `run_extension_command` and `run_destructive_extension_command` run in main, not in the renderer. They wait for the command and answer `{ ran, result }`, or fail with its reason. Main's registry also knows the `destructive` mark of a command that takes args, which the renderer's list leaves out.
-- The Vault registers three commands: `task-vault:add-task`, `task-vault:list-tasks` and `task-vault:complete-task`. `add-task` stores the text as given and reads no tags from it, because tag parsing drops links and `#` references.
+- The Vault registers three commands: `task-vault:add-task`, `task-vault:list-tasks` and `task-vault:complete-task`. `add-task` stores the text as given and reads no tags from it, because tag parsing drops `@` names and `#` references.
+- Tag parsing leaves web addresses alone, in every task the Vault captures or edits. A worklog matches its items to Vault tasks by their link, so an edit in the app must keep it.
 
 ## Alternatives
 

@@ -1278,6 +1278,8 @@ Press **`Cmd+Shift+Space`** from anywhere to open the capture dialog. Type in th
 Task text… @project #area +context due:YYYY-MM-DD
 ```
 
+A web address stays in the task as you typed it, and nothing in it is read as a tag. The same holds when you edit a task.
+
 Press `Enter` to save or `Esc` to dismiss.
 
 ### Task features

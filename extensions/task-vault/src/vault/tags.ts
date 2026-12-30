@@ -9,6 +9,9 @@ const TAG_META = /\b([a-z][a-z0-9_-]*):([\S]+)/g
 const TERMINATOR_LINK_RE =
   /terminator:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/gi
 
+// The group makes split() keep each address, at the odd positions.
+const WEB_ADDRESS = /(https?:\/\/\S+)/
+
 export interface ExtractedTags {
   text: string
   project?: string
@@ -49,22 +52,26 @@ function metaTagsIn(raw: string): { dueDate?: string; metadata: Record<string, s
   return { dueDate, metadata }
 }
 
-/** The text with every tag removed and whitespace collapsed. */
 function stripTags(raw: string): string {
   return raw
     .replace(/@\S+/g, '')
     .replace(/\+\S+/g, '')
     .replace(/#(?!\d+(?!\S))\S+/g, '')
     .replace(/\b[a-z][a-z0-9_-]*:[\S]+/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
 }
 
+/** Reads the tags in `raw` and removes them from the text. A web address stays whole, and nothing
+ * in it is a tag. */
 export function extractTags(raw: string): ExtractedTags {
-  const terminatorLinks = terminatorLinksIn(raw)
-  const project = firstTag(TAG_PROJECT, raw)
-  const context = firstTag(TAG_CONTEXT, raw)
-  const area = firstTag(TAG_AREA, raw)
-  const { dueDate, metadata } = metaTagsIn(raw)
-  return { text: stripTags(raw), project, context, area, dueDate, metadata, terminatorLinks }
+  const parts = raw.split(WEB_ADDRESS)
+  const tagged = parts.filter((_, index) => index % 2 === 0).join(' ')
+  const kept = parts.map((part, index) => (index % 2 === 0 ? stripTags(part) : part)).join('')
+  return {
+    text: kept.replace(/\s+/g, ' ').trim(),
+    project: firstTag(TAG_PROJECT, tagged),
+    context: firstTag(TAG_CONTEXT, tagged),
+    area: firstTag(TAG_AREA, tagged),
+    ...metaTagsIn(tagged),
+    terminatorLinks: terminatorLinksIn(tagged),
+  }
 }
