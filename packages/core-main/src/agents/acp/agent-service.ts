@@ -58,7 +58,7 @@ import {
   normalizedFolders,
   valueToRestore,
 } from './agent-folders.js'
-import { withClaudeMdMeta } from './claude-md-meta.js'
+import { withClaudeMdMeta, withWorkingState } from './claude-md-meta.js'
 
 const logger = makeLogger('agent-service')
 const DEFAULT_TIMEOUT_MS = 300_000
@@ -86,6 +86,8 @@ export interface AgentClient {
   requestPermission(params: RequestPermissionRequest): Promise<RequestPermissionResponse>
   createElicitation(params: CreateElicitationRequest): Promise<CreateElicitationResponse>
   sessionUpdate(params: SessionNotification): void
+  /** The agent says whether it works, also in a turn no prompt started. */
+  workingChanged(sessionId: string, working: boolean): void
 }
 
 /** A started agent process: its ACP calls, and how to learn of and force its end. @internal */
@@ -225,6 +227,10 @@ interface Session {
   pending: Set<Promise<unknown>>
   /** How many of them the agent has now. */
   sent: number
+  /** A prompt's turn runs. */
+  prompting: boolean
+  /** The agent said it works and has not said it is idle since: it can start a turn on its own. */
+  working: boolean
   /** Settles once the prompts the last cancel was for have ended. */
   cancelling: Promise<unknown>
   capabilities: AgentCapabilities
@@ -364,6 +370,8 @@ function newSession(fields: SessionFields): Session {
     babysit: { on: false, status: null },
     pending: new Set(),
     sent: 0,
+    prompting: false,
+    working: false,
     cancelling: Promise.resolve(),
     capabilities: { image: false, steering: false, additionalDirectories: false },
     queue: [],
@@ -481,6 +489,19 @@ class AcpAgentService implements AgentService {
         kind: params.update.sessionUpdate,
       })
     },
+    workingChanged: (sessionId, working) => {
+      const session = this.live(sessionId)
+      if (session) this.markTurn(session, { working })
+    },
+  }
+
+  /** The session is in a turn while a prompt's turn runs or the agent says it works. */
+  private markTurn(
+    session: Session,
+    change: Partial<Pick<Session, 'prompting' | 'working'>>
+  ): void {
+    Object.assign(session, change)
+    if (!session.ended) setTurn(session.id, session.prompting || session.working)
   }
 
   private live(sessionId: string): Session | undefined {
@@ -878,7 +899,7 @@ class AcpAgentService implements AgentService {
     if (session.ended) return { stopReason: 'error' }
     if (session.cancels !== cancelsAtAsk) return { stopReason: 'cancelled' }
     this.publishSent(session, content)
-    setTurn(session.id, true)
+    this.markTurn(session, { prompting: true })
     try {
       const first = await this.send(session, content)
       // Cancelled, but by no cancel since it was asked: the one before it dropped it.
@@ -888,7 +909,7 @@ class AcpAgentService implements AgentService {
       this.promptFailed(session, error)
       return { stopReason: 'error' }
     } finally {
-      if (!session.ended) setTurn(session.id, false)
+      this.markTurn(session, { prompting: false })
     }
   }
 
@@ -924,12 +945,12 @@ class AcpAgentService implements AgentService {
     if (session.ended) return
     const { id: sessionId } = session
     this.cancelAsks(session)
-    if (session.pending.size === 0) return
+    if (session.pending.size === 0 && !session.working) return
     session.cancels += 1
     session.cancelling = Promise.all(session.pending)
     // Only prompts still waiting: they see the cancel themselves. The agent's cancel would
     // land on whichever of them reached it next.
-    if (session.sent === 0) return
+    if (session.sent === 0 && !session.working) return
     session.link.agent.cancel({ sessionId }).catch((error) => {
       logger.error('agent cancel failed', { error: String(error) })
     })
@@ -1015,7 +1036,8 @@ class AcpAgentService implements AgentService {
   }
 
   private metaFor(agentMeta: Record<string, unknown> | undefined, folders: string[]) {
-    return withClaudeMdMeta(agentMeta, folders, (folder) => this.placeOf(folder).workspace)
+    const isWorkspace = (folder: string): boolean => this.placeOf(folder).workspace
+    return withWorkingState(withClaudeMdMeta(agentMeta, folders, isWorkspace))
   }
 
   /** Loads the conversation in a new process, then swaps it in; the old one stays until then. */
@@ -1025,6 +1047,7 @@ class AcpAgentService implements AgentService {
       ...this.client,
       // The new process replays the conversation the log already holds.
       sessionUpdate: (params) => live && this.client.sessionUpdate(params),
+      workingChanged: (...change) => live && this.client.workingChanged(...change),
     }
     const link = await this.deps.connect({ agentId: session.agentId, client })
     try {
@@ -1095,6 +1118,8 @@ class AcpAgentService implements AgentService {
     session.additionalDirectories = loaded.directories
     this.endWithExitOf(session, link)
     old.kill()
+    // The old process can no longer say that it is idle.
+    this.markTurn(session, { working: false })
     this.publishConfig(session, loaded.options)
   }
 

@@ -51,3 +51,9 @@ export function withClaudeMdMeta(
     },
   }
 }
+
+/** `meta`, plus what makes the Claude adapter forward when Claude Code starts and stops working. */
+export function withWorkingState(meta: Meta): Meta {
+  const emitRawSDKMessages = [{ type: 'system', subtype: 'session_state_changed' }]
+  return { ...meta, claudeCode: { ...asRecord(meta.claudeCode), emitRawSDKMessages } }
+}
