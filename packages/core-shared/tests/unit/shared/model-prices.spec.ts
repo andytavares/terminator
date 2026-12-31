@@ -17,7 +17,7 @@ describe('estimateCostUsd', () => {
   it('uses the explicit cache read price for Opus 5.5, Sonnet 5.5 and Fable 5.1', () => {
     const cacheOnly = { input: 0, output: 0, cacheCreation: 0, cacheRead: 1_000_000 }
     expect(estimateCostUsd('claude-opus-5-5', cacheOnly)).toBeCloseTo(0.2)
-    expect(estimateCostUsd('claude-sonnet-5-5', cacheOnly)).toBeCloseTo(0.2)
+    expect(estimateCostUsd('claude-sonnet-5-5', cacheOnly)).toBeCloseTo(0.1)
     expect(estimateCostUsd('claude-fable-5-1', cacheOnly)).toBeCloseTo(0.25)
     expect(estimateCostUsd('claude-fable-5', cacheOnly)).toBeCloseTo(1)
   })
@@ -26,6 +26,15 @@ describe('estimateCostUsd', () => {
     const input = { input: 1_000_000, output: 0, cacheCreation: 0, cacheRead: 0 }
     expect(estimateCostUsd('claude-opus-5-5-20261001', input)).toBe(4)
     expect(estimateCostUsd('claude-opus-5-20261001', input)).toBe(5)
+  })
+
+  it.each([
+    ['claude-opus-5-6', { input: 4, output: 20, cacheCreation: 5, cacheRead: 0.2 }],
+    ['claude-fable-5-2', { input: 8, output: 40, cacheCreation: 10, cacheRead: 0.2 }],
+    ['claude-sonnet-5-6', { input: 2, output: 10, cacheCreation: 2.5, cacheRead: 0.1 }],
+  ])('prices %s by its own rates, not those of the model it follows', (model, rates) => {
+    const { input, output, cacheCreation, cacheRead } = rates
+    expect(estimateCostUsd(model, MILLION)).toBeCloseTo(input + output + cacheCreation + cacheRead)
   })
 
   it('returns null for an unknown model', () => {

@@ -137,6 +137,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- Usage shows the right cost for Claude Opus 5.6, Fable 5.2, Sonnet 5.6 and Sonnet 5.5. Newer models were priced as the model before them, and the cache reads of Sonnet 5.5 were priced too high.
+- A Foundry agent can no longer stop a run to ask a question in its tab.
+- The summary of a work thread no longer loads your Claude settings.
 - **A terminal in a worktree shows on its work.** An agent's session records the branch its folder is on. A pull request's card now holds the terminal of the agent that works on it, and a click opens that terminal, not Home.
 - A ticket opened on Home is drawn with its styles. Its header, tags, sections and buttons took their rules from sheets that only the sidebar's issue drawer and Settings load. Until one of those had opened, the ticket showed as unstyled text and browser buttons. The shared sections now load `issue-sections.css` themselves, and the buttons in the ticket view and the issue drawer are the design system's `Button`. Markdown lists, paragraphs and headings everywhere in the core window keep their spacing. The core reset now sits in `@layer reset`. Before, it tied the design system's `:where()` rules and, because it loaded after them, set their margins and padding to 0
 - Controls side by side line up everywhere. Every control of a size has one height (`--tm-control-height` 28px, `--tm-control-height-sm` 22px): fields, selects, `Button` and `IconButton`. Before, padding set their size (31px and 23.6px), or they were a fixed 26px and 20px. Rows that mixed sizes (review header and footer, merge flow, Task Vault edit and blocked rows) use one size. The core's work-item field, session buttons, extension buttons and the diff's line expanders use the tokens. An e2e audit (`control-alignment`) checks every main screen
