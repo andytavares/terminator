@@ -27,7 +27,7 @@ Electron 44 does not download its binary at install. It downloads on first run o
 npm run dev        # Electron + hot-reload via electron-vite
 ```
 
-A dev run uses its own profile, `…/@andytavares/terminator-dev`. It can run beside the installed app and does not share its database.
+A dev run uses its own profile, `…/@andytavares/terminator-dev`. It can run beside the installed app and does not share its database. A run on a `--user-data-dir` of its own does not add itself to Claude Code; **Connect** in Settings → Integrations does.
 
 ### Check that the app starts
 

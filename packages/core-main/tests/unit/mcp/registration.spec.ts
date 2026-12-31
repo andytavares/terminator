@@ -3,8 +3,13 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { makeTempDir } from '../../../../test-support/src/temp-dir'
 
-const state = vi.hoisted(() => ({ background: false }))
-vi.mock('electron', () => ({ app: { isPackaged: false } }))
+const state = vi.hoisted(() => ({ background: false, switches: [] as string[] }))
+vi.mock('electron', () => ({
+  app: {
+    isPackaged: false,
+    commandLine: { hasSwitch: (name: string) => state.switches.includes(name) },
+  },
+}))
 vi.mock('../../../src/background-mode', () => ({
   runsInBackground: () => state.background,
 }))
@@ -24,11 +29,20 @@ import { putAllowRule, removeAllowRule } from '../../../src/integrations/claude-
 
 let directory: string
 let settingsFile: string
+let claudeConfigFile: string
 let runs: string[][]
 let exitCode: number
 
+/** Claude's own file, with `entry` as its terminator-dev server. */
+const writeClaudeEntry = (entry?: unknown) =>
+  fs.writeFileSync(claudeConfigFile, JSON.stringify({ mcpServers: { 'terminator-dev': entry } }))
+
+const claudeEntry = () =>
+  JSON.parse(fs.readFileSync(claudeConfigFile, 'utf8')).mcpServers['terminator-dev']
+
 const run: ClaudeRun = async (args) => {
   runs.push(args)
+  if (exitCode === 0) writeClaudeEntry(args[1] === 'add-json' ? JSON.parse(args[5]) : undefined)
   return { exitCode, stderr: exitCode === 0 ? '' : 'claude: not found' }
 }
 
@@ -43,6 +57,7 @@ const options = () => ({
   socketPath: '/data/mcp.sock',
   directory,
   settingsFile,
+  claudeConfigFile,
   run,
 })
 const register = () => registerWithClaude(options())
@@ -52,9 +67,11 @@ beforeEach(() => {
   const home = makeTempDir('mcp-register-')
   directory = path.join(home, 'mcp')
   settingsFile = path.join(home, '.claude', 'settings.json')
+  claudeConfigFile = path.join(home, '.claude.json')
   runs = []
   exitCode = 0
   state.background = false
+  state.switches = []
 })
 
 describe('registerWithClaude', () => {
@@ -80,6 +97,13 @@ describe('registerWithClaude — on a later start', () => {
     expect(runs).toEqual([])
   })
 
+  it('puts its entry back when another run replaced it', async () => {
+    await register()
+    writeClaudeEntry({ type: 'stdio', command: '/deleted/Electron', args: [], env: {} })
+    await register()
+    expect(claudeEntry()).toEqual(JSON.parse(config))
+  })
+
   it('registers again when the relay moved', async () => {
     await register()
     runs = []
@@ -88,6 +112,7 @@ describe('registerWithClaude — on a later start', () => {
       socketPath: '/data/mcp.sock',
       directory,
       settingsFile,
+      claudeConfigFile,
       run,
     })
     expect(runs.map((args) => args[1])).toEqual(['remove', 'add-json'])
@@ -98,6 +123,13 @@ describe('registerWithClaude — on a later start', () => {
 describe('registerWithClaude — when it must not or cannot run', () => {
   it('does nothing in a background (test) run', async () => {
     state.background = true
+    await register()
+    expect(runs).toEqual([])
+    expect(fs.existsSync(settingsFile)).toBe(false)
+  })
+
+  it('leaves the shared entry and settings alone at the start of a run on a --user-data-dir', async () => {
+    state.switches = ['user-data-dir']
     await register()
     expect(runs).toEqual([])
     expect(fs.existsSync(settingsFile)).toBe(false)
@@ -144,6 +176,14 @@ describe('registrationStatus', () => {
     expect((await registrationStatus(options())).state).toBe('disconnected')
   })
 
+  it('is disconnected when Claude Code holds another entry under the name', async () => {
+    await register()
+    writeClaudeEntry({ type: 'stdio', command: '/deleted/Electron', args: [], env: {} })
+    expect((await registrationStatus(options())).state).toBe('disconnected')
+  })
+})
+
+describe('registrationStatus — when claude fails', () => {
   it('is unavailable, in plain words, when claude is missing', async () => {
     exitCode = 127
     await register()
@@ -190,6 +230,12 @@ describe('connect', () => {
     await connect(options())
     expect(runs.map((args) => args[1])).toEqual(['remove', 'add-json'])
     expect(settings().permissions.allow).toEqual(['mcp__terminator-dev'])
+    expect((await registrationStatus(options())).state).toBe('connected')
+  })
+
+  it('registers a run on a --user-data-dir when the person asks for it', async () => {
+    state.switches = ['user-data-dir']
+    await connect(options())
     expect((await registrationStatus(options())).state).toBe('connected')
   })
 

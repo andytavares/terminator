@@ -137,6 +137,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- A test run of Terminator on its own data folder no longer replaces the server that Claude Code uses to reach the app you have open. If the entry is ever replaced, Terminator puts it back at its next start, and Settings no longer says **Connected** until then.
 - Usage shows the right cost for Claude Opus 5.6, Fable 5.2, Sonnet 5.6 and Sonnet 5.5. Newer models were priced as the model before them, and the cache reads of Sonnet 5.5 were priced too high.
 - A Foundry agent can no longer stop a run to ask a question in its tab.
 - The summary of a work thread no longer loads your Claude settings.
