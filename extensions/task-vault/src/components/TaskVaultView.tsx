@@ -35,7 +35,6 @@ import { InboxView } from './InboxView'
 import { AreasView } from './AreasView'
 import { ArchiveView } from './ArchiveView'
 import { CalendarDrawer } from './CalendarDrawer'
-import { WeekStrip } from './WeekStrip'
 import { SmartTaskInput } from './SmartTaskInput'
 import { TaskDetailPanel } from './TaskDetailPanel'
 import { DatabaseAdmin } from './DatabaseAdmin'
@@ -707,29 +706,6 @@ function DailyArea({
   )
 }
 
-/** The day page's rail: the week, where picking a day opens it and today opens as today, then
- *  the inbox still to process. */
-function WeekRail(): React.JSX.Element | null {
-  const { todayLog, loadToday, loadDate, inboxCount } = useVaultStore()
-  if (!todayLog) return null
-  return (
-    <aside className="vault-rail" aria-label="This week">
-      <h3 className="vault-rail__title">This week</h3>
-      <WeekStrip
-        shownDate={todayLog.date}
-        onPick={(date) => void (date === localDate() ? loadToday() : loadDate(date))}
-      />
-      <button
-        className="vault-rail__inbox"
-        aria-label={`${inboxCount} to process in the Inbox`}
-        onClick={() => useVaultNavStore.getState().setView('inbox')}
-      >
-        <b>Inbox</b> {inboxCount} to process
-      </button>
-    </aside>
-  )
-}
-
 const OTHER_VIEWS: Partial<Record<VaultView, () => React.JSX.Element>> = {
   inbox: InboxView,
   projects: ProjectsBrowser,
@@ -773,7 +749,6 @@ function MainPanel({ selection, showCalendar, tools }: MainPanelProps) {
         {activeView === 'daily' && <DailyArea selection={selection} tools={tools} />}
         {Other && <Other />}
       </div>
-      {activeView === 'daily' && <WeekRail />}
       {activeView === 'daily' && <DetailPane selection={selection} />}
       {activeView === 'daily' && showCalendar && <CalendarDrawer />}
     </div>
@@ -782,7 +757,7 @@ function MainPanel({ selection, showCalendar, tools }: MainPanelProps) {
 
 export function TaskVaultView(): React.JSX.Element {
   const [showDataTools, setShowDataTools] = useState(false)
-  const [showCalendar, setShowCalendar] = useState(false)
+  const [showCalendar, setShowCalendar] = useState(true)
   const [availableContexts, setAvailableContexts] = useState<string[]>([])
   const selection = useTaskSelection()
   useVisibilityReset()

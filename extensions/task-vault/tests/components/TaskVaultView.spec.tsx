@@ -97,7 +97,6 @@ describe('TaskVaultView import', importTests)
 describe('CaptureModal', captureTests)
 describe('TaskVaultView sidebar', sidebarTests)
 describe('TaskVaultView sidebar actions', sidebarActionTests)
-describe('TaskVaultView this week rail', weekRailTests)
 describe('TaskVaultView in the app frame', topBarTabTests)
 
 function fromApp(source: unknown, data: unknown): void {
@@ -136,28 +135,12 @@ function topBarTabTests() {
   })
 }
 
-function weekRailTests() {
-  it('puts the week and the inbox in a rail beside the day', async () => {
-    await renderVaultView()
-    const rail = screen.getByRole('complementary', { name: 'This week' })
-    expect(within(rail).getByRole('navigation', { name: 'This week' })).toBeTruthy()
-    expect(within(rail).getByRole('button', { name: '1 to process in the Inbox' })).toBeTruthy()
-  })
-
-  it('opens the inbox from the rail', async () => {
-    const user = userEvent.setup()
-    await renderVaultView()
-    await user.click(screen.getByRole('button', { name: '1 to process in the Inbox' }))
-    expect(useVaultNavStore.getState().activeView).toBe('inbox')
-  })
-}
-
 function viewLoadingTests() {
   it('loads today, the inbox count, contexts, and someday tasks', async () => {
     await renderVaultView()
     expect(useVaultDataStore.getState().inboxCount).toBe(1)
     expect(seen.daily.isToday).toBe(true)
-    expect(screen.queryByTestId('calendar')).toBeNull()
+    expect(screen.getByTestId('calendar')).toBeTruthy()
   })
 
   it('gives the daily log the stale threshold the vault answers with', async () => {
@@ -354,9 +337,11 @@ function toolbarTests() {
     expect(filter.textContent).toContain('All contexts')
   })
 
-  it('opens the month calendar when its toolbar button is pressed', async () => {
+  it('hides and shows the month calendar from its toolbar button', async () => {
     const user = userEvent.setup()
     await renderVaultView()
+    await user.click(screen.getByRole('button', { name: 'Calendar' }))
+    expect(screen.queryByTestId('calendar')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Calendar' }))
     expect(screen.getByTestId('calendar')).toBeTruthy()
   })
