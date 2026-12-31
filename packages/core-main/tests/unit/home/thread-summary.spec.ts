@@ -56,6 +56,7 @@ it('asks haiku with no tools, the instruction as system prompt and the thread as
           tools: [],
           systemPrompt: SUMMARY_INSTRUCTION,
           persistSession: false,
+          settingSources: [],
         },
       },
     },
