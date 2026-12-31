@@ -1,241 +1,3 @@
-<!--
-SYNC IMPACT REPORT (11.1.0)
-===========================
-Version change: 11.0.0 → 11.1.0 (MINOR: "One run decides" says what a verdict is, ADR 171)
-
-Modified principles:
-  - XIV "One run decides": a job that never got a runner has no verdict. On a push to main,
-    rerun-unstarted.yml reruns such jobs, up to six attempts, and only when no job failed.
-    No check repeats. Approved by the maintainer on 2026-12-16, after runs 49835235474,
-    49847554766 and 49852636674 passed every check and shipped nothing.
-Added sections: none
-Removed sections: none
-Templates requiring updates: none
-Follow-up TODOs: none
--->
-<!--
-SYNC IMPACT REPORT (11.0.0)
-===========================
-Version change: 10.0.1 → 11.0.0 (MAJOR: three rules of Principle XIV redefined, ADR 154)
-
-Modified principles:
-  - XIV "Every run tests everything" becomes "A pull request checks what it reaches; main
-    checks everything": a pull request and the pre-commit hook run what `turbo --affected`
-    selects; a push to main runs everything before the release.
-  - XIV "One run decides": a pull request may replay a passed task whose inputs are
-    byte-identical from the Turborepo cache; main replays nothing. Retries stay forbidden.
-  - XIV "Local checks and CI run the same npm scripts" becomes "... the same tasks": every pull
-    request job runs on Ubuntu, E2E and story screenshots included; Start, the `@mac` specs and
-    the release run on macOS on main only.
-  Approved by the maintainer on 2026-11-08 in the design interview ("Affected on PRs, all on
-  main", "E2E on Linux too", "Screenshots to Linux", "macOS job on main only").
-Added sections: none
-Removed sections: none
-Templates requiring updates: none
-Follow-up TODOs: none
--->
-<!--
-SYNC IMPACT REPORT (10.0.1)
-===========================
-Version change: 10.0.0 → 10.0.1 (PATCH: paths corrected; no rule changed)
-
-Modified principles:
-  - XIV: the core moved into workspace packages (packages/core-*, packages/test-support), so the
-    paths of the tier guard, eventually(), the hang bounds and the integration test folders follow.
-Added sections: none
-Removed sections: none
-Templates requiring updates: none
-Follow-up TODOs: none
--->
-<!--
-SYNC IMPACT REPORT (10.0.0)
-===========================
-Version change: 9.0.0 → 10.0.0 (MAJOR: Principles XIII and XIV redefined by the test audit, ADR 150)
-
-Modified principles:
-  - XIII: a story is a test only when its play function asserts something; a screenshot test
-    first asserts the story rendered and is never the only check of behaviour.
-  - XIV: tests run in tiers that tests/setup.ts enforces (a unit test opens no socket, starts no
-    process, watches no file, opens no database; an integration test reaches only this machine);
-    every mock is reset before each test; a skip that depends on the machine is forbidden too.
-  Approved by the maintainer on 2026-11-07 ("Apply and amend": the audit's rules win).
-Added sections: none
-Removed sections: none
-Templates requiring updates: none
-Follow-up TODOs: none
--->
-<!--
-SYNC IMPACT REPORT (9.0.0)
-==========================
-Version change: 8.0.0 → 9.0.0 (MAJOR: Principle XIV's CI rules removed and redefined, ADR 151)
-
-Modified principles:
-  - XIV: removed "Only the tests a change can reach" (test selection), the stability gate, the
-    nightly sweep, quarantine, the real-order Foundry canary, and the local CI simulation
-    (`npm run ci:local`, its pre-push hook and its local-check status). "CI and the local check
-    are the same check" becomes "Local checks and CI run the same npm scripts": the pre-commit
-    hook runs `npm run check` (every lint, `format:check`, `typecheck` and `npm test`), and
-    ci.yml runs each of those scripts, which `npm run lint:workflows` enforces. Every CI run
-    tests everything, once. CI runs on Ubuntu except the jobs that need a Mac.
-  - VI: the coverage gate text no longer names ci:local.
-  Kept: one run decides, random order, no test depends on another, signals never time, one
-  sealed environment, outside services never gate, enforced lint rules.
-  Approved by the maintainer on 2026-11-08: "Refactor ci entirely, make everything that can
-  run on Ubuntu images do that and simplify everything. Remove the burn in and flake detection
-  stuff, simplify everything, nothing fancy." The canary and the local CI simulation were
-  removed at the maintainer's instruction of the same day.
-Added sections: none
-Removed sections: none
-Templates requiring updates: none
-Follow-up TODOs: none
--->
-<!--
-SYNC IMPACT REPORT (8.0.0)
-==========================
-Version change: 7.0.1 → 8.0.0 (MAJOR: where complexity deviations are recorded is redefined)
-
-Modified principles:
-  - Simplicity and Governance: complexity deviations are recorded in the pull request
-    description, not in the plan's Complexity Tracking table. Spec Kit is removed from the
-    repository, so no plan.md exists. Approved by the maintainer on 2026-10-30.
-Moved: `.specify/memory/constitution.md` → `docs/CONSTITUTION.md`
-Added sections: none
-Removed sections: none
-Templates requiring updates: none (the Spec Kit templates are removed)
-Follow-up TODOs: none
--->
-<!--
-SYNC IMPACT REPORT (7.0.1)
-==========================
-Version change: 7.0.0 → 7.0.1 (PATCH: prose rewritten to the plain-language writing rules; no rule changed)
-
-Modified principles: none
-Added sections: none
-Removed sections: none
-Templates requiring updates: none
-Follow-up TODOs: none
--->
-<!--
-SYNC IMPACT REPORT (7.0.0)
-==========================
-Version change: 6.0.0 → 7.0.0 (MAJOR: Principle XIV's "Only the tests a change can reach" redefined)
-
-Modified principles:
-  - XIV: the release no longer runs every test. It is the last job of CI on a push to `main`
-    and runs after the checks that push ran, which are the tests its change reaches. The
-    nightly sweep still runs everything. Approved by the maintainer on 2026-10-29, so one
-    pipeline tests and releases each merge. ADR 134.
-
-Added sections: none
-Removed sections: none
-Templates requiring updates: none
-Follow-up TODOs: none
--->
-<!--
-SYNC IMPACT REPORT (5.0.0)
-==========================
-Version change: 4.0.0 → 5.0.0 (MAJOR: Principle XIV's "Only the tests a change can reach" redefined)
-
-Modified principles:
-  - XIV: a push to `main` no longer runs everything. It runs what its change reaches, compared
-    with the commit `main` was at before, as a pull request does. The nightly sweep and the
-    release run everything. The stability gate repeats each changed spec up to ten times,
-    not thirty, and runs in CI only; `npm run ci:local` leaves it out. Approved by the
-    maintainer on 2026-10-27 to keep every CI run within five minutes on GitHub's free macOS
-    runners, and every local run short. ADR 132.
-
-Added sections: none
-Removed sections: none
-Templates requiring updates: none
-Follow-up TODOs: none
--->
-<!--
-SYNC IMPACT REPORT (4.0.0)
-==========================
-Version change: 3.0.0 → 4.0.0 (MAJOR: Principle XIV's "One run" redefined)
-
-Modified principles:
-  - XIV: "One run" becomes "One run decides": the first run is still the verdict and nothing
-    retries a failure, but the stability gate and the nightly sweep repeat tests to find
-    flaky ones. A new rule allows a short, capped, visible quarantine. ADR 124.
-
-Added sections: none
-Removed sections: none
-Templates requiring updates: none
-Follow-up TODOs: none
--->
-<!--
-SYNC IMPACT REPORT (3.0.0)
-==========================
-Version change: 2.0.1 → 3.0.0 (MAJOR: Principle VI's coverage gate redefined; Principle XIV added)
-
-Modified principles:
-  - VI: the coverage gate is Vitest's threshold on the changed files, which CI and ci:local
-    both run. Codecov reports but no longer gates: an outside service never decides a check
-    (Principle XIV).
-
-Added sections:
-  - XIV. Deterministic Tests (NON-NEGOTIABLE): one run, random order on every run, no test
-    depends on another, signals never time, one sealed environment, CI and the local check
-    alike, outside services never gate, only the tests a change can reach. ADR 123.
-
-Removed sections: none
-Templates requiring updates: none
-Follow-up TODOs: none
--->
-<!--
-SYNC IMPACT REPORT (2.0.1)
-==========================
-Version change: 2.0.0 → 2.0.1 (PATCH: a file path corrected)
-
-Modified principles:
-  - X: the extension build script is `scripts/build-extensions.cjs`; the text named
-    `scripts/build-extensions.js`, which does not exist. No rule changed.
-
-Added sections: none
-Removed sections: none
-Templates requiring updates: none
-Follow-up TODOs: none
--->
-<!--
-SYNC IMPACT REPORT (2.0.0)
-==================
-Version change: 1.4.1 → 2.0.0 (MAJOR: Principles II and VI redefined)
-
-Modified principles:
-  - II. Extension Isolation → II. Extension Model. Redefined on VS Code's model: the SDK is the
-    single API declaration the core implements; extensions import only the SDK, the design system
-    and their own packages; backends run in an extension host process; extensions reach each
-    other only through exports and a declared dependency. Built-in extensions get no exception.
-  - IV. Dependency Stewardship: "pinned" now means an exact version, and one version per
-    dependency across all workspaces is required.
-  - VI. Test-Driven Development: the four-metric whole-file 80% gate and the per-file rule are
-    replaced by the Codecov statuses; tests must cover reachable behavior; unreachable code is
-    deleted, not tested.
-
-Added sections:
-  - XIII. One Design System
-
-Removed sections: none
-
-Templates requiring updates:
-  ⚠ .specify/templates/tasks-template.md still marks tests OPTIONAL, against Principle VI
-    (carried over from 1.4.1).
-
-Follow-up TODOs (code and docs that now contradict this version):
-  - vitest.config.ts coverage thresholds and the pre-commit `scripts/check-patch-coverage.cjs`
-    gate whole files on four metrics (Principle VI).
-  - codecov.yml sets `if_ci_failed: success` and `if_not_found: success`, so the Codecov
-    statuses can pass without a coverage report (Principle VI).
-  - The version-per-dependency CI check does not exist yet; it will be syncpack, an approved
-    Principle IV exception recorded in ADR-097.
-  - 11 dependencies are declared at more than one version and 48 specs are ranges (Principle IV).
-  - Extension backends still run in the main process; 32 extension source files import core source
-    (Principle II). ADR-002 is superseded by ADR-094.
-  - No Storybook, core does not use the design system, fonts are fetched (Principle XIII).
-  - docs/CONTRIBUTING.md and docs/EXTENSION-DEVELOPMENT.md describe the old Principle II.
--->
-
 # Terminator Constitution
 
 ## Core Principles
@@ -250,13 +12,13 @@ They MUST NOT be the sole basis for an implementation choice.
 - **MUST** verify behavior against the official specification, not inferred examples.
 - When official docs and community guidance conflict, official docs win.
 
-### II. Extension Model (NON-NEGOTIABLE)
+### II. Extension Model
 
 The core application and each extension are separate programs.
 They meet only through the published Extension SDK.
 The model is VS Code's. The core implements the API.
 Extensions run in an extension host process.
-An extension reaches another extension only through what that extension exports.
+Extensions do not reach each other.
 
 **The core**
 
@@ -269,7 +31,7 @@ An extension reaches another extension only through what that extension exports.
 
 - An extension MAY import only `@terminator/extension-sdk`, the design system package
   (Principle XIII), and npm packages declared in its own `package.json`.
-- An extension MUST NOT import core source (`src/**`), another extension's source, or any
+- An extension MUST NOT import core source (`packages/core-*/`), another extension's source, or any
   other workspace package. A lint rule enforces this.
 - An extension MUST NOT copy or re-declare types from core internals.
 - When more than one extension needs a function (a relative time, an atomic file write,
@@ -291,9 +53,8 @@ An extension reaches another extension only through what that extension exports.
 
 **Extension to extension**
 
-- An extension MAY offer an API to other extensions by returning it from `activate`.
-  A consumer MUST declare the provider as an extension dependency in its manifest and use
-  only that returned object.
+- An extension MUST NOT call or depend on another extension. SDK 6.0.0 has no API for it
+  (ADR 133). What two extensions both need belongs in the SDK.
 - Built-in extensions, shipped with the app (Foundry, task-vault, and the others), follow
   every rule above. Being built in grants no access to core internals.
 
@@ -309,8 +70,7 @@ An extension reaches another extension only through what that extension exports.
 Before you consider extension work complete, ask two questions.
 "If this extension directory were deleted, would the core application still build and run without
 modification?"
-And: "Would every other extension that does not declare it as a
-dependency still build and run?"
+And: "Would every other extension still build and run?"
 If either answer is no, the work violates the model, and it MUST be corrected first.
 
 ### IV. Dependency Stewardship
@@ -349,7 +109,7 @@ Code is a liability. The least code that correctly fulfills a requirement is the
 - Comments are for the non-obvious WHY, not the WHAT. A comment that explains
   what the code does shows that the code must be clearer. Make the code clearer; do not comment it.
 
-### VI. Test-Driven Development (NON-NEGOTIABLE)
+### VI. Test-Driven Development
 
 TDD is the primary mechanism for validating work. No production code is written before
 a failing test exists that demands it.
@@ -392,11 +152,11 @@ harmful.
 Documentation is part of the deliverable, not an afterthought. A feature is not complete
 until its documentation is accurate.
 
-- Docs MUST ship in the same PR as the implementation. No PR is mergeable without
-  updated documentation.
+- A PR that makes documentation wrong or incomplete MUST update it in the same PR. A PR that
+  changes nothing the docs describe needs no documentation edit.
 - Documentation MUST stay accurate as code evolves. Stale docs are bugs.
-- A feature MUST NOT be marked complete until someone has reviewed the documentation and
-  confirmed that it reflects the current implementation.
+- Before a feature is marked complete, its author MUST check its documentation against the
+  implementation.
 
 ### IX. Architectural Decision Records (ADRs)
 
@@ -409,9 +169,9 @@ then understand the reasoning and tradeoffs, not just the outcome.
 - ADRs are immutable records. If a decision is reversed, a new ADR supersedes the old one.
   Do not edit the old one.
 
-### X. Code Cleanliness (NON-NEGOTIABLE)
+### X. Code Cleanliness
 
-Dead code is a defect. Every change must leave the codebase cleaner than it found it.
+Dead code is a defect. A change removes the dead code it leaves behind.
 
 - **MUST NOT** leave unused imports, unused variables, or unreachable functions. Remove them the moment the code that depended on them is removed or refactored. The linter enforces this. A lint error here means the change is incomplete.
 - **MUST NOT** leave placeholder comments (`// TODO`, `// In a real implementation`, `// For now`) unless they are attached to a tracked issue reference. Placeholders rot and mislead future readers.
@@ -430,7 +190,7 @@ wherever the problem domain allows.
 - A function with a hidden side effect MUST be refactored. If a side effect is truly
   unavoidable, it MUST be documented with an explicit justification.
 
-### XII. UI Icons (NON-NEGOTIABLE)
+### XII. UI Icons
 
 All icons throughout the application MUST use `lucide-react` components exclusively.
 
@@ -439,7 +199,7 @@ All icons throughout the application MUST use `lucide-react` components exclusiv
 - Use `opacity` only to show state (for example, disabled or muted states). Never use color to show icon state.
 - CSS MUST control SVG size (for example, `width`/`height` on the icon's container or a CSS selector that targets `svg`), not the `size` prop. All icons then stay consistent and layout-controlled.
 
-### XIII. One Design System (NON-NEGOTIABLE)
+### XIII. One Design System
 
 The core and every extension are built from one design system. A control then looks and
 lines up the same on every screen. The design system package (`packages/extension-ui`
@@ -461,7 +221,7 @@ today) is published outward. The core consumes it exactly as an extension does.
   rendered and MUST guard the
   layout of every core and extension surface.
 
-### XIV. Deterministic Tests (NON-NEGOTIABLE)
+### XIV. Deterministic Tests
 
 A test fails only when the code it covers is wrong. Its result depends on the code and the
 test, and on nothing else: not the order, the machine, the time, the developer's
@@ -531,8 +291,8 @@ Isolation and process discipline prevent environment drift and protect the share
 
 - Dependencies MUST be installed with npm from the repository root, which resolves the
   workspaces and `package-lock.json`. Global or ad-hoc installs are forbidden.
-- All feature work MUST start from an agreed spec. No implementation begins without
-  a ratified specification.
+- Feature work MUST start from an agreed scope: the user's request, a ticket or a spec. Ask
+  before you start only when the scope can be read in ways that lead to different work.
 - All work MUST happen on a feature branch. Direct commits to `main` are forbidden.
 - Complexity deviations from the plan MUST be recorded in the pull request description.
   Do not accept them silently.
@@ -547,7 +307,8 @@ This constitution supersedes all other practices, conventions, and ad-hoc guidan
   PATCH for clarifications), and an updated `Last Amended` date.
 - Principle violations that cannot be resolved MUST be escalated and recorded.
   Never accept them silently.
-- The constitution version and amendment history are the authoritative record of governance
-  decisions that affect this project.
+- The constitution version and the amendment history in `docs/CONSTITUTION-HISTORY.md` are the
+  authoritative record of governance decisions that affect this project. Each amendment adds an
+  entry there.
 
-**Version**: 11.1.0 | **Ratified**: 2026-05-05 | **Last Amended**: 2026-12-16
+**Version**: 12.0.0 | **Ratified**: 2026-05-05 | **Last Amended**: 2026-12-30

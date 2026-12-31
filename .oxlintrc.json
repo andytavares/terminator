@@ -220,7 +220,7 @@
                   "!@terminator/extension-ui",
                   "!@terminator/extension-ui/**"
                 ],
-                "message": "An extension imports only @terminator/extension-sdk and @terminator/extension-ui among workspace packages; another extension is reached through its activate() exports (ADR 094)."
+                "message": "An extension imports only @terminator/extension-sdk and @terminator/extension-ui among workspace packages; extensions do not reach each other (ADR 133)."
               },
               {
                 "regex": "^(\\.\\./){2,}",
@@ -246,7 +246,7 @@
                   "!@terminator/extension-ui",
                   "!@terminator/extension-ui/**"
                 ],
-                "message": "An extension imports only @terminator/extension-sdk and @terminator/extension-ui among workspace packages; another extension is reached through its activate() exports (ADR 094)."
+                "message": "An extension imports only @terminator/extension-sdk and @terminator/extension-ui among workspace packages; extensions do not reach each other (ADR 133)."
               },
               {
                 "regex": "^(\\.\\./){3,}",
@@ -272,7 +272,7 @@
                   "!@terminator/extension-ui",
                   "!@terminator/extension-ui/**"
                 ],
-                "message": "An extension imports only @terminator/extension-sdk and @terminator/extension-ui among workspace packages; another extension is reached through its activate() exports (ADR 094)."
+                "message": "An extension imports only @terminator/extension-sdk and @terminator/extension-ui among workspace packages; extensions do not reach each other (ADR 133)."
               },
               {
                 "regex": "^(\\.\\./){4,}",
@@ -298,7 +298,7 @@
                   "!@terminator/extension-ui",
                   "!@terminator/extension-ui/**"
                 ],
-                "message": "An extension imports only @terminator/extension-sdk and @terminator/extension-ui among workspace packages; another extension is reached through its activate() exports (ADR 094)."
+                "message": "An extension imports only @terminator/extension-sdk and @terminator/extension-ui among workspace packages; extensions do not reach each other (ADR 133)."
               },
               {
                 "regex": "^(\\.\\./){5,}",
@@ -324,7 +324,7 @@
                   "!@terminator/extension-ui",
                   "!@terminator/extension-ui/**"
                 ],
-                "message": "An extension imports only @terminator/extension-sdk and @terminator/extension-ui among workspace packages; another extension is reached through its activate() exports (ADR 094)."
+                "message": "An extension imports only @terminator/extension-sdk and @terminator/extension-ui among workspace packages; extensions do not reach each other (ADR 133)."
               },
               {
                 "regex": "^(\\.\\./){6,}",
@@ -350,7 +350,7 @@
                   "!@terminator/extension-ui",
                   "!@terminator/extension-ui/**"
                 ],
-                "message": "An extension imports only @terminator/extension-sdk and @terminator/extension-ui among workspace packages; another extension is reached through its activate() exports (ADR 094)."
+                "message": "An extension imports only @terminator/extension-sdk and @terminator/extension-ui among workspace packages; extensions do not reach each other (ADR 133)."
               },
               {
                 "regex": "^(\\.\\./){7,}",
