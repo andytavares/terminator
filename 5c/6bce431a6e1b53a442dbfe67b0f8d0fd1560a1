@@ -1,0 +1,24 @@
+extensions/task-vault/src/components/calendar-data.ts
+  s_1ac3e2b0bd1a03::t_b83cc4c07128f9 1
+extensions/task-vault/src/components/TaskVaultView.tsx
+  s_1ac3e2b0bd1a03::t_b83cc4c07128f9 760
+extensions/task-vault/tests/components/TaskVaultView.spec.tsx
+  s_1ac3e2b0bd1a03::t_b83cc4c07128f9 143,340,344
+  s_1ac3e2b0bd1a03::t_3d9e40f9d23963 345
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5c6bce431a6e1b53a442dbfe67b0f8d0fd1560a1",
+  "prompts": {},
+  "sessions": {
+    "s_1ac3e2b0bd1a03": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b42a361b-531f-4f45-b1a5-02d730d1f96b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
