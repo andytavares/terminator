@@ -1266,7 +1266,7 @@ Click **Vault** in the deck. Or press **`Cmd+Shift+Space`**, the global quick-ca
 
 The date is the heading, with **Today** beside it when you look at today. An empty day says so and offers the two things you would do next, **Add task** or **Open inbox**. It does not leave a blank column.
 
-The calendar on the right marks each day by what is on it. Hover a day to see it in words (`3 tasks, 1 overdue`), so a busy day and an overdue one are not the same dot.
+The calendar on the right marks each day by what is on it. Hover a day to see it in words (`2026-12-14 · 2 of 3 still open`), so a busy day and an overdue one are not the same dot.
 
 ### Stale tasks
 

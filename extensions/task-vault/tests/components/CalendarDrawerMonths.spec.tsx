@@ -23,6 +23,8 @@ beforeEach(() => {
       days: [
         { date: '2026-01-10', status: 'open', count: 2 },
         { date: '2026-01-10', status: 'done', count: 1 },
+        { date: '2026-01-13', status: 'done', count: 3 },
+        { date: '2026-01-15', status: 'open', count: 7 },
         { date: '2026-01-20', status: 'done', count: 1 },
       ],
     }
@@ -75,7 +77,7 @@ function monthTests() {
 function dayMarkTests() {
   it('marks overdue days and colours dots by status', async () => {
     render(<CalendarDrawer />)
-    const late = await screen.findByRole('button', { name: '2026-01-10 · 1 of 2 still open' })
+    const late = await screen.findByRole('button', { name: '2026-01-10 · 2 of 3 still open' })
     expect(late.className).toContain('cal-drawer__cell--overdue')
     const done = screen.getByRole('button', { name: '2026-01-20 · 1 done' })
     expect(within(done).getByTestId('cal-dot').className).toBe('cal-dot cal-dot--done')
@@ -88,7 +90,7 @@ function dayTests() {
   it('loads another day into the vault and lists its tasks with due dates', async () => {
     const user = userEvent.setup()
     render(<CalendarDrawer />)
-    await user.click(await screen.findByRole('button', { name: '2026-01-10 · 1 of 2 still open' }))
+    await user.click(await screen.findByRole('button', { name: '2026-01-10 · 2 of 3 still open' }))
     await eventually(() => expect(useVaultNavStore.getState().viewingDate).toBe('2026-01-10'))
     expect(useVaultDataStore.getState().todayLog?.tasks.map((t) => t.text)).toEqual(['Late'])
     expect(await screen.findByText('Late')).toBeTruthy()
@@ -99,7 +101,7 @@ function dayTests() {
   it('opens the chosen day in Vault', async () => {
     const user = userEvent.setup()
     render(<CalendarDrawer />)
-    await user.click(await screen.findByRole('button', { name: '2026-01-10 · 1 of 2 still open' }))
+    await user.click(await screen.findByRole('button', { name: '2026-01-10 · 2 of 3 still open' }))
     await user.click(await screen.findByRole('button', { name: 'Open in Vault' }))
     await eventually(() =>
       expect(bridge.calls('task-vault:open-panel')).toEqual([
@@ -110,10 +112,18 @@ function dayTests() {
 }
 
 function emptyDayTests() {
-  it('shows the week on today, saying which days have nothing due', async () => {
+  it('shows the week on today, counting the tasks of each day', async () => {
     render(<CalendarDrawer />)
-    expect(await screen.findByText('This week')).toBeTruthy()
-    expect(screen.getAllByText('Nothing due').length).toBeGreaterThan(0)
+    expect(await screen.findByText('7 open')).toBeTruthy()
+    expect(screen.getAllByRole('listitem').map((row) => row.textContent)).toEqual([
+      'Sun 11Nothing due',
+      'Mon 12Nothing due',
+      'Tue 133 done',
+      'Wed 14Nothing due',
+      'Thu 157 open',
+      'Fri 16Nothing due',
+      'Sat 17Nothing due',
+    ])
   })
 
   it('says a day has no tasks when loading it fails', async () => {

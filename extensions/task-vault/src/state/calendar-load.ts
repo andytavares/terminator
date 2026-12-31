@@ -11,17 +11,21 @@ import { localDate } from '../utils/local-date'
 /** Statuses that still want something from you. */
 const UNFINISHED = new Set(['open', 'in-progress', 'in-review', 'blocked'])
 
+function taskCount(rows: { count: number }[]): number {
+  return rows.reduce((total, row) => total + row.count, 0)
+}
+
 /**
  * What a day is carrying, for the cell's accessible name and tooltip.
  *
  * The cell used to say only its own date, which a calendar grid already shows —
  * so a month of dots could not be read without clicking into every day.
  */
-export function dayLoadLabel(dateStr: string, rows: { status: string }[]): string {
+export function dayLoadLabel(dateStr: string, rows: { status: string; count: number }[]): string {
   if (rows.length === 0) return `${dateStr} · nothing`
-  const open = rows.filter((r) => UNFINISHED.has(r.status)).length
-  if (open === 0) return `${dateStr} · ${rows.length} done`
-  return `${dateStr} · ${open} of ${rows.length} still open`
+  const open = taskCount(rows.filter((r) => UNFINISHED.has(r.status)))
+  if (open === 0) return `${dateStr} · ${taskCount(rows)} done`
+  return `${dateStr} · ${open} of ${taskCount(rows)} still open`
 }
 
 /** A past day still holding unfinished work. */
@@ -54,10 +58,9 @@ export function shortDay(dateStr: string): string {
   return `${weekday} ${d}`
 }
 
-/** What a day in the week strip carries: its open tasks, else what it finished. */
+/** What a day in the week list carries: its open tasks, else what it finished. */
 export function weekDaySummary(rows: { status: string; count: number }[]): string {
   if (rows.length === 0) return 'Nothing due'
-  const sum = (list: { count: number }[]) => list.reduce((total, row) => total + row.count, 0)
-  const open = sum(rows.filter((r) => UNFINISHED.has(r.status)))
-  return open > 0 ? `${open} open` : `${sum(rows)} done`
+  const open = taskCount(rows.filter((r) => UNFINISHED.has(r.status)))
+  return open > 0 ? `${open} open` : `${taskCount(rows)} done`
 }

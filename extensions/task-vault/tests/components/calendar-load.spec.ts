@@ -17,18 +17,20 @@ describe('dayLoadLabel', () => {
 
   it('says how much is still open', () => {
     expect(
-      dayLoadLabel('2026-09-05', [{ status: 'open' }, { status: 'done' }, { status: 'blocked' }])
-    ).toBe('2026-09-05 · 2 of 3 still open')
+      dayLoadLabel('2026-09-05', [
+        { status: 'open', count: 4 },
+        { status: 'done', count: 2 },
+        { status: 'blocked', count: 1 },
+      ])
+    ).toBe('2026-09-05 · 5 of 7 still open')
   })
 
   it('says a finished day is finished rather than counting zero', () => {
-    expect(dayLoadLabel('2026-09-05', [{ status: 'done' }, { status: 'done' }])).toBe(
-      '2026-09-05 · 2 done'
-    )
+    expect(dayLoadLabel('2026-09-05', [{ status: 'done', count: 2 }])).toBe('2026-09-05 · 2 done')
   })
 
   it.each(['migrated', 'cancelled'])('does not count %s as still open', (status) => {
-    expect(dayLoadLabel('2026-09-05', [{ status }])).toBe('2026-09-05 · 1 done')
+    expect(dayLoadLabel('2026-09-05', [{ status, count: 1 }])).toBe('2026-09-05 · 1 done')
   })
 })
 
