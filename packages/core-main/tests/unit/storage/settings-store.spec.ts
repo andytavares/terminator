@@ -8,10 +8,8 @@ vi.mock('electron-store', () => {
       onDidAnyChange() {
         return () => {}
       }
-      private name: string
       private data: Record<string, unknown>
       constructor({ name, defaults }: { name: string; defaults: Record<string, unknown> }) {
-        this.name = name
         if (!stores[name]) stores[name] = { ...defaults }
         this.data = stores[name]
       }
