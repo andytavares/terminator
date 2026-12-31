@@ -1,0 +1,24 @@
+packages/core-shared/tests/unit/shared/model-prices.spec.ts
+  s_ea75d7e927eef3::t_ca8ef6ac0e13b8 20,31-37
+  s_ea75d7e927eef3::t_faf4ff589e26a7 38-39
+packages/core-shared/src/agents/model-prices.ts
+  s_ea75d7e927eef3::t_11285ae99be3dc 1,20,23,29-30
+CHANGELOG.md
+  s_ea75d7e927eef3::t_5e87d8853cd745 140-142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e553d961c50afbe6f936bfd0f361d23f3e0c2711",
+  "prompts": {},
+  "sessions": {
+    "s_ea75d7e927eef3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30850e3f-108b-4f60-81e1-7079c3055ee3",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
