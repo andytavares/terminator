@@ -42,8 +42,6 @@
     },
     "packages/core-renderer": {
       "entry": [
-        // Reached only through electron.vite.config.ts's alias for mermaid's ELK chunk.
-        "src/components/agent/no-elk-layout.ts",
         // vite.config.remote.ts's frameShim input.
         "extension-frame/frame-shim.ts",
       ],

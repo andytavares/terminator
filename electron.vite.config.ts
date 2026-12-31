@@ -39,19 +39,6 @@ export default defineConfig({
     // electron-vite's default renderer root is src/renderer; the renderer lives in its own package.
     root: resolve(__dirname, 'packages/core-renderer/src'),
     plugins: [react()],
-    resolve: {
-      // Mermaid's ELK layout is one 1,477 kB chunk, past the budget below, for diagrams
-      // that ask for `layout: elk`; such a diagram shows as code with the error instead.
-      alias: [
-        {
-          find: /^\.\/elk-[A-Z0-9]+\.mjs$/,
-          replacement: resolve(
-            __dirname,
-            'packages/core-renderer/src/components/agent/no-elk-layout.ts'
-          ),
-        },
-      ],
-    },
     define: {
       'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV ?? 'production'),
     },
