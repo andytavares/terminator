@@ -19,7 +19,7 @@ const REJECTED_IMPORTS: [string, string, string][] = [
   ],
   [
     'the Desk store from the sidebar layer',
-    "import { h } from '../home/focus-store'\nexport const c = h\n",
+    "import { h } from '../home/work-marks'\nexport const c = h\n",
     SIDEBAR,
   ],
   [

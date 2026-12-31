@@ -402,7 +402,7 @@ Terminator opens on **Home**. Home answers two questions: what needs you, and wh
 
 Top to bottom, Home holds:
 
-- **The status line.** Each of the five states, with the number of tasks in it. Press a count to narrow Home to that state. Press it again to clear. Empty states are left out. Next comes how long agents waited on you today. Until you plan the day or press **Skip today**, the line ends with **Plan today** (`P`). It opens the plan sheet (see [Plan today](#plan-today)).
+- **The status line.** Each of the five states, with the number of tasks in it. Press a count to narrow Home to that state. Press it again to clear. Empty states are left out. Next comes how long agents waited on you today.
 - **Needs you.** One queue across every task (see below). With nothing waiting, it is one line: "Nothing needs you.", and the number of running agents.
 - **Tasks.** One row per task, grouped by state in a fixed order: running, waiting on others, quiet, done. A task that needs you is in the queue above, so it is not listed again. It shows under the state of its other repos, or under Quiet. When you narrow Home to one state, a **Needs you** group comes back. Quiet and Done tasks each fold into one line. Press **Show** to open it. **Group** changes the grouping to repo or none. A row shows the state, the title, the repos the task touches, what is happening now and when it last moved. The star marks a task as today's focus.
 - **The footer.** This week's shipped pull requests and how long agents waited on you, **Open Insights**, **Settled (N)** and **Archived tasks (N)**. Settled and Archived tasks show only when they hold something.
@@ -525,16 +525,6 @@ The single-letter keys act only while focus is inside Home. They never act while
 - **Looking back** gathers the longest wait on you and the oldest review you owe.
 
 A card with no number to show says why. It does not show a made-up number. Terminator keeps 90 days of how agents waited, so **Year** shows at most that much of it.
-
-### Plan today
-
-On the first view of Home each day, a one-line **Plan today** strip sits under the pulse line. **Plan** (`P`) opens it as a sheet. **Skip today** hides the strip until tomorrow. The sheet starts with a line such as "Yesterday you finished 2 of 3 focus items." It has up to three columns. A column with nothing to show is left out.
-
-- **Carried over** lists focus items you picked yesterday and did not finish, and your open Vault tasks for today.
-- **Tickets** lists your tickets, when an issue tracker is connected. Without a tracker, the sheet ends with a note to connect Linear in **Settings → Integrations**.
-- **Open tasks** lists your open tasks. Press one to star it. **Today's focus** has three slots. A starred task fills the next free slot, and the star shows on the task's row on Home and in `Cmd+J`. A task that has been quiet for three days or more says so, for example "quiet 4 days", with an **Archive** button. Terminator archives nothing unless you press it.
-
-A line under the columns says how many agents already run, across how many tasks. **Start the day** or **Skip today** closes the sheet and hides the strip until tomorrow.
 
 ### Saying what a session is for
 
@@ -867,7 +857,6 @@ Click the **bell icon** in the sidebar header to open the notification center pa
 | Open Home                            | `Cmd+~`                                |
 | Switch task                          | `Cmd+J`                                |
 | Switch to lane 1–9 of the task       | `Ctrl+1` – `Ctrl+9`                    |
-| Plan today (on Home)                 | `P`                                    |
 | Start work (on Home)                 | `Cmd+N`                                |
 | Search Home                          | `Cmd+K` (on Home)                      |
 | Send newline (always)                | `Cmd+Enter`                            |

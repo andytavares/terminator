@@ -4,7 +4,7 @@ import { TRACKER_LABELS } from './use-issue-search'
 import type { Issue, TrackerId } from '../../../../core-shared/src/types/index'
 import './issue-sections.css'
 
-// The sections of an issue that the drawer and Home's details view both render.
+// The sections of an issue that the drawer renders.
 // Issue text is written by anyone who can comment on the ticket, so it renders
 // with `fetchesNothing` and its links leave through the shell, never navigation.
 
@@ -14,24 +14,14 @@ function openExternalUrl(url: string): void {
 
 interface IssueTagsProps {
   issue: Issue
-  /** Tracker tag shown first; left out when the caller names the tracker itself. */
-  tracker?: TrackerId
-  /** State chip shown first; the drawer shows the state in its key row instead. */
-  showState?: boolean
+  tracker: TrackerId
 }
 
-/** State, assignee, branch and labels as chips, then when the issue last moved. */
-export function IssueTags({
-  issue,
-  tracker,
-  showState = false,
-}: IssueTagsProps): React.JSX.Element {
+/** Tracker, assignee, branch and labels as chips, then when the issue last moved. */
+export function IssueTags({ issue, tracker }: IssueTagsProps): React.JSX.Element {
   return (
     <div className="issue-drawer__meta">
-      {showState && <span className="issue-drawer__tag">{issue.state.name}</span>}
-      {tracker !== undefined && (
-        <span className="issue-drawer__tag">{TRACKER_LABELS[tracker]}</span>
-      )}
+      <span className="issue-drawer__tag">{TRACKER_LABELS[tracker]}</span>
       <span className="issue-drawer__tag">{issue.assignee?.name ?? 'Unassigned'}</span>
       {issue.branchName !== null && (
         <span className="issue-drawer__tag">branch {issue.branchName}</span>

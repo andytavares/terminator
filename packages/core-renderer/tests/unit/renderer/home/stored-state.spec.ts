@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { FOCUS_KEY } from '../../../../src/home/focus-store'
 import { PARKED_THREADS_KEY } from '../../../../src/components/home/parked-threads'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -10,25 +9,9 @@ beforeEach(() => {
   vi.resetModules()
 })
 
-async function loadFocusStore() {
-  return (await import('../../../../src/home/focus-store')).useFocusStore
-}
-
 async function loadParkedThreads() {
   return (await import('../../../../src/components/home/parked-threads')).useParkedThreads
 }
-
-describe('the focus store reading what was stored', () => {
-  it.each([
-    ['days of the wrong shape', '{"days":{"2026-10-17":"x"},"planDismissedOn":null}'],
-    ['text that is not JSON', 'not json'],
-  ])('starts empty when storage holds %s', async (_label, stored) => {
-    localStorage.setItem(FOCUS_KEY, stored)
-    const state = (await loadFocusStore()).getState()
-    expect(state.days).toEqual({})
-    expect(state.planDismissedOn).toBeNull()
-  })
-})
 
 describe('parked threads', () => {
   it('still reads the keys-only list the first version stored', async () => {

@@ -104,7 +104,7 @@ export type WorkKey = z.infer<typeof WorkKeySchema>
 export type HomeAsk = z.infer<typeof HomeAskSchema>
 export type ThreadFacet = z.infer<typeof ThreadFacetSchema>
 export type HomeMeasure = z.infer<typeof HomeMeasureSchema>
-export type HomeFocusCandidate = z.infer<typeof HomeFocusCandidateSchema>
+type HomeFocusCandidate = z.infer<typeof HomeFocusCandidateSchema>
 export type HomeFeed = z.infer<typeof HomeFeedSchema>
 
 /** Every extension's feed together, each item tagged with the extension that published it. */

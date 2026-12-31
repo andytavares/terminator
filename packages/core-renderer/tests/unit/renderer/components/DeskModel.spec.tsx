@@ -14,7 +14,6 @@ import {
 } from '../../../../src/components/home/thread-format'
 import { deskGroups } from '../../../../src/components/home/desk-groups'
 import { buildTimeline, timelineTime } from '../../../../src/components/home/thread-timeline'
-import { workKeyOfThread } from '../../../../src/components/home/focus-options'
 import { summaryInputOf } from '../../../../src/components/home/useThreadSummary'
 import { usageLabel } from '../../../../src/components/home/useSessionUsage'
 import { FACTS, NOW, REPO_ROOT, seedDesk } from '../home/desk-world'
@@ -195,7 +194,7 @@ describe('thread-timeline', () => {
   })
 })
 
-describe('what the drawer hands the model and the focus editor', () => {
+describe('what the drawer hands the model', () => {
   it('describes the thread, its sessions and its pull request', () => {
     expect(summaryInputOf(workThreadOf('linear:TAV-20'))).toEqual({
       title: 'PR overview shows status before story',
@@ -213,18 +212,7 @@ describe('what the drawer hands the model and the focus editor', () => {
   })
 })
 
-describe('focus options and usage', () => {
-  it('names the ticket or the branch a thread points at', () => {
-    expect(workKeyOfThread(workThreadOf('linear:TAV-20'))).toEqual({
-      tracker: 'linear',
-      key: 'TAV-20',
-    })
-    expect(workKeyOfThread(workThreadOf(`${REPO_ROOT}#tav-14`))).toEqual({
-      repoRoot: REPO_ROOT,
-      branch: 'tav-14',
-    })
-  })
-
+describe('session usage', () => {
   it('states tokens and cost', () => {
     const tokens = { input: 900_000, output: 300_000, cacheCreation: 0, cacheRead: 0 }
     expect(
