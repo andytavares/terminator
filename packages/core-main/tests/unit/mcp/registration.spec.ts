@@ -3,8 +3,13 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { makeTempDir } from '../../../../test-support/src/temp-dir'
 
-const state = vi.hoisted(() => ({ background: false }))
-vi.mock('electron', () => ({ app: { isPackaged: false } }))
+const state = vi.hoisted(() => ({ background: false, switches: [] as string[] }))
+vi.mock('electron', () => ({
+  app: {
+    isPackaged: false,
+    commandLine: { hasSwitch: (name: string) => state.switches.includes(name) },
+  },
+}))
 vi.mock('../../../src/background-mode', () => ({
   runsInBackground: () => state.background,
 }))
@@ -55,6 +60,7 @@ beforeEach(() => {
   runs = []
   exitCode = 0
   state.background = false
+  state.switches = []
 })
 
 describe('registerWithClaude', () => {
@@ -98,6 +104,13 @@ describe('registerWithClaude — on a later start', () => {
 describe('registerWithClaude — when it must not or cannot run', () => {
   it('does nothing in a background (test) run', async () => {
     state.background = true
+    await register()
+    expect(runs).toEqual([])
+    expect(fs.existsSync(settingsFile)).toBe(false)
+  })
+
+  it('leaves the shared entry and settings alone at the start of a run on a --user-data-dir', async () => {
+    state.switches = ['user-data-dir']
     await register()
     expect(runs).toEqual([])
     expect(fs.existsSync(settingsFile)).toBe(false)
@@ -190,6 +203,12 @@ describe('connect', () => {
     await connect(options())
     expect(runs.map((args) => args[1])).toEqual(['remove', 'add-json'])
     expect(settings().permissions.allow).toEqual(['mcp__terminator-dev'])
+    expect((await registrationStatus(options())).state).toBe('connected')
+  })
+
+  it('registers a run on a --user-data-dir when the person asks for it', async () => {
+    state.switches = ['user-data-dir']
+    await connect(options())
     expect((await registrationStatus(options())).state).toBe('connected')
   })
 

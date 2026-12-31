@@ -83,9 +83,16 @@ function registrationFailure(added: { exitCode: number; stderr: string }): strin
 const sameRegistration = (record: RegistrationRecord | null, current: Registration) =>
   record?.name === current.name && record.config === current.config
 
+/** Registers at the start of the app. Every profile shares one entry in Claude Code, so a run on a
+ * `--user-data-dir` leaves it to the app's own profile. */
+export async function registerWithClaude(options: RegistrationOptions): Promise<void> {
+  if (app.commandLine.hasSwitch('user-data-dir')) return
+  await register(options)
+}
+
 /** Never throws for a missing or failing `claude`: it logs, and tries again on the next start.
  * Does nothing after the person disconnected, until they connect again. */
-export async function registerWithClaude(options: RegistrationOptions): Promise<void> {
+async function register(options: RegistrationOptions): Promise<void> {
   if (runsInBackground()) return
   const current = currentRegistration(options)
   const record = await readRecord(options)
@@ -133,5 +140,5 @@ export async function disconnect(options: RegistrationOptions): Promise<void> {
 /** Forgets a disconnect or a failure, and registers again. */
 export async function connect(options: RegistrationOptions): Promise<void> {
   await fs.rm(stateFile(options), { force: true })
-  await registerWithClaude(options)
+  await register(options)
 }
