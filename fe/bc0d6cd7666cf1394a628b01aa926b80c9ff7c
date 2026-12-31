@@ -1,0 +1,24 @@
+tests/live/foundry-roles.spec.ts
+  s_ea75d7e927eef3::t_264cf27de2ee31 19-21,83,91,133-159
+  s_ea75d7e927eef3::t_2201aca6c51c07 160-161
+tests/live/thread-summary.spec.ts
+  s_ea75d7e927eef3::t_588d70d574f8ea 69
+  s_ea75d7e927eef3::t_264cf27de2ee31 1-68,70-74
+  s_ea75d7e927eef3::t_eeade980a50c7e 75-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "febc0d6cd7666cf1394a628b01aa926b80c9ff7c",
+  "prompts": {},
+  "sessions": {
+    "s_ea75d7e927eef3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30850e3f-108b-4f60-81e1-7079c3055ee3",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
