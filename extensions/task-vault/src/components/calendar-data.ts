@@ -1,4 +1,4 @@
-/** The calendar's month rows and status dots, shared by the drawer and the week strip. */
+/** The calendar's month rows and status dots. */
 
 export type DayData = { date: string; status: string; count: number }
 

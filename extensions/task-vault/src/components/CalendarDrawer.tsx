@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react'
 import { useVaultStore } from '../stores/vault.store'
-import { dayLoadLabel, isOverdue, shortDay, weekOf } from '../state/calendar-load'
+import { dayLoadLabel, isOverdue, shortDay, weekDaySummary, weekOf } from '../state/calendar-load'
 import type { Task } from '../vault/types'
 import { localDate, monthNameOf, weekdayName } from '../utils/local-date'
 import { IconButton } from '@terminator/extension-ui'
@@ -209,17 +209,12 @@ function WeekSummary({ dayMap, todayStr }: { dayMap: DayMap; todayStr: string })
     <div className="cal-drawer__week">
       <span className="cal-drawer__week-title">This week</span>
       <ul className="cal-drawer__week-list">
-        {weekOf(todayStr).map((d) => {
-          const open = (dayMap.get(d) ?? []).filter((r) => r.status === 'open').length
-          return (
-            <li key={d} className="cal-drawer__week-row">
-              <span className="cal-drawer__week-day">{shortDay(d)}</span>
-              <span className="cal-drawer__week-count">
-                {open ? `${open} open` : 'Nothing due'}
-              </span>
-            </li>
-          )
-        })}
+        {weekOf(todayStr).map((d) => (
+          <li key={d} className="cal-drawer__week-row">
+            <span className="cal-drawer__week-day">{shortDay(d)}</span>
+            <span className="cal-drawer__week-count">{weekDaySummary(dayMap.get(d) ?? [])}</span>
+          </li>
+        ))}
       </ul>
     </div>
   )
