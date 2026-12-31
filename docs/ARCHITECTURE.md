@@ -473,7 +473,7 @@ Two core global tabs draw every session from one view model. `useSessionFacts` b
 
 ### The Desk
 
-`core.home` (`components/home/HomeScreen.tsx`) is the launch view. `useCoreTabs` (`packages/core-renderer/src/shell/core-tabs.tsx`) registers it and activates it on mount. `HomeBadge` (`components/AppShellParts.tsx`) writes its app-band badge, named "N need you", from the count of asks. `HomeScreen` is a header (Today, Insights and Scheduled; search; Start work), then `Insights`, `ScheduledView` or `TasksBody`: `PulseLine`, `PlanStrip` (with `PlanSheet`), `NeedsYou`, `TaskList` and `HomeFooter`. A press on a state in the pulse line narrows the body to that state. The Classic layout and its `ui.homeLayout` setting are gone; a profile that still stores the field has it dropped when the settings are read.
+`core.home` (`components/home/HomeScreen.tsx`) is the launch view. `useCoreTabs` (`packages/core-renderer/src/shell/core-tabs.tsx`) registers it and activates it on mount. `HomeBadge` (`components/AppShellParts.tsx`) writes its app-band badge, named "N need you", from the count of asks. `HomeScreen` is a header (Today, Insights and Scheduled; search; Start work), then `Insights`, `ScheduledView` or `TasksBody`: `PulseLine`, `NeedsYou`, `TaskList` and `HomeFooter`. A press on a state in the pulse line narrows the body to that state. The Classic layout and its `ui.homeLayout` setting are gone; a profile that still stores the field has it dropped when the settings are read.
 
 - **The home feed contract** (ADR 117). An extension calls `api.home.publish(feed)` with `asks`, `facets`, `measures` and `focus`. `packages/core-shared/src/schemas/home-feed.schema.ts` validates the feed at the boundary. `packages/core-main/src/home/home-feed.ts` keeps one feed per extension id and pushes the merged feed (each item tagged with its `source`) over `home:feed-changed`. `useHomeFeedStore` holds it in the renderer. `home:feed-action` carries a press on an ask's action back to the extension that published it. These channels are core-only and `remote: 'omit'`. Core never names an extension's channel. Git Integration, Foundry and Task Vault are three publishers of the same shape.
 - **Core asks.** `useDeskModel` joins the feed with the asks that core raises from `SessionFacts` (`home/core-asks.ts`). A session in `awaiting-input` becomes an `answer` ask that carries its numbered `choices`. An agent that went idle while unattended becomes a `finished` ask. `home/desk-order.ts` puts them in one order and applies `home/dismissals.ts` (done and snooze, which wakes early on new activity).
@@ -491,14 +491,13 @@ Two core global tabs draw every session from one view model. `useSessionFacts` b
 
 #### Persistence boundaries
 
-| Where                                           | What                                                                                            |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `userData/attention-log.json`                   | Agent working and waiting intervals, 90 days, written atomically by the main process            |
-| `localStorage` `terminator.home.dismissals`     | Asks marked done or snoozed, dropped after 7 days; renderer only                                |
-| `localStorage` `terminator.home.focus`          | Today's focus items by local day (7 days kept), when Home was last left, and the Plan dismissal |
-| `localStorage` `terminator.home.parked-threads` | Work keys the operator parked by hand                                                           |
-| `userData/session-records.json`                 | Descriptions and session links (see below)                                                      |
-| `userData/tasks.json`                           | Tasks and their lanes (see below)                                                               |
+| Where                                           | What                                                                                 |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `userData/attention-log.json`                   | Agent working and waiting intervals, 90 days, written atomically by the main process |
+| `localStorage` `terminator.home.dismissals`     | Asks marked done or snoozed, dropped after 7 days; renderer only                     |
+| `localStorage` `terminator.home.parked-threads` | Work keys the operator parked by hand                                                |
+| `userData/session-records.json`                 | Descriptions and session links (see below)                                           |
+| `userData/tasks.json`                           | Tasks and their lanes (see below)                                                    |
 
 Every `localStorage` read goes through `home/local-storage.ts`. It falls back to a default on absent, blocked or corrupt storage.
 
