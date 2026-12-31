@@ -16,8 +16,9 @@ import {
 } from '../../extensions/foundry/src/runtime/supervised-runner'
 import { makeTempDir, removeTempDirs } from '../../packages/test-support/src/temp-dir'
 
-// Each role's real start options against the real adapter and the signed-in `claude`, closed before
-// any prompt, so it costs no model tokens. Run with `npm run test:live`.
+// Each role's real start options against the real adapter and the signed-in `claude`. The role checks
+// close before any prompt, so they cost no model tokens; the question check runs one haiku turn.
+// Run with `npm run test:live`.
 
 vi.mock('electron', () => ({ app: { getPath: () => '/tmp' } }))
 vi.mock('../../packages/core-main/src/logger', () => ({
@@ -79,7 +80,7 @@ const ROLES: Record<string, { facts: Partial<RoleFacts>; outputSchema?: object }
   },
 }
 
-function newService(): AgentService {
+function newService(broadcast: (channel: string) => void = () => undefined): AgentService {
   return createAgentService({
     connect: createConnector(() => ({ default: 'claude', custom: [] })),
     listAgents: () => [],
@@ -87,7 +88,7 @@ function newService(): AgentService {
     log: createAgentLog({ directory: makeTempDir('foundry-live-log-'), now: Date.now }),
     scratchDirectory: makeTempDir('foundry-live-scratch-'),
     scrollbackLimit: () => 1000,
-    broadcast: () => undefined,
+    broadcast,
     recordTab: () => undefined,
     now: Date.now,
   })
@@ -127,5 +128,34 @@ describe('Foundry roles start against the real Claude adapter', () => {
 
     expect(started, `${title} (mode ${permissionMode}) did not start`).not.toBeNull()
     await service.close(started!.sessionId)
+  })
+})
+
+describe('a Foundry role told to ask a question', () => {
+  it('ends its turn without one, so the run does not wait on the operator', async () => {
+    const { permissionMode, settings } = roleSettings({
+      ...NOTHING_ELSE,
+      ...ROLES.builder.facts,
+    } as RoleFacts)
+    const start = {
+      worktreePath: gitRepo(),
+      title: 'builder',
+      model: 'haiku',
+      mode: permissionMode,
+      settings,
+    } as unknown as StartSupervisedRunOptions
+    const channels: string[] = []
+    const service = newService((channel) => channels.push(channel))
+    services.push(service)
+    const started = await service.start(agentStartInput(start, 'live-project'))
+
+    const turn = await service.prompt(
+      started!.sessionId,
+      'Ask me with the AskUserQuestion tool whether the button is red or blue. ' +
+        'If you do not have that tool, reply with NO TOOL only.'
+    )
+
+    expect(turn).toEqual({ stopReason: 'end_turn' })
+    expect(channels).not.toContain('agents:permission')
   })
 })
