@@ -1,0 +1,18 @@
+extensions/remote-control/package.json
+  h_16ba00fe96244d 24
+package-lock.json
+  h_16ba00fe96244d 77,180,4001-4003,22469-22471
+package.json
+  h_16ba00fe96244d 131
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b72f14c3d92257baeb94f92c0223bc2196b39e7a",
+  "prompts": {},
+  "humans": {
+    "h_16ba00fe96244d": {
+      "author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
