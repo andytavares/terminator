@@ -1,0 +1,23 @@
+extensions/foundry/src/runtime/deny-rules.ts
+  s_ea75d7e927eef3::t_11285ae99be3dc 40-41
+extensions/foundry/SUPERVISION.md
+  s_ea75d7e927eef3::t_11285ae99be3dc 651-656
+extensions/foundry/tests/runtime/deny-rules.spec.ts
+  s_ea75d7e927eef3::t_ca8ef6ac0e13b8 19-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "99b0e86483ab050797d85d926c43453f16012a21",
+  "prompts": {},
+  "sessions": {
+    "s_ea75d7e927eef3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30850e3f-108b-4f60-81e1-7079c3055ee3",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
