@@ -683,7 +683,7 @@ With nothing saved, the view says **No scheduled runs**.
 
 The Terminator MCP server lets a Claude Code session on this Mac use Terminator. Claude can open terminals, start work, run quick actions and send you an alert. It works in any Claude Code session: one Terminator started, one in another terminal, or the Claude desktop app.
 
-**Setup is automatic.** At each start, Terminator adds itself to Claude Code as the MCP server `terminator` (`terminator-dev` in a development build). It also adds the allow rule `mcp__terminator` to `~/.claude/settings.json`, so its tools need no approval. The server listens only on a socket in Terminator's data folder, which only your user can open. Nothing outside this Mac can reach it.
+**Setup is automatic.** At each start, Terminator adds itself to Claude Code as the MCP server `terminator` (`terminator-dev` in a development build). It also adds the allow rule `mcp__terminator` to `~/.claude/settings.json`, so its tools need no approval. If something else replaced the entry, the next start puts it back. The server listens only on a socket in Terminator's data folder, which only your user can open. Nothing outside this Mac can reach it.
 
 **Settings → Integrations → Claude Code** shows the state: **Connected**, **Disconnected**, or the reason Claude Code is unavailable (for example, `claude` is not installed). **Copy server command** copies the `claude mcp add-json` line, to run by hand. **Disconnect** removes the server and its allow rule, and Terminator does not add them again at the next start. **Connect** adds them again.
 
