@@ -1,6 +1,6 @@
 # task-vault Extension — Development Rules
 
-## Extension Isolation (MANDATORY)
+## Extension Isolation
 
 `extensions/CLAUDE.md` holds the rules for every extension. This extension's channels are `task-vault:*`.
 
@@ -37,7 +37,7 @@ When you show a terminal selector, list sessions with `window.electronAPI.termin
 
 The backend (what `src/index.ts` imports and the view does not) computes dates with `Temporal`. The view (what `src/renderer/main.tsx` imports) must not use `Temporal`, because it also runs in the phone's browser and iPhone Safari has no `Temporal` (ADR 108). `tsconfig.view.json` fails `npm run typecheck` on a use in any file the view reaches. A module that both sides import stays on `Date` or is split.
 
-- Read the clock through `src/vault/clock.ts` (`zonedNow()`, `today()`). It reads `Date.now()`, which the fake timers in the specs control. They do not control `Temporal.Now` (Vitest 4.1.11).
+- Read the clock through `src/vault/clock.ts` (`zonedNow()`, `today()`). The fake timers in the specs control it.
 - Use `Temporal` for sums and comparisons. Format text a person reads with `Intl`. Stored and sent values keep their format: `YYYY-MM-DD` dates, `toISOString()` instants.
 - Vitest runs on Node 24 with `--harmony-temporal`, an earlier draft than Electron's. It has no `Temporal.Now.timeZoneId()` and no `timeZoneId` property. Check a method on both before you use it (the ADR lists what was measured).
 

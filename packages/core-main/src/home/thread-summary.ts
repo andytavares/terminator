@@ -70,6 +70,8 @@ async function generate(
           tools: [],
           systemPrompt: SUMMARY_INSTRUCTION,
           persistSession: false,
+          // The adapter loads user, project and local settings by default; a summary needs none.
+          settingSources: [],
         },
       },
     },

@@ -648,12 +648,12 @@ Claude Code makes that decision now (ADR 131). `src/runtime/role-settings.ts`
 gives each role a permission mode and `allow`, `ask` and `deny` rules. Claude
 applies them to every subcommand, subshell and control-flow body:
 
-| Calls                                                                                                 | Rule                                                                           |
-| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Pushing, changing a pull request, editing the skills mount, a tool the role file leaves out           | `deny`: never, in every mode                                                   |
-| `rm -rf`, `sudo`, `git reset --hard`, `git checkout --`, `git restore`, `git clean`, `git stash drop` | `ask`: the operator decides; refused at `lights-out` (FR-050)                  |
-| Every call from a read-only, docs-only or restricted-write role                                       | `default`; Foundry refuses every ask: only what an `allow` rule names runs     |
-| Every call from a free writer                                                                         | `auto`, or `acceptEdits` with `letAutoModeDecide` off; `default` at `escorted` |
+| Calls                                                                                                          | Rule                                                                           |
+| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Pushing, changing a pull request, editing the skills mount, asking a question, a tool the role file leaves out | `deny`: never, in every mode                                                   |
+| `rm -rf`, `sudo`, `git reset --hard`, `git checkout --`, `git restore`, `git clean`, `git stash drop`          | `ask`: the operator decides; refused at `lights-out` (FR-050)                  |
+| Every call from a read-only, docs-only or restricted-write role                                                | `default`; Foundry refuses every ask: only what an `allow` rule names runs     |
+| Every call from a free writer                                                                                  | `auto`, or `acceptEdits` with `letAutoModeDecide` off; `default` at `escorted` |
 
 A refusal answers the ask with the reject option of the agent. It never cancels
 the turn, so the agent carries on and does the work another way.

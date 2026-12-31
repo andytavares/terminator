@@ -163,7 +163,7 @@ Reloading an extension (or disabling and enabling it) runs your backend's code a
 
 ## What an extension may import
 
-An extension imports only `@terminator/extension-sdk`, the design system `@terminator/extension-ui`, npm packages declared in its own `package.json`, and its own files. Do not import core source (`src/**`), another extension or any other workspace package. `.oxlintrc.json` enforces this. `npm run lint` fails on a relative import that leaves the extension's directory and on any other `@terminator/*` package.
+An extension imports only `@terminator/extension-sdk`, the design system `@terminator/extension-ui`, npm packages declared in its own `package.json`, and its own files. Do not import core source (`packages/core-*/`), another extension or any other workspace package. `.oxlintrc.json` enforces this. `npm run lint` fails on a relative import that leaves the extension's directory and on any other `@terminator/*` package.
 
 | Entry                                      | What it holds                                                                                                                                                                       |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

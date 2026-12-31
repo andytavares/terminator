@@ -32,7 +32,7 @@ Each agent starts with `settingSources: ['project']` (it never loads the `~/.cla
 
 `runtime/tool-decision.ts` receives an ask that the settings left open. It decides one thing itself: it allows an `Artifact` publish only for the page of the order in its outputs directory. It refuses the other asks of a read-only, documentation-only or restricted-write role with a reason (`refusesUnlistedCalls` in `role-settings.ts`). At `lights-out` it refuses any other ask with a reason. At other autonomy levels it returns `null`, and the ask goes to the operator at once (`permission-bridge.ts` holds it with no timer).
 
-A refusal never cancels a turn. The runner answers the ask with the reject option of the agent, and the agent carries on. The runner rejects a typed answer from the operator in the same way, then sends it as a normal prompt after the running turn has ended. The core starts agents with `clientCapabilities: {}`, so `AskUserQuestion` is unavailable and Foundry has no question path.
+A refusal never cancels a turn. The runner answers the ask with the reject option of the agent, and the agent carries on. The runner rejects a typed answer from the operator in the same way, then sends it as a normal prompt after the running turn has ended. Every role denies `AskUserQuestion` (`runtime/deny-rules.ts`), so Foundry has no question path. Without that rule the core shows the question in the agent tab and holds the turn until someone answers.
 
 When you change the rules of a role, test them in `tests/runtime/role-settings.spec.ts`. The spec checks the documentation-only globs there against `isDocumentationRelative`.
 
@@ -124,7 +124,7 @@ the owning module, never back into `index.ts`.
 | The signal dock's shared query and promotion, used by the Inbox and the factory site                          | `src/renderer/use-signals.ts`                                                                     |
 | The window's chrome; each view loaded with `React.lazy` as its own chunk (budget: `vite.renderer.config.mts`) | `src/renderer/App.tsx`                                                                            |
 
-## Extension Isolation (MANDATORY)
+## Extension Isolation
 
 This extension is fully isolated. The core application knows nothing about it.
 
@@ -150,11 +150,11 @@ Verification commands (`npm test`, `pytest`, …) do **not** run through `api.sh
 
 ### The one core capability this feature added
 
-`ExtensionAPI.issues` gained `states()`, `transition(intent)` and `supportsTransitions()` in v2.3.0 (ADR-041). That is a **generic** capability: core learned that an extension can move the workflow position of an issue, and learned nothing about Foundry. The provider methods are optional, and only Linear implements them. See `specs/037-foundry-software-factory/contracts/extension-api-issues.md`.
+`ExtensionAPI.issues` gained `states()`, `transition(intent)` and `supportsTransitions()` in v2.3.0 (ADR-041). That is a **generic** capability: core learned that an extension can move the workflow position of an issue, and learned nothing about Foundry. The provider methods are optional, and only Linear implements them.
 
 ## NPM Dependencies
 
-Declare dependencies in `extensions/foundry/package.json` only, at the one version that the repository uses for each (ADR 097). npm workspaces hoist them. Besides the SDK, the design system, `react`, `react-dom` and `lucide-react` for the view, the dependencies of Foundry are **`zod`** (schema validation at every boundary) and **`js-yaml`** (people write recipes, roles and rules by hand, and they need comments). The backend runs in the extension host and does not import `electron` (ADR 094). `api.paths`, `api.dialog` and `api.window` cover what it used `electron` for.
+Declare dependencies in `extensions/foundry/package.json` only, at the one version that the repository uses for each (ADR 097). npm workspaces hoist them. Besides the SDK, the design system, `react`, `react-dom` and `lucide-react` for the view, the dependencies of Foundry are **`@tanstack/react-query`** (the reads of the view, rule 4), **`zod`** (schema validation at every boundary) and **`js-yaml`** (people write recipes, roles and rules by hand, and they need comments). The backend runs in the extension host and does not import `electron` (ADR 094). `api.paths`, `api.dialog` and `api.window` cover what it used `electron` for.
 
 ## Build
 
@@ -166,6 +166,6 @@ Get the temporary directory of a spec from `temporaryDirectory` in `tests/helper
 
 ## Typecheck
 
-`npm run typecheck` checks the core, both packages and every extension. Its `typecheck` script (`package.json`) runs `tsc -p tsconfig.json`, which extends `tsconfig.extension.json`, for `src/`. Then it runs `tsc -p tsconfig.test.json` for the specs under `tests/`. Vitest strips types, so a spec that no longer matches the type it builds runs green. Examples are an order that lacks a field the schema now fills in, and a mock whose arguments are untyped. Only the second check catches them. The root `npx tsc --noEmit` checks nothing: the root `tsconfig.json` is `files: []` with project references. Neither `npm run build:extensions` (esbuild) nor the vite renderer build typechecks anything either, because both strip types.
+`npm run typecheck` checks the core, the shared packages and every extension. Its `typecheck` script (`package.json`) runs `tsc -p tsconfig.json`, which extends `tsconfig.extension.json`, for `src/`. Then it runs `tsc -p tsconfig.test.json` for the specs under `tests/`. Vitest strips types, so a spec that no longer matches the type it builds runs green. Examples are an order that lacks a field the schema now fills in, and a mock whose arguments are untyped. Only the second check catches them. The root `npx tsc --noEmit` checks nothing: the root `tsconfig.json` is `files: []` with project references. Neither `npm run build:extensions` (esbuild) nor the vite renderer build typechecks anything either, because both strip types.
 
 A type error that the typecheck would catch otherwise ships through a green build, clean lint and passing unit tests, and blanks every Foundry surface at runtime. An example is a `Record` keyed by a union that lacks a member.

@@ -37,6 +37,8 @@ export interface DenyRuleFacts {
 
 export function denyRules({ skillsMount, mayUseTool }: DenyRuleFacts): string[] {
   return [
+    // The core would show the question in the agent tab and hold the turn until someone answers.
+    'AskUserQuestion',
     'Bash(git push)',
     'Bash(git push *)',
     ...PR_WRITES.map((verb) => `Bash(gh pr ${verb} *)`),

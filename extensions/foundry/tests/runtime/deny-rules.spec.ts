@@ -16,6 +16,10 @@ describe('the deny rules a run is started with', () => {
     expect(rules).toContain('Edit(//data/orders/WO-1/skills/**)')
   })
 
+  it('removes the question tool from every role, because nobody answers it in a run', () => {
+    expect(denyRules({ skillsMount: null, mayUseTool: everyTool })).toContain('AskUserQuestion')
+  })
+
   it('removes the tools a role does not use, by name', () => {
     const rules = denyRules({ skillsMount: null, mayUseTool: (tool) => tool !== 'WebFetch' })
     expect(rules).toContain('WebFetch')

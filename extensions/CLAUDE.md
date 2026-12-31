@@ -1,12 +1,12 @@
 # Extensions — the rules every extension follows
 
-## Extension Isolation (MANDATORY)
+## Extension Isolation
 
 Each extension is **fully isolated**. The core application knows nothing about an extension until you install it. A violation breaks the architecture (Constitution II, ADR 094).
 
 ### What every extension MAY do
 
-- Import `@terminator/extension-sdk`, `@terminator/extension-ui` and its own dependencies. Import nothing from the core's `src/` and nothing from another extension (`npm run lint` rejects any other import).
+- Import `@terminator/extension-sdk`, `@terminator/extension-ui` and its own dependencies. Import nothing from the core's packages (`packages/core-*/`) and nothing from another extension (`npm run lint` rejects any other import).
 - Call core IPC through `window.electronAPI.{terminal,workspace,project,git,shell,fs,settings,...}` for **core-owned channels only**.
 - Call its own IPC through `window.electronAPI.extensionBridge.invoke('<extension>:...')`.
 - Register its IPC handlers in `src/index.ts` with `api.ipc.registerHandler()`.
