@@ -1,0 +1,28 @@
+packages/core-main/tests/unit/mcp/registration.spec.ts
+  s_ea75d7e927eef3::t_dc067983278425 32,36-42,45,60,70,100-106,115,179-181
+  s_ea75d7e927eef3::t_ae0428ea3319a5 182-186
+docs/ARCHITECTURE.md
+  s_ea75d7e927eef3::t_5cc14de84cfced 550
+docs/user-guide/USER-GUIDE.md
+  s_ea75d7e927eef3::t_5cc14de84cfced 686
+packages/core-main/src/mcp/registration.ts
+  s_ea75d7e927eef3::t_5cc14de84cfced 4,30-31,86-100,117,142-143
+CHANGELOG.md
+  s_ea75d7e927eef3::t_5cc14de84cfced 140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5f9aa0beb1e6e93670ca77bc5725d74bd74e761f",
+  "prompts": {},
+  "sessions": {
+    "s_ea75d7e927eef3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30850e3f-108b-4f60-81e1-7079c3055ee3",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
