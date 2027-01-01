@@ -1,6 +1,6 @@
 # ADR 165: The macOS jobs start with the checks; the release ships last
 
-**Status**: Accepted, amended by ADR 171 and ADR 172
+**Status**: Accepted, amended by ADR 171, ADR 172 and ADR 192 (one macOS job)
 
 **Date**: 2026-12-07
 
