@@ -1,7 +1,7 @@
 import type { ExtensionDB } from '@terminator/extension-sdk'
 import { parseMetaLenient, tasksWithSubtasks } from '../ipc/vault-shared'
 import { TASK_COLS, TASK_JOINS } from './mappers'
-import { FINISHED_STATUSES, type TaskStatus, type VaultPlace } from './types'
+import { FINISHED_STATUSES, type IndexedTask, type TaskStatus, type VaultPlace } from './types'
 
 type Row = Record<string, unknown>
 
@@ -26,6 +26,11 @@ function placeOfRow(row: Row): VaultPlace {
   if (row.source === 'project') return { view: 'projects', project: row.project as string }
   if (row.source === 'area') return { view: 'areas', area: row.area as string }
   return { view: 'daily' }
+}
+
+export async function indexedTask(db: ExtensionDB, taskId: string): Promise<IndexedTask | null> {
+  const row = await taskRow(db, taskId)
+  return row ? (await tasksWithSubtasks(db, [row]))[0] : null
 }
 
 /** Where a task is now. A deleted one leads to today, with nothing selected. */

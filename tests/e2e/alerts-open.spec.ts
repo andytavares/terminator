@@ -34,14 +34,14 @@ test('a terminal that keeps ringing raises one alert, and the alert opens it', a
   const gate = join(e2eTempDir('bell-gate-'), 'ring')
   await runInVisibleTerminal(
     page,
-    `until test -e '${gate}'; do sleep 0.1; done; printf '\\a\\a\\a\\a'`
+    `until test -e '${gate}'; do sleep 0.1; done; printf '\\a%.0s' 1 2 3 4 5 6 7 8 9 10 11 12`
   )
   await page.keyboard.press('Meta+t')
   await expect(sessionTabs(page)).toHaveCount(2)
   await expect(sessionTabs(page).nth(1)).toHaveClass(/tab-bar__tab--active/)
 
   writeFileSync(gate, '')
-  await expect(sessionTabs(page).first().locator('.alert-badge--tab')).toHaveText('4')
+  await expect(sessionTabs(page).first().locator('.alert-badge--tab')).toHaveText('12')
   const toast = page.locator('.tmui-toast').filter({ hasText: 'needs attention' })
   await expect(toast).toHaveCount(1)
   await toast.getByRole('button', { name: /needs attention/ }).click()

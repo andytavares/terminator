@@ -41,7 +41,7 @@ import { DatabaseAdmin } from './DatabaseAdmin'
 import { formatDayHeading, invokeVault } from './daily-log-format'
 import { extractTags } from '../vault/tags'
 import { localDate } from '../utils/local-date'
-import type { VaultPlace } from '../vault/types'
+import type { IndexedTask, VaultPlace } from '../vault/types'
 
 interface ToolbarProps {
   availableContexts: string[]
@@ -418,6 +418,17 @@ function useVisibilityReset(): void {
   }, [])
 }
 
+/** The open task as it is now, for a view whose tasks are not loaded here; a deleted one closes. */
+async function refreshSelected(): Promise<void> {
+  const held = useVaultNavStore.getState().selected
+  if (!held) return
+  const taskId = held.task.id
+  const answer = (await invokeVault('task-vault:vault:get-task', { taskId })) as
+    { task?: IndexedTask | null } | undefined
+  if (answer?.task === undefined || useVaultNavStore.getState().selected !== held) return
+  useVaultNavStore.setState({ selected: answer.task && { ...held, task: answer.task } })
+}
+
 /** Loads the day, inbox count, contexts and backlog, and reloads on vault pushes. */
 function useVaultData(setContexts: (contexts: string[]) => void): void {
   useEffect(() => {
@@ -431,6 +442,7 @@ function useVaultData(setContexts: (contexts: string[]) => void): void {
     const unsubs = [
       on('task-vault:push:index-updated', () => {
         reloadViewedDay()
+        void refreshSelected()
         void data.refreshInboxCount()
         loadContexts()
         void data.loadSomeday()

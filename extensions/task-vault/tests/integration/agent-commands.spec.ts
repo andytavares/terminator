@@ -120,6 +120,16 @@ describe('task-vault:list-tasks', () => {
   })
 })
 
+describe('task-vault:list-tasks since a day', () => {
+  it('leaves out a task done earlier, even when it was edited since', async () => {
+    setLocalClock('UTC', '2026-01-10T12:00:00.000Z')
+    await seedTask(db, { id: 't1', status: 'done', completedDate: '2026-01-02' })
+    await edit({ text: 'Said better' })
+    expect(await listedIds({ closedSince: '2026-01-10' })).toEqual([])
+    expect(await listedIds({ closedSince: '2026-01-02' })).toEqual(['t1'])
+  })
+})
+
 /** One task in each place, on 10 January, and one finished that day. */
 async function seedEveryPlace() {
   setLocalClock('UTC', '2026-01-10T12:00:00.000Z')
@@ -237,6 +247,18 @@ describe('task-vault:edit-task', () => {
 
   it('refuses a call that changes nothing', async () => {
     await expect(edit({})).rejects.toThrow('Pass at least one field to change.')
+  })
+})
+
+describe('task-vault:edit-task on a filed task', () => {
+  beforeEach(seedFiledTask)
+
+  it('puts a task in the inbox once it has no project or area', async () => {
+    await db.run(`UPDATE tasks SET source='project' WHERE id='t1'`)
+    await edit({ project: null })
+    expect(await selectTaskRow(db, 't1')).toMatchObject({ source: 'project', area_id: 'a1' })
+    await edit({ area: null })
+    expect(await selectTaskRow(db, 't1')).toMatchObject({ source: 'inbox', source_ref: null })
   })
 })
 

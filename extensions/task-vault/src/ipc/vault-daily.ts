@@ -148,7 +148,9 @@ function somedayToToday({ db }: IpcContext, args: z.infer<typeof CompleteTaskReq
     const todayDate = today()
     const now = nowIso()
     await db.run(
-      `UPDATE tasks SET source='daily', source_ref=?, status='open', updated_at=? WHERE id=?`,
+      `UPDATE tasks SET source='daily', source_ref=?, updated_at=?,
+         status=CASE WHEN status IN (${UNFINISHED_STATUSES}) THEN status ELSE 'open' END
+       WHERE id=?`,
       [todayDate, now, taskId]
     )
     await db.run(`UPDATE tasks SET source='daily', source_ref=?, updated_at=? WHERE parent_id=?`, [

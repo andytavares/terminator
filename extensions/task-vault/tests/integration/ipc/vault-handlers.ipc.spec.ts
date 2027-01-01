@@ -850,6 +850,18 @@ function taskVaultVaultTaskDetailSavingTests() {
 }
 
 function taskVaultVaultTaskDetailSavingMergingTests() {
+  it('save-task-detail leaves the fields it was not given', async () => {
+    await seedTask(db, { id: 'task-1', metadata: JSON.stringify({ dev_hints: 'From an agent' }) })
+    await harness.invoke('task-vault:vault:save-task-detail', {
+      taskId: 'task-1',
+      description: 'New desc',
+    })
+    expect(await taskMetadata(db, 'task-1')).toEqual({
+      dev_hints: 'From an agent',
+      description: 'New desc',
+    })
+  })
+
   it('save-task-detail merges the fields into existing metadata', async () => {
     await seedTask(db, { id: 'task-1', metadata: JSON.stringify({ other: 'value' }) })
 
@@ -872,6 +884,13 @@ function taskVaultVaultTaskDetailSavingMergingTests() {
 }
 
 function taskVaultVaultTaskDetailSavingMissingTasksTests() {
+  it('get-task answers the task as a list shows it, and null for a deleted one', async () => {
+    await seedTask(db, { id: 'task-1', text: 'Renew' })
+    const get = (taskId: string) => harness.invoke('task-vault:vault:get-task', { taskId })
+    expect(await get('task-1')).toMatchObject({ task: { id: 'task-1', text: 'Renew' } })
+    expect(await get('gone')).toEqual({ task: null })
+  })
+
   it('reports a missing task', async () => {
     expect(await harness.invoke('task-vault:vault:get-task-detail', { taskId: 'nope' })).toEqual({
       error: 'Task not found',

@@ -90,6 +90,7 @@ describe('TaskVaultView views', viewSwitchTests)
 describe('TaskVaultView daily handlers', dailyTests)
 describe('TaskVaultView days and selection', daySelectionTests)
 describe('TaskVaultView detail panel closing', detailClosingTests)
+describe('TaskVaultView open task', openTaskTests)
 describe('TaskVaultView navigation', navigationTests)
 describe('TaskVaultView navigation to a day', navigationDayTests)
 describe('TaskVaultView pending navigation', pendingNavigationTests)
@@ -303,6 +304,22 @@ function navigationDayTests() {
     await renderVaultView()
     act(() => void dailyLogProps().onSelectTask('t1'))
     await user.click(screen.getByRole('button', { name: /^Inbox/ }))
+    expect(screen.queryByTestId('detail')).toBeNull()
+  })
+}
+
+function openTaskTests() {
+  it('follows the open task outside the daily log, and closes it once deleted', async () => {
+    await renderVaultView()
+    const inboxTask = task('x1', 'Renew the certificate')
+    await act(async () => bridge.push('task-vault:navigate', { view: 'inbox', task: inboxTask }))
+    const changes = (now: unknown) => {
+      bridge.responses['task-vault:vault:get-task'] = { task: now }
+      return act(async () => bridge.push('task-vault:push:index-updated', {}))
+    }
+    await changes({ ...inboxTask, text: 'Renew both certificates' })
+    expect(seen.detail.taskText).toBe('Renew both certificates')
+    await changes(null)
     expect(screen.queryByTestId('detail')).toBeNull()
   })
 }

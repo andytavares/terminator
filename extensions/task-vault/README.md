@@ -30,7 +30,7 @@ Clicking a Vault alert opens what it is about, from a toast, the Alerts panel or
 | `cancel_vault_task`   | `task-vault:cancel-task`   |
 | `delete_vault_task`   | `task-vault:delete-task`   |
 
-Task text is stored as given, so `@names` and `#123` in it are not tags. An edit changes only the fields passed, and null clears one. Listing today counts late tasks as today's and moves none of them. An unknown id answers `{ error: 'STALE_ID', message }`.
+Task text is stored as given, so `@names` and `#123` in it are not tags. An edit changes only the fields passed, and null clears one. Listing today counts late tasks as today's and moves none of them. An edit that takes a task out of its only project or area puts it in the inbox. An unknown id fails with `No Vault task has the id "…"`.
 
 ## Areas: archive and restore
 

@@ -72,6 +72,9 @@ export const MoveArgs = TaskArgs.extend({ to: z.enum(['inbox', 'today', 'someday
 
 const UNFINISHED = `t.status IN (${UNFINISHED_STATUSES})`
 const CLOSED = `t.status IN ('done','cancelled')`
+/** A later edit moves updated_at, so a done task counts from the day it was done. */
+const CLOSED_SINCE = `CASE WHEN t.status='done' AND t.completed_date IS NOT NULL
+  THEN t.completed_date >= ? ELSE t.updated_at >= ? END`
 
 /** Inbox, today, someday, project or area, or the day the task is planned for. */
 function placeOf(row: Row, todayDate: string): string {
@@ -113,12 +116,14 @@ function placeCondition(place: z.infer<typeof ListArgs>['place']): Condition {
 
 function statusCondition({ status, closedSince }: z.infer<typeof ListArgs>): Condition {
   // Later than any stored instant, so no closed task matches when no date is given.
-  const since = closedSince ? storedInstant(startOfLocalDay(closedSince)) : '9999'
+  const since = closedSince
+    ? [closedSince, storedInstant(startOfLocalDay(closedSince))]
+    : ['9999', '9999']
   if (!status) {
-    return { sql: `(${UNFINISHED} OR (${CLOSED} AND t.updated_at >= ?))`, params: [since] }
+    return { sql: `(${UNFINISHED} OR (${CLOSED} AND ${CLOSED_SINCE}))`, params: since }
   }
   if (!closedSince) return { sql: 't.status=?', params: [status] }
-  return { sql: `t.status=? AND (${UNFINISHED} OR t.updated_at >= ?)`, params: [status, since] }
+  return { sql: `t.status=? AND (${UNFINISHED} OR ${CLOSED_SINCE})`, params: [status, ...since] }
 }
 
 /** The top-level tasks that match. It only reads: the daily log's own load moves late tasks. */
@@ -223,6 +228,12 @@ export async function editTask(db: ExtensionDB, { taskId, ...fields }: z.infer<t
   await db.run(
     `UPDATE tasks SET ${columns.map(([column]) => `${column}=?`).join(', ')}, updated_at=? WHERE id=?`,
     [...columns.map(([, value]) => value), nowIso(), taskId]
+  )
+  // No list shows a task filed under a project or area it no longer has.
+  await db.run(
+    `UPDATE tasks SET source='inbox', source_ref=NULL
+       WHERE id=? AND source IN ('project','area') AND project_id IS NULL AND area_id IS NULL`,
+    [taskId]
   )
   indexUpdated()
   return getTask(db, { taskId })

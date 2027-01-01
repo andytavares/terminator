@@ -469,6 +469,12 @@ function taskVaultVaultListSomedayListingTests() {
 }
 
 function taskVaultVaultListSomedayMovingTodayTests() {
+  it('keeps a blocked task blocked', async () => {
+    await seedTask(db, { id: 'waits', source: 'someday', status: 'blocked' })
+    await harness.invoke('task-vault:vault:someday-to-today', { taskId: 'waits' })
+    expect(await selectTaskRow(db, 'waits')).toMatchObject({ source: 'daily', status: 'blocked' })
+  })
+
   it('moves a someday task and its subtasks to today and opens it', async () => {
     setLocalClock('UTC', '2026-06-15T12:00:00.000Z')
     await seedTask(db, { id: 'parked', source: 'someday', status: 'cancelled' })

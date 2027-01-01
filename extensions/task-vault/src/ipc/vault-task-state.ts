@@ -25,6 +25,7 @@ import {
   readTaskMeta,
   taskExists,
 } from './vault-shared'
+import { indexedTask } from '../vault/locate'
 import { today } from '../vault/clock'
 
 type Meta = Record<string, unknown>
@@ -267,6 +268,11 @@ async function reorderTasks({ db }: IpcContext, args: z.infer<typeof ReorderTask
   return { success: true }
 }
 
+/** The task as a list would show it; null once it is deleted. */
+function getIndexedTask({ db }: IpcContext, { taskId }: TaskId) {
+  return orErrorString(async () => ({ task: await indexedTask(db, taskId) }))
+}
+
 function getTaskDetail({ db }: IpcContext, args: TaskId) {
   return orErrorString(async () => {
     const meta = await readTaskMeta<Record<string, string>>(db, args.taskId)
@@ -284,9 +290,10 @@ function saveTaskDetail({ db }: IpcContext, args: z.infer<typeof SaveTaskDetailR
   return orErrorString(async () => {
     const meta = await readTaskMeta<Record<string, string>>(db, taskId)
     if (!meta) return { error: 'Task not found' }
-    meta.description = description
-    meta.acceptance_criteria = acceptanceCriteria
-    meta.dev_hints = devHints
+    // Only the fields passed: an agent can have changed the others meanwhile.
+    meta.description = description ?? meta.description
+    meta.acceptance_criteria = acceptanceCriteria ?? meta.acceptance_criteria
+    meta.dev_hints = devHints ?? meta.dev_hints
     await db.run(`UPDATE tasks SET metadata=?, updated_at=? WHERE id=?`, [
       JSON.stringify(meta),
       nowIso(),
@@ -307,6 +314,7 @@ export const TASK_STATE_ROUTES = [
   route('task-vault:vault:block-task', BlockTaskRequestSchema, blockTask),
   route('task-vault:vault:unblock-task', UnblockTaskRequestSchema, unblockTask),
   route('task-vault:vault:reorder-tasks', ReorderTasksRequestSchema, reorderTasks),
+  route('task-vault:vault:get-task', GetTaskDetailRequestSchema, getIndexedTask),
   route('task-vault:vault:get-task-detail', GetTaskDetailRequestSchema, getTaskDetail),
   route('task-vault:vault:save-task-detail', SaveTaskDetailRequestSchema, saveTaskDetail),
 ]
