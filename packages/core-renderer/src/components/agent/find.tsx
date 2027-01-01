@@ -4,6 +4,7 @@ import { IconButton } from '@terminator/extension-ui'
 import { recordUse } from '../../usage/record'
 import type { TranscriptEntry } from './fold-updates'
 import { splitAttachedContext } from './attached-context'
+import { readSessionMessage } from '../../../../core-shared/src/agents/session-message'
 
 export interface FindState {
   query: string
@@ -14,9 +15,10 @@ export const noFind: FindState = { query: '', current: 0 }
 
 type MessageEntry = Extract<TranscriptEntry, { kind: 'message' }>
 
-/** The text a message shows: a sent message without the context that went after it. */
-export const shownText = (entry: MessageEntry): string =>
-  entry.role === 'user' ? splitAttachedContext(entry.text).text : entry.text
+/** The text a message shows: a sent message without the context that went after it, or without the
+ *  tag around another session's message. */
+export const shownText = ({ role, text }: MessageEntry): string =>
+  role === 'user' ? (readSessionMessage(text)?.body ?? splitAttachedContext(text).text) : text
 
 const outsideButtons: NodeFilter = (node) =>
   node.parentElement?.closest('button') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT

@@ -16,12 +16,12 @@ import {
 } from '../agents/open-sessions.js'
 import {
   firstOutcome,
-  sessionMessage,
   watchTerminalTurn,
   watchTurnEnds,
   watchTurnStart,
   type WaitOutcome,
 } from '../agents/session-message.js'
+import { sessionMessage } from '../../../core-shared/src/agents/session-message.js'
 import type { PtyManager } from '../terminal/pty-manager.js'
 import { tool } from './handoff-tools.js'
 import type { McpCaller, ToolProvider } from './tool-types.js'

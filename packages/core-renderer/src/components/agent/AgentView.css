@@ -714,6 +714,11 @@
   border: 1px solid var(--tm-border);
 }
 
+/* No remove button ends a sent chip, so its text needs the chip's own end padding. */
+.agent-message-context .tmui-chip {
+  padding-right: 7px;
+}
+
 .agent-context-chip--citation {
   border: 1px solid var(--tm-border);
   border-radius: var(--tm-radius-sm);
@@ -731,6 +736,7 @@
 
 .agent-composer__row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--tm-space-2);
   padding: 0 var(--tm-space-2) var(--tm-space-2);
