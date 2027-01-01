@@ -14,6 +14,28 @@ termctl worktree create --repo-root ~/repos/terminator --worktree-path ~/repos/t
 
 Run `termctl` with no arguments to open the full-screen view.
 
+## Work with other sessions
+
+```sh
+termctl session list
+termctl session ask --session-id 7df6ef18-1252-456c-a812-fbfe1e9885bf --question "Status and ETA?"
+termctl session message --session-id 7df6ef18-1252-456c-a812-fbfe1e9885bf --message "Summarise the work in an artifact" --wait
+```
+
+`ask` puts the question to a copy of the session, so the session itself keeps working. `message` goes to the session itself. With `--wait`, it prints the session's reply when its turn ends.
+
+## Work with Vault tasks
+
+```sh
+termctl vault-task list --place inbox
+termctl vault-task create --text "Renew the signing certificate" --place today
+termctl vault-task edit --task-id 2acf6e93-6f7f-41f8-862f-bfebc3272ede --due-date 2027-01-04
+termctl vault-task move --task-id 2acf6e93-6f7f-41f8-862f-bfebc3272ede --to today
+termctl vault-task complete --task-id 2acf6e93-6f7f-41f8-862f-bfebc3272ede
+```
+
+`termctl vault-task --help` lists the rest: `get`, `reopen`, `cancel` and `delete`. An edit changes only the fields you give. `termctl task` is for the tasks on Home.
+
 ## Find a command
 
 - `termctl --help` lists each group with its verbs, and the global flags.

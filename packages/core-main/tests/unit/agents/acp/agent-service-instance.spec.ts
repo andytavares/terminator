@@ -8,11 +8,10 @@ let temp: string
 let recordChanged: (sessionId: string, record: unknown) => void
 
 vi.mock('electron', () => ({
-  app: { getPath: (name: string) => (name === 'temp' ? temp : userData) },
+  app: { isPackaged: true, getPath: (name: string) => (name === 'temp' ? temp : userData) },
 }))
 vi.mock('../../../../src/storage/settings-store', () => ({ getGlobalSettings: vi.fn() }))
 vi.mock('../../../../src/agents/acp/agent-connection', () => ({ createConnector: vi.fn() }))
-vi.mock('../../../../src/agents/acp/agent-registry', () => ({ listAgents: vi.fn() }))
 vi.mock('../../../../src/agents/acp/record-agent-tab', () => ({ recordAgentTab: vi.fn() }))
 vi.mock('../../../../src/agents/acp/agent-service', () => ({ createAgentService: vi.fn() }))
 vi.mock('../../../../src/agents/acp/folder-place', () => ({ folderPlace: vi.fn() }))
@@ -26,10 +25,14 @@ vi.mock('../../../../src/sessions/session-record-store', () => ({
   },
 }))
 
-import { startAgentService } from '../../../../src/agents/acp/agent-service-instance'
+import {
+  provideAgentRelay,
+  startAgentService,
+} from '../../../../src/agents/acp/agent-service-instance'
 import { createAgentService } from '../../../../src/agents/acp/agent-service'
 import { createAgentLog } from '../../../../src/agents/acp/agent-log'
 import { recordAgentOutputs } from '../../../../src/agents/agent-outputs'
+import { getGlobalSettings } from '../../../../src/storage/settings-store'
 import { setAdditionalDirectories } from '../../../../src/sessions/session-record-store'
 
 const logDirectory = (): string => join(userData, 'agent-log')
@@ -67,5 +70,37 @@ describe('the agent service of the app', () => {
     startAgentService(() => {})
     vi.mocked(createAgentService).mock.calls[0][0].recordFolders?.('s1', ['/docs'])
     expect(setAdditionalDirectories).toHaveBeenCalledWith('s1', ['/docs'])
+  })
+})
+
+describe('the Terminator tools of an agent', () => {
+  const agents = (custom: unknown[]) =>
+    vi.mocked(getGlobalSettings).mockReturnValue({ agents: { default: 'claude', custom } } as never)
+
+  const relayFor = (agentId: string) => {
+    startAgentService(() => {})
+    return vi.mocked(createAgentService).mock.calls[0][0].relayFor!(agentId)
+  }
+
+  beforeEach(() => {
+    provideAgentRelay(
+      Promise.resolve({ relayPath: '/data/mcp-relay.cjs', socketPath: '/data/mcp.sock' })
+    )
+  })
+
+  it('go to every agent but the built-in Claude, which has them in its own settings', async () => {
+    agents([{ id: 'codex', label: 'Codex', command: 'npx', args: [] }])
+    expect(await relayFor('claude')).toBeNull()
+    expect(await relayFor('codex')).toMatchObject({
+      name: 'terminator',
+      command: process.execPath,
+      args: ['/data/mcp-relay.cjs', '/data/mcp.sock'],
+      env: { ELECTRON_RUN_AS_NODE: '1' },
+    })
+  })
+
+  it('go to a custom agent that replaces the built-in Claude', async () => {
+    agents([{ id: 'claude', label: 'Mine', command: 'my-agent', args: [] }])
+    expect(await relayFor('claude')).toMatchObject({ name: 'terminator' })
   })
 })

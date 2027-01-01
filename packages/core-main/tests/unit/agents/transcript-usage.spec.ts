@@ -233,3 +233,12 @@ it('pairs a tool result appended after an earlier read with the call that read s
     { kind: 'pull-request', label: 'terminator#479', url: PR_URL },
   ])
 })
+
+it('keeps the last reply whole, with its time', async () => {
+  const reply = 'The backfill is done. '.repeat(100).trim()
+  const file = transcriptOf(assistantLine('m1', 'Starting.', 1), assistantLine('m2', reply, 1))
+  expect((await readTranscriptUsage(file)).lastReply).toEqual({
+    text: reply,
+    at: '2026-10-07T00:00:00.000Z',
+  })
+})

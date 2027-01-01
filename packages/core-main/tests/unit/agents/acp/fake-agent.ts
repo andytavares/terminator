@@ -42,7 +42,12 @@ export interface FakeAgent {
   /** What a prompt does; by default it ends the turn at once. */
   onPrompt: (params: PromptRequest) => Promise<PromptResponse>
   /** Errors the agent answers a request with instead of succeeding. */
-  failures: { newSession?: Error; setSessionMode?: Error }
+  failures: {
+    newSession?: Error
+    setSessionMode?: Error
+    resumeSession?: Error
+    deleteSession?: Error
+  }
   /** Settles when the client cancels. */
   cancelled: Promise<void>
   /** The value each select option holds now, by id; a setting the client makes lands here. */
@@ -58,9 +63,15 @@ export interface Advertised {
   steering: boolean
   /** Whether it takes `additionalDirectories` beside `cwd`; by default it does not. */
   additionalDirectories?: boolean
+  /** Whether it copies a conversation with `session/fork`; by default it does not. */
+  fork?: boolean
+  /** Whether it deletes a conversation with `session/delete`; by default it does not. */
+  delete?: boolean
 }
 
 export const SESSION_ID = 'session-1'
+/** The conversation `session/fork` answers. */
+export const FORK_ID = 'fork-1'
 
 const CONFIG_OPTIONS = [
   {
@@ -106,9 +117,11 @@ function initializeAnswer(advertised: Advertised) {
     protocolVersion: 1,
     agentCapabilities: {
       promptCapabilities: { image: advertised.image },
-      ...(advertised.additionalDirectories
-        ? { sessionCapabilities: { additionalDirectories: {} } }
-        : {}),
+      sessionCapabilities: {
+        ...(advertised.additionalDirectories ? { additionalDirectories: {} } : {}),
+        ...(advertised.fork ? { fork: {} } : {}),
+        ...(advertised.delete ? { delete: {} } : {}),
+      },
     },
     _meta: advertised.steering ? { steering: { supported: true } } : undefined,
   }
@@ -167,6 +180,29 @@ function withSessionHandlers(app: AgentApp, fake: FakeAgent, recorded: Recorder)
     )
 }
 
+/** The agent's answers about a copy of a conversation, which is not live until it is resumed. */
+function withForkHandlers(app: AgentApp, fake: FakeAgent, recorded: Recorder): AgentApp {
+  return app
+    .onRequest(
+      methods.agent.session.fork,
+      recorded('forkSession', async () => ({ sessionId: FORK_ID }))
+    )
+    .onRequest(
+      methods.agent.session.resume,
+      recorded('resumeSession', async () => {
+        if (fake.failures.resumeSession) throw fake.failures.resumeSession
+        return { configOptions: optionsOf(fake) }
+      })
+    )
+    .onRequest(
+      methods.agent.session.delete,
+      recorded('deleteSession', async () => {
+        if (fake.failures.deleteSession) throw fake.failures.deleteSession
+        return {}
+      })
+    )
+}
+
 /** The agent's answers to the client's requests; each request is recorded first. */
 function agentHandlers(fake: FakeAgent, cancel: () => void): AgentApp {
   const recorded = recorderFor(fake)
@@ -187,7 +223,7 @@ function agentHandlers(fake: FakeAgent, cancel: () => void): AgentApp {
     .onRequest('*', ({ method, params }) =>
       extAnswer(fake, method, params as Record<string, unknown>)
     )
-  return withSessionHandlers(app, fake, recorded)
+  return withForkHandlers(withSessionHandlers(app, fake, recorded), fake, recorded)
 }
 
 function toClientOf(client: AgentContext): ToClient {

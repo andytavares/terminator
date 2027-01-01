@@ -43,7 +43,13 @@ import { registerSessionRecordsHandlers } from './ipc/session-records.ipc.js'
 import { registerAgentAskHandlers } from './ipc/agent-ask.ipc.js'
 import { registerAgentTurnHandlers } from './ipc/agent-turn.ipc.js'
 import { registerAgentsHandlers } from './ipc/agents.ipc.js'
-import { disposeAgentService, startAgentService } from './agents/acp/agent-service-instance.js'
+import {
+  agentService,
+  disposeAgentService,
+  provideAgentRelay,
+  startAgentService,
+} from './agents/acp/agent-service-instance.js'
+import { claudeTakesInput } from './agents/terminal-agent.js'
 import { registerTaskHandlers } from './ipc/task.ipc.js'
 import { configureTaskRetention, loadTasks, startTaskPurging } from './tasks/task-store.js'
 import { registerAttentionHandlers } from './ipc/attention.ipc.js'
@@ -64,6 +70,7 @@ import {
 } from './environments/environments-instance.js'
 import { environmentTools } from './mcp/environment-tools.js'
 import { HANDOFF_INSTRUCTIONS, handoffTools } from './mcp/handoff-tools.js'
+import { SESSION_INSTRUCTIONS, sessionOfCaller, sessionTools } from './mcp/session-tools.js'
 import { createHandoffStore, type HandoffStore } from './handoffs/handoff-store.js'
 import { startHandoffContextWriter } from './handoffs/handoff-context.js'
 import { projectIdHolding } from './handoffs/handoff-place.js'
@@ -129,6 +136,8 @@ import {
   type ExtensionAPIDeps,
   executeExtensionCommand,
   findExtensionCommand,
+  listAgentToolCommands,
+  onAgentToolCommandsChanged,
 } from './extensions/api.js'
 
 // All IPC channel registration goes through channel-registrar.ts (core) or
@@ -536,6 +545,17 @@ function showMainWindow(): BrowserWindow {
   return window
 }
 
+function openSessionTools(): ToolProvider {
+  return sessionTools({
+    records: listRecords,
+    terminals: ptyManager,
+    snapshotFor: makeSnapshotFor(ptyManager),
+    agents: agentService(),
+    claudeTakesInput,
+    now: Date.now,
+  })
+}
+
 function mcpProviders(): ToolProvider[] {
   const updateTools = appTools({
     checkForUpdate: checkForUpdatesQuietly,
@@ -543,16 +563,24 @@ function mcpProviders(): ToolProvider[] {
     quitAndInstall: installUpdateNow,
     showWindow: showMainWindow,
   })
-  return [
+  const core: ToolProvider[] = [
     manifestTools,
     alertTool,
     rendererTools,
     updateTools,
-    extensionCommandTools({ find: findExtensionCommand, execute: executeExtensionCommand }),
     moveSessionTool,
     environmentTools(environmentService()),
     handoffTools({ store: handoffStore(), placeOf: handoffPlace, announce: announceHandoff }),
+    openSessionTools(),
   ]
+  const commandTools = extensionCommandTools({
+    find: findExtensionCommand,
+    declared: listAgentToolCommands,
+    onDeclaredChange: onAgentToolCommandsChanged,
+    execute: executeExtensionCommand,
+    core,
+  })
+  return [...core, commandTools]
 }
 
 /** The Terminator MCP server, its relay, and the relay's entry in Claude Code (ADR 145).
@@ -567,13 +595,15 @@ function startTerminatorMcpServer(userHooks: Promise<void>): void {
     socketPath,
     providers: mcpProviders(),
     version: app.getVersion(),
-    instructions: HANDOFF_INSTRUCTIONS,
+    sessionOf: (caller) => sessionOfCaller(caller, agentService()),
+    instructions: `${HANDOFF_INSTRUCTIONS}\n\n${SESSION_INSTRUCTIONS}`,
   })
   const registration = Promise.all([installRelayScript(directory), mcpServer]).then(
     ([relayPath]) => ({ relayPath, socketPath, directory })
   )
   registerClaudeCodeHandlers(registration)
   provideEnvironmentRelay(registration)
+  provideAgentRelay(registration)
   startTermctlCommand(socketPath)
   void Promise.all([registration, userHooks])
     .then(([options]) => registerWithClaude(options))

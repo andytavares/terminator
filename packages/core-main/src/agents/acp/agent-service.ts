@@ -7,14 +7,20 @@ import type {
   CancelNotification,
   CreateElicitationRequest,
   CreateElicitationResponse,
+  DeleteSessionRequest,
+  ForkSessionRequest,
+  ForkSessionResponse,
   InitializeRequest,
   InitializeResponse,
   LoadSessionRequest,
   LoadSessionResponse,
+  McpServer,
   NewSessionRequest,
   NewSessionResponse,
   PromptRequest,
   PromptResponse,
+  ResumeSessionRequest,
+  ResumeSessionResponse,
   SetSessionConfigOptionRequest,
   SetSessionConfigOptionResponse,
   SetSessionModeRequest,
@@ -59,16 +65,23 @@ import {
   valueToRestore,
 } from './agent-folders.js'
 import { withClaudeMdMeta, withWorkingState } from './claude-md-meta.js'
+import { relayServerFor, type AgentRelay } from './relay-server.js'
 
 const logger = makeLogger('agent-service')
 const DEFAULT_TIMEOUT_MS = 300_000
 const DEFAULT_START_TIMEOUT_MS = 60_000
+const DELETE_TIMEOUT_MS = 10_000
 
 /** The calls the service makes on an agent, over the client's ACP connection. @internal */
 export interface AgentCalls {
   initialize(params: InitializeRequest): Promise<InitializeResponse>
   newSession(params: NewSessionRequest): Promise<NewSessionResponse>
   loadSession(params: LoadSessionRequest): Promise<LoadSessionResponse | void>
+  /** Copies a conversation. The copy is not live until it is resumed. */
+  forkSession(params: ForkSessionRequest): Promise<ForkSessionResponse>
+  /** Makes a conversation live without replaying its history. */
+  resumeSession(params: ResumeSessionRequest): Promise<ResumeSessionResponse>
+  deleteSession(params: DeleteSessionRequest): Promise<unknown>
   setSessionMode(params: SetSessionModeRequest): Promise<unknown>
   setSessionConfigOption(
     params: SetSessionConfigOptionRequest
@@ -125,12 +138,19 @@ export interface AgentServiceDeps {
   folderPlace?(folder: string): { name: string; workspace: boolean }
   /** A turn ended, however it stopped: what the agent made may have changed. */
   onTurnEnd?(sessionId: string): void
+  /** The Terminator MCP relay for an agent that does not read it from its own settings, else null. */
+  relayFor?(agentId: string): Promise<AgentRelay | null>
   /** How long an agent may take to open a session before it is killed. Default 60 s. */
   startTimeoutMs?: number
 }
 
 /** The extension API's start input, with the folders the agent works in beside `cwd`. */
 export type AgentStartInput = StartAgentInput & { additionalDirectories?: string[] }
+
+/** The extension API's one-shot input. `fork` names a conversation to ask a copy of. */
+type RunOnceInput = RunAgentOnceInput & { fork?: string }
+
+type OpenInput = AgentStartInput & Pick<RunOnceInput, 'fork'>
 
 export interface AgentService extends AgentsAPI {
   start(input: AgentStartInput): Promise<AgentStarted | null>
@@ -141,6 +161,12 @@ export interface AgentService extends AgentsAPI {
   queueOf(sessionId: string): QueuedMessage[]
   /** Like the extension API's steer, with images after the text. */
   steer(sessionId: string, text: string, images?: PromptImage[]): Promise<void>
+  /** Like `steer`, and says when the turn that took the text ends. Null when the session is not live. */
+  message(sessionId: string, text: string): Promise<AgentDelivery | null>
+  isLive(sessionId: string): boolean
+  /** The live session whose Terminator MCP relay was given this id. */
+  sessionOfRelay(relayId: string): string | null
+  runOnce(input: RunOnceInput): Promise<RunAgentOnceResult>
   /** Asks that wait for an answer now, for a view that opens after they were raised. */
   openAsks(): Array<AgentPermissionAsk | AgentQuestionsAsk>
   /** False when the ask was already answered or the session ended. Null declines it. */
@@ -165,6 +191,11 @@ export interface AgentService extends AgentsAPI {
   disposeAll(): Promise<void>
 }
 
+interface AgentDelivery {
+  /** Settles when the turn that the text started ends; null when the text joined a running turn. */
+  ended: Promise<unknown> | null
+}
+
 interface AgentBabysit {
   on: boolean
   status: string | null
@@ -187,10 +218,14 @@ interface AgentCapabilities {
   image: boolean
   steering: boolean
   additionalDirectories: boolean
+  fork: boolean
+  delete: boolean
 }
 
 interface Session {
   id: string
+  /** What its Terminator MCP relay calls it: the relay starts before the agent names the session. */
+  relayId: string
   agentId: string
   cwd: string
   /** The folders it works in beside `cwd`; sent again on every load. */
@@ -341,6 +376,14 @@ const newListeners = () => ({
   idleListeners: new Set<() => void>(),
 })
 
+const NO_CAPABILITIES: AgentCapabilities = {
+  image: false,
+  steering: false,
+  additionalDirectories: false,
+  fork: false,
+  delete: false,
+}
+
 type SessionFields = Pick<
   Session,
   | 'id'
@@ -356,6 +399,7 @@ type SessionFields = Pick<
 function newSession(fields: SessionFields): Session {
   return {
     ...fields,
+    relayId: randomUUID(),
     wanted: fields.additionalDirectories,
     changing: false,
     hasTab: false,
@@ -373,7 +417,7 @@ function newSession(fields: SessionFields): Session {
     prompting: false,
     working: false,
     cancelling: Promise.resolve(),
-    capabilities: { image: false, steering: false, additionalDirectories: false },
+    capabilities: NO_CAPABILITIES,
     queue: [],
     lastTurn: Promise.resolve(),
     cancels: 0,
@@ -434,11 +478,13 @@ function sentOf(content: PromptRequest['prompt']): AgentUpdate[] {
 
 function capabilitiesOf(response: InitializeResponse): AgentCapabilities {
   const steering = (response._meta?.steering as { supported?: unknown } | undefined)?.supported
+  const session = response.agentCapabilities?.sessionCapabilities
   return {
     image: response.agentCapabilities?.promptCapabilities?.image === true,
     steering: steering === true,
-    additionalDirectories:
-      response.agentCapabilities?.sessionCapabilities?.additionalDirectories != null,
+    additionalDirectories: session?.additionalDirectories != null,
+    fork: session?.fork != null,
+    delete: session?.delete != null,
   }
 }
 
@@ -645,15 +691,55 @@ class AcpAgentService implements AgentService {
     this.deps.broadcast('agents:end', { sessionId: session.id, exitCode })
   }
 
-  private async begin(session: Session, input: AgentStartInput): Promise<AgentConfigOption[]> {
+  /** Terminator's tools, for an agent someone talks to that does not have them already. */
+  private async mcpServersOf(session: Session): Promise<McpServer[]> {
+    if (session.unattended) return []
+    const relay = (await this.deps.relayFor?.(session.agentId)) ?? null
+    return relay ? [relayServerFor(relay, session.relayId)] : []
+  }
+
+  /** Opens a copy of the conversation `fork`; the conversation itself is not touched. */
+  private async beginFork(
+    session: Session,
+    request: NewSessionRequest,
+    fork: string
+  ): Promise<AgentConfigOption[]> {
+    if (!session.capabilities.fork) {
+      throw new Error(`${this.labelOf(session.agentId)} cannot copy a conversation.`)
+    }
+    const { agent } = session.link
+    session.id = (await agent.forkSession({ ...request, sessionId: fork })).sessionId
+    this.sessions.set(session.id, session)
+    try {
+      const resumed = await agent.resumeSession({ ...request, sessionId: session.id })
+      return toConfigOptions(resumed.configOptions)
+    } catch (error) {
+      await this.deleteConversation(session)
+      throw error
+    }
+  }
+
+  /** Best effort: a copy that stays is one more entry in the agent's own history. */
+  private async deleteConversation(session: Session): Promise<void> {
+    if (!session.capabilities.delete) return
+    try {
+      const { agent } = session.link
+      await withinTime(agent.deleteSession({ sessionId: session.id }), DELETE_TIMEOUT_MS)
+    } catch (error) {
+      logger.warn('agent conversation copy was not deleted', { error: String(error) })
+    }
+  }
+
+  private async begin(session: Session, input: OpenInput): Promise<AgentConfigOption[]> {
     const { agent } = session.link
     const initialized = await agent.initialize(INITIALIZE_REQUEST)
     session.capabilities = capabilitiesOf(initialized)
     const request = {
       ...this.folderFields(session),
-      mcpServers: [],
+      mcpServers: await this.mcpServersOf(session),
       _meta: this.metaFor(session.agentMeta, session.additionalDirectories),
     }
+    if (input.fork !== undefined) return this.beginFork(session, request, input.fork)
     if (input.resume === undefined) {
       const created = await agent.newSession(request)
       session.id = created.sessionId
@@ -687,7 +773,7 @@ class AcpAgentService implements AgentService {
   }
 
   /** The session, its options and its mode: all of it within the start time. */
-  private async openSession(session: Session, input: AgentStartInput): Promise<void> {
+  private async openSession(session: Session, input: OpenInput): Promise<void> {
     session.configOptions = await this.begin(session, input)
     if (input.mode !== undefined && offersMode(session, input.mode)) {
       await this.applyMode(session, input.mode)
@@ -701,7 +787,7 @@ class AcpAgentService implements AgentService {
     )
   }
 
-  private async open(input: AgentStartInput, unattended: boolean): Promise<Session> {
+  private async open(input: OpenInput, unattended: boolean): Promise<Session> {
     const agentId = input.agentId ?? this.deps.defaultAgentId()
     const link = await this.deps.connect({ agentId, client: this.client })
     const session = newSession({
@@ -811,12 +897,31 @@ class AcpAgentService implements AgentService {
     const session = this.live(sessionId)
     if (!session) return
     const prompt = messagePrompt(text, images)
-    if (!this.readsImages(session, prompt)) return
+    if (this.readsImages(session, prompt)) await this.deliver(session, prompt)
+  }
+
+  async message(sessionId: string, text: string): Promise<AgentDelivery | null> {
+    const session = this.live(sessionId)
+    return session ? this.deliver(session, textPrompt(text)) : null
+  }
+
+  isLive(sessionId: string): boolean {
+    return this.live(sessionId) !== undefined
+  }
+
+  sessionOfRelay(relayId: string): string | null {
+    return [...this.sessions.values()].find((session) => session.relayId === relayId)?.id ?? null
+  }
+
+  private async deliver(session: Session, prompt: PromptRequest['prompt']): Promise<AgentDelivery> {
     const outcome = session.capabilities.steering ? await this.steered(session, prompt) : 'failed'
-    if (outcome === 'joined') return this.publishSent(session, prompt)
+    if (outcome === 'joined') {
+      this.publishSent(session, prompt)
+      return { ended: null }
+    }
     // A failed request may leave a turn running; a prompt beside it is not allowed.
     if (outcome === 'failed') this.cancelSession(session)
-    void this.promptSession(session, prompt)
+    return { ended: this.promptSession(session, prompt) }
   }
 
   /** `idle` when the agent has no turn to join (`promptRequired`); `failed` when it refused. */
@@ -1076,7 +1181,7 @@ class AcpAgentService implements AgentService {
       sessionId: session.id,
       cwd: session.cwd,
       additionalDirectories: directories,
-      mcpServers: [],
+      mcpServers: await this.mcpServersOf(session),
       _meta: this.metaFor(session.agentMeta, directories),
     })
     const options = await this.restoreOptions(session, link, loaded?.configOptions ?? [])
@@ -1158,7 +1263,7 @@ class AcpAgentService implements AgentService {
     return this.settleQuestions(session, requestId, response)
   }
 
-  async runOnce(input: RunAgentOnceInput): Promise<RunAgentOnceResult> {
+  async runOnce(input: RunOnceInput): Promise<RunAgentOnceResult> {
     const { prompt, timeoutMs = DEFAULT_TIMEOUT_MS, onStarted, ...startInput } = input
     let session: Session
     try {
@@ -1179,6 +1284,7 @@ class AcpAgentService implements AgentService {
       this.cancelSession(session)
       return { error: 'TIMEOUT', message: timeoutMessage(timeoutMs) }
     } finally {
+      if (input.fork !== undefined) await this.deleteConversation(session)
       this.closeSession(session)
     }
   }

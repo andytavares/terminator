@@ -2,10 +2,12 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import * as fs from 'node:fs'
 import * as net from 'node:net'
 import * as path from 'node:path'
-import { once } from 'node:events'
+import { EventEmitter, once } from 'node:events'
 import { Client } from '@modelcontextprotocol/client'
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 import { startMcpServer } from '../../../src/mcp/mcp-server'
+import { extensionCommandTools } from '../../../src/mcp/extension-command-tools'
+import type { AgentToolCommand } from '../../../src/extensions/api'
 import { installRelayScript } from '../../../src/mcp/relay-script'
 import { toolMarks, type McpCaller, type ToolProvider } from '../../../src/mcp/tool-types'
 import { makeTempDir } from '../../../../test-support/src/temp-dir'
@@ -115,6 +117,18 @@ describe('startMcpServer — calls through the real relay', () => {
       terminalId: 'tab-1',
     })
   })
+
+  it('names the Terminator session it is told the caller runs in', async () => {
+    await server.close()
+    server = await startMcpServer({
+      socketPath,
+      providers: [provider],
+      version: '1.2.3',
+      sessionOf: ({ sessionId }) => `agent tab of ${sessionId}`,
+    })
+    await (await connectClient()).callTool({ name: 'echo', arguments: {} })
+    expect(calls[0].caller.terminalId).toBe('agent tab of s1')
+  })
 })
 
 describe('startMcpServer — tool errors through the real relay', () => {
@@ -128,6 +142,64 @@ describe('startMcpServer — tool errors through the real relay', () => {
     const result = await (await connectClient()).callTool({ name: 'explode', arguments: {} })
     expect(result.isError).toBe(true)
     expect(result.content).toEqual([{ type: 'text', text: 'exploded' }])
+  })
+})
+
+const crates: AgentToolCommand = {
+  key: 'dock.command.crates',
+  label: 'List crates',
+  agentTool: { name: 'list_crates', description: 'Lists the crates.' },
+  inputSchema: { type: 'object' },
+}
+
+/** The server over commands that arrive after it started, as extensions do. */
+async function serveCommands() {
+  const declared: AgentToolCommand[] = []
+  const changes = new EventEmitter()
+  const commands = extensionCommandTools({
+    find: () => null,
+    declared: () => declared,
+    onDeclaredChange: (listener) => {
+      changes.on('changed', listener)
+      return () => changes.off('changed', listener)
+    },
+    execute: async () => ({
+      ok: true,
+      result: { error: 'NO_DOCK', message: 'The dock is closed' },
+    }),
+    core: [provider],
+  })
+  await server.close()
+  server = await startMcpServer({ socketPath, providers: [provider, commands], version: '1.2.3' })
+  return (command: AgentToolCommand) => {
+    declared.push(command)
+    changes.emit('changed')
+  }
+}
+
+const toolNames = async (from: Client) => (await from.listTools()).tools.map(({ name }) => name)
+
+describe('startMcpServer — agent tools of extensions', () => {
+  it('has a client that listed before an extension started list again', async () => {
+    const declare = await serveCommands()
+    const connected = await connectClient()
+    expect(connected.getServerCapabilities()?.tools).toEqual({ listChanged: true })
+    const changed = new Promise<void>((resolve) =>
+      connected.setNotificationHandler('notifications/tools/list_changed', () => resolve())
+    )
+    expect(await toolNames(connected)).not.toContain('list_crates')
+
+    declare(crates)
+    await changed
+    expect(await toolNames(connected)).toContain('list_crates')
+  })
+
+  it("turns a command's error envelope into an error result with its message", async () => {
+    const declare = await serveCommands()
+    declare(crates)
+    const result = await (await connectClient()).callTool({ name: 'list_crates', arguments: {} })
+    expect(result.isError).toBe(true)
+    expect(result.content).toEqual([{ type: 'text', text: 'The dock is closed' }])
   })
 })
 

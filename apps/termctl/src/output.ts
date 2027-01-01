@@ -1,13 +1,20 @@
 export type Row = Record<string, unknown>
 
+/** The columns of a list whose rows hold too much for a terminal; --json prints them whole. */
+const TABLE_COLUMNS: Record<string, string[]> = {
+  list_sessions: ['sessionId', 'kind', 'title', 'branch', 'state', 'isCaller', 'lastReply'],
+}
+const CUT_CELL_CHARS = 60
+
 /** The text to print for a tool's result: a table for a list of records, else indented JSON.
  * Most list tools wrap their rows in a one-field object, such as `{ workspaces: [...] }`. */
-export function formatResult(text: string, options: { json: boolean }): string {
+export function formatResult(text: string, options: { json: boolean; tool?: string }): string {
   if (options.json) return `${text}\n`
   const value = parsedOrUndefined(text)
   if (value === undefined) return `${text}\n`
   const rows = unwrapped(value)
-  if (isRowList(rows)) return rowsTable(rows)
+  const columns = TABLE_COLUMNS[options.tool ?? '']
+  if (isRowList(rows)) return rowsTable(columns ? cutRows(rows, columns) : rows)
   return `${JSON.stringify(value, null, 2)}\n`
 }
 
@@ -39,6 +46,19 @@ function isRow(value: unknown): value is Row {
 
 function isScalar(value: unknown): boolean {
   return value === null || typeof value !== 'object'
+}
+
+/** The rows with only `columns`, each text on one line and cut to fit. */
+function cutRows(rows: Row[], columns: string[]): Row[] {
+  return rows.map((row) =>
+    Object.fromEntries(columns.map((column) => [column, cutCell(row[column])]))
+  )
+}
+
+function cutCell(value: unknown): unknown {
+  if (typeof value !== 'string') return value
+  const line = value.replace(/\s+/g, ' ')
+  return line.length > CUT_CELL_CHARS ? `${line.slice(0, CUT_CELL_CHARS - 1)}…` : line
 }
 
 export function rowsTable(rows: Row[]): string {

@@ -14,6 +14,7 @@ import {
 const PROMPT_MAX_CHARS = 200
 const TEXT_MAX_CHARS = 600
 const KEPT_TEXTS = 5
+const REPLY_MAX_CHARS = 20_000
 // Any line of an Artifact result; a sentence's closing punctuation is not part of the link.
 const PUBLISHED_LINE = /^Published (\S.*?) at (https?:\/\/\S+?)[.,;:]?(?:\s|$)/m
 const PULL_REQUEST_URL = /https:\/\/github\.com\/[^/\s]+\/([^/\s]+)\/pull\/(\d+)/
@@ -24,6 +25,8 @@ export interface TranscriptUsage {
   byModel: Record<string, TokenCounts>
   firstUserPrompt: string | null
   lastAssistantTexts: string[]
+  /** The last words of the agent, whole up to REPLY_MAX_CHARS, and when it wrote them. */
+  lastReply: { text: string; at: string | null } | null
   firstTimestamp: string | null
   lastTimestamp: string | null
   /** The pages and pull requests the agent made, oldest first, each link once. */
@@ -80,6 +83,7 @@ function emptyState(): ParseState {
     byModel: {},
     firstUserPrompt: null,
     lastAssistantTexts: [],
+    lastReply: null,
     firstTimestamp: null,
     lastTimestamp: null,
     outputs: [],
@@ -131,8 +135,9 @@ function noteUserPrompt(state: ParseState, text: string): void {
     state.firstUserPrompt = text.slice(0, PROMPT_MAX_CHARS)
 }
 
-function noteAssistantText(state: ParseState, text: string): void {
+function noteAssistantText(state: ParseState, text: string, at: string | null): void {
   if (!text) return
+  state.lastReply = { text: text.slice(0, REPLY_MAX_CHARS), at }
   const kept = [...state.lastAssistantTexts, text.slice(0, TEXT_MAX_CHARS)]
   state.lastAssistantTexts = kept.slice(-KEPT_TEXTS)
 }
@@ -207,7 +212,7 @@ function applyLine(state: ParseState, line: TranscriptLine): void {
     return noteUserPrompt(state, text)
   }
   countUsage(state, message)
-  noteAssistantText(state, text)
+  noteAssistantText(state, text, line.timestamp ?? null)
   noteToolCalls(state, message.content)
 }
 

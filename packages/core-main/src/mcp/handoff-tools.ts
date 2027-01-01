@@ -33,7 +33,8 @@ interface ToolSpec<S extends z.ZodType> {
   run: (input: z.infer<S>, caller: McpCaller) => Promise<unknown>
 }
 
-function tool<S extends z.ZodType>(spec: ToolSpec<S>): McpToolDef {
+/** One tool whose input is checked against its schema before it runs. */
+export function tool<S extends z.ZodType>(spec: ToolSpec<S>): McpToolDef {
   return {
     name: spec.name,
     description: spec.description,

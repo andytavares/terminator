@@ -89,7 +89,9 @@ import {
   globalRegistry,
   setMenuRebuildCallback,
   listExtensionSettingsSections,
+  listAgentToolCommands,
   listExtensionCommands,
+  onAgentToolCommandsChanged,
   executeExtensionCommand,
   isExtensionCommandRegistered,
   listNativeViewMenuItems,
@@ -161,6 +163,43 @@ describe('api.notifications.showToast', () => {
       'notifications:push',
       expect.objectContaining({ type: 'error', title: 'Something failed', source: 'test.ext' })
     )
+  })
+})
+
+/** Clicks the newest notification of `title`, as the notification centre does. */
+function openNotification(title: string): void {
+  const { id } = notificationManager.list().find((n) => n.title === title)!
+  notificationManager.triggerAction(id, '__open__')
+}
+
+describe('clicking an extension notification', () => {
+  it('opens the extension when its toast names no onClick', () => {
+    createExtensionAPI('test.ext').notifications.showToast('info', 'Bare toast', 'bare')
+    openNotification('Bare toast')
+    expect(mockWindow.focus).toHaveBeenCalled()
+    expect(mockSend).toHaveBeenCalledWith('notifications:open-destination', {
+      kind: 'extension',
+      extensionId: 'test.ext',
+    })
+  })
+
+  it('opens the extension when its notification names no onClick', () => {
+    const { notifications } = createExtensionAPI('test.ext')
+    notifications.createNotification({ type: 'info', title: 'Bare row', key: 'bare' })
+    openNotification('Bare row')
+    expect(mockSend).toHaveBeenCalledWith('notifications:open-destination', {
+      kind: 'extension',
+      extensionId: 'test.ext',
+    })
+  })
+
+  it('raises the window and runs the onClick of a toast instead', () => {
+    const onClick = vi.fn()
+    createExtensionAPI('test.ext').notifications.showToast('info', 'Due today', 'due', onClick)
+    openNotification('Due today')
+    expect(mockWindow.focus).toHaveBeenCalled()
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(mockSend).not.toHaveBeenCalledWith('notifications:open-destination', expect.anything())
   })
 })
 
@@ -741,6 +780,35 @@ function registerReview(handler = vi.fn()) {
   api.commands.register({ id: 'review', label: 'Review', args: reviewArgs }, handler)
   return { handler, key: 'test.ext.command.review' }
 }
+
+describe('listAgentToolCommands', () => {
+  const agentTool = { name: 'list_crates', description: 'Lists the crates.' }
+  const agentToolInput = { type: 'object', properties: {} }
+  const crates = { id: 'crates', label: 'Crates', args: z.unknown(), agentTool, agentToolInput }
+
+  it('lists only the commands declared as agent tools', () => {
+    const api = createExtensionAPI('test.ext')
+    api.commands.register({ id: 'push', label: 'Push' }, vi.fn())
+    const registration = api.commands.register(crates, vi.fn())
+    expect(listAgentToolCommands()).toEqual([
+      { key: 'test.ext.command.crates', label: 'Crates', agentTool, inputSchema: agentToolInput },
+    ])
+
+    registration.dispose()
+    expect(listAgentToolCommands()).toEqual([])
+  })
+
+  it('tells its listeners when an agent tool arrives and when it goes', () => {
+    const api = createExtensionAPI('test.ext')
+    const counts: number[] = []
+    const stop = onAgentToolCommandsChanged(() => counts.push(listAgentToolCommands().length))
+    api.commands.register({ id: 'push', label: 'Push' }, vi.fn())
+    api.commands.register(crates, vi.fn()).dispose()
+    stop()
+    api.commands.register(crates, vi.fn())
+    expect(counts).toEqual([1, 0])
+  })
+})
 
 describe('executeExtensionCommand', () => {
   it('passes the CommandContext through to the handler', async () => {

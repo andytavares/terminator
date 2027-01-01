@@ -24,6 +24,11 @@ export function listAgents(settings: AgentsSettings): AgentDescriptor[] {
   return replaced ? custom : [{ id: CLAUDE_AGENT_ID, label: CLAUDE_LABEL }, ...custom]
 }
 
+/** Whether the agent is Terminator's own Claude, which a custom agent of that name replaces. */
+export function isBuiltInClaude(settings: AgentsSettings, agentId: string): boolean {
+  return agentId === CLAUDE_AGENT_ID && !settings.custom.some((agent) => agent.id === agentId)
+}
+
 /** A custom agent runs as set; the built-in one runs the Claude adapter on Electron's own Node,
  * with the user's `claude` when one was found. */
 export function resolveAgent(
