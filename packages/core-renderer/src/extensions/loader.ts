@@ -168,6 +168,9 @@ export function registerWebviewExtension(ext: Extension, registry: Registry): vo
 export async function initExtensions(): Promise<void> {
   const result = await window.electronAPI.extension.list()
   const activeExtensions = result.extensions.filter((e) => e.status === 'enabled')
+  useExtensionRegistry.setState({
+    extensionNames: new Map(result.extensions.map((e) => [e.id, e.name])),
+  })
   const registry = useExtensionRegistry.getState()
 
   for (const ext of activeExtensions) {

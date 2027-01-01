@@ -479,7 +479,7 @@ function CommitButtons({ flow, onOpenPr }: { flow: CommitFlow; onOpenPr: () => v
 }
 
 interface CommitSectionProps {
-  repoRoot: string | null
+  repoRoot: string
   commitMessageRef: React.RefObject<HTMLTextAreaElement | null>
   flow: CommitFlow
   stagedCount: number
@@ -505,7 +505,7 @@ function CommitSection(props: CommitSectionProps) {
         rows={3}
       />
       <CharCount count={flow.commitMessage.length} />
-      <PrCreatedNotice />
+      <PrCreatedNotice repoRoot={props.repoRoot} />
       <CommitError flow={flow} />
       <div className="git-view__commit-actions">
         <CommitHint flow={flow} stagedCount={props.stagedCount} />

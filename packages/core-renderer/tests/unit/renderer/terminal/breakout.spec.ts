@@ -131,6 +131,7 @@ describe('breakOut — when the window is blocked', () => {
       expect.objectContaining({
         type: 'error',
         message: expect.stringContaining('could not open its own window'),
+        destination: { kind: 'session', sessionId: 's1' },
       })
     )
     expect(sessionState().getActiveSessionForProject('p1')).toBe('s1')

@@ -10,7 +10,7 @@ import { useLogStore } from '../stores/log.store'
 import { useNotificationStore } from '../stores/notification.store'
 import { useToastStore } from '../stores/toast.store'
 import { isExtensionViewShown } from '../stores/shown-extension-views.store'
-import { dispatchNotification } from '../lib/notifications'
+import { dispatchNotification, openNotification } from '../lib/notifications'
 import { recordDirectUse } from '../quick-actions/usage'
 import { findSurface, type SurfaceRegistration } from '../quick-actions/surface-actions'
 import { recordUse } from '../usage/record'
@@ -20,6 +20,7 @@ import { revealSession } from '../terminal/navigate-to-session'
 import { useTaskSwitcher } from '../components/task-switcher/task-switcher.store'
 import { dockBack, toggleBreakout } from '../terminal/breakout'
 import { switchLane } from '../terminal/switch-lane'
+import { openDestination } from './open-destination'
 import { openBugReport } from '../stores/bug-report.store'
 
 // What the main process tells the window: menu accelerators, notifications,
@@ -149,14 +150,17 @@ export function useNotificationFeed(): void {
       // An extension whose view is on screen draws its own: the core's would sit under the view.
       if (n.targets.includes('toast') && !isExtensionViewShown(n.source)) {
         const message = n.message ? `${n.title}: ${n.message}` : n.title
-        useToastStore.getState().addToast({ type: n.type, message })
+        const onClick = n.clickable ? () => openNotification(n.id) : undefined
+        useToastStore.getState().addToast({ type: n.type, message, onClick })
       }
     })
     const stopRemoved = window.electronAPI.notifications?.onRemoved?.((id) =>
       useNotificationStore.getState().remove(id)
     )
+    const stopOpen = window.electronAPI.notifications?.onOpenDestination?.(openDestination)
     return () => {
       stopPush?.()
+      stopOpen?.()
       stopRemoved?.()
     }
   }, [])
@@ -234,6 +238,7 @@ function logHandlers(): BridgeHandlers {
         title: 'Remote tunnel disconnected',
         message: 'ngrok tunnel disconnected. Click Reconnect in Settings to restore it.',
         key: 'remoteTunnelDisconnected',
+        destination: { kind: 'settings', section: 'extensions' },
       }),
   }
 }

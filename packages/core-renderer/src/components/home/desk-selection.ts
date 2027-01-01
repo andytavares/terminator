@@ -21,12 +21,15 @@ interface DeskSelectionState {
   groupBy: DeskGroupBy
   /** Quick actions asked to resume; Home opens the thread holding the latest conversation. */
   resumeRequested: boolean
+  /** A closed session an alert leads to; Home opens the task that holds it. */
+  requestedSessionId: string | null
   /** Ids of collapsible groups the operator opened; Parked starts closed. */
   expandedGroupIds: string[]
   select: (key: string | null) => void
   openThread: (key: string) => void
   closeThread: () => void
   requestResume: () => void
+  requestSession: (sessionId: string) => void
   setGroupBy: (groupBy: DeskGroupBy) => void
   toggleGroup: (id: string) => void
 }
@@ -36,11 +39,13 @@ export const useDeskSelection = create<DeskSelectionState>((set) => ({
   openThreadKey: null,
   groupBy: 'move',
   resumeRequested: false,
+  requestedSessionId: null,
   expandedGroupIds: [],
   select: (key) => set({ selectedThreadKey: key }),
   openThread: (key) => set({ selectedThreadKey: key, openThreadKey: key }),
   closeThread: () => set({ openThreadKey: null }),
   requestResume: () => set({ resumeRequested: true }),
+  requestSession: (sessionId) => set({ requestedSessionId: sessionId }),
   setGroupBy: (groupBy) => set({ groupBy }),
   toggleGroup: (id) =>
     set((s) => ({
@@ -75,6 +80,19 @@ export function useOpenRequestedResume(): void {
     if (target) void resumeSession(target)
     else useToastStore.getState().addToast({ type: 'info', message: 'No conversation to resume.' })
   }, [requested, allThreads])
+}
+
+/** Opens the task that holds the closed session an alert leads to, where it can be resumed; Home
+ * stays on Today when none does. */
+export function useOpenRequestedSession(): void {
+  const sessionId = useDeskSelection((s) => s.requestedSessionId)
+  const { allThreads } = useWorkThreads()
+  useEffect(() => {
+    if (sessionId === null) return
+    useDeskSelection.setState({ requestedSessionId: null })
+    const holder = allThreads.find((t) => t.sessions.some((s) => s.sessionId === sessionId))
+    if (holder) useDeskSelection.getState().openThread(holder.key)
+  }, [sessionId, allThreads])
 }
 
 /** The selected row's key, and a group's threads when they show: none while it is folded. */

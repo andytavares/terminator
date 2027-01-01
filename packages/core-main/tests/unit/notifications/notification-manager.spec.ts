@@ -47,6 +47,18 @@ function withCoreOverride(
   updateGlobalSettings({ notifications: { defaultTargets, overrides: { [key]: overrideTargets } } })
 }
 
+type CreateOptions = Parameters<Manager['notificationManager']['create']>[0]
+
+/** A notification whose click these tests do not look at, unless they pass their own. */
+function create(opts: Omit<CreateOptions, 'onClick'> & Partial<CreateOptions>): string {
+  return notificationManager.create({ onClick: () => {}, ...opts })
+}
+
+/** Clicks the last system notification, as the operating system reports it. */
+function clickSystemNotification(): void {
+  mockNotificationOn.mock.calls.find(([event]) => event === 'click')![1]()
+}
+
 // Fresh modules each test, so the settings store starts from its defaults.
 beforeEach(async () => {
   vi.clearAllMocks()
@@ -67,7 +79,7 @@ beforeEach(async () => {
 describe('NotificationManager.create — settings-driven target resolution', () => {
   it('resolves the global default targets when the caller has no source', () => {
     withDefaultTargets('toast')
-    notificationManager.create({ type: 'info', title: 'Hello', key: 'testKey' })
+    create({ type: 'info', title: 'Hello', key: 'testKey' })
     expect(MockNotification).not.toHaveBeenCalled()
     expect(mockSend).toHaveBeenCalledWith(
       'notifications:push',
@@ -77,14 +89,14 @@ describe('NotificationManager.create — settings-driven target resolution', () 
 
   it('prefers a per-key core override over the global default', () => {
     withCoreOverride('terminalBell', ['system'])
-    notificationManager.create({ type: 'info', title: 'Bell rang', key: 'terminalBell' })
+    create({ type: 'info', title: 'Bell rang', key: 'terminalBell' })
     expect(MockNotification).toHaveBeenCalled()
     expect(mockSend).not.toHaveBeenCalled()
   })
 
   it('falls back to the global default for a core key with no override', () => {
     withCoreOverride('terminalBell', ['system'], ['toast'])
-    notificationManager.create({ type: 'info', title: 'Other event', key: 'otherEvent' })
+    create({ type: 'info', title: 'Other event', key: 'otherEvent' })
     expect(MockNotification).not.toHaveBeenCalled()
     expect(mockSend).toHaveBeenCalledWith(
       'notifications:push',
@@ -97,7 +109,7 @@ describe('NotificationManager.create — extension targets', () => {
   it('resolves an extension notification via the injected reader, keyed by source+key', () => {
     const reader = vi.fn().mockReturnValue(['system'])
     setExtensionNotificationSettingReader(reader)
-    notificationManager.create({
+    create({
       type: 'info',
       title: 'From extension',
       source: 'terminator.task-vault',
@@ -111,7 +123,7 @@ describe('NotificationManager.create — extension targets', () => {
   it('falls back to the global default when the extension reader returns null (no settings registered)', () => {
     setExtensionNotificationSettingReader(() => null)
     withDefaultTargets('toast')
-    notificationManager.create({
+    create({
       type: 'info',
       title: 'From extension',
       source: 'terminator.task-vault',
@@ -127,7 +139,7 @@ describe('NotificationManager.create — extension targets', () => {
 describe('NotificationManager.create — errors always toast', () => {
   it('force-includes toast for an extension error even when its settings omit it', () => {
     setExtensionNotificationSettingReader(() => ['system'])
-    notificationManager.create({
+    create({
       type: 'error',
       title: 'Ext error',
       source: 'terminator.task-vault',
@@ -143,20 +155,20 @@ describe('NotificationManager.create — errors always toast', () => {
 describe('NotificationManager.create — system notifications', () => {
   it('fires system notification when resolved targets include system', () => {
     withDefaultTargets('system')
-    notificationManager.create({ type: 'info', title: 'Sys', key: 'sysKey' })
+    create({ type: 'info', title: 'Sys', key: 'sysKey' })
     expect(MockNotification).toHaveBeenCalledWith({ title: 'Sys', body: '' })
     expect(mockNotificationShow).toHaveBeenCalled()
   })
 
   it('does not fire system notification when resolved targets omit system', () => {
     withDefaultTargets('center', 'toast')
-    notificationManager.create({ type: 'info', title: 'No sys', key: 'noSysKey' })
+    create({ type: 'info', title: 'No sys', key: 'noSysKey' })
     expect(MockNotification).not.toHaveBeenCalled()
   })
 
   it('does not broadcast when resolved targets is only system', () => {
     withDefaultTargets('system')
-    notificationManager.create({ type: 'info', title: 'Only sys', key: 'onlySysKey' })
+    create({ type: 'info', title: 'Only sys', key: 'onlySysKey' })
     expect(mockSend).not.toHaveBeenCalled()
   })
 })
@@ -164,7 +176,7 @@ describe('NotificationManager.create — system notifications', () => {
 describe('NotificationManager.create — persistent targets', () => {
   it('broadcasts when resolved targets includes center', () => {
     withDefaultTargets('center')
-    notificationManager.create({ type: 'info', title: 'Center only', key: 'centerKey' })
+    create({ type: 'info', title: 'Center only', key: 'centerKey' })
     expect(mockSend).toHaveBeenCalledWith(
       'notifications:push',
       expect.objectContaining({ targets: ['center'] })
@@ -176,7 +188,7 @@ describe('NotificationManager.create — system support and dock', () => {
   it('skips system notification when not supported', () => {
     withDefaultTargets('system')
     MockNotification.isSupported.mockReturnValue(false)
-    notificationManager.create({ type: 'info', title: 'No support', key: 'noSupportKey' })
+    create({ type: 'info', title: 'No support', key: 'noSupportKey' })
     expect(mockNotificationShow).not.toHaveBeenCalled()
   })
 
@@ -184,7 +196,7 @@ describe('NotificationManager.create — system support and dock', () => {
     withDefaultTargets('system')
     const originalPlatform = process.platform
     Object.defineProperty(process, 'platform', { value: 'darwin', configurable: true })
-    notificationManager.create({ type: 'info', title: 'Bounce', key: 'bounceKey' })
+    create({ type: 'info', title: 'Bounce', key: 'bounceKey' })
     expect(mockDockBounce).toHaveBeenCalledWith('critical')
     Object.defineProperty(process, 'platform', { value: originalPlatform, configurable: true })
   })
@@ -194,7 +206,7 @@ describe('NotificationManager.create — system notification failures and clicks
   it('logs a system notification the operating system failed to show', () => {
     withDefaultTargets('system')
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    notificationManager.create({ type: 'info', title: 'Sys', key: 'sysFailKey' })
+    create({ type: 'info', title: 'Sys', key: 'sysFailKey' })
     const failed = mockNotificationOn.mock.calls.find((c) => c[0] === 'failed')![1]
     failed({}, 'denied by the user')
     expect(warn).toHaveBeenCalledWith(
@@ -206,65 +218,26 @@ describe('NotificationManager.create — system notification failures and clicks
 })
 
 describe('NotificationManager.create — system notification clicks', () => {
-  it('wires the first action handler to the system notification click event', () => {
-    withDefaultTargets('system')
-    const handler = vi.fn()
-    notificationManager.create({
-      type: 'info',
-      title: 'Clickable',
-      key: 'clickableKey',
-      actions: [{ id: 'open', label: 'Open', handler }],
-    })
-    expect(mockNotificationOn).toHaveBeenCalledWith('click', expect.any(Function))
-    const clickHandler = mockNotificationOn.mock.calls.find((c) => c[0] === 'click')![1]
-    clickHandler()
-    expect(handler).toHaveBeenCalledTimes(1)
-  })
-
-  it('wires onClick to the system notification click event when there are no actions', () => {
+  it('runs onClick and none of the actions', () => {
     withDefaultTargets('system')
     const onClick = vi.fn()
-    notificationManager.create({
-      type: 'info',
-      title: 'Go',
-      key: 'goKey',
-      onClick,
-    })
-    expect(mockNotificationOn).toHaveBeenCalledWith('click', expect.any(Function))
-    const clickHandler = mockNotificationOn.mock.calls.find((c) => c[0] === 'click')![1]
-    clickHandler()
-    expect(onClick).toHaveBeenCalledTimes(1)
-  })
-})
-
-describe('NotificationManager.create — system notification click priority', () => {
-  it('prefers onClick over the first action when both are present', () => {
-    withDefaultTargets('system')
-    const onClick = vi.fn()
-    const actionHandler = vi.fn()
-    notificationManager.create({
+    const approve = vi.fn()
+    create({
       type: 'info',
       title: 'Approve?',
       key: 'approveKey',
-      actions: [{ id: 'approve', label: 'Approve', handler: actionHandler }],
+      actions: [{ id: 'approve', label: 'Approve', handler: approve }],
       onClick,
     })
-    const clickHandler = mockNotificationOn.mock.calls.find((c) => c[0] === 'click')![1]
-    clickHandler()
+    clickSystemNotification()
     expect(onClick).toHaveBeenCalledTimes(1)
-    expect(actionHandler).not.toHaveBeenCalled()
-  })
-
-  it('does not wire a click handler when there are no actions', () => {
-    withDefaultTargets('system')
-    notificationManager.create({ type: 'info', title: 'No actions', key: 'noActionsKey' })
-    expect(mockNotificationOn).not.toHaveBeenCalledWith('click', expect.any(Function))
+    expect(approve).not.toHaveBeenCalled()
   })
 })
 
 describe('NotificationManager.create — broadcast', () => {
   it('broadcasts notification to all windows on create', () => {
-    notificationManager.create({ type: 'info', title: 'Hello', key: 'helloKey' })
+    create({ type: 'info', title: 'Hello', key: 'helloKey' })
     expect(mockSend).toHaveBeenCalledWith(
       'notifications:push',
       expect.objectContaining({ type: 'info', title: 'Hello' })
@@ -274,14 +247,14 @@ describe('NotificationManager.create — broadcast', () => {
   it('skips destroyed windows during broadcast', () => {
     withDefaultTargets('center')
     getAllWindows.mockReturnValue([mockDestroyedWin])
-    notificationManager.create({ type: 'info', title: 'Skip me', key: 'skipKey' })
+    create({ type: 'info', title: 'Skip me', key: 'skipKey' })
     expect(mockSend).not.toHaveBeenCalled()
   })
 })
 
 describe('NotificationManager.create — serialized fields', () => {
   it('includes actions in serialized notification', () => {
-    notificationManager.create({
+    create({
       type: 'warning',
       title: 'With action',
       key: 'actionKey',
@@ -294,7 +267,7 @@ describe('NotificationManager.create — serialized fields', () => {
   })
 
   it('omits actions field when no actions provided', () => {
-    notificationManager.create({ type: 'success', title: 'No actions', key: 'noActionsKey2' })
+    create({ type: 'success', title: 'No actions', key: 'noActionsKey2' })
     const payload = mockSend.mock.calls[0][1] as { actions?: unknown }
     expect(payload.actions).toBeUndefined()
   })
@@ -302,7 +275,7 @@ describe('NotificationManager.create — serialized fields', () => {
 
 describe('NotificationManager.create — optional fields', () => {
   it('includes optional message and source', () => {
-    notificationManager.create({
+    create({
       type: 'error',
       title: 'Err',
       message: 'Details',
@@ -322,34 +295,34 @@ describe('NotificationManager.list', () => {
   })
 
   it('returns created notifications', () => {
-    notificationManager.create({ type: 'info', title: 'Listed', key: 'listedKey' })
+    create({ type: 'info', title: 'Listed', key: 'listedKey' })
     const list = notificationManager.list()
     expect(list.some((n) => n.title === 'Listed')).toBe(true)
   })
 
   it('does not store system-only notifications in the list', () => {
     withDefaultTargets('system')
-    notificationManager.create({ type: 'info', title: 'Bell', key: 'bellKey' })
+    create({ type: 'info', title: 'Bell', key: 'bellKey' })
     const list = notificationManager.list()
     expect(list.some((n) => n.title === 'Bell')).toBe(false)
   })
 
   it('stores a center-only notification in the list', () => {
     withDefaultTargets('center')
-    notificationManager.create({ type: 'info', title: 'Center', key: 'centerListKey' })
+    create({ type: 'info', title: 'Center', key: 'centerListKey' })
     expect(notificationManager.list().some((n) => n.title === 'Center')).toBe(true)
   })
 
   it('stores a toast-only notification in the list', () => {
     withDefaultTargets('toast')
-    notificationManager.create({ type: 'info', title: 'Toast', key: 'toastListKey' })
+    create({ type: 'info', title: 'Toast', key: 'toastListKey' })
     expect(notificationManager.list().some((n) => n.title === 'Toast')).toBe(true)
   })
 })
 
 describe('NotificationManager.dismiss', () => {
   it('removes the notification so it no longer appears in list', () => {
-    const id = notificationManager.create({ type: 'info', title: 'To dismiss', key: 'dismissKey' })
+    const id = create({ type: 'info', title: 'To dismiss', key: 'dismissKey' })
     notificationManager.dismissNotification(id)
     expect(notificationManager.list().some((n) => n.id === id)).toBe(false)
   })
@@ -362,7 +335,7 @@ describe('NotificationManager.triggerAction', () => {
   })
 
   it('returns UNKNOWN_ACTION when action id does not match', () => {
-    const id = notificationManager.create({
+    const id = create({
       type: 'info',
       title: 'Has action',
       key: 'hasActionKey',
@@ -374,7 +347,7 @@ describe('NotificationManager.triggerAction', () => {
 
   it('calls the handler and returns ok:true', () => {
     const handler = vi.fn()
-    const id = notificationManager.create({
+    const id = create({
       type: 'info',
       title: 'Actionable',
       key: 'actionableKey',
@@ -387,10 +360,10 @@ describe('NotificationManager.triggerAction', () => {
 })
 
 describe('taking you to the thing a notification is about', () => {
-  it('marks a notification with a destination as clickable', () => {
+  it('marks the serialized notification as clickable', () => {
     // The renderer cannot see the handler — a function does not cross IPC — so
     // the serialized row has to say whether clicking it goes anywhere.
-    notificationManager.create({
+    create({
       type: 'info',
       title: 'Due today: pay rent',
       key: 'k',
@@ -398,18 +371,13 @@ describe('taking you to the thing a notification is about', () => {
     })
     expect(notificationManager.list()[0].clickable).toBe(true)
   })
-
-  it('leaves a bare report unclickable, rather than a link to nowhere', () => {
-    notificationManager.create({ type: 'info', title: 'Area archived', key: 'k' })
-    expect(notificationManager.list()[0].clickable).toBe(false)
-  })
 })
 
 describe('taking you to the thing — the destination action', () => {
   it('does not render the destination as a button beside the real answers', () => {
     // Otherwise "Open" sits next to "Approve" and "Deny" as if it were a third
     // way of answering the question.
-    notificationManager.create({
+    create({
       type: 'warning',
       title: 'Allow this?',
       key: 'k',
@@ -421,14 +389,14 @@ describe('taking you to the thing — the destination action', () => {
 
   it('runs the destination when the reserved action is triggered', () => {
     const open = vi.fn()
-    notificationManager.create({ type: 'info', title: 'Go', key: 'k', onClick: open })
+    create({ type: 'info', title: 'Go', key: 'k', onClick: open })
     const id = notificationManager.list()[0].id
     expect(notificationManager.triggerAction(id, '__open__')).toEqual({ ok: true })
     expect(open).toHaveBeenCalled()
   })
 
   it('keeps the row after opening it, because looking is not deciding', () => {
-    notificationManager.create({ type: 'info', title: 'Go', key: 'k', onClick: () => {} })
+    create({ type: 'info', title: 'Go', key: 'k', onClick: () => {} })
     const id = notificationManager.list()[0].id
     notificationManager.triggerAction(id, '__open__')
     expect(notificationManager.list().map((n) => n.id)).toContain(id)
@@ -441,7 +409,7 @@ describe('acting on a notification settles it', () => {
     // sitting there. One that survives the decision it asked for teaches you to
     // dismiss without reading.
     const approve = vi.fn()
-    notificationManager.create({
+    create({
       type: 'warning',
       title: 'Approve?',
       key: 'k',
@@ -457,7 +425,7 @@ describe('acting on a notification settles it', () => {
 describe('acting on a notification settles it — repeat and unknown answers', () => {
   it('refuses a second answer to a question already answered', () => {
     const approve = vi.fn()
-    notificationManager.create({
+    create({
       type: 'warning',
       title: 'Approve?',
       key: 'k',
@@ -472,7 +440,7 @@ describe('acting on a notification settles it — repeat and unknown answers', (
   })
 
   it('says so for an action the notification never offered', () => {
-    notificationManager.create({ type: 'info', title: 'Report', key: 'k' })
+    create({ type: 'info', title: 'Report', key: 'k' })
     const id = notificationManager.list()[0].id
     expect(notificationManager.triggerAction(id, 'nope')).toEqual({ error: 'UNKNOWN_ACTION' })
   })
@@ -486,7 +454,7 @@ describe('NotificationManager.create — running in the background', () => {
       await import('../../../src/notifications/notification-manager')
     delete process.env.TERMINATOR_RUN_IN_BACKGROUND
     withDefaultTargets('system', 'center')
-    background.create({ type: 'info', title: 'Task done', key: 'k' })
+    background.create({ type: 'info', title: 'Task done', key: 'k', onClick: () => {} })
     expect(MockNotification).not.toHaveBeenCalled()
     expect(mockDockBounce).not.toHaveBeenCalled()
     expect(background.list().map((n) => n.title)).toEqual(['Task done'])
@@ -496,7 +464,7 @@ describe('NotificationManager.create — running in the background', () => {
 describe('NotificationManager.withdraw', () => {
   it('removes the notification and tells every window it is gone', () => {
     withDefaultTargets('center')
-    const id = notificationManager.create({ type: 'info', title: 'PR ready', key: 'claudeAlert' })
+    const id = create({ type: 'info', title: 'PR ready', key: 'claudeAlert' })
     notificationManager.withdraw(id)
     expect(notificationManager.list().map((n) => n.id)).not.toContain(id)
     expect(mockSend).toHaveBeenCalledWith('notifications:removed', id)

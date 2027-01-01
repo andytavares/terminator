@@ -36,12 +36,16 @@ type ShellExec = (options: ShellExecOptions) => Promise<never>
 type GithubCall = (target: GithubTarget) => Promise<never>
 type LogWarn = ExtensionAPI['log']['warn']
 type RegisterSettingsPage = ExtensionAPI['settings']['register']
+type CreateNotification = ExtensionAPI['notifications']['createNotification']
+type OpenAuxiliary = ExtensionAPI['window']['openAuxiliary']
 
 interface ApiSpies {
   exec: Mock<ShellExec>
   githubApi: Mock<GithubCall>
   warn: Mock<LogWarn>
   registerSettingsPage: Mock<RegisterSettingsPage>
+  createNotification: Mock<CreateNotification>
+  openAuxiliary: Mock<OpenAuxiliary>
 }
 
 /** Where the stand-in API says the workspaces and this extension's own folder are, and its settings. */
@@ -80,6 +84,9 @@ function settingsOver(places: ApiPlaces, registerSettingsPage: RegisterSettingsP
   })
 }
 
+const windowOver = ({ openAuxiliary }: ApiSpies) =>
+  partialFake<ExtensionAPI['window']>({ broadcast: () => {}, openAuxiliary })
+
 /** A stand-in ExtensionAPI whose registerHandler collects into `channels`. */
 function capturingApi(
   channels: RegisteredChannel[],
@@ -94,11 +101,11 @@ function capturingApi(
     commands: { register: () => disposable },
     home: { publish: vi.fn(), onAction: vi.fn(() => disposable) },
     agents: partialFake<ExtensionAPI['agents']>({ onBabysit: () => () => undefined }),
-    window: partialFake<ExtensionAPI['window']>({ broadcast: () => {}, openAuxiliary: () => {} }),
+    window: windowOver(spies),
     nativeMenu: partialFake<ExtensionAPI['nativeMenu']>({ addViewMenuItem: () => disposable }),
     notifications: partialFake<ExtensionAPI['notifications']>({
       showToast: () => {},
-      createNotification: () => disposable,
+      createNotification: spies.createNotification,
     }),
     workspace: fakeWorkspaceApi(places.workspaces),
     shell: partialFake<ExtensionAPI['shell']>({ exec: spies.exec }),
@@ -130,7 +137,7 @@ function fakeWorkspaceApi(workspaces: FakeWorkspace[]) {
   })
 }
 
-/** Activates git-integration over these workspaces; returns its channels and the shell, gh, log warn and settings-page spies. */
+/** Activates git-integration over these workspaces; returns its channels and its spies. */
 export function activateInWorkspaces(
   workspaces: FakeWorkspace[],
   settings?: Record<string, unknown>,
@@ -142,6 +149,8 @@ export function activateInWorkspaces(
     githubApi: vi.fn<GithubCall>(),
     warn: vi.fn<LogWarn>(),
     registerSettingsPage: vi.fn<RegisterSettingsPage>(() => disposable),
+    createNotification: vi.fn<CreateNotification>(() => disposable),
+    openAuxiliary: vi.fn<OpenAuxiliary>(),
   }
   activate(capturingApi(channels, spies, { workspaces, globalStorage, settings }))
   deactivate()

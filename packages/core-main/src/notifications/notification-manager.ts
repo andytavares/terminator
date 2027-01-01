@@ -47,7 +47,7 @@ export function setExtensionNotificationSettingReader(
  */
 export const OPEN_ACTION_ID = '__open__'
 
-interface NotificationRecord extends SerializedNotification {
+interface NotificationRecord extends Omit<SerializedNotification, 'clickable'> {
   callbacks: Map<string, () => void>
 }
 
@@ -61,7 +61,7 @@ interface CreateNotificationOptions {
   /** Takes the operator to what this is about. A handler, not a route: only the author knows what
    * that is, and a route for all of them would be a second navigation system. Stored as a reserved
    * action, so the existing trigger path carries it across IPC, where a function cannot go. */
-  onClick?: () => void
+  onClick: () => void
 }
 
 /** The buttons the renderer may show, and the handler behind each id. */
@@ -77,7 +77,7 @@ function collectActions(opts: CreateNotificationOptions): {
   }
   // Not pushed onto `actions`: it is what clicking the row does, not a
   // button, and rendering it as one would put "Open" beside "Approve".
-  if (opts.onClick) callbacks.set(OPEN_ACTION_ID, opts.onClick)
+  callbacks.set(OPEN_ACTION_ID, opts.onClick)
   return { callbacks, actions }
 }
 
@@ -94,21 +94,24 @@ function resolveTargets(opts: CreateNotificationOptions): NotificationTarget[] {
   return opts.type === 'error' && !base.includes('toast') ? [...base, 'toast'] : base
 }
 
-/** Clicking the OS notification opens the thing, or else runs the first action. */
-function clickHandler(opts: CreateNotificationOptions): (() => void) | undefined {
-  if (opts.onClick) return opts.onClick
-  const first = opts.actions?.[0]
-  return first === undefined ? undefined : () => first.handler()
-}
+/** Electron drops a click on a Notification that was garbage collected, so each one stays here
+ * while it can be clicked. On macOS `close` fires when the person dismisses it, not when its
+ * banner moves into the Notification Center. */
+const shownNotifications = new Set<Notification>()
 
 function showSystemNotification(opts: CreateNotificationOptions): void {
   if (runsInBackground()) return
   const notif = new Notification({ title: opts.title, body: opts.message ?? '' })
   notif.on('failed', (_e, error) => {
+    shownNotifications.delete(notif)
     console.warn('[notifications] system notification failed:', error)
   })
-  const onClick = clickHandler(opts)
-  if (onClick) notif.on('click', onClick)
+  notif.on('close', () => shownNotifications.delete(notif))
+  notif.on('click', () => {
+    shownNotifications.delete(notif)
+    opts.onClick()
+  })
+  shownNotifications.add(notif)
   notif.show()
   if (process.platform === 'darwin' && app.dock) {
     app.dock.bounce('critical')
@@ -142,7 +145,6 @@ class NotificationManager {
       timestamp: Date.now(),
       source: opts.source,
       actions: actions.length > 0 ? actions : undefined,
-      clickable: opts.onClick !== undefined,
       targets,
       callbacks,
     }
@@ -190,7 +192,7 @@ class NotificationManager {
       timestamp: record.timestamp,
       source: record.source,
       actions: record.actions,
-      clickable: record.clickable,
+      clickable: true,
       targets: record.targets,
     }
   }

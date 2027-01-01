@@ -4,6 +4,7 @@ import { registerInvokeTable, noPayload } from './invoke-table.js'
 import { getLink } from '../integrations/issue-link-store.js'
 import { readContextFile } from '../integrations/agent-context.js'
 import { notificationManager } from '../notifications/notification-manager.js'
+import { openDestination } from '../notifications/open-destination.js'
 import { sendToWindow } from '../safe-send.js'
 import { randomUUID } from 'crypto'
 import { z } from 'zod'
@@ -110,6 +111,7 @@ async function announceIssueContext(
     }`,
     key: 'issueContextInjected',
     source: 'core',
+    onClick: openDestination({ kind: 'session', sessionId }),
   })
 }
 

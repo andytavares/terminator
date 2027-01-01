@@ -697,16 +697,29 @@ Examples of what Claude can do:
 - Show a session, or move it into its own window: `open_session`, `open_in_window`.
 - List and run quick actions: `list_quick_actions`, `run_quick_action`.
 - Run an extension command and read what it returned: `run_extension_command`.
-- Add, list and complete Vault tasks, through `run_extension_command`:
-  - `terminator.task-vault.command.task-vault:add-task` with `{ text }` puts a task on today's log.
-  - `terminator.task-vault.command.task-vault:list-tasks` answers the unfinished tasks. Pass `{ closedSince: "2026-12-29" }` to add the ones finished or cancelled since that day.
-  - `terminator.task-vault.command.task-vault:complete-task` with `{ taskId }` completes one.
+- See your other sessions, ask one a question, and send one work. See [Ask one session about another](#ask-one-session-about-another).
+- List, read, create, edit, move, complete, reopen, cancel and delete Vault tasks, in the inbox and on today's log: `list_vault_tasks` and the other `vault_task` tools.
 - Work with workspaces, branches, worktrees, tasks, agents, scheduled runs and the issue tracker, for example `list_workspaces`, `create_worktree`, `create_task` and `create_schedule`.
 - Check for an update and restart into it: `check_for_update`, `install_update`.
 - Show the Terminator window: `show_window`.
 - Move the session into Terminator: `move_session_here` (see below).
 
-**Calls that close or delete something, run code, or approve something always ask you first**, also with the allow rule in place. These are `close_terminal`, `close_all_terminals`, `close_agent`, `delete_workspace`, `delete_project`, `delete_task`, `delete_schedule`, `remove_task_lane`, `remove_worktree`, `remove_leftover_worktree`, `git_checkout`, `uninstall_extension`, `forget_session_record`, `install_update`, `env_reset`, `env_allow_host`, `stop_environment` and `stop_all_environments`. These also ask: `open_terminal` (it can run a command), `open_path` (it can open an app or script), `install_extension`, `create_schedule` and `update_schedule` (a scheduled run's prompt runs later in auto mode, with nobody there), and `answer_agent`, `run_home_feed_action` and `trigger_notification_action` (they can approve a held permission or restart Terminator). A quick action or an extension command that closes or deletes something runs only through `run_destructive_quick_action` or `run_destructive_extension_command`, and these ask too. The plain tools refuse it. In a scheduled run, these calls ask in **Needs you**.
+**Calls that close or delete something, run code, or approve something always ask you first**, also with the allow rule in place. These are `close_terminal`, `close_all_terminals`, `close_agent`, `delete_workspace`, `delete_project`, `delete_task`, `delete_schedule`, `remove_task_lane`, `remove_worktree`, `remove_leftover_worktree`, `git_checkout`, `uninstall_extension`, `forget_session_record`, `delete_vault_task`, `install_update`, `env_reset`, `env_allow_host`, `stop_environment` and `stop_all_environments`. These also ask: `open_terminal` (it can run a command), `open_path` (it can open an app or script), `install_extension`, `create_schedule` and `update_schedule` (a scheduled run's prompt runs later in auto mode, with nobody there), and `answer_agent`, `run_home_feed_action` and `trigger_notification_action` (they can approve a held permission or restart Terminator). A quick action or an extension command that closes or deletes something runs only through `run_destructive_quick_action` or `run_destructive_extension_command`, and these ask too. The plain tools refuse it. In a scheduled run, these calls ask in **Needs you**.
+
+#### Ask one session about another
+
+In any Claude Code session, ask about another one in plain words:
+
+- "How is the invoice session doing, and what's the ETA?"
+- "Ask the session that's fixing the alerts for an artifact that sums up its work."
+- "Go through my open sessions and tell me which ones wait on me."
+
+Claude lists the open sessions, in terminals and in agent tabs, and picks the one you mean. It asks you when two fit.
+
+- A question goes to a copy of that session, with its whole conversation. The session keeps working and never sees the question. Each question costs one read of that conversation.
+- Work goes to the session itself, in its own tab. The text says which session sent it. It doesn't approve anything there, so permission questions still come to you.
+- A message is refused while the session waits on your answer, or when no agent runs in that terminal.
+- Some agents can't make a copy. Claude then gets that session's state and last reply, and can send it a message instead.
 
 #### Moving a Claude session to Terminator
 
@@ -815,6 +828,8 @@ A scheduled run started as an agent brings its worktree's environment up first, 
 
 ### Notification center
 
+Click any alert to open what it's about: the terminal or agent session, the Vault task, the environment or the Settings page. This works on toasts, in the panel and on macOS notifications. An alert about a closed session opens Home.
+
 Click the **bell icon** in the sidebar header to open the notification center panel. It lists all in-app notifications: toasts, extension events, and any persistent notifications that extensions create.
 
 - Per-notification **×** button to dismiss.
@@ -827,7 +842,7 @@ Click the **bell icon** in the sidebar header to open the notification center pa
 
 - A **spinning indicator** appears on workspace tiles, project cards, and session tabs while a terminal runs a command or produces output (1.5 s idle debounce).
 - An **alert badge** (red dot + count) appears next to the spinner for sessions that await input.
-- A terminal bell fires an **OS-level system notification** and a Dock bounce.
+- A terminal bell fires an **OS-level system notification** and a Dock bounce. Each terminal alerts once, then stays quiet for 30 seconds. To change that, set **Wait between bell alerts** in Settings. The tab still counts every bell.
 
 ---
 

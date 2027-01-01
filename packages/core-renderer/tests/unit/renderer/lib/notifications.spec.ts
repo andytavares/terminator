@@ -15,13 +15,20 @@ afterEach(() => {
 })
 
 describe('dispatchNotification', () => {
-  it('forwards the notification and key to window.electronAPI.notifications.create', () => {
-    dispatchNotification({ type: 'info', title: 'Hello', message: 'World', key: 'helloKey' })
+  it('forwards the notification, its key and where it leads to window.electronAPI.notifications.create', () => {
+    dispatchNotification({
+      type: 'info',
+      title: 'Hello',
+      message: 'World',
+      key: 'helloKey',
+      destination: { kind: 'home' },
+    })
     expect(mockCreate).toHaveBeenCalledWith({
       type: 'info',
       title: 'Hello',
       message: 'World',
       key: 'helloKey',
+      destination: { kind: 'home' },
     })
   })
 })

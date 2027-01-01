@@ -95,8 +95,7 @@ function PageFields({ page, settings }: { page: GlobalPage; settings: Settings }
           <h3 className="settings-section__title">Interface</h3>
           <InterfaceFields settings={settings} />
           <SectionTitle>Notifications</SectionTitle>
-          <DefaultTargetsField settings={settings} />
-          <OverridesField settings={settings} />
+          <NotificationFields settings={settings} />
         </>
       )
   }
@@ -449,6 +448,43 @@ function DefaultTargetsField({ settings }: { settings: Settings }): React.JSX.El
       <span className="settings-section__hint">
         Where notifications are delivered by default. Errors always show a toast regardless of this
         setting.
+      </span>
+    </div>
+  )
+}
+
+/** Where alerts go, and how often a terminal's bell raises one. */
+function NotificationFields({ settings }: { settings: Settings }): React.JSX.Element {
+  return (
+    <>
+      <DefaultTargetsField settings={settings} />
+      <BellIntervalField seconds={settings.notifications.bellIntervalSeconds} />
+      <OverridesField settings={settings} />
+    </>
+  )
+}
+
+function BellIntervalField({ seconds }: { seconds: number }): React.JSX.Element {
+  const update = useSettingsStore((s) => s.updateBellInterval)
+  return (
+    <div className="settings-section__field">
+      <label className="settings-section__label" htmlFor="bell-interval-seconds">
+        Wait between bell alerts (seconds)
+      </label>
+      <input
+        id="bell-interval-seconds"
+        type="number"
+        className="settings-section__input"
+        min={0}
+        max={600}
+        defaultValue={seconds}
+        onBlur={(e) => {
+          const { value, validity } = e.target
+          if (value !== '' && validity.valid) void update(Number(value))
+        }}
+      />
+      <span className="settings-section__hint">
+        Each terminal alerts once, then stays quiet this long. 0 alerts on every bell.
       </span>
     </div>
   )

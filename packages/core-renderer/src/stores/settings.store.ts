@@ -48,6 +48,7 @@ interface SettingsState {
   updateTerminalFont: (fontFamily: string) => Promise<void>
   updateNotificationDefaultTargets: (targets: NotificationTarget[]) => Promise<void>
   updateNotificationOverride: (key: string, targets: NotificationTarget[]) => Promise<void>
+  updateBellInterval: (seconds: number) => Promise<void>
   updateQuickActions: (patch: Partial<QuickActionsSettings>) => Promise<void>
   updateAgents: (patch: Partial<AgentsSettings>) => Promise<void>
   updateEnvironments: (patch: Partial<EnvironmentsSettings>) => Promise<void>
@@ -210,6 +211,7 @@ function preferenceSlice(
   | 'updateSidebarMode'
   | 'updateNotificationDefaultTargets'
   | 'updateNotificationOverride'
+  | 'updateBellInterval'
   | 'updateQuickActions'
   | 'updateAgents'
 > {
@@ -222,6 +224,8 @@ function preferenceSlice(
       saveGlobal(set, { notifications: { defaultTargets: targets } }),
     updateNotificationOverride: (key, targets) =>
       saveGlobal(set, { notifications: { overrides: { [key]: targets } } }),
+    updateBellInterval: (seconds) =>
+      saveGlobal(set, { notifications: { bellIntervalSeconds: seconds } }),
     updateQuickActions: (patch) => saveGlobal(set, { quickActions: patch }),
     updateAgents: (patch) => saveGlobal(set, { agents: patch }),
   }

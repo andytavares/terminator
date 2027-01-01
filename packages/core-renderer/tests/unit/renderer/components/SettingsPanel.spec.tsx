@@ -655,6 +655,7 @@ describe('ExtensionsSection — ActionSettingRow', () => {
         title: 'Do Thing',
         message: 'Done',
         key: 'extensionSettingAction',
+        destination: { kind: 'settings', section: 'extensions' },
       })
     )
   })
@@ -673,9 +674,14 @@ describe('ExtensionsSection — ActionSettingRow — shows error toast when resu
         title: 'Do Thing',
         message: 'DB locked',
         key: 'extensionSettingAction',
+        destination: { kind: 'settings', section: 'extensions' },
       })
     )
   })
+})
+
+describe('ExtensionsSection — ActionSettingRow — an action that throws', () => {
+  setUpExtensionsSectionActionSettingRow()
 
   it('shows error toast when invoke rejects', async () => {
     api.extensionBridge.invoke.mockRejectedValue(new Error('IPC failed'))
@@ -687,6 +693,7 @@ describe('ExtensionsSection — ActionSettingRow — shows error toast when resu
         title: 'Do Thing',
         message: 'IPC failed',
         key: 'extensionSettingAction',
+        destination: { kind: 'settings', section: 'extensions' },
       })
     )
   })
@@ -712,6 +719,7 @@ describe('ExtensionsSection — ActionSettingRow — danger button has danger CS
         title: 'Do Thing',
         message: 'Integrity issues — corruption found',
         key: 'extensionSettingAction',
+        destination: { kind: 'settings', section: 'extensions' },
       })
     )
   })
@@ -731,6 +739,7 @@ describe('ExtensionsSection — ActionSettingRow — shows success toast when re
         title: 'Do Thing',
         message: 'Done',
         key: 'extensionSettingAction',
+        destination: { kind: 'settings', section: 'extensions' },
       })
     )
   })

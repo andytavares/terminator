@@ -656,6 +656,29 @@ dialog.tmui-modal:not(.tmui-drawer) {
   font-size: var(--tm-font-size-xs);
 }
 
+.tmui-toast__open {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2, 8px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tmui-toast__open > span {
+  flex: 1 1 auto;
+}
+.tmui-toast__open > svg {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+}
+.tmui-toast:has(.tmui-toast__open:hover) {
+  background: var(--tm-bg-card-hover);
+}
 .tmui-toast__action {
   flex: 0 0 auto;
   padding: 2px 8px;

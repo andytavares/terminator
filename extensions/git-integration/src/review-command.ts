@@ -33,13 +33,21 @@ const ReviewPullRequestArgs = z.object({
   number: z.number().int().positive(),
 })
 
+/** Opens one pull request's review. */
+export function openPullRequestReview(
+  api: ExtensionAPI,
+  { repoRoot, number }: z.infer<typeof ReviewPullRequestArgs>
+): void {
+  openPrReviewWindow(api, { repoRoot, prNumber: String(number) })
+}
+
 /** ADR-083: another extension asks for a pull request's review by full command id. */
 export function registerReviewPullRequestCommand(api: ExtensionAPI): Disposable {
   return api.commands.register(
     { id: 'review-pull-request', label: 'Review pull request', args: ReviewPullRequestArgs },
     (_ctx, args?: z.infer<typeof ReviewPullRequestArgs>) => {
       if (!args) return
-      openPrReviewWindow(api, { repoRoot: args.repoRoot, prNumber: String(args.number) })
+      openPullRequestReview(api, args)
     }
   )
 }

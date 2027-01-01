@@ -17,6 +17,7 @@ vi.mock('../../../../src/terminal/start-session', () => ({ resumeSession }))
 import {
   useDeskSelection,
   useOpenRequestedResume,
+  useOpenRequestedSession,
 } from '../../../../src/components/home/desk-selection'
 import { useToastStore } from '../../../../src/stores/toast.store'
 import { partialFake } from '../../../../../test-support/src/fakes'
@@ -58,5 +59,29 @@ describe('Resume a conversation…', () => {
     expect(useToastStore.getState().toasts.map((t) => t.message)).toEqual([
       'No conversation to resume.',
     ])
+  })
+})
+
+describe('opening the task of a closed session', () => {
+  it('opens the task that holds the session and clears the request', () => {
+    useDeskSelection.setState({ requestedSessionId: 'ended-1', openThreadKey: null })
+    threads.all = [
+      partialFake<WorkThread>({ key: 'other', sessions: [] }),
+      partialFake<WorkThread>({ key: 'billing', sessions: [ended('ended-1', 10)] }),
+    ]
+    renderHook(() => useOpenRequestedSession())
+    expect(useDeskSelection.getState()).toMatchObject({
+      openThreadKey: 'billing',
+      requestedSessionId: null,
+    })
+  })
+
+  it('stays on Today when no task holds the session any more', () => {
+    useDeskSelection.setState({ requestedSessionId: 'forgotten', openThreadKey: null })
+    renderHook(() => useOpenRequestedSession())
+    expect(useDeskSelection.getState()).toMatchObject({
+      openThreadKey: null,
+      requestedSessionId: null,
+    })
   })
 })

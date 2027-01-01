@@ -695,7 +695,7 @@ if (api.issues.supportsCreate('linear')) {
 ### `api.notifications`
 
 ```typescript
-api.notifications.showToast('success', 'Committed 3 files', 'committed')
+api.notifications.showToast('success', 'Committed 3 files', 'committed', () => openTheRepo())
 
 const notification = api.notifications.createNotification({
   type: 'warning',
@@ -706,20 +706,21 @@ const notification = api.notifications.createNotification({
     { id: 'allow', label: 'Allow', handler: () => allow() },
     { id: 'deny', label: 'Deny', handler: () => deny() },
   ],
-  onClick: () => goToTheRun(), // where clicking the row goes
+  onClick: () => goToTheRun(), // where a click goes, in the app and on the system banner
 })
 notification.dispose() // removes it
 ```
 
 The extension never chooses where a notification appears. The core resolves the targets (system banner, notification centre, toast) from the operator's Settings → Notifications. An optional per-extension override exists as the settings `<extensionId>.notify.<key>.system`, `.center` and `.toast`. An `error` always includes a toast. `key` names the kind of notification, so the operator can configure each kind on its own.
 
-**`actions` are answers; `onClick` is a destination.** Running an action settles the notification: the handler runs and the core drops the record. `onClick` leaves the row alone and makes it a link.
+**`actions` are answers; `onClick` is a destination.** Running an action settles the notification: the handler runs and the core drops the record. `onClick` leaves the row alone. Without one, a click opens your extension's view. So give one when the notification is about something more specific.
 
-Navigation from a notification usually takes three calls, because your view may not exist yet:
+Navigation from a notification usually takes four calls, because your view may not exist yet:
 
 ```typescript
 onClick: () => {
-  api.window.focusSelf() // the window
+  api.window.raise() // the window
+  api.window.focusSelf() // the keyboard
   api.window.broadcast('extension:activate-global-tab', 'com.example.my-extension') // creates the view
   api.window.broadcast('my-ext:navigate', { itemId }) // where to go
 }
@@ -752,6 +753,22 @@ A command that the manifest's `contributes.commands` declares but the backend ne
 Set `destructive: true` on a command that closes, clears or deletes something. The Terminator MCP server then runs it only through `run_destructive_extension_command`, which asks the person every time. `run_extension_command` refuses it.
 
 An agent that runs a command through `run_extension_command` gets back what the handler returned, or the reason it failed.
+
+To let agents find the command, give it `agentTool` and an object schema for `args` ([ADR 191](adr/191-an-extension-command-can-be-an-agent-tool.md)). It becomes a tool of its own on the Terminator MCP server. `termctl` then has a command for it, with real flags:
+
+```typescript
+api.commands.register(
+  {
+    id: 'task-vault:get-task',
+    label: 'Get a Vault task',
+    args: z.object({ taskId: z.string().describe('The id from list_vault_tasks.') }),
+    agentTool: { name: 'get_vault_task', description: 'Reads one Vault task.', readOnly: true },
+  },
+  (_ctx, args) => getTask(args!) // termctl vault-task get --task-id <id>
+)
+```
+
+Return plain data. Return `{ error, message }` or throw to fail the call. A name that core or another command already has is left out and logged.
 
 A command can declare a zod schema for `args`. A view runs such a command by id (see [Running another extension's command](#running-another-extensions-command)). The core validates the arguments before the handler runs. The panel lists only commands without `args`.
 

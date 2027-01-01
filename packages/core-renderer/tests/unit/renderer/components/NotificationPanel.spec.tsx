@@ -21,6 +21,7 @@ beforeEach(() => {
 })
 
 import { NotificationPanel } from '../../../../src/components/NotificationPanel'
+import { useExtensionRegistry } from '../../../../src/extensions/registry'
 import { installElectronApi } from '../../../../../test-support/src/electron-api'
 import { eventually } from '../../../../../test-support/src/eventually'
 
@@ -38,6 +39,7 @@ function makeNotif(overrides: Partial<Notification> = {}): Notification {
 
 function resetStore() {
   useNotificationStore.setState({ notifications: [], panelOpen: false, unreadCount: 0 })
+  useExtensionRegistry.setState({ extensionNames: new Map() })
 }
 
 /** The hooks every "NotificationPanel" describe registers. */
@@ -213,6 +215,24 @@ describe('NotificationPanel — source badge', () => {
   })
 })
 
+describe('NotificationPanel — an installed extension’s badge', () => {
+  setUpNotificationPanel()
+
+  it('shows the name of the extension, not its id', () => {
+    useExtensionRegistry.setState({
+      extensionNames: new Map([['terminator.task-vault', 'Task Vault']]),
+    })
+    useNotificationStore.setState({
+      notifications: [makeNotif({ source: 'terminator.task-vault' })],
+      panelOpen: true,
+      unreadCount: 1,
+    })
+    render(<NotificationPanel />)
+    expect(screen.getByText('Task Vault')).toBeTruthy()
+    expect(screen.queryByText('terminator.task-vault')).toBeNull()
+  })
+})
+
 describe('NotificationPanel — action buttons come from the design system', () => {
   setUpNotificationPanel()
 
@@ -290,6 +310,22 @@ describe('taking you to the thing a notification is about', () => {
     await userEvent.click(screen.getByText('Test notification'))
     expect(mockTriggerAction).toHaveBeenCalledWith(n.id, '__open__')
   })
+
+  it('opens from the keyboard', async () => {
+    const user = userEvent.setup()
+    const n = makeNotif({ clickable: true })
+    useNotificationStore.setState({ notifications: [n], panelOpen: true, unreadCount: 1 })
+    render(<NotificationPanel />)
+    const row = screen.getByRole('button', { name: /^Test notification/ })
+    row.focus()
+    expect(row.matches(':focus')).toBe(true)
+    await user.keyboard('{Enter}')
+    expect(mockTriggerAction).toHaveBeenCalledWith(n.id, '__open__')
+  })
+})
+
+describe('taking you to the thing a notification is about — what a click runs', () => {
+  setUpTakingYouToThe()
 
   it('prefers a local handler, for a notification raised in this renderer, and closes the panel', async () => {
     const onClick = vi.fn()

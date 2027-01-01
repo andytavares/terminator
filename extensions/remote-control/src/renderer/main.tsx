@@ -13,6 +13,7 @@ mountExtension(
     <PushedToasts
       source="terminator.remote-control"
       subscribe={(listener) => window.electronAPI.notifications.onPush(listener)}
+      triggerAction={(id, actionId) => window.electronAPI.notifications.triggerAction(id, actionId)}
     />
   </>
 )

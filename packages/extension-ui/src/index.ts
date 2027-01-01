@@ -93,7 +93,7 @@ export type { ConfirmButtonProps } from './ConfirmButton'
 
 export { Toast, ToastRegion } from './Toast'
 export { installIconTooltips } from './icon-tooltips'
-export { PushedToasts } from './PushedToasts'
+export { OPEN_ACTION_ID, PushedToasts } from './PushedToasts'
 export type { PushedNotice, PushedToastsProps } from './PushedToasts'
 export { createToastStore } from './toast-store'
 export type { QueuedToast, ToastQueue } from './toast-store'

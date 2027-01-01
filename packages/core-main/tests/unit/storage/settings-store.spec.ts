@@ -43,6 +43,7 @@ describe('settings-store', () => {
     expect(settings.notifications).toEqual({
       defaultTargets: ['system', 'center', 'toast'],
       overrides: {},
+      bellIntervalSeconds: 30,
     })
   })
 

@@ -46,8 +46,10 @@ vi.mock('../../../../src/components/terminal/TerminalSession', () => ({
 }))
 
 import { useSessionStore, type NewSessionRequest } from '../../../../src/stores/session.store'
+import { useSettingsStore } from '../../../../src/stores/settings.store'
 import { useWorkspaceStore } from '../../../../src/stores/workspace.store'
 import { leafIds } from '../../../../src/utils/pane-tree'
+import { DEFAULT_GLOBAL_SETTINGS } from '../../../../../core-shared/src/schemas/settings.schema'
 import { terminalSessionOf } from '../../../../../test-support/src/renderer-stores'
 import type { TerminalSession } from '../../../../../core-shared/src/types/index'
 import {
@@ -86,6 +88,7 @@ beforeEach(() => {
   terminalApi.create.mockResolvedValue({ sessionId: 'session-123' })
   useSessionStore.setState(useSessionStore.getInitialState(), true)
   useWorkspaceStore.setState({ activeProjectId: 'other-project' })
+  useSettingsStore.setState({ globalSettings: null })
   // The activity throttle reads the wall clock; each spec sets it.
   vi.useFakeTimers({ toFake: ['Date'], now: 0 })
 })
@@ -153,6 +156,7 @@ describe('createTerminalSession — reports a terminal that could not start, and
       title: 'Could not open a terminal',
       message: 'That folder no longer exists: /repo/.worktrees/removed',
       key: 'terminalStartFailed',
+      destination: { kind: 'home' },
     })
     expect(useSessionStore.getState().sessions.size).toBe(0)
     expect(useSessionStore.getState().terminalInstances.size).toBe(0)
@@ -207,7 +211,7 @@ describe('bell handling', () => {
       title: 'Terminator',
       message: 'My Tab needs attention',
       key: 'terminalBell',
-      sessionId: 'session-123',
+      destination: { kind: 'session', sessionId: 'session-123' },
     })
   })
 
@@ -225,6 +229,56 @@ describe('bell handling', () => {
     bell()
     expect(sessionOf('session-123')!.bellCount).toBeUndefined()
     expect(mockDispatchNotification).not.toHaveBeenCalled()
+  })
+})
+
+describe('bell handling — a terminal that keeps ringing', () => {
+  const alerts = () => mockDispatchNotification.mock.calls.length
+
+  it('counts every bell but alerts again only once the 30 second default has passed', async () => {
+    const bell = await createAndGetBell()
+    bell()
+    vi.setSystemTime(29_999)
+    bell()
+    expect(alerts()).toBe(1)
+    vi.setSystemTime(30_000)
+    bell()
+    expect(alerts()).toBe(2)
+    expect(sessionOf('session-123')!.bellCount).toBe(3)
+  })
+
+  it('alerts on every bell when the interval is 0', async () => {
+    useSettingsStore.setState({
+      globalSettings: {
+        ...DEFAULT_GLOBAL_SETTINGS,
+        notifications: { ...DEFAULT_GLOBAL_SETTINGS.notifications, bellIntervalSeconds: 0 },
+      },
+    })
+    const bell = await createAndGetBell()
+    bell()
+    bell()
+    expect(alerts()).toBe(2)
+  })
+})
+
+describe('bell handling — one interval per terminal', () => {
+  const alerts = () => mockDispatchNotification.mock.calls.length
+
+  it('times each terminal on its own', async () => {
+    const bell = await createAndGetBell()
+    terminalApi.create.mockResolvedValue({ sessionId: 'session-456' })
+    await createTerminalSession(terminalRequest())
+    bell()
+    capturedCtorArgs[1].hooks!.onBell!()
+    expect(alerts()).toBe(2)
+  })
+
+  it('forgets a terminal once it is disposed', async () => {
+    const bell = await createAndGetBell()
+    bell()
+    capturedCtorArgs[0].hooks!.onDispose!()
+    bell()
+    expect(alerts()).toBe(2)
   })
 })
 

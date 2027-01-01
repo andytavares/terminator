@@ -155,6 +155,7 @@ turn.
 
 A refusal also raises one toast, keyed to the order. A refusal changes
 nothing, so a person who is not looking at that order would see it nowhere else.
+Clicking it opens the order, as every toast about an order does.
 
 **The enums are in the brief.** Both refusals of this kind came from a closed
 set that nobody showed the architect: `risk.triggers` on `WO-0907-3c1` and
@@ -544,6 +545,9 @@ fine. Silence is also what a crashed console looks like.
 A held tool call is the only event that interrupts. It is the only event where
 nothing moves until you act, and a request that nobody sees is a twelve-hour
 hang. Answering the call removes the notification.
+
+Clicking a notification or an indication about a run goes to its terminal, or
+opens the run in the panel when it has none.
 
 **Mute** on a feed row stops one run from interrupting you. It hides nothing that
 the run does: the entries keep arriving in the feed. Mutes persist. A mute that

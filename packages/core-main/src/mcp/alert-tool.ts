@@ -8,8 +8,8 @@ import {
   type Alert,
   type AlertAction,
 } from '../home/scheduled-alerts.js'
-import { revealSessionOnClick } from '../ipc/notification.ipc.js'
 import { notificationManager } from '../notifications/notification-manager.js'
+import { openDestination } from '../notifications/open-destination.js'
 import { openExternally } from '../open-externally.js'
 import { toolMarks, type McpToolDef, type ToolProvider } from './tool-types.js'
 
@@ -20,7 +20,7 @@ const SOURCE = 'claude-alerts'
 let alerts: ReturnType<typeof createAlerts> | null = null
 
 function pressButton(action: AlertAction, terminalId: string | null, dismiss: () => void): void {
-  if (action.reply && terminalId) revealSessionOnClick(terminalId)
+  if (action.reply && terminalId) openDestination({ kind: 'session', sessionId: terminalId })()
   if (action.url) openExternally(action.url)
   if (action.dismiss) dismiss()
 }
@@ -35,11 +35,10 @@ function notificationButtons(alert: Alert, terminalId: string | null, dismiss: (
   return [...buttons, { id: 'dismiss', label: 'Dismiss', handler: dismiss }]
 }
 
-function clickNotification(alert: Alert, terminalId: string | null): (() => void) | undefined {
+function clickNotification(alert: Alert, terminalId: string | null): () => void {
   const { url } = alert
   if (url) return () => openExternally(url)
-  if (terminalId) return () => revealSessionOnClick(terminalId)
-  return undefined
+  return openDestination(terminalId ? { kind: 'session', sessionId: terminalId } : { kind: 'home' })
 }
 
 /** Created on the first alert; Dismiss is wired with it. */
@@ -72,7 +71,7 @@ const alert: McpToolDef = {
     '`url` is an http(s) link opened when the person clicks the alert. ' +
     '`actions` adds up to three buttons: `url` opens a link, `dismiss: true` removes the alert ' +
     'after the press (a button that only dismisses is dropped, as Dismiss is always there), and `reply: true` lets the person answer you (one Reply at most; only from ' +
-    'a session in a Terminator terminal). ' +
+    'a session in Terminator). ' +
     'A step the person must do outside the terminal (run a command, merge a PR, install something) ' +
     'belongs in create_handoff, with the exact command, folder and expected result, not in an alert.',
   inputSchema: z.toJSONSchema(AlertSchema, { io: 'input' }) as Record<string, unknown>,

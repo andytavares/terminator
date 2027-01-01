@@ -1,15 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import type { AlertDestination } from '../../../../core-shared/src/schemas/alert-destination.schema'
 
 const notified = vi.hoisted(() => vi.fn())
 const unnotified = vi.hoisted(() => vi.fn())
 const openedExternally = vi.hoisted(() => vi.fn())
-const revealedTerminal = vi.hoisted(() => vi.fn())
+const opened = vi.hoisted(() => vi.fn())
 
 vi.mock('../../../src/notifications/notification-manager', () => ({
   notificationManager: { create: notified, withdraw: unnotified },
 }))
 vi.mock('../../../src/open-externally', () => ({ openExternally: openedExternally }))
-vi.mock('../../../src/ipc/notification.ipc', () => ({ revealSessionOnClick: revealedTerminal }))
+vi.mock('../../../src/notifications/open-destination', () => ({
+  openDestination: (destination: AlertDestination) => () => opened(destination),
+}))
 vi.mock('../../../src/logger', () => ({
   logger: { error: vi.fn(), warn: vi.fn() },
   makeLogger: () => ({ error: vi.fn(), warn: vi.fn() }),
@@ -26,7 +29,7 @@ const pr = 'https://github.com/acme/shop/pull/7'
 
 interface SentNotification {
   actions: { id: string; label: string; handler: () => void }[]
-  onClick?: () => void
+  onClick: () => void
 }
 const sentNotification = () => notified.mock.calls[0][0] as SentNotification
 const notificationButton = (label: string) =>
@@ -44,7 +47,7 @@ beforeEach(() => {
   notified.mockReset()
   unnotified.mockReset()
   openedExternally.mockReset()
-  revealedTerminal.mockReset()
+  opened.mockReset()
 })
 
 describe('alertTool', () => {
@@ -180,7 +183,7 @@ describe('alertTool, Reply on the notification', () => {
       fromTab
     )
     notificationButton('Answer').handler()
-    expect(revealedTerminal).toHaveBeenCalledWith('tab-1')
+    expect(opened).toHaveBeenCalledWith({ kind: 'session', sessionId: 'tab-1' })
   })
 })
 
@@ -188,16 +191,25 @@ describe('alertTool, clicking the notification', () => {
   it('opens the alert link', async () => {
     const { tool } = await load()
     await tool.call({ title: 'PR ready', message: 'PR #7 is ready.', url: pr }, fromTab)
-    sentNotification().onClick?.()
+    sentNotification().onClick()
     expect(openedExternally).toHaveBeenCalledWith(pr)
-    expect(revealedTerminal).not.toHaveBeenCalled()
+    expect(opened).not.toHaveBeenCalled()
   })
 
   it('reveals the calling terminal when the alert has no link', async () => {
     const { tool } = await load()
     await tool.call({ title: 'Tests pass' }, fromTab)
-    sentNotification().onClick?.()
-    expect(revealedTerminal).toHaveBeenCalledWith('tab-1')
+    sentNotification().onClick()
+    expect(opened).toHaveBeenCalledWith({ kind: 'session', sessionId: 'tab-1' })
+  })
+})
+
+describe('alertTool, clicking a notification with no link and no terminal', () => {
+  it('opens Home', async () => {
+    const { tool } = await load()
+    await tool.call({ title: 'Tests pass' }, caller)
+    sentNotification().onClick()
+    expect(opened).toHaveBeenCalledWith({ kind: 'home' })
   })
 })
 
@@ -217,7 +229,7 @@ describe('alertTool, dismissing on Home', () => {
       message: 'Postgres or SQLite?',
       actions: [{ label: 'Answer', reply: true }],
     }
-    await expect(tool.call(args, caller)).rejects.toThrow(/Terminator terminal/)
+    await expect(tool.call(args, caller)).rejects.toThrow(/session in Terminator/)
     expect(feed.getMergedFeed().asks).toEqual([])
   })
 })

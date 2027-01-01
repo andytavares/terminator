@@ -6,6 +6,8 @@ Minor: additive.
 
 ### Added
 
+- `CommandContribution.agentTool`: makes a command with `args` a tool of its own on the Terminator MCP server and a `termctl` command.
+- `api.notifications.showToast(type, message, key, onClick?)`: where a click goes. A notification without an `onClick` now opens the extension that raised it.
 - A command handler's return value reaches the caller: `extension.runCommand` resolves `{ ok: true, result }`, and `run_extension_command` on the Terminator MCP server answers it. Return plain data.
 - `useTopBarTabs({ label, tabs, current, onSelect })`: a view in the app puts its sections in the app's top bar. It returns true once the app shows them, so the view can drop its own row. A tab can carry a `count` and an `accessibleName`.
 - `SessionInfo.choicePrompt`: the numbered choice a terminal's screen shows (`SessionChoicePrompt`, a question and its numbered options), or null once it is gone. The remote-control phone client opens on it.

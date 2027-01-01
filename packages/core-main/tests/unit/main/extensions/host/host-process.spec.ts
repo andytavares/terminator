@@ -34,13 +34,15 @@ afterEach(() => {
 /** Main's command registry, as far as these backends reach it. */
 function commandsInMain() {
   const commands = new Map<string, (context: CommandContext, args?: unknown) => unknown>()
+  const contributions = new Map<string, CommandContribution>()
   const api = partialFake<ExtensionAPI['commands']>({
     register: (command: CommandContribution, handler: never) => {
+      contributions.set(command.id, command)
       commands.set(command.id, handler)
       return { dispose: () => void commands.delete(command.id) }
     },
   })
-  return { commands, api }
+  return { commands, contributions, api }
 }
 
 /** Main's channel registry and a session's output listeners. */
@@ -67,7 +69,7 @@ function mainApi() {
   const broadcast = vi.fn<ExtensionAPI['window']['broadcast']>()
   const transition = vi.fn<ExtensionAPI['issues']['transition']>(async () => undefined)
   const setSetting = vi.fn<ExtensionAPI['settings']['set']>()
-  const { commands, api: commandsApi } = commandsInMain()
+  const { commands, contributions, api: commandsApi } = commandsInMain()
   const { channels, dataListeners, ipc, pty } = channelsAndOutputInMain()
   const api = partialFake<ExtensionAPI>({
     issues: partialFake<ExtensionAPI['issues']>({ transition }),
@@ -80,7 +82,16 @@ function mainApi() {
     pty,
     window: partialFake<ExtensionAPI['window']>({ broadcast }),
   })
-  return { api, broadcast, channels, commands, dataListeners, setSetting, transition }
+  return {
+    api,
+    broadcast,
+    channels,
+    commands,
+    contributions,
+    dataListeners,
+    setSetting,
+    transition,
+  }
 }
 
 /** A backend that registers a validated channel and relays a session's output. */
@@ -319,6 +330,51 @@ describe('commands a backend registers', () => {
     const { main, process, record } = hostHarness({ '/demo/main.cjs': once })
     await process.activate(record)
     await eventually(() => expect(main.commands.has('once')).toBe(false))
+  })
+})
+
+const agentTool = { name: 'list_crates', description: 'Lists the crates.', readOnly: true }
+const registering = (args?: z.ZodType): BackendModule => ({
+  activate: (api) =>
+    void api.commands.register({ id: 'crates', label: 'Crates', args, agentTool }, () => 'ran'),
+})
+
+describe('a command a backend declares as an agent tool', () => {
+  it('reaches main with the JSON Schema of what a caller passes', async () => {
+    const args = z.object({ dock: z.string(), limit: z.number().default(10) })
+    const { main, process, record } = hostHarness({ '/demo/main.cjs': registering(args) })
+    await process.activate(record)
+
+    expect(main.contributions.get('crates')).toMatchObject({
+      agentTool,
+      agentToolInput: {
+        type: 'object',
+        properties: { dock: { type: 'string' }, limit: { type: 'number', default: 10 } },
+        required: ['dock'],
+      },
+    })
+  })
+
+  it('has its args checked in the host when it runs', async () => {
+    const args = z.object({ dock: z.string() })
+    const { main, process, record } = hostHarness({ '/demo/main.cjs': registering(args) })
+    await process.activate(record)
+    const run = main.commands.get('crates')!
+
+    await expect(run(NO_CONTEXT, { dock: 'north' })).resolves.toBe('ran')
+    await expect(run(NO_CONTEXT, { dock: 3 })).rejects.toThrow('invalid-args')
+  })
+})
+
+describe('a command that cannot be an agent tool', () => {
+  it.each([
+    ['no args', undefined],
+    ['args that are not an object', z.string()],
+  ])('is refused with %s', async (_, args) => {
+    const { process, record } = hostHarness({ '/demo/main.cjs': registering(args) })
+    await expect(process.activate(record)).rejects.toThrow(
+      'The agentTool of command "crates" needs args that are an object'
+    )
   })
 })
 

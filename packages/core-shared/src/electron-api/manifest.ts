@@ -142,6 +142,7 @@ import type {
   Via,
 } from '../schemas/usage.schema'
 import type { UsageReport } from '../usage/usage-types'
+import type { AlertDestination } from '../schemas/alert-destination.schema'
 import type { McpAnswer, McpCall } from '../mcp/renderer-tools'
 
 type RemoteBehavior = 'same' | 'omit' | 'stub'
@@ -1454,17 +1455,17 @@ export const ELECTRON_API_MANIFEST = [
     kind: 'invoke',
     channel: 'notifications:create',
     mcp: false,
-    signature:
-      signature<
-        (payload: {
-          type: 'info' | 'success' | 'warning' | 'error'
-          title: string
-          message?: string
-          source?: string
-          key: string
-          sessionId?: string
-        }) => Promise<{ id: string } | Failure>
-      >(),
+    signature: signature<
+      (payload: {
+        type: 'info' | 'success' | 'warning' | 'error'
+        title: string
+        message?: string
+        source?: string
+        key: string
+        /** Left out only by an extension's view: its alert then opens that extension. */
+        destination?: AlertDestination
+      }) => Promise<{ id: string } | Failure>
+    >(),
     extensionView: 'shared',
   }),
   method({
@@ -1510,6 +1511,14 @@ export const ELECTRON_API_MANIFEST = [
       signature<(handler: (notification: SerializedNotification) => void) => Unsubscribe>(),
     toHandlerArgs: (args) => [args[0]],
     extensionView: 'shared',
+  }),
+  method({
+    path: 'notifications.onOpenDestination',
+    kind: 'event',
+    channel: 'notifications:open-destination',
+    signature: signature<(handler: (destination: AlertDestination) => void) => Unsubscribe>(),
+    remote: 'omit',
+    toHandlerArgs: (args) => [args[0]],
   }),
   method({
     path: 'notifications.onRemoved',
@@ -1831,7 +1840,12 @@ export const ELECTRON_API_MANIFEST = [
     path: 'agents.list',
     kind: 'invoke',
     channel: 'agents:list',
-    mcp: { tool: 'list_agents', description: 'Lists the running agent sessions.', readOnly: true },
+    mcp: {
+      tool: 'list_agents',
+      description:
+        'Lists the agents you can start, such as Claude Code. It does not list running sessions: list_sessions does.',
+      readOnly: true,
+    },
     signature:
       signature<() => Promise<{ data: AgentDescriptor[] } | { error: string; message: string }>>(),
     remote: 'omit',
@@ -1874,7 +1888,11 @@ export const ELECTRON_API_MANIFEST = [
     path: 'agents.prompt',
     kind: 'invoke',
     channel: 'agents:prompt',
-    mcp: { tool: 'prompt_agent', description: 'Sends a prompt to an agent session.' },
+    mcp: {
+      tool: 'prompt_agent',
+      description:
+        'Sends a prompt to a running agent session. Fails for a terminal: message_session reaches both.',
+    },
     signature:
       signature<
         (
@@ -1889,7 +1907,8 @@ export const ELECTRON_API_MANIFEST = [
     channel: 'agents:steer',
     mcp: {
       tool: 'steer_agent',
-      description: 'Sends a message to an agent session during its turn.',
+      description:
+        'Sends a message to a running agent session during its turn. Fails for a terminal: message_session reaches both.',
     },
     signature:
       signature<

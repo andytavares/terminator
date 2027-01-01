@@ -8,7 +8,7 @@ import { TasksBody, type TasksBodyProps } from './TasksBody'
 import { useDeskModel, type DeskState } from './useDeskModel'
 import { useDeskController, type DeskController } from './use-desk-controller'
 import { useDeskKeys } from './use-desk-keys'
-import { useDeskSelection, useOpenRequestedResume } from './desk-selection'
+import { useDeskSelection, useOpenRequestedResume, useOpenRequestedSession } from './desk-selection'
 import './HomeScreen.css'
 import { HomeSkeleton } from './HomeSkeleton'
 
@@ -43,6 +43,7 @@ export function HomeScreen(_props: HomeScreenProps = {}): React.JSX.Element {
   const controller = useDeskController(desk)
   const onKeyDown = useRootKeys(controller)
   useOpenRequestedResume()
+  useOpenRequestedSession()
 
   useEffect(() => takeFocusUnlessInAMenu(rootRef.current), [])
 

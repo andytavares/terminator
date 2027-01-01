@@ -1,10 +1,11 @@
 import React, { useMemo } from 'react'
 import { CircleAlert } from 'lucide-react'
-import { Button, Kbd, RelativeTime } from '@terminator/extension-ui'
+import { Button, Kbd } from '@terminator/extension-ui'
 import { useDeskModel } from './home/useDeskModel'
 import { openAsk, runAskAction } from './home/desk-actions'
 import { useDismissalsStore } from '../home/dismissals'
 import { settleSignature } from '../home/desk-order'
+import { AlertArrow, AlertText } from './AlertText'
 import type { DeskAsk } from '../home/core-asks'
 
 const CHOICE_ACTION = /^choice-(\d+)$/
@@ -21,8 +22,12 @@ export function useOpenAsks(): DeskAsk[] {
   )
 }
 
-/** An agent's question in Alerts, with a key for each answer and Open to go to it. */
+/** An agent's question in Alerts: a key for each answer, and the rest of the row goes to it. */
 export function AskAlert({ ask, onNavigate }: { ask: DeskAsk; onNavigate: () => void }) {
+  const open = (): void => {
+    onNavigate()
+    void openAsk(ask)
+  }
   return (
     <li className="notif-item notif-item--unread">
       <CircleAlert
@@ -32,15 +37,10 @@ export function AskAlert({ ask, onNavigate }: { ask: DeskAsk; onNavigate: () => 
         aria-label="Needs you"
       />
       <div className="notif-item__body">
-        <div className="notif-item__title">{questionOf(ask)}</div>
-        {ask.where && <div className="notif-item__message">{ask.where}</div>}
-        <div className="notif-item__meta">
-          <span className="notif-item__time">
-            <RelativeTime value={ask.since} />
-          </span>
-        </div>
-        <AskAnswers ask={ask} onNavigate={onNavigate} />
+        <AlertText title={questionOf(ask)} message={ask.where} at={ask.since} onOpen={open} />
+        <AskAnswers ask={ask} />
       </div>
+      <AlertArrow />
     </li>
   )
 }
@@ -67,21 +67,16 @@ function answerAsk(ask: DeskAsk, number: number): void {
   }
 }
 
-function AskAnswers({ ask, onNavigate }: { ask: DeskAsk; onNavigate: () => void }) {
-  const open = (): void => {
-    onNavigate()
-    void openAsk(ask)
-  }
+function AskAnswers({ ask }: { ask: DeskAsk }): React.JSX.Element | null {
+  const answers = answersOf(ask)
+  if (answers.length === 0) return null
   return (
     <div className="notif-item__actions">
-      {answersOf(ask).map(({ number, label }) => (
+      {answers.map(({ number, label }) => (
         <Button key={number} size="sm" onClick={() => answerAsk(ask, number)}>
           <Kbd>{number}</Kbd> {label}
         </Button>
       ))}
-      <Button size="sm" variant="ghost" onClick={open}>
-        Open
-      </Button>
     </div>
   )
 }

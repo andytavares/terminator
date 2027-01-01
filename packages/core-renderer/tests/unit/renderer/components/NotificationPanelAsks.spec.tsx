@@ -13,6 +13,7 @@ import { useDismissalsStore } from '../../../../src/home/dismissals'
 // An agent's open question sits under Needs you with its answers, so it is answered from Alerts.
 
 const state = vi.hoisted(() => ({ facts: [] as SessionFacts[] }))
+const revealSession = vi.hoisted(() => vi.fn())
 const answerChoice = vi.hoisted(() => vi.fn(() => true))
 vi.mock('../../../../src/components/session/useSessionFacts', () => ({
   useSessionFacts: () => state.facts,
@@ -22,6 +23,7 @@ vi.mock('../../../../src/components/home/useWorkThreads', () => ({
   useWorkThreads: () => ({ threads: [], settledThreads: [], allThreads: [], groups: [] }),
 }))
 vi.mock('../../../../src/terminal/session-controller', () => ({ answerChoice }))
+vi.mock('../../../../src/terminal/navigate-to-session', () => ({ revealSession }))
 vi.mock('../../../../src/usage/record', () => ({ recordUse: vi.fn() }))
 
 const asking = (question: string): SessionFacts =>
@@ -60,5 +62,15 @@ describe('NotificationPanel — an agent ask', () => {
     render(<NotificationPanel />)
     await userEvent.click(screen.getByRole('button', { name: '2 No' }))
     expect(answerChoice).toHaveBeenCalledWith('s1', 2)
+    expect(revealSession).not.toHaveBeenCalled()
+    expect(useNotificationStore.getState().panelOpen).toBe(true)
+  })
+
+  it('opens the session from its row, with no Open button of its own', async () => {
+    render(<NotificationPanel />)
+    expect(screen.queryByRole('button', { name: 'Open' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: /^Create BoardScreen.tsx\?/ }))
+    expect(revealSession).toHaveBeenCalledWith('s1')
+    expect(useNotificationStore.getState().panelOpen).toBe(false)
   })
 })

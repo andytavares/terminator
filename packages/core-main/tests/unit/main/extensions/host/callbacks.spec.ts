@@ -56,3 +56,14 @@ describe('callbacks across the port — reviving', () => {
     expect(listener).not.toHaveBeenCalled()
   })
 })
+
+describe('callbacks across the port — after a reload', () => {
+  it('runs nothing for an id from before a reload, which makes a new registry', () => {
+    const { ids } = new CallbackRegistry().marshal([() => {}])
+    const reloaded = new CallbackRegistry()
+    const listener = vi.fn()
+    reloaded.marshal([listener])
+    reloaded.invokeById(ids[0], [])
+    expect(listener).not.toHaveBeenCalled()
+  })
+})

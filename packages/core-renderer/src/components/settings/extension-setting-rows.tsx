@@ -100,7 +100,13 @@ function actionOutcome(result: unknown): ActionOutcome {
 /** Runs the action on its channel and says how it went. */
 async function runSettingAction(def: SettingPropDef): Promise<void> {
   const notifyOutcome = ({ type, message }: ActionOutcome): void =>
-    dispatchNotification({ type, title: def.label, message, key: 'extensionSettingAction' })
+    dispatchNotification({
+      type,
+      title: def.label,
+      message,
+      key: 'extensionSettingAction',
+      destination: { kind: 'settings', section: 'extensions' },
+    })
   try {
     notifyOutcome(actionOutcome(await window.electronAPI.extensionBridge.invoke(def.channel!, {})))
   } catch (err) {

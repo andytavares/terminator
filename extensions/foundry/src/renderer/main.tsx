@@ -14,6 +14,7 @@ mountExtension(
     <PushedToasts
       source="terminator.foundry"
       subscribe={(listener) => window.electronAPI.notifications.onPush(listener)}
+      triggerAction={(id, actionId) => window.electronAPI.notifications.triggerAction(id, actionId)}
     />
   </>
 )

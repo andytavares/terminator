@@ -1,6 +1,7 @@
 import React, { type JSX, useEffect, useState } from 'react'
 import { Ellipsis, Puzzle } from 'lucide-react'
 import { Button, IconButton, Menu, MenuItem } from '@terminator/extension-ui'
+import type { AlertDestination } from '../../../../core-shared/src/schemas/alert-destination.schema'
 import { dispatchNotification } from '../../lib/notifications'
 import { recordUse } from '../../usage/record'
 import {
@@ -49,8 +50,10 @@ type Listing = ReturnType<typeof useExtensionListing>
 
 type Notice = { title: string; message: string; key: string }
 
-const notifyInfo = (n: Notice): void => dispatchNotification({ type: 'info', ...n })
-const notifyFailure = (n: Notice): void => dispatchNotification({ type: 'error', ...n })
+const destination: AlertDestination = { kind: 'settings', section: 'extensions' }
+const notifyInfo = (n: Notice): void => dispatchNotification({ type: 'info', destination, ...n })
+const notifyFailure = (n: Notice): void =>
+  dispatchNotification({ type: 'error', destination, ...n })
 
 /** Installs from a folder the operator picks, and lists it once, however the list was re-read. */
 async function installExtension(setExtensions: SetExtensions): Promise<void> {

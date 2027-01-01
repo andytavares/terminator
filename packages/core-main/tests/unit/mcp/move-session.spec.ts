@@ -2,12 +2,17 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import type { AlertDestination } from '../../../../core-shared/src/schemas/alert-destination.schema'
 
 const notified = vi.hoisted(() => vi.fn())
 const callRendererTool = vi.hoisted(() => vi.fn())
+const opened = vi.hoisted(() => vi.fn())
 
 vi.mock('../../../src/notifications/notification-manager', () => ({
   notificationManager: { create: notified },
+}))
+vi.mock('../../../src/notifications/open-destination', () => ({
+  openDestination: (destination: AlertDestination) => () => opened(destination),
 }))
 vi.mock('../../../src/mcp/renderer-tools', () => ({ callRendererTool }))
 
@@ -52,6 +57,7 @@ async function load() {
 beforeEach(() => {
   vi.resetModules()
   notified.mockReset()
+  opened.mockReset()
   callRendererTool.mockReset().mockResolvedValue({ sessionId: 'tab-1' })
   root = mkdtempSync(join(tmpdir(), 'move-session-'))
   running = new Set([4242])
@@ -115,6 +121,20 @@ describe('move_session_here, the moving row', () => {
       expect.objectContaining({ title: 'A Claude session is moving here', key: 'sessionMoving' })
     )
     expect(callRendererTool).not.toHaveBeenCalled()
+  })
+})
+
+describe('move_session_here, clicking the notification', () => {
+  it('opens Home while the session still runs, and the session once its tab is open', async () => {
+    const { tool } = await load()
+    await tool.call({}, caller)
+    const { onClick } = notified.mock.calls[0][0] as { onClick: () => void }
+    onClick()
+    expect(opened).toHaveBeenLastCalledWith({ kind: 'home' })
+    running.delete(4242)
+    await secondPasses()
+    onClick()
+    expect(opened).toHaveBeenLastCalledWith({ kind: 'session', sessionId: 'tab-1' })
   })
 })
 

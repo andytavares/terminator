@@ -88,11 +88,24 @@ describe('GlobalSettingsSchema defaults for fields an older file lacks', () => {
     expect(parsed.ui.editor).toBe('')
   })
 
-  it('fills the notification targets', () => {
+  it('fills the notification targets and the wait between bell alerts', () => {
     expect(GlobalSettingsSchema.parse(validGlobal).notifications).toEqual({
       defaultTargets: ['system', 'center', 'toast'],
       overrides: {},
+      bellIntervalSeconds: 30,
     })
+  })
+})
+
+describe('GlobalSettingsSchema — the wait between bell alerts', () => {
+  it('fills the wait between bell alerts in settings saved before it existed', () => {
+    const saved = { ...validGlobal, notifications: { defaultTargets: ['toast'], overrides: {} } }
+    expect(GlobalSettingsSchema.parse(saved).notifications.bellIntervalSeconds).toBe(30)
+  })
+
+  it.each([-1, 601, 1.5])('refuses %s seconds between bell alerts', (bellIntervalSeconds) => {
+    const saved = { ...validGlobal, notifications: { bellIntervalSeconds } }
+    expect(GlobalSettingsSchema.safeParse(saved).success).toBe(false)
   })
 })
 

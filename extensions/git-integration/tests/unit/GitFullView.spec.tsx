@@ -323,7 +323,12 @@ describe('GitFullView — the pull request Open PR created', () => {
     expect(openExternal).toHaveBeenCalledWith('http://example.com/pull/42')
     expect(mockInvoke).toHaveBeenCalledWith(
       'git:notify',
-      expect.objectContaining({ type: 'success', key: 'prCreated', title: 'Opened #42 PR' })
+      expect.objectContaining({
+        type: 'success',
+        key: 'prCreated',
+        title: 'Opened #42 PR',
+        pullRequest: { repoRoot: '/repo', number: 42 },
+      })
     )
   })
 })

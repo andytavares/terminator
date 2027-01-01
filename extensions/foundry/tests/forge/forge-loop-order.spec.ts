@@ -95,7 +95,8 @@ describe('a turn that ends before its start is written', () => {
       expect(showToast).toHaveBeenCalledWith(
         'warning',
         "Make it red: the architect's plan was refused and nothing changed.",
-        'foundry.converge.refused.WO-1'
+        'foundry.converge.refused.WO-1',
+        expect.any(Function)
       )
     )
 

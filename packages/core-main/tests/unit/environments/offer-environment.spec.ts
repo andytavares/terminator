@@ -6,8 +6,17 @@ import {
   offerEnvironment,
   type EnvironmentOffer,
 } from '../../../src/environments/offer-environment'
+import type { AlertDestination } from '../../../../core-shared/src/schemas/alert-destination.schema'
 import type { EnvironmentService } from '../../../src/environments/environment-service'
 
+const notified = vi.hoisted(() => vi.fn())
+const opened = vi.hoisted(() => vi.fn())
+vi.mock('../../../src/notifications/notification-manager.js', () => ({
+  notificationManager: { create: notified },
+}))
+vi.mock('../../../src/notifications/open-destination.js', () => ({
+  openDestination: (destination: AlertDestination) => () => opened(destination),
+}))
 vi.mock('../../../src/logger.js', () => ({ logger: { warn: vi.fn(), error: vi.fn() } }))
 
 function worktreeWithSpec(): string {
@@ -64,5 +73,22 @@ describe('offerEnvironment', () => {
       throw new Error('Environments have not started.')
     }
     await expect(offerEnvironment(worktreeWithSpec(), notStarted, notify)).resolves.toBeUndefined()
+  })
+})
+
+describe('the notification that offers an environment', () => {
+  it('opens the environment when clicked, and starts it only from the Start button', async () => {
+    const worktree = worktreeWithSpec()
+    await offerEnvironment(worktree, service)
+    const { onClick, actions } = notified.mock.calls[0][0] as {
+      onClick: () => void
+      actions: Array<{ label: string; handler: () => void }>
+    }
+    onClick()
+    expect(opened).toHaveBeenCalledWith({ kind: 'environment', worktree })
+    expect(up).not.toHaveBeenCalled()
+    expect(actions.map((action) => action.label)).toEqual(['Start environment'])
+    actions[0].handler()
+    expect(up).toHaveBeenCalledWith(worktree)
   })
 })

@@ -13,6 +13,8 @@ import { createOrderStore } from '../../../src/order/store.js'
 import { orderStoreAt } from '../../../src/state/live-index.js'
 import type { WorkOrder } from '../../../src/order/schema.js'
 import {
+  clickToast,
+  expectOrderOpened,
   fakeHost,
   seededRepository,
   temporaryDirectory,
@@ -83,6 +85,8 @@ describe('a redraft the red team finds nothing in', () => {
     expect(entries.find((e) => e.action === 'review.round')?.reason).toBe(
       'round 1: 0 blocking, 0 notes'
     )
+    clickToast(host, 'is ready to hand off')
+    expectOrderOpened(host, 'WO-1')
   })
 })
 
@@ -139,7 +143,9 @@ describe('a blocking finding', () => {
       'red team round 1 fix',
     ])
   })
+})
 
+describe('a finding no fix turn closes', () => {
   it('still standing after every round is put in front of the operator', async () => {
     writes = {
       architect: () => ({ note: 'tried' }),
@@ -150,6 +156,8 @@ describe('a blocking finding', () => {
     expect(toastsShown(host)).toContainEqual(
       expect.stringContaining('after 3 rounds — it needs you.')
     )
+    clickToast(host, 'it needs you')
+    expectOrderOpened(host, 'WO-1')
   })
 })
 
@@ -173,6 +181,8 @@ describe('a proposal the architect wrote in the wrong shape', () => {
     const actions = await ledgerActions(dataDir)
     expect(actions.filter((a) => a === 'converge.refused').length).toBeGreaterThanOrEqual(3)
     expect(actions).toContain('converge.followed_up')
+    clickToast(host, 'plan was refused')
+    expectOrderOpened(host, 'WO-1')
   })
 })
 

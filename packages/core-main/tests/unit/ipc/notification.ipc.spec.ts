@@ -59,19 +59,28 @@ describe('notifications:create', () => {
         type: 'info',
         title: 'Build finished',
         source: 'terminator.task-vault',
-        clickable: false,
+        clickable: true,
         targets: DEFAULT_GLOBAL_SETTINGS.notifications.defaultTargets,
       }),
     ])
   })
 })
 
+describe('notifications:create — refusals', () => {
+  it('refuses a notification with neither a destination nor a source, which would lead nowhere', async () => {
+    expect(
+      await invoke('notifications:create', { type: 'info', title: 'Lost', key: 'lost' })
+    ).toMatchObject({ error: 'VALIDATION_ERROR' })
+    expect(await invoke('notifications:list')).toEqual([])
+  })
+})
+
 describe('notifications:trigger-action', () => {
-  it('opening a notification about a session reveals it in every live window and keeps the row', async () => {
+  it('opening a notification raises every live window, sends it the destination and keeps the row', async () => {
     const minimized = fakeFocusableWindow({ minimized: true })
     const destroyed = fakeFocusableWindow({ destroyed: true })
     windows.push(minimized, destroyed)
-    const id = await invokeCreate({ sessionId: 'ses-1' })
+    const id = await invokeCreate({ destination: { kind: 'session', sessionId: 'ses-1' } })
 
     expect(
       await invoke('notifications:trigger-action', { notifId: id, actionId: '__open__' })
@@ -80,7 +89,8 @@ describe('notifications:trigger-action', () => {
     expect(minimized.restore).toHaveBeenCalled()
     expect(minimized.show).toHaveBeenCalled()
     expect(minimized.focus).toHaveBeenCalled()
-    expect(minimized.webContents.send).toHaveBeenCalledWith('terminal:navigate-to-session', {
+    expect(minimized.webContents.send).toHaveBeenCalledWith('notifications:open-destination', {
+      kind: 'session',
       sessionId: 'ses-1',
     })
     expect(destroyed.show).not.toHaveBeenCalled()
@@ -88,12 +98,17 @@ describe('notifications:trigger-action', () => {
   })
 })
 
-describe('notifications:trigger-action — refusals', () => {
-  it('cannot open a notification that is not about a session', async () => {
-    const id = await invokeCreate({})
+describe('notifications:trigger-action — an extension view', () => {
+  it('opens the extension when its notification names no destination', async () => {
+    const window = fakeFocusableWindow()
+    windows.push(window)
+    const id = await invokeCreate({ source: 'terminator.task-vault' })
 
-    expect(
-      await invoke('notifications:trigger-action', { notifId: id, actionId: '__open__' })
-    ).toEqual({ error: 'UNKNOWN_ACTION' })
+    await invoke('notifications:trigger-action', { notifId: id, actionId: '__open__' })
+
+    expect(window.webContents.send).toHaveBeenCalledWith('notifications:open-destination', {
+      kind: 'extension',
+      extensionId: 'terminator.task-vault',
+    })
   })
 })

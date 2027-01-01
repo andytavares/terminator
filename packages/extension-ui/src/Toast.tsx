@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react'
-import { X } from 'lucide-react'
+import { ArrowRight, X } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { layerValue } from './layers'
 import { useTopModal } from './modal-stack'
@@ -15,13 +15,10 @@ export interface ToastItem {
   /** Milliseconds. An error is sticky by default — it is the one you must read.
    *  Zero means the caller owns dismissal. */
   duration?: number
-  /**
-   * Somewhere to go from here.
-   *
-   * A named button, not a click target on the whole toast: an affordance the
-   * reader cannot see is one they will not use, and one they will trigger by
-   * accident reaching for the dismiss.
-   */
+  /** Opens what the toast is about. The message becomes a button with an arrow, so the reader
+   * sees that it leads somewhere; Dismiss stays a button of its own. */
+  onOpen?: () => void
+  /** Something else to do from here, such as Undo or Report. */
   action?: { label: string; onSelect: () => void }
 }
 
@@ -41,13 +38,18 @@ export function Toast({
   message,
   tone = 'info',
   duration,
+  onOpen,
   action,
   onDismiss,
 }: ToastProps): React.JSX.Element {
   useAutoDismiss(onDismiss, duration, tone)
   return (
     <div className="tmui-toast" data-tone={tone} role="status">
-      <span className="tmui-toast__message">{message}</span>
+      {onOpen ? (
+        <ToastLink message={message} onOpen={onOpen} onDismiss={onDismiss} />
+      ) : (
+        <span className="tmui-toast__message">{message}</span>
+      )}
       {action && <ToastAction action={action} onDismiss={onDismiss} />}
       <button
         type="button"
@@ -59,6 +61,28 @@ export function Toast({
         <X aria-hidden="true" />
       </button>
     </div>
+  )
+}
+
+/** The message as the way to what it is about; the toast closes once it has led there. */
+function ToastLink({
+  message,
+  onOpen,
+  onDismiss,
+}: {
+  message: string
+  onOpen: () => void
+  onDismiss: () => void
+}): React.JSX.Element {
+  const open = (): void => {
+    onOpen()
+    onDismiss()
+  }
+  return (
+    <button type="button" className="tmui-toast__message tmui-toast__open" onClick={open}>
+      <span>{message}</span>
+      <ArrowRight aria-hidden="true" />
+    </button>
   )
 }
 
@@ -124,6 +148,7 @@ function ToastList({ toasts, onDismiss }: ToastRegionProps): React.JSX.Element {
           message={toast.message}
           tone={toast.tone}
           duration={toast.duration}
+          onOpen={toast.onOpen}
           action={toast.action}
           onDismiss={() => onDismiss(toast.id)}
         />

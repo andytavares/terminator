@@ -56,6 +56,9 @@ export class HostRuntime {
     endpoint.handle('callback', (id: string, callbackId: number, args: unknown[]) =>
       this.active.get(id)?.callbacks.invokeById(callbackId, args)
     )
+    endpoint.handle('callback.release', (id: string, callbackId: number) =>
+      this.active.get(id)?.callbacks.release([callbackId])
+    )
     endpoint.handle('settings.changed', (settings: ExtensionSettingsSnapshot) => {
       snapshot.settings = settings
     })

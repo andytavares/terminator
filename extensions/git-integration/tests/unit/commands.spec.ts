@@ -102,9 +102,16 @@ describe('registerQuickActionCommands (continued) — push', () => {
     await push.handler(ctx('/repo'))
 
     expect(gitService.pushBranch).toHaveBeenCalledWith('/repo')
-    expect(showToast).toHaveBeenCalledWith('success', 'Pushed main to origin', 'pushSucceeded')
+    expect(showToast).toHaveBeenCalledWith(
+      'success',
+      'Pushed main to origin',
+      'pushSucceeded',
+      expect.any(Function)
+    )
   })
+})
 
+describe('registerQuickActionCommands (continued) — push — toasts an error when the push is rejected', () => {
   it('toasts an error when the push is rejected', async () => {
     const { api, registrations, showToast } = buildMockApi()
     registerQuickActionCommands(api as never)
@@ -113,7 +120,12 @@ describe('registerQuickActionCommands (continued) — push', () => {
     const push = registrations.find((r) => r.command.id === 'push')!
     await push.handler(ctx('/repo'))
 
-    expect(showToast).toHaveBeenCalledWith('error', expect.any(String), 'pushFailed')
+    expect(showToast).toHaveBeenCalledWith(
+      'error',
+      expect.any(String),
+      'pushFailed',
+      expect.any(Function)
+    )
   })
 })
 
@@ -143,7 +155,8 @@ describe('registerQuickActionCommands (continued) — pull', () => {
     expect(showToast).toHaveBeenCalledWith(
       'success',
       expect.stringContaining('main'),
-      'pullSucceeded'
+      'pullSucceeded',
+      expect.any(Function)
     )
   })
 })
@@ -162,7 +175,8 @@ describe('registerQuickActionCommands (continued) — pull — toasts an error w
     expect(showToast).toHaveBeenCalledWith(
       'error',
       expect.stringContaining('Not possible to fast-forward'),
-      'pullFailed'
+      'pullFailed',
+      expect.any(Function)
     )
   })
 
@@ -174,6 +188,57 @@ describe('registerQuickActionCommands (continued) — pull — toasts an error w
     await pull.handler(ctx(null))
 
     expect(gitService.pullFastForward).not.toHaveBeenCalled()
+  })
+})
+
+const PUSHED = { success: true, branch: 'main', remote: 'origin' } as const
+
+/** Runs `commandId` in /repo, clicks the one toast it raised, and returns where the click went. */
+async function clickToastOf(commandId: string, sessionId: string | null) {
+  const { api, registrations, showToast, showSelf, broadcast } = buildMockApi()
+  registerQuickActionCommands(api as never)
+  const command = registrations.find((r) => r.command.id === commandId)!
+  await command.handler({ projectId: 'p1', sessionId, repoRoot: '/repo' })
+  const [, , , onClick] = showToast.mock.calls[0] as [string, string, string, () => void]
+  onClick()
+  return { showSelf, broadcast }
+}
+
+describe('clicking a push or pull toast', () => {
+  it.each([
+    ['push', 'succeeded', () => vi.mocked(gitService.pushBranch).mockResolvedValue(PUSHED)],
+    [
+      'push',
+      'failed',
+      () => vi.mocked(gitService.pushBranch).mockResolvedValue({ error: 'REJECTED' }),
+    ],
+    [
+      'pull',
+      'succeeded',
+      () =>
+        vi.mocked(gitService.pullFastForward).mockResolvedValue({ success: true, branch: 'main' }),
+    ],
+    [
+      'pull',
+      'failed',
+      () => vi.mocked(gitService.pullFastForward).mockResolvedValue({ error: 'diverged' }),
+    ],
+  ])('opens the Git tab of the project whose %s %s', async (commandId, _outcome, answer) => {
+    answer()
+    const { showSelf, broadcast } = await clickToastOf(commandId, 'term-1')
+    expect(broadcast).toHaveBeenCalledWith('terminal:navigate-to-session', { sessionId: 'term-1' })
+    expect(showSelf).toHaveBeenCalledWith('project')
+    // Showing a terminal leaves every tab, so the Git tab has to come after it.
+    expect(broadcast.mock.invocationCallOrder[0]).toBeLessThan(showSelf.mock.invocationCallOrder[0])
+  })
+})
+
+describe('clicking a push toast raised with no terminal open', () => {
+  it('opens the Git tab alone', async () => {
+    vi.mocked(gitService.pushBranch).mockResolvedValue(PUSHED)
+    const { showSelf, broadcast } = await clickToastOf('push', null)
+    expect(showSelf).toHaveBeenCalledWith('project')
+    expect(broadcast).not.toHaveBeenCalled()
   })
 })
 

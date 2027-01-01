@@ -9,6 +9,8 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterAll, afterEach } 
 import * as path from 'node:path'
 
 import {
+  clickToast,
+  expectOrderOpened,
   fakeHost,
   seededRepository,
   temporaryDirectory,
@@ -247,8 +249,12 @@ describe('an order released once before, passing every check again', () => {
     expect(toastsShown(host)).toContainEqual(
       expect.stringMatching(/^Make it red did not restart: .*no-such-shape/)
     )
+    clickToast(host, 'did not restart')
+    expectOrderOpened(host, 'WO-1')
   })
+})
 
+describe('an order released once before, in a shape the operator chose', () => {
   it('restarts in the shape the operator chose, as their choice', async () => {
     writes = { architect: () => ({ note: 'tightened' }), 'red-team': () => ({ redTeam: [] }) }
     await releasedBefore()
@@ -258,6 +264,8 @@ describe('an order released once before, passing every check again', () => {
       readyDraft(repo, { recipe: 'direct', recipeOverriddenBy: 'operator' })
     )
     await untilToastShown(host, 'Make it red was amended and is running again.')
+    clickToast(host, 'is running again')
+    expect(host.broadcast).toHaveBeenCalledWith('foundry:ui.open-order', { orderId: 'WO-1' })
     const started = (await orderLedger(dataDir))
       .filter((entry) => entry.action === 'run.started')
       .at(-1)

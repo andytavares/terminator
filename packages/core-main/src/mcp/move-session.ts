@@ -5,6 +5,7 @@ import type { HomeAsk } from '../../../core-shared/src/schemas/home-feed.schema.
 import { SESSION_ID } from '../../../core-shared/src/session-id.js'
 import { publishAsks, setActionHandler } from '../home/home-feed.js'
 import { notificationManager } from '../notifications/notification-manager.js'
+import { openDestination } from '../notifications/open-destination.js'
 import { callRendererTool } from './renderer-tools.js'
 import { toolMarks, type McpCaller, type McpToolDef, type ToolProvider } from './tool-types.js'
 
@@ -33,6 +34,8 @@ interface MoveTarget {
 interface Move extends MoveTarget {
   ask: HomeAsk
   stopWatching: () => void
+  /** The Terminator session it became, once its tab is open. */
+  openedSessionId?: string
 }
 
 async function transcriptPath(root: string, id: string): Promise<string | null> {
@@ -126,7 +129,9 @@ async function openMove(moves: Moves, move: Move, fork: boolean): Promise<void> 
   move.stopWatching()
   const command = `claude --resume ${move.id}${fork ? ' --fork-session' : ''}`
   try {
-    await callRendererTool('open_terminal', { cwd: move.cwd, command, workspace: move.workspace })
+    const { cwd, workspace } = move
+    const opened = await callRendererTool('open_terminal', { cwd, command, workspace })
+    move.openedSessionId = (opened as { sessionId: string }).sessionId
     endMove(moves, move)
   } catch (error) {
     const detail = `The terminal tab did not open: ${(error as Error).message}`
@@ -135,6 +140,13 @@ async function openMove(moves: Moves, move: Move, fork: boolean): Promise<void> 
     move.ask = { ...move.ask, detail, actions: dropRepeats(actions) }
     publishMoves(moves)
   }
+}
+
+/** Opens Home, where the move waits, or its session once the tab is open. */
+function openMoved({ openedSessionId }: Move): void {
+  openDestination(
+    openedSessionId ? { kind: 'session', sessionId: openedSessionId } : { kind: 'home' }
+  )()
 }
 
 /** A second move of one session id replaces the first. */
@@ -198,6 +210,7 @@ export function createMoveSession(deps: MoveDeps): ToolProvider {
         title: TITLE,
         message: move.ask.where!,
         key: 'sessionMoving',
+        onClick: () => openMoved(move),
       })
       return { moving: true, message: MOVING_MESSAGE }
     },

@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useToastStore } from '../../stores/toast.store'
 import { useSessionStore } from '../../stores/session.store'
 import { useWorkspaceStore } from '../../stores/workspace.store'
+import { showScheduledRuns } from './home-navigation'
 import { globalStartFailure, startWork } from './start-work'
 import { startGlobalPrompt } from '../../terminal/start-session'
 import { useScheduledRunSessions } from './scheduled-run-sessions'
@@ -43,9 +44,11 @@ async function launchScheduled(schedule: DueSchedule): Promise<void> {
   const message =
     schedule.repoRoot === null ? await launchGlobal(schedule) : await launchInWorkspace(schedule)
   if (message !== null)
-    useToastStore
-      .getState()
-      .addToast({ type: 'error', message: `A scheduled run did not start. ${message}` })
+    useToastStore.getState().addToast({
+      type: 'error',
+      message: `A scheduled run did not start. ${message}`,
+      onClick: showScheduledRuns,
+    })
 }
 
 /** Starts a scheduled run in its workspace. Null when it started or was skipped; otherwise why not. */
