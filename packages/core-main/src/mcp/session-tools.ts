@@ -318,9 +318,17 @@ async function resultSince(
   }
 }
 
-async function sendAndWait(target: OpenSession, text: string, deps: SessionToolDeps) {
+async function outputUrls(target: OpenSession, deps: SessionToolDeps): Promise<Set<string>> {
+  const { outputs } = await conversationOf(target, deps)
+  return new Set(outputs.map((output) => output.url))
+}
+
+async function sendAndWait(
+  target: OpenSession,
+  { text, urls }: { text: string; urls: Set<string> },
+  deps: SessionToolDeps
+) {
   const sentAt = deps.now()
-  const known = conversationOf(target, deps)
   const sendTo = target.kind === 'agent' ? sendToAgentAndWait : sendToTerminalAndWait
   const outcome = await sendTo(target, text, deps)
   if (outcome === 'not-taken') return NOT_TAKEN
@@ -329,7 +337,6 @@ async function sendAndWait(target: OpenSession, text: string, deps: SessionToolD
   if (outcome === 'closed' || !stillOpen(target, deps)) {
     return { delivered: true, closed: true, note: 'The session closed before it finished.' }
   }
-  const urls = new Set((await known).outputs.map((output) => output.url))
   return { delivered: true, ...(await resultOnceWritten(target, { sentAt, urls }, deps)) }
 }
 
@@ -344,13 +351,15 @@ const messageSession = (deps: SessionToolDeps, waits: Set<Wait>) =>
       if (!target) return notFound(sessionId)
       const callerId = callerIdOf(caller, deps)
       if (sessionId === callerId) return refused('That is this session. Nothing was sent.')
+      // Read before the send: a later read can take an output of this turn for an old one.
+      const urls = wait ? await outputUrls(target, deps) : null
       const refusal = (await unreachable(target, deps)) ?? blocked(sessionId, callerId, waits)
       if (refusal !== null) return refused(refusal)
       const text = sessionMessage(message, senderOf(caller, callerId, deps))
-      if (!wait) return send(target, text, deps)
+      if (urls === null) return send(target, text, deps)
       const waiting = { from: callerId ?? '', to: sessionId }
       waits.add(waiting)
-      return sendAndWait(target, text, deps).finally(() => waits.delete(waiting))
+      return sendAndWait(target, { text, urls }, deps).finally(() => waits.delete(waiting))
     },
   })
 

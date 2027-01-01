@@ -25,6 +25,7 @@ let exits: Map<string, () => void>
 let ends: Map<string, () => void>
 let claudeReads: boolean
 let startsOnMessages: boolean
+let onTyped: () => void
 let agents: Record<keyof SessionToolDeps['agents'], ReturnType<typeof vi.fn>>
 
 function terminal(sessionId: string, tabTitle: string): SessionInfo {
@@ -92,6 +93,7 @@ const provider = () =>
       write: (sessionId, data) => {
         typed.push({ sessionId, data })
         if (startsOnMessages) setTurn(sessionId, true)
+        onTyped()
       },
       onExit: (id, listener) => {
         exits.set(id, () => listener(0))
@@ -139,6 +141,7 @@ beforeEach(() => {
   ends = new Map()
   claudeReads = true
   startsOnMessages = true
+  onTyped = () => undefined
   agents = {
     isLive: vi.fn(() => true),
     message: vi.fn(async () => ({ ended: null })),
@@ -449,6 +452,16 @@ describe('message_session with wait, to a terminal', () => {
     setTurn('other', false)
     setTurn('invoice', true)
     works(file)
+    setTurn('invoice', false)
+    expect(await answer).toEqual({ delivered: true, reply: 'The artifact is up.', outputs: [PLAN] })
+    noneLeft()
+  })
+
+  it('counts an output made the moment the message arrives as new', async () => {
+    const file = claudeTerminal('invoice')
+    onTyped = () => works(file)
+    const answer = send('invoice', { wait: true })
+    await until(() => typed.length === 1)
     setTurn('invoice', false)
     expect(await answer).toEqual({ delivered: true, reply: 'The artifact is up.', outputs: [PLAN] })
     noneLeft()
