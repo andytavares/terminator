@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { useWorkThreads } from './useWorkThreads'
 import { latestResumableSession, type WorkThread } from '../../home/work-threads'
 import { resumeSession } from '../../terminal/start-session'
+import { useSessionRecordsStore } from '../../stores/session-records.store'
 import { useToastStore } from '../../stores/toast.store'
 import {
   filterThreads,
@@ -86,13 +87,14 @@ export function useOpenRequestedResume(): void {
  * stays on Today when none does. */
 export function useOpenRequestedSession(): void {
   const sessionId = useDeskSelection((s) => s.requestedSessionId)
+  const recordsLoaded = useSessionRecordsStore((s) => s.loaded)
   const { allThreads } = useWorkThreads()
   useEffect(() => {
-    if (sessionId === null) return
+    if (sessionId === null || !recordsLoaded) return
     useDeskSelection.setState({ requestedSessionId: null })
     const holder = allThreads.find((t) => t.sessions.some((s) => s.sessionId === sessionId))
     if (holder) useDeskSelection.getState().openThread(holder.key)
-  }, [sessionId, allThreads])
+  }, [sessionId, recordsLoaded, allThreads])
 }
 
 /** The selected row's key, and a group's threads when they show: none while it is folded. */

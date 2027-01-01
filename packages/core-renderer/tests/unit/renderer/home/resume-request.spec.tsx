@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { renderHook } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import type { WorkThread } from '../../../../src/home/work-threads'
 
 const threads = vi.hoisted(() => ({ all: [] as WorkThread[] }))
@@ -19,6 +19,7 @@ import {
   useOpenRequestedResume,
   useOpenRequestedSession,
 } from '../../../../src/components/home/desk-selection'
+import { useSessionRecordsStore } from '../../../../src/stores/session-records.store'
 import { useToastStore } from '../../../../src/stores/toast.store'
 import { partialFake } from '../../../../../test-support/src/fakes'
 import { fact } from '../sidebar/fixtures/facts'
@@ -38,6 +39,7 @@ const ended = (sessionId: string, lastActivityAt: number) =>
 beforeEach(() => {
   vi.clearAllMocks()
   useToastStore.setState({ toasts: [] })
+  useSessionRecordsStore.setState({ loaded: true })
   useDeskSelection.setState({ resumeRequested: true })
   threads.all = []
 })
@@ -83,5 +85,17 @@ describe('opening the task of a closed session', () => {
       openThreadKey: null,
       requestedSessionId: null,
     })
+  })
+})
+
+describe('opening the task of a closed session in a window that just loaded', () => {
+  it('waits for the session records of a window that just loaded', () => {
+    useSessionRecordsStore.setState({ loaded: false })
+    useDeskSelection.setState({ requestedSessionId: 'ended-1', openThreadKey: null })
+    const { rerender } = renderHook(() => useOpenRequestedSession())
+    threads.all = [partialFake<WorkThread>({ key: 'billing', sessions: [ended('ended-1', 10)] })]
+    act(() => useSessionRecordsStore.setState({ loaded: true }))
+    rerender()
+    expect(useDeskSelection.getState().openThreadKey).toBe('billing')
   })
 })
