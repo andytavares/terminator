@@ -1,0 +1,35 @@
+packages/core-shared/tests/unit/shared/agents/session-message.spec.ts
+  s_454985cbf1012b::t_05e7bf3c4104a5 1-28
+packages/core-renderer/src/components/agent/AgentView.tsx
+  s_454985cbf1012b::t_38dd198784c83d 19,91,664-675,679-680,683
+packages/core-renderer/src/components/agent/AgentView.css
+  s_454985cbf1012b::t_38dd198784c83d 717-721
+packages/core-main/src/agents/session-message.ts
+  s_454985cbf1012b::t_38dd198784c83d 3
+packages/core-shared/src/agents/session-message.ts
+  s_454985cbf1012b::t_05e7bf3c4104a5 1-27
+  s_454985cbf1012b::t_38dd198784c83d 28-45
+packages/core-main/src/mcp/session-tools.ts
+  s_454985cbf1012b::t_05e7bf3c4104a5 24
+packages/core-renderer/tests/unit/renderer/agent/AgentView.spec.tsx
+  s_454985cbf1012b::t_05e7bf3c4104a5 33,1569-1582
+  s_454985cbf1012b::t_9636f60c66b619 1583-1585
+packages/core-renderer/src/components/agent/find.tsx
+  s_454985cbf1012b::t_38dd198784c83d 7,18-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "076f4b1ab62e8eeae438d2163d41185acb0cf052",
+  "prompts": {},
+  "sessions": {
+    "s_454985cbf1012b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c3c78fd6-7c82-4a2c-9403-0e9383cd90bc",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
