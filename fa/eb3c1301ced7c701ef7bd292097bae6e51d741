@@ -1,0 +1,25 @@
+packages/core-renderer/src/components/agent/AgentConfigPickers.css
+  s_454985cbf1012b::t_5a39ac61c17e74 33-47
+packages/core-renderer/src/components/agent/AgentConfigPickers.tsx
+  s_454985cbf1012b::t_85cac36f85c7de 131
+packages/extension-ui/src/extension-ui.css
+  s_454985cbf1012b::t_cf43e9e3509662 492
+tests/e2e/agent-view.spec.ts
+  s_454985cbf1012b::t_204dc6a1a762af 302
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "faeb3c1301ced7c701ef7bd292097bae6e51d741",
+  "prompts": {},
+  "sessions": {
+    "s_454985cbf1012b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c3c78fd6-7c82-4a2c-9403-0e9383cd90bc",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
