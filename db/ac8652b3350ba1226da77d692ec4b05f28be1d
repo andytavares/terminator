@@ -1,0 +1,31 @@
+packages/extension-ui/src/extension-ui.css
+  s_def0f6d2a1e576::t_ca0d2d881477e6 662
+tests/e2e/alerts-open.spec.ts
+  s_def0f6d2a1e576::t_2d8e8c450f4785 62-63
+  s_def0f6d2a1e576::t_2979f97b62e368 12,44,67
+  s_def0f6d2a1e576::t_e0180b267492fe 1-11,13-43,45-60,64-66,68-69
+  s_def0f6d2a1e576::t_cf3810ec200a17 61
+tests/e2e/task-vault-harness.ts
+  s_def0f6d2a1e576::t_2979f97b62e368 22
+extensions/task-vault/src/components/TaskVaultView.tsx
+  s_def0f6d2a1e576::t_39f100c51d752a 396,398
+extensions/task-vault/tests/components/TaskVaultView.spec.tsx
+  s_def0f6d2a1e576::t_39f100c51d752a 1,319-322,330-333
+  s_def0f6d2a1e576::t_68c0057efd7e17 334-335
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dbac8652b3350ba1226da77d692ec4b05f28be1d",
+  "prompts": {},
+  "sessions": {
+    "s_def0f6d2a1e576": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "da4cbcb2-871c-47d3-97d5-d46f5048632b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
