@@ -31,6 +31,19 @@ beforeEach(async () => {
   await seedTask(db, { id: SUBTASK_ID, text: 'Sub item', parentId: TASK_ID })
 })
 
+describe('the Inbox and Someday lists', () => {
+  it.each([
+    ['inbox', 'task-vault:vault:get-inbox'],
+    ['someday', 'task-vault:vault:list-someday'],
+  ])('%s shows every unfinished task and no finished one', async (source, channel) => {
+    await db.run(`DELETE FROM tasks`)
+    for (const status of ['open', 'in-progress', 'blocked', 'done', 'cancelled'] as const)
+      await seedTask(db, { id: status, status, source })
+    const { tasks } = (await harness.invoke(channel)) as { tasks: { id: string }[] }
+    expect(tasks.map((task) => task.id).sort()).toEqual(['blocked', 'in-progress', 'open'])
+  })
+})
+
 const processItem = (payload: unknown) =>
   harness.invoke('task-vault:vault:process-inbox-item', payload)
 

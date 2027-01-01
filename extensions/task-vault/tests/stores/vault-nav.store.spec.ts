@@ -1,12 +1,13 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { useVaultNavStore } from '../../src/stores/vault-nav.store'
+import { task } from '../components/helpers/bridge'
 
 function resetStore() {
   useVaultNavStore.setState({
     activeView: 'daily',
     selectedAreaName: null,
     selectedProjectName: null,
-    pendingTaskId: null,
+    selected: null,
     viewingDate: null,
     showCaptureModal: false,
     skipNextVisibilityReset: false,
@@ -68,23 +69,21 @@ function useVaultNavStoreNavigationAreasAndProjectsTests() {
 }
 
 function useVaultNavStoreNavigationTasksTests() {
-  it('navigateToTask sets view to daily, pendingTaskId, and viewingDate', () => {
-    useVaultNavStore.getState().navigateToTask('task-123', '2026-06-01')
-    const state = useVaultNavStore.getState()
-    expect(state.activeView).toBe('daily')
-    expect(state.pendingTaskId).toBe('task-123')
-    expect(state.viewingDate).toBe('2026-06-01')
+  it('navigateTo opens the view and place, with the task selected there', () => {
+    const write = task('t1', 'Write')
+    useVaultNavStore.getState().navigateTo({ view: 'areas', area: 'Work', task: write })
+    expect(useVaultNavStore.getState()).toMatchObject({
+      activeView: 'areas',
+      selectedAreaName: 'Work',
+      selected: { task: write, view: 'areas' },
+    })
   })
 
-  it('navigateToTask sets viewingDate to null when date is omitted', () => {
-    useVaultNavStore.getState().navigateToTask('task-456')
-    expect(useVaultNavStore.getState().viewingDate).toBeNull()
-  })
-
-  it('clearPendingTask nulls pendingTaskId', () => {
-    useVaultNavStore.setState({ pendingTaskId: 'task-123' })
-    useVaultNavStore.getState().clearPendingTask()
-    expect(useVaultNavStore.getState().pendingTaskId).toBeNull()
+  it('navigateTo drops the day, place and task of the navigation before it', () => {
+    const { navigateTo } = useVaultNavStore.getState()
+    navigateTo({ view: 'daily', date: '2026-06-01', task: task('t1', 'Write') })
+    navigateTo({ view: 'daily' })
+    expect(useVaultNavStore.getState()).toMatchObject({ viewingDate: null, selected: null })
   })
 }
 

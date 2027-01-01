@@ -9,5 +9,7 @@ export const notificationsAPI = {
     title: string
     key: string
     message?: string
+    /** The pull request it is about, which a click opens. */
+    pullRequest?: { repoRoot: string; number: number }
   }): Promise<{ ok: true } | { error: string }> => invoke('git:notify', notification),
 }

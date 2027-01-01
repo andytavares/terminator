@@ -1,3 +1,4 @@
+import { noPayload } from '@terminator/extension-sdk'
 import React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup, act, within } from '@testing-library/react'
@@ -59,11 +60,11 @@ beforeEach(() => {
   bridge.responses['task-vault:vault:get-inbox'] = { tasks: [task('i1', 'idea')] }
   bridge.responses['task-vault:vault:list-someday'] = { tasks: [task('s1', 'Someday thing')] }
   bridge.responses['task-vault:vault:list-contexts'] = { contexts: ['home', 'desk'] }
-  bridge.responses['task-vault:pop-pending-navigation'] = null
+  bridge.responses['task-vault:pop-pending-navigation'] = () => null
   useVaultNavStore.setState({
     activeView: 'daily',
     viewingDate: null,
-    pendingTaskId: null,
+    selected: null,
     skipNextVisibilityReset: false,
     showCaptureModal: false,
   })
@@ -89,7 +90,9 @@ describe('TaskVaultView views', viewSwitchTests)
 describe('TaskVaultView daily handlers', dailyTests)
 describe('TaskVaultView days and selection', daySelectionTests)
 describe('TaskVaultView detail panel closing', detailClosingTests)
+describe('TaskVaultView open task', openTaskTests)
 describe('TaskVaultView navigation', navigationTests)
+describe('TaskVaultView navigation to a day', navigationDayTests)
 describe('TaskVaultView pending navigation', pendingNavigationTests)
 describe('TaskVaultView toolbar', toolbarTests)
 describe('TaskVaultView data tools', dataToolsTests)
@@ -185,10 +188,11 @@ function dailyTests() {
     await renderVaultView()
     await act(async () => dailyLogProps().onTaskComplete('t1'))
     expect(bridge.calls('task-vault:vault:complete-task')).toEqual([{ taskId: 't1' }])
-    const [, message, options] = vi.mocked(notify).mock.calls.at(-1)!
-    expect(message).toBe('Completed: Write')
-    ;(options as { onClick: () => void }).onClick()
-    expect(useVaultNavStore.getState().pendingTaskId).toBe('t1')
+    expect(vi.mocked(notify).mock.calls.at(-1)).toEqual([
+      'success',
+      'Completed: Write',
+      { key: 'taskCompleted', taskId: 't1' },
+    ])
   })
 
   it('migrates a task unless the vault says nothing changed', async () => {
@@ -260,31 +264,63 @@ function detailClosingTests() {
 }
 
 function navigationTests() {
-  it('opens a task it is told to navigate to, and a day', async () => {
-    await renderVaultView()
-    await act(async () => bridge.push('task-vault:navigate', { taskId: 't2' }))
-    await eventually(() => expect(seen.detail?.taskText).toBe('Read'))
-    expect(useVaultNavStore.getState().pendingTaskId).toBeNull()
-    await act(async () => bridge.push('task-vault:navigate', { date: '2026-02-02' }))
-    expect(bridge.calls('task-vault:vault:get-daily')).toContainEqual({ date: '2026-02-02' })
-  })
+  it.each(['inbox', 'projects', 'areas', 'archive'])(
+    'opens a task in the %s view, with its detail',
+    async (view) => {
+      await renderVaultView()
+      const lost = task('x1', 'In no loaded list')
+      await act(async () => bridge.push('task-vault:navigate', { view, task: lost }))
+      expect(screen.getByTestId(view)).toBeTruthy()
+      expect(seen.detail).toMatchObject({ taskId: 'x1', taskText: 'In no loaded list' })
+    }
+  )
 
-  it('opens a task picked on another day on that day, selected', async () => {
+  it('opens a backlog task on today, with its detail', async () => {
     await renderVaultView()
+    await act(async () => bridge.push('task-vault:navigate', { view: 'daily', date: '2026-02-02' }))
+    await eventually(() => expect(seen.daily.isToday).toBe(false))
+    const someday = task('s1', 'Someday thing')
+    await act(async () => bridge.push('task-vault:navigate', { view: 'daily', task: someday }))
+    await eventually(() => expect(seen.daily.isToday).toBe(true))
+    expect(seen.detail.taskText).toBe('Someday thing')
+  })
+}
+
+function navigationDayTests() {
+  it('opens a daily task on its day, selected', async () => {
+    await renderVaultView()
+    const date = dayFromToday(5)
     await act(async () =>
-      bridge.push('task-vault:navigate', { date: dayFromToday(5), taskId: 't2' })
+      bridge.push('task-vault:navigate', { view: 'daily', date, task: task('t2', 'Read') })
     )
-    await eventually(() => expect(seen.detail?.taskText).toBe('Read'))
-    expect(bridge.calls('task-vault:vault:get-daily')).toContainEqual({ date: dayFromToday(5) })
-    expect(seen.daily.log).toMatchObject({ date: dayFromToday(5) })
+    await eventually(() => expect(seen.daily.log).toMatchObject({ date }))
     expect(seen.daily.isToday).toBe(false)
     expect(seen.daily.selectedTaskId).toBe('t2')
+    expect(seen.detail.taskText).toBe('Read')
   })
 
-  it('clears a pending task the log does not have once loaded', async () => {
+  it('keeps the detail out of a view the task was not opened in', async () => {
+    const user = userEvent.setup()
     await renderVaultView()
-    act(() => useVaultNavStore.setState({ pendingTaskId: 'ghost' }))
-    await eventually(() => expect(useVaultNavStore.getState().pendingTaskId).toBeNull())
+    act(() => void dailyLogProps().onSelectTask('t1'))
+    await user.click(screen.getByRole('button', { name: /^Inbox/ }))
+    expect(screen.queryByTestId('detail')).toBeNull()
+  })
+}
+
+function openTaskTests() {
+  it('follows the open task outside the daily log, and closes it once deleted', async () => {
+    await renderVaultView()
+    const inboxTask = task('x1', 'Renew the certificate')
+    await act(async () => bridge.push('task-vault:navigate', { view: 'inbox', task: inboxTask }))
+    const changes = (now: unknown) => {
+      bridge.responses['task-vault:vault:get-task'] = { task: now }
+      return act(async () => bridge.push('task-vault:push:index-updated', {}))
+    }
+    await changes({ ...inboxTask, text: 'Renew both certificates' })
+    expect(seen.detail.taskText).toBe('Renew both certificates')
+    await changes(null)
+    expect(screen.queryByTestId('detail')).toBeNull()
   })
 }
 
@@ -297,15 +333,21 @@ function showAgain() {
 
 function pendingNavigationTests() {
   it('follows a navigation that arrived before the view existed', async () => {
-    bridge.responses['task-vault:pop-pending-navigation'] = {
-      date: '2026-03-03',
-      taskId: 't1',
-    }
+    const place = { view: 'daily', date: '2026-03-03', task: task('t1', 'Write') }
+    // As main answers it: a payload the channel's schema refuses gets an error.
+    bridge.responses['task-vault:pop-pending-navigation'] = (payload: unknown) =>
+      noPayload.safeParse(payload).success ? place : { error: 'VALIDATION_ERROR' }
     await renderVaultView()
     await eventually(() =>
       expect(bridge.calls('task-vault:vault:get-daily')).toContainEqual({ date: '2026-03-03' })
     )
     expect(useVaultNavStore.getState().skipNextVisibilityReset).toBe(true)
+  })
+
+  it('stays where it is when the place cannot be read', async () => {
+    bridge.responses['task-vault:pop-pending-navigation'] = { error: 'failed' }
+    await renderVaultView()
+    expect(useVaultNavStore.getState().activeView).toBe('daily')
   })
 
   it('returns to today when shown again, unless a navigation asked otherwise', async () => {

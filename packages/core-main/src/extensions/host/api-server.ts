@@ -89,6 +89,12 @@ const CROSSING_MEMBERS: ReadonlySet<string> = new Set([
 type Member = (...params: unknown[]) => unknown
 type Handle = Disposable | (() => void)
 
+/** A callback the extension host keeps for one extension. */
+interface HostCallback {
+  extensionId: string
+  callbackId: number
+}
+
 /** The member at `path` and the object it is called on. */
 function memberAt(api: ExtensionAPI, path: string): { owner: object; member: Member } {
   const names = path.split('.')
@@ -107,6 +113,10 @@ function disposeHandle(handle: Handle | undefined): void {
  * chose, so the host returns a Disposable without waiting for the answer. */
 export class ExtensionApiServer {
   private readonly handles = new Map<string, Map<number, Handle>>()
+  private readonly droppedCallbacks = new FinalizationRegistry<HostCallback>(
+    ({ extensionId, callbackId }) =>
+      this.endpoint.notify('callback.release', extensionId, callbackId)
+  )
 
   constructor(
     private readonly endpoint: RpcEndpoint,
@@ -131,13 +141,23 @@ export class ExtensionApiServer {
   private async call({ extensionId, path, params, handleId }: ApiCall) {
     if (!CROSSING_MEMBERS.has(path)) throw new Error(`"${path}" is not part of the Extension API`)
     const { owner, member } = memberAt(this.requireApi(extensionId), path)
-    const revived = reviveCallbacks(params, (callbackId) => (...args: unknown[]) => {
-      this.endpoint.notify('callback', extensionId, callbackId, args)
-    }) as unknown[]
+    const revived = reviveCallbacks(params, (callbackId) =>
+      this.reviveCallback(extensionId, callbackId)
+    ) as unknown[]
     const result = await member.apply(owner, revived)
     if (handleId === undefined) return result
     this.keep(extensionId, handleId, result as Handle)
     return undefined
+  }
+
+  /** A function that runs the extension's callback. Once main keeps it nowhere, nothing can call
+   * the callback any more, so the extension host is told to let it go. */
+  private reviveCallback(extensionId: string, callbackId: number): Member {
+    const call: Member = (...args) => {
+      this.endpoint.notify('callback', extensionId, callbackId, args)
+    }
+    this.droppedCallbacks.register(call, { extensionId, callbackId })
+    return call
   }
 
   private registerChannel({ extensionId, handleId, params }: ChannelRegistration) {
@@ -156,8 +176,12 @@ export class ExtensionApiServer {
   }
 
   private registerCommand({ extensionId, handleId, params }: CommandRegistration) {
-    const [command, takesArgs] = params
-    const contribution = { ...command, args: takesArgs ? z.unknown() : undefined }
+    const [command, takesArgs, agentToolInput] = params
+    const contribution = {
+      ...command,
+      args: takesArgs ? z.unknown() : undefined,
+      agentToolInput,
+    }
     const registration = this.requireApi(extensionId).commands.register(
       contribution,
       async (context, args) => {

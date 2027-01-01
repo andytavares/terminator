@@ -1,6 +1,7 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, act } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { partialFake } from '../../../../packages/test-support/src/fakes'
 
 const mockOn = vi.fn<Window['electronAPI']['extensionBridge']['on']>(() => vi.fn())
@@ -37,6 +38,7 @@ function taskVaultRendererAppTests() {
   describe('views', taskVaultRendererAppViewsTests)
   describe('capture command', taskVaultRendererAppCaptureCommandTests)
   describe('pending capture', taskVaultRendererAppPendingCaptureTests)
+  describe('toasts', taskVaultRendererAppToastTests)
 }
 
 function taskVaultRendererAppViewsTests() {
@@ -103,5 +105,42 @@ function taskVaultRendererAppPendingCaptureTests() {
     const { useVaultNavStore } = await import('../../src/stores/vault-nav.store')
     render(<App />)
     await expect.poll(() => useVaultNavStore.getState().showCaptureModal).toBe(true)
+  })
+}
+
+/** Stands in for the core's notifications; `push` delivers one to the view. */
+function stubNotifications() {
+  const triggerAction = vi.fn()
+  let push: (notification: unknown) => void = () => {}
+  window.electronAPI = partialFake<typeof window.electronAPI>({
+    extensionBridge: { on: mockOn, invoke: mockInvoke },
+    notifications: partialFake<typeof window.electronAPI.notifications>({
+      triggerAction,
+      onPush: (handler) => {
+        push = handler as typeof push
+        return vi.fn()
+      },
+    }),
+  })
+  return { triggerAction, push: (notification: unknown) => act(() => push(notification)) }
+}
+
+function taskVaultRendererAppToastTests() {
+  it('opens what an alert is about when its toast is clicked', async () => {
+    const user = userEvent.setup()
+    const { triggerAction, push } = stubNotifications()
+    setSearch({})
+    const { App } = await import('../../src/renderer/App')
+    render(<App />)
+    push({
+      id: 'n1',
+      type: 'warning',
+      title: 'Due today: Renew the certificate',
+      source: 'terminator.task-vault',
+      targets: ['toast'],
+    })
+    expect(screen.queryByRole('button', { name: 'View' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Due today: Renew the certificate' }))
+    expect(triggerAction).toHaveBeenCalledWith('n1', '__open__')
   })
 }

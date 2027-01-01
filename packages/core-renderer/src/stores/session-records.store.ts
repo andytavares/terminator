@@ -10,6 +10,8 @@ import type {
 
 interface SessionRecordsState {
   records: Map<string, SessionRecordListing>
+  /** False until the first load ends, with or without an answer. */
+  loaded: boolean
   load: () => Promise<void>
   subscribe: () => () => void
   /** Resolves false when the write was refused, leaving the mirror as it was. */
@@ -60,6 +62,8 @@ async function load(set: SetRecords): Promise<void> {
     set({ records: new Map(result.data.map((r) => [r.sessionId, r])) })
   } catch {
     // Keep the last known history rather than blanking Home.
+  } finally {
+    set({ loaded: true })
   }
 }
 
@@ -88,6 +92,7 @@ async function forgetRecord(set: SetRecords, sessionId: string): Promise<boolean
 
 export const useSessionRecordsStore = create<SessionRecordsState>((set) => ({
   records: new Map(),
+  loaded: false,
   load: () => load(set),
   subscribe: () => {
     const on = api().onChanged

@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 // ── Shared fragments ─────────────────────────────────────────────────────────
 
-const TaskStatusSchema = z.enum([
+export const TaskStatusSchema = z.enum([
   'open',
   'done',
   'migrated',
@@ -197,9 +197,9 @@ export const GetTaskDetailRequestSchema = z.object({ taskId: TaskIdSchema })
 
 export const SaveTaskDetailRequestSchema = z.object({
   taskId: TaskIdSchema,
-  description: z.string(),
-  acceptanceCriteria: z.string(),
-  devHints: z.string(),
+  description: z.string().optional(),
+  acceptanceCriteria: z.string().optional(),
+  devHints: z.string().optional(),
 })
 
 // ── vault:block-task ──────────────────────────────────────────────────────────

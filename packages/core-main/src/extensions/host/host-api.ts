@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import type {
   ChannelSpec,
   CommandContext,
@@ -58,6 +59,12 @@ class MainCalls {
   tell(path: string, ...params: unknown[]): void {
     const call: ApiCall = { extensionId: this.context.extensionId, path, params }
     this.context.endpoint.notify('api', call)
+  }
+
+  /** `tell` with callbacks main may call for as long as it keeps them: main says when each one
+   * can go (`callback.release`). */
+  tellWithCallbacks(path: string, ...params: unknown[]): void {
+    this.tell(path, ...this.context.callbacks.marshal(params).params)
   }
 
   registerAcross(method: string, ...params: unknown[]): Registration {
@@ -211,13 +218,30 @@ function ipcFor(context: HostContext, main: MainCalls): ExtensionAPI['ipc'] {
   }
 }
 
+/** The JSON Schema of an agent tool's args. An MCP client refuses the whole tool list over one input
+ * that is not an object, so such a command is refused here. */
+function agentToolInput(command: CommandContribution): Record<string, unknown> | undefined {
+  if (!command.agentTool) return undefined
+  const input = command.args && z.toJSONSchema(command.args, { io: 'input' })
+  if (input?.type === 'object') return input
+  throw new TypeError(
+    `The agentTool of command "${command.id}" needs args that are an object schema`
+  )
+}
+
 function commandsFor(context: HostContext, main: MainCalls): ExtensionAPI['commands'] {
   return {
     register(command, handler) {
       const key = `${context.extensionId}.command.${command.id}`
+      const toolInput = agentToolInput(command)
       context.commands.set(key, { contribution: command, handler })
       const { args, ...crossing } = command
-      const { disposable } = main.registerAcross('command.register', crossing, args !== undefined)
+      const { disposable } = main.registerAcross(
+        'command.register',
+        crossing,
+        args !== undefined,
+        toolInput
+      )
       return {
         dispose() {
           context.commands.delete(key)
@@ -320,7 +344,7 @@ function forwardedMembersFor(main: MainCalls): Pick<ExtensionAPI, ForwardedMembe
       exec: ((options) => main.ask('shell.exec', options)) as ExtensionAPI['shell']['exec'],
     },
     notifications: {
-      showToast: (type, message, key) => main.tell('notifications.showToast', type, message, key),
+      showToast: (...toast) => main.tellWithCallbacks('notifications.showToast', ...toast),
       createNotification: (options) => main.hold('notifications.createNotification', options),
     },
     home: {

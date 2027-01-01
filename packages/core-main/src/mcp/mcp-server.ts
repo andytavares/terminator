@@ -22,6 +22,9 @@ export interface McpServerOptions {
   version: string
   /** Told to Claude Code at initialize: when to reach for the server's tools. */
   instructions?: string
+  /** Names the Terminator session a caller runs in. Read on each call: an agent connects before its
+   * session has an id. */
+  sessionOf?: (caller: McpCaller) => string | null
 }
 
 interface ToolCallParams {
@@ -83,17 +86,34 @@ async function serve(
 ): Promise<void> {
   const server = new Server(
     { name: 'terminator', version: options.version },
-    { capabilities: { tools: {} }, instructions: options.instructions }
+    {
+      capabilities: { tools: { listChanged: true } },
+      instructions: options.instructions,
+      // An extension declares its tools one by one: one notice covers them all.
+      debouncedNotificationMethods: ['notifications/tools/list_changed'],
+    }
   )
   server.setRequestHandler('tools/list', () => ({
     tools: allTools(options.providers).map(listedTool),
   }))
   server.setRequestHandler('tools/call', (request) =>
-    callTool(options.providers, request.params, caller)
+    callTool(options.providers, request.params, {
+      ...caller,
+      terminalId: options.sessionOf ? options.sessionOf(caller) : caller.terminalId,
+    })
   )
+  server.oninitialized = () => announceChanges(server, socket, options.providers)
   await server.connect(new StdioServerTransport(socket, socket))
   // Paused by readHello; adding the transport's listener does not restart a paused stream.
   socket.resume()
+}
+
+/** Claude Code keeps the first list it reads, and extensions can start after that. */
+function announceChanges(server: Server, socket: net.Socket, providers: ToolProvider[]): void {
+  // A client that left while the message was written needs no list.
+  const announce = () => void server.sendToolListChanged().catch(() => undefined)
+  const stops = providers.map((provider) => provider.onChange?.(announce))
+  socket.once('close', () => stops.forEach((stop) => stop?.()))
 }
 
 function allTools(providers: ToolProvider[]): McpToolDef[] {

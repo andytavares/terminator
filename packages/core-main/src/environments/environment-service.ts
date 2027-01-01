@@ -12,6 +12,7 @@ import {
   isRunningEnvironment,
   type EnvironmentReadiness,
 } from '../../../core-shared/src/schemas/environment.schema.js'
+import type { AlertDestination } from '../../../core-shared/src/schemas/alert-destination.schema.js'
 import type { EgressGateway } from './egress/types.js'
 import type { EnvironmentStore } from './environment-store.js'
 import { tailOf } from './runtime/support.js'
@@ -45,6 +46,8 @@ export interface EnvironmentNotice {
   key: string
   title: string
   message: string
+  /** Where a click on the notice leads. */
+  destination: AlertDestination
 }
 
 /** What the service needs of a worktree's workspace: its extra egress rules. */
@@ -434,6 +437,7 @@ class Environments implements EnvironmentService {
       key: 'environments.failed',
       title: 'Environment failed',
       message: reason,
+      destination: { kind: 'environment', worktree: environment.worktree },
     })
     if (reason === OFF) return failed
     return this.write({ ...failed, egress: null, startedAt: null })
@@ -468,7 +472,7 @@ class Environments implements EnvironmentService {
     if (worktree === undefined || event.action !== 'block') return
     const label = event.host || event.path
     for (const watcher of this.watchers) if (watcher.envName === envName) watcher.hosts.add(label)
-    this.notifyOnce(envName, label)
+    this.notifyOnce(envName, worktree, label)
     // A failed count must not stop the counts after it.
     this.pending = this.pending.then(() => this.countBlock(worktree)).catch(() => undefined)
   }
@@ -478,7 +482,7 @@ class Environments implements EnvironmentService {
     if (environment !== null) await this.write({ ...environment, blocked: environment.blocked + 1 })
   }
 
-  private notifyOnce(envName: string, label: string): void {
+  private notifyOnce(envName: string, worktree: string, label: string): void {
     const seen = this.notifiedHosts.get(envName) ?? new Set<string>()
     this.notifiedHosts.set(envName, seen)
     if (seen.has(label)) return
@@ -488,6 +492,7 @@ class Environments implements EnvironmentService {
       key: `environments.blocked.${envName}.${label}`,
       title: 'Environment blocked a request',
       message: `${label} is not on the allowlist. Allow it from the environment, or leave it blocked.`,
+      destination: { kind: 'environment', worktree },
     })
   }
 }

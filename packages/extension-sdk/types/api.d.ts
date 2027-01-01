@@ -101,6 +101,15 @@ export interface NativeMenuItemContribution {
 
 export type ToastType = 'info' | 'success' | 'warning' | 'error'
 
+/** How a command appears to agents as a tool. */
+export interface AgentToolContribution {
+  /** `verb_noun` in snake case, unique in the app. */
+  name: string
+  description: string
+  /** True when it changes nothing. */
+  readOnly?: boolean
+}
+
 export interface CommandContribution {
   id: string
   label: string
@@ -114,6 +123,10 @@ export interface CommandContribution {
   /** True when running it closes, clears or deletes something. The Terminator MCP server then
    * runs it only through `run_destructive_extension_command`, which asks the person first. */
   destructive?: boolean
+  /** Makes the command a tool of its own on the Terminator MCP server, and so a `termctl`
+   * command: `list_vault_tasks` is `termctl vault-task list`. Needs `args`, whose JSON Schema
+   * becomes the tool's input. A name another tool has is refused and logged. */
+  agentTool?: AgentToolContribution
   /** Shape of the `args` another surface may pass when it runs this command (v2.7.0, ADR-083). A
    * command without one never receives args. */
   args?: ZodTypeAny
@@ -624,14 +637,15 @@ export interface ExtensionAPI {
      * `${extensionId}.notify.${key}.system` / `.center` / `.toast` (booleans)
      * — so they appear in this extension's own settings panel.
      */
-    showToast(type: ToastType, message: string, key: string): void
+    /** `onClick` takes the operator to what this is about; without one a click opens the extension. */
+    showToast(type: ToastType, message: string, key: string, onClick?: () => void): void
     createNotification(opts: {
       type: ToastType
       title: string
       message?: string
       key: string
       actions?: Array<{ id: string; label: string; handler: () => void }>
-      /** Takes the operator to what this is about. Without one the row is not clickable. */
+      /** Takes the operator to what this is about; without one a click opens the extension. */
       onClick?: () => void
     }): Disposable
   }

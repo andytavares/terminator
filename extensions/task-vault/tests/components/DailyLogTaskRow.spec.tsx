@@ -9,7 +9,6 @@ vi.mock('../../src/components/SmartTaskInput', () => import('./helpers/input-stu
 vi.mock('../../src/components/DateTimePicker', () => import('./helpers/input-stubs'))
 
 import { notify } from '../../src/utils/notify'
-import { useVaultNavStore } from '../../src/stores/vault-nav.store'
 
 let bridge: ReturnType<typeof installVaultBridge>
 
@@ -153,7 +152,11 @@ function openActionTests() {
     expect(bridge.calls('task-vault:vault:process-inbox-item')).toEqual([
       { taskId: 't1', action: 'someday' },
     ])
-    expect(lastNotice()).toEqual(['info', 'Moved to backlog: Write', 'taskMovedToBacklog'])
+    expect(lastNotice()).toEqual([
+      'info',
+      'Moved to backlog: Write',
+      { key: 'taskMovedToBacklog', taskId: 't1' },
+    ])
   })
 
   it('archives a task with a notice that leads back to it', async () => {
@@ -162,10 +165,7 @@ function openActionTests() {
     await chooseRowAction(user, 'Archive')
     await eventually(() => expect(props.onRefresh).toHaveBeenCalled())
     expect(bridge.calls('task-vault:vault:cancel-task')).toEqual([{ taskId: 't1' }])
-    const [type, message, options] = lastNotice()!
-    expect([type, message]).toEqual(['info', 'Archived: Write'])
-    ;(options as { onClick: () => void }).onClick()
-    expect(useVaultNavStore.getState().pendingTaskId).toBe('t1')
+    expect(lastNotice()).toEqual(['info', 'Archived: Write', { key: 'taskArchived', taskId: 't1' }])
   })
 }
 

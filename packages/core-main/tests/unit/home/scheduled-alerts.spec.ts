@@ -200,7 +200,7 @@ describe('createAlerts, Reply', () => {
       actions: [{ label: 'Reply', reply: true }],
     }
     expect(() => store.receive(raw, 'Claude · shop', null)).toThrow(
-      'A Reply button needs the alert to come from a session in a Terminator terminal.'
+      'A Reply button needs the alert to come from a session in Terminator.'
     )
     expect(asks()).toEqual([])
   })

@@ -1,6 +1,6 @@
 import type { ExtensionDB } from '@terminator/extension-sdk'
 
-const UNFINISHED_STATUSES = `'open','in-progress','in-review','blocked'`
+export const UNFINISHED_STATUSES = `'open','in-progress','in-review','blocked'`
 
 /** Records the previous status of every project and task archiving changes, so restoring puts
  *  back exactly those. Subtasks carry no project_id or area_id: they are found via parents. */

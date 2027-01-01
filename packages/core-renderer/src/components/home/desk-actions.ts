@@ -1,8 +1,9 @@
-import { pastedLine } from '../../terminal/typed-input'
+import { pastedLine } from '../../../../core-shared/src/pasted-line'
 import { answerChoice } from '../../terminal/session-controller'
 import { revealSession } from '../../terminal/navigate-to-session'
 import { useHomeFeedStore } from '../../stores/home-feed.store'
 import { registeredCommandKey } from '../../stores/extension-commands.store'
+import { openDestination } from '../../shell/open-destination'
 import { useToastStore } from '../../stores/toast.store'
 import { useSessionStore } from '../../stores/session.store'
 import {
@@ -114,6 +115,7 @@ export async function openInExtension(
     useToastStore.getState().addToast({
       type: 'error',
       message: 'Could not open this: the extension that sent it is not running.',
+      onClick: () => openDestination({ kind: 'settings', section: 'extensions' }),
     })
     return
   }

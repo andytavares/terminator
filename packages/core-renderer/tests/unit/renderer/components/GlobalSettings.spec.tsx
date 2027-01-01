@@ -264,7 +264,7 @@ describe('GlobalSettings — Notifications — checking an absent default target
     resetStore(useSettingsStore, {
       globalSettings: {
         ...globalSettings,
-        notifications: { defaultTargets: ['toast'], overrides: {} },
+        notifications: { ...globalSettings.notifications, defaultTargets: ['toast'] },
       },
     })
     render(<GlobalSettings page="interface" />)
@@ -300,6 +300,38 @@ describe('GlobalSettings — mounts the Quick actions section', () => {
     render(<GlobalSettings page="terminal" />)
     expect(screen.getByText('Quick actions')).toBeTruthy()
     expect(screen.getByText('Add action')).toBeTruthy()
+  })
+})
+
+describe('GlobalSettings — Notifications — wait between bell alerts', () => {
+  const bellField = () =>
+    screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Wait between bell alerts (seconds)' })
+
+  it('shows 30 seconds, and saves a change, 0 included', async () => {
+    const user = userEvent.setup()
+    render(<GlobalSettings page="interface" />)
+    expect(bellField().value).toBe('30')
+    await user.clear(bellField())
+    await user.type(bellField(), '0')
+    await user.tab()
+    expect(mockUpdateGlobal).toHaveBeenCalledWith({ notifications: { bellIntervalSeconds: 0 } })
+  })
+
+  it.each(['601', '-1', '1.5'])('does not save %s', async (typed) => {
+    const user = userEvent.setup()
+    render(<GlobalSettings page="interface" />)
+    await user.clear(bellField())
+    await user.type(bellField(), typed)
+    await user.tab()
+    expect(mockUpdateGlobal).not.toHaveBeenCalled()
+  })
+
+  it('does not save an emptied field as 0', async () => {
+    const user = userEvent.setup()
+    render(<GlobalSettings page="interface" />)
+    await user.clear(bellField())
+    await user.tab()
+    expect(mockUpdateGlobal).not.toHaveBeenCalled()
   })
 })
 

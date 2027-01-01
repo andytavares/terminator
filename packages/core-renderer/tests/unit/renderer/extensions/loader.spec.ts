@@ -53,6 +53,19 @@ function portalOf<Props extends object>(
   return screen.getByTestId('portal').textContent
 }
 
+describe('initExtensions — names', () => {
+  it('keeps the display name of every extension, a disabled one too', async () => {
+    await callInit([
+      { id: 'acme.notes', name: 'Notes' },
+      { id: 'acme.board', name: 'Board', status: 'disabled' },
+    ])
+    expect([...registryState().extensionNames]).toEqual([
+      ['acme.notes', 'Notes'],
+      ['acme.board', 'Board'],
+    ])
+  })
+})
+
 describe('initExtensions — manifest-driven (contributes) registration', () => {
   it('registers globalTab via registerGlobalTab when contributes.globalTab is set', async () => {
     await callInit([

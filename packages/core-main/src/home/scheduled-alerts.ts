@@ -60,8 +60,7 @@ interface AlertDeps {
   publish: (asks: HomeAsk[]) => void
 }
 
-const REPLY_NEEDS_TERMINAL =
-  'A Reply button needs the alert to come from a session in a Terminator terminal.'
+const REPLY_NEEDS_TERMINAL = 'A Reply button needs the alert to come from a session in Terminator.'
 
 /** Home's Reply flow keys on the id 'reply'. */
 export const alertActionId = (action: AlertAction, index: number): string =>

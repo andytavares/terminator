@@ -34,6 +34,11 @@ function historyReply(history: TimedUpdate[]) {
   return { data: history.map(({ update }) => update), at: history.map(({ at }) => at) }
 }
 
+const notRunning = (sessionId: string) => ({
+  error: 'NOT_RUNNING',
+  message: `No agent session with the id ${sessionId} is running.`,
+})
+
 const agentChannels: ChannelSpec[] = [
   defineChannel({
     channel: 'agents:list',
@@ -79,15 +84,17 @@ const agentChannels: ChannelSpec[] = [
     channel: 'agents:prompt',
     schema: AgentPromptInputSchema,
     invalid: validationError,
-    run: async ({ sessionId, text, images }) => ({
-      data: await agentService().prompt(sessionId, text, images),
-    }),
+    run: async ({ sessionId, text, images }) =>
+      agentService().isLive(sessionId)
+        ? { data: await agentService().prompt(sessionId, text, images) }
+        : notRunning(sessionId),
   }),
   defineChannel({
     channel: 'agents:steer',
     schema: AgentSteerInputSchema,
     invalid: validationError,
     run: async ({ sessionId, text, images }) => {
+      if (!agentService().isLive(sessionId)) return notRunning(sessionId)
       await agentService().steer(sessionId, text, images)
       return { data: true }
     },

@@ -6,7 +6,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 
-import { fakeHost, temporaryDirectory, type FoundryHost } from '../helpers/foundry-host.js'
+import {
+  clickToast,
+  fakeHost,
+  temporaryDirectory,
+  type FoundryHost,
+} from '../helpers/foundry-host.js'
 import { activateFoundry, deactivate, settleFoundryWork } from '../helpers/foundry-activation.js'
 import { orderStoreAt } from '../../src/state/live-index.js'
 import { draftOrder } from '../../src/order/draft.js'
@@ -278,6 +283,7 @@ function watchStalledRun(sessionId: string): void {
 describe('a run that stops making progress', () => {
   describe('shadow mode', shadowModeTests)
   describe('indications', indicationsTests)
+  describe('muted runs', mutedRunTests)
   describe('outside an order', outsideAnOrderTests)
 })
 
@@ -306,13 +312,22 @@ function indicationsTests() {
       expect(host.showToast).toHaveBeenCalledWith(
         'warning',
         'A run stopped making progress (silence)',
-        'foundry.stalled.quiet-2'
+        'foundry.stalled.quiet-2',
+        expect.any(Function)
       )
+      theRunner.terminalFor.mockReturnValue({ terminalSessionId: 'term-2', projectId: 'p1' })
+      clickToast(host, 'stopped making progress')
+      expect(host.broadcast).toHaveBeenLastCalledWith('terminal:navigate-to-session', {
+        sessionId: 'term-2',
+        projectId: 'p1',
+      })
     } finally {
       host.settings.delete('terminator.foundry.stallShadowMode')
     }
   })
+}
 
+function mutedRunTests() {
   it('with shadow mode off stays quiet for a run the operator muted', async () => {
     host.settings.set('terminator.foundry.stallShadowMode', false)
     await host.call('foundry:feed-mute', { sessionId: 'quiet-3' })

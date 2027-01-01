@@ -197,10 +197,13 @@ describe('send-to-agent — failures', () => {
     expect(showToast).toHaveBeenCalledWith(
       'error',
       expect.stringContaining('did not start'),
-      'sendToAgentFailed'
+      'sendToAgentFailed',
+      expect.any(Function)
     )
   })
+})
 
+describe('send-to-agent — no project to start an agent in', () => {
   it('tells the user when no project holds the branch or the main checkout', async () => {
     const { handle, agents, showToast } = setupActions(workspaceOf([LOGIN_PROJECT]))
     await handle('fix:acme/widgets#40', 'send-to-agent')
@@ -208,7 +211,8 @@ describe('send-to-agent — failures', () => {
     expect(showToast).toHaveBeenCalledWith(
       'error',
       expect.stringContaining('/work/widgets'),
-      'sendToAgentFailed'
+      'sendToAgentFailed',
+      expect.any(Function)
     )
   })
 })
@@ -250,5 +254,18 @@ describe('unknown items', () => {
     await handle('review:acme/widgets#999', 'start-review')
     expect(openAuxiliary).not.toHaveBeenCalled()
     expect(warn).toHaveBeenCalled()
+  })
+})
+
+describe('clicking the toast of a send that failed', () => {
+  it('opens the review of the pull request nothing was sent for', async () => {
+    const { handle, showToast, openAuxiliary } = setupActions(workspaceOf([LOGIN_PROJECT]))
+    await handle('fix:acme/widgets#40', 'send-to-agent')
+    const [, , , onClick] = showToast.mock.calls[0] as [string, string, string, () => void]
+    onClick()
+    expect(openAuxiliary).toHaveBeenCalledWith(
+      'pr-review',
+      expect.objectContaining({ repoRoot: '/work/widgets', prNumber: '40' })
+    )
   })
 })

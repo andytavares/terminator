@@ -25,7 +25,7 @@ import {
 import {
   usePanelPersistence,
   usePanelsAroundProjectTabs,
-  useShowSurface,
+  showSurface,
   useSurfaces,
 } from './shell/panels'
 import { useCoreTabs } from './shell/core-tabs'
@@ -79,8 +79,7 @@ function useShellParts() {
   useShellShortcuts({ windows, palette, launch, note, scratchActive })
   useTrackSurfaces()
   const surfaces = useSurfaces()
-  const showSurface = useShowSurface()
-  useShellEffects({ windows, palette, surfaces, showSurface })
+  useShellEffects({ windows, palette, surfaces })
   const shell = useShellCommands({ windows, launch, note })
   const paletteInputs = { surfaces, activateSurface: showSurface, shell }
   const quickActions = palette.isOpen ? { ...palette.host, ...paletteInputs } : null
@@ -207,11 +206,10 @@ interface EffectsInput {
   windows: ShellWindows
   palette: QuickActionsPanel
   surfaces: ReturnType<typeof useSurfaces>
-  showSurface: ReturnType<typeof useShowSurface>
 }
 
 /** Everything the shell keeps running: loading, syncing, and answering main and extensions. */
-function useShellEffects({ windows, palette, surfaces, showSurface }: EffectsInput): void {
+function useShellEffects({ windows, palette, surfaces }: EffectsInput): void {
   const { openPanels, activeProjectTabId } = useExtensionRegistry(
     useShallow((s) => ({ openPanels: s.openPanels, activeProjectTabId: s.activeProjectTabId }))
   )

@@ -182,15 +182,15 @@ describe('clearTerminal', () => {
   })
 })
 
-describe('splitPane', () => {
-  const base = {
-    resolveSettings: () => ({ terminal: { scrollbackLimit: 5000 } }),
-    resolveActiveCwd: () => '/repo',
-    activeWorkspaceId: 'w1',
-  }
+const splitFrom = {
+  resolveSettings: () => ({ terminal: { scrollbackLimit: 5000 } }),
+  resolveActiveCwd: () => '/repo',
+  activeWorkspaceId: 'w1',
+}
 
+describe('splitPane', () => {
   it('reports a failure that is not an Error with a stock message', async () => {
-    splitPane('p1', 'vertical', { ...base, splitSession: () => Promise.reject('nope') })
+    splitPane('p1', 'vertical', { ...splitFrom, splitSession: () => Promise.reject('nope') })
     await eventually(() =>
       expect(createNotification).toHaveBeenCalledWith(
         expect.objectContaining({ message: 'Could not create split pane' })
@@ -198,9 +198,25 @@ describe('splitPane', () => {
     )
   })
 
+  it('leads to the pane the failed split started from', async () => {
+    addSession('s1', 'p1')
+    sessionState().setActiveSessionForProject('p1', 's1')
+    splitPane('p1', 'vertical', {
+      ...splitFrom,
+      splitSession: () => Promise.reject(new Error('x')),
+    })
+    await eventually(() =>
+      expect(createNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ destination: { kind: 'session', sessionId: 's1' } })
+      )
+    )
+  })
+})
+
+describe('splitPane — the error message', () => {
   it('reports the error message of a failed split', async () => {
     splitPane('p1', 'horizontal', {
-      ...base,
+      ...splitFrom,
       splitSession: () => Promise.reject(new Error('no pty')),
     })
     await eventually(() =>
@@ -241,7 +257,10 @@ describe('closeFocusedPane — a failed close', () => {
     closeFocusedPane('p1', d)
     await eventually(() =>
       expect(createNotification).toHaveBeenCalledWith(
-        expect.objectContaining({ key: 'closeTerminalFailed' })
+        expect.objectContaining({
+          key: 'closeTerminalFailed',
+          destination: { kind: 'session', sessionId: 's2' },
+        })
       )
     )
   })

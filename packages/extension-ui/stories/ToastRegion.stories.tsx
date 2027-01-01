@@ -39,6 +39,30 @@ export const WithAction: Story = {
   },
 }
 
+export const OpensWhatItIsAbout: Story = {
+  args: {
+    toasts: [
+      { id: 'bell', message: 'Terminal 1 needs attention', duration: 0, onOpen: fn() },
+      { id: 'due', tone: 'warning', message: 'Due today: Renew the certificate', duration: 0 },
+    ],
+  },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: 'Terminal 1 needs attention' })
+    )
+    await expect(args.toasts[0].onOpen).toHaveBeenCalledTimes(1)
+    await expect(args.onDismiss).toHaveBeenCalledWith('bell')
+  },
+}
+
+export const DismissDoesNotOpen: Story = {
+  args: OpensWhatItIsAbout.args,
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getAllByRole('button', { name: 'Dismiss' })[0])
+    await expect(args.toasts[0].onOpen).not.toHaveBeenCalled()
+  },
+}
+
 export const DismissReportsWhichToast: Story = {
   play: async ({ canvasElement, args }) => {
     const first = within(canvasElement).getAllByRole('button', { name: 'Dismiss' })[0]
@@ -49,6 +73,10 @@ export const DismissReportsWhichToast: Story = {
 
 export const Empty: Story = { args: { toasts: [] } }
 
+export const OpensWhatItIsAboutLight: Story = {
+  ...OpensWhatItIsAbout,
+  globals: { theme: 'light' },
+}
 export const EveryToneLight = inLight(EveryTone)
 // Keeps its play: the screenshot records the state the play leaves.
 export const WithActionLight: Story = { ...WithAction, globals: { theme: 'light' } }

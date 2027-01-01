@@ -33,6 +33,16 @@ describe('commandName: the rule and the overrides', () => {
   })
 })
 
+describe('commandName: the session tools', () => {
+  it.each([
+    ['list_sessions', 'list'],
+    ['ask_session', 'ask'],
+    ['message_session', 'message'],
+  ])('puts %s under the session group', (tool, verb) => {
+    expect(commandName(tool)).toEqual({ group: 'session', verb })
+  })
+})
+
 describe('commandName: the environment tools', () => {
   it.each([
     ['env_status', 'status'],

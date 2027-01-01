@@ -1,5 +1,6 @@
 import { dispatchChannel } from '@terminator/extension-sdk'
 import type {
+  AgentToolContribution,
   ChannelSpec,
   CommandContext,
   CommandContribution,
@@ -16,7 +17,6 @@ import type {
   RegisterHandlerOptions,
   SettingScope,
   ShellExecOptions,
-  ToastType,
   TrackerConnection,
   TrackerId,
   TrackerStateOption,
@@ -34,6 +34,19 @@ import type { Via } from '../../../core-shared/src/schemas/usage.schema.js'
 /** Outcome of running a command by id: what its handler returned, or a `reason` such as
  * 'not-registered' or 'invalid-args: …'. */
 export type CommandRunResult = { ok: true; result?: unknown } | { ok: false; reason: string }
+
+/** A command in main's registry. Its `args` schema stays in the extension host, so the JSON Schema
+ * of an agent tool's input comes beside it. */
+interface RegisteredCommand extends CommandContribution {
+  agentToolInput?: Record<string, unknown>
+}
+
+/** A running command that its extension declared as an agent tool. */
+export interface AgentToolCommand extends Pick<CommandContribution, 'label' | 'destructive'> {
+  key: string
+  agentTool: AgentToolContribution
+  inputSchema: Record<string, unknown>
+}
 
 interface BridgeDeps {
   invokeRegistry: Map<string, import('../remote/ipc-registry.js').IpcRegistryEntry>
@@ -61,6 +74,7 @@ import {
   setExtensionNotificationSettingReader,
 } from '../notifications/notification-manager.js'
 import type { NotificationTarget } from '../notifications/notification-manager.js'
+import { openDestination, raiseAllWindows } from '../notifications/open-destination.js'
 import {
   extensionSettingsSnapshot,
   getExtensionSetting,
@@ -73,7 +87,7 @@ import { defaultShellFor } from '../terminal/default-shell.js'
 import { basename } from 'path'
 import { randomUUID } from 'crypto'
 import { makeLogger } from '../logger.js'
-import { focusWindow, revealWindow, newWindow } from '../background-mode.js'
+import { focusWindow, newWindow } from '../background-mode.js'
 import { announceWindowReadiness } from '../e2e-readiness.js'
 import { clearFeed, publishFeed, setActionHandler } from '../home/home-feed.js'
 
@@ -124,7 +138,7 @@ interface Registry {
   nativeMenuItems: Map<string, NativeMenuItemContribution>
   /** Maps panel ID → Electron menu item id for checkbox menu items registered by extensions. */
   panelMenuItemIds: Map<string, string>
-  commandContributions: Map<string, CommandContribution>
+  commandContributions: Map<string, RegisteredCommand>
   commandHandlers: Map<string, CommandHandler>
 }
 
@@ -242,6 +256,22 @@ export function listExtensionCommands(): Array<{
 /** A registered command, one that takes args included; null when no running extension has it. */
 export function findExtensionCommand(key: string): CommandContribution | null {
   return globalRegistry.commandContributions.get(key) ?? null
+}
+
+/** The running commands declared as agent tools, in the order they registered. */
+export function listAgentToolCommands(): AgentToolCommand[] {
+  return [...globalRegistry.commandContributions.entries()].flatMap(([key, command]) => {
+    const { label, destructive, agentTool, agentToolInput: inputSchema } = command
+    return agentTool && inputSchema ? [{ key, label, destructive, agentTool, inputSchema }] : []
+  })
+}
+
+const agentToolListeners = new Set<() => void>()
+
+/** Calls `listener` each time `listAgentToolCommands` changes, until the returned function runs. */
+export function onAgentToolCommandsChanged(listener: () => void): () => void {
+  agentToolListeners.add(listener)
+  return () => void agentToolListeners.delete(listener)
 }
 
 export function isExtensionCommandRegistered(key: string): boolean {
@@ -391,14 +421,6 @@ function exitOfSession(ptyManager: PtyManager, sessionId: string): Promise<Termi
 
 function focusedOrFirstWindow(): BrowserWindow | undefined {
   return BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
-}
-
-function raiseAllWindows(): void {
-  for (const win of BrowserWindow.getAllWindows()) {
-    if (win.isDestroyed()) continue
-    if (win.isMinimized()) win.restore()
-    revealWindow(win)
-  }
 }
 
 /** What every part of one extension's API is built from. */
@@ -670,12 +692,22 @@ function issueCreateApi(): Pick<IssuesApi, 'teams' | 'create' | 'supportsCreate'
   }
 }
 
+type ShowToastParams = Parameters<ExtensionAPI['notifications']['showToast']>
 type CreateNotificationOptions = Parameters<ExtensionAPI['notifications']['createNotification']>[0]
 
 function notificationsApi({ extensionId, disposable }: ApiContext): ExtensionAPI['notifications'] {
+  const openExtension = openDestination({ kind: 'extension', extensionId })
+  const openFrom = (onClick: (() => void) | undefined): (() => void) => {
+    if (!onClick) return openExtension
+    return () => {
+      raiseAllWindows()
+      onClick()
+    }
+  }
   return {
-    showToast(type: ToastType, message: string, key: string): void {
-      notificationManager.create({ type, title: message, source: extensionId, key })
+    showToast(...[type, message, key, onClick]: ShowToastParams): void {
+      const notification = { type, title: message, source: extensionId, key }
+      notificationManager.create({ ...notification, onClick: openFrom(onClick) })
     },
     createNotification(opts: CreateNotificationOptions): Disposable {
       const id = notificationManager.create({
@@ -685,7 +717,7 @@ function notificationsApi({ extensionId, disposable }: ApiContext): ExtensionAPI
         source: extensionId,
         key: opts.key,
         actions: opts.actions,
-        onClick: opts.onClick,
+        onClick: openFrom(opts.onClick),
       })
       return disposable(() => notificationManager.dismissNotification(id))
     },
@@ -740,20 +772,24 @@ function nativeMenuApi({ extensionId, disposable }: ApiContext): ExtensionAPI['n
 type CommandHandler = (ctx: CommandContext, args?: unknown) => unknown
 
 function commandsApi({ extensionId, deps, disposable }: ApiContext): ExtensionAPI['commands'] {
+  // Quick Actions re-reads the list: a backend that activates after the
+  // panel opened would otherwise stay missing from it.
+  const announceChange = (command: RegisteredCommand) => {
+    deps?.broadcastToWindows?.('extension:commands-changed', null)
+    if (command.agentTool) for (const listener of agentToolListeners) listener()
+  }
   return {
-    register(command: CommandContribution, handler): Disposable {
+    register(command: RegisteredCommand, handler): Disposable {
       const key = `${extensionId}.command.${command.id}`
       if (command.usage === undefined)
         declareUsage([{ id: key, label: command.label, kind: 'command', source: extensionId }])
       globalRegistry.commandContributions.set(key, command)
       globalRegistry.commandHandlers.set(key, handler as CommandHandler)
-      // Quick Actions re-reads the list: a backend that activates after the
-      // panel opened would otherwise stay missing from it.
-      deps?.broadcastToWindows?.('extension:commands-changed', null)
+      announceChange(command)
       return disposable(() => {
         globalRegistry.commandContributions.delete(key)
         globalRegistry.commandHandlers.delete(key)
-        deps?.broadcastToWindows?.('extension:commands-changed', null)
+        announceChange(command)
       })
     },
   }

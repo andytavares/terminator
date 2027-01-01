@@ -163,7 +163,7 @@ async function callCommand(
     if (confirmation === 'declined') throw new UsageError('Cancelled.')
   }
   const text = await callToolText(client, command.tool.name, args)
-  io.stdout.write(formatResult(text, { json: line.json }))
+  io.stdout.write(formatResult(text, { json: line.json, tool: command.tool.name }))
   return EXIT_SUCCESS
 }
 

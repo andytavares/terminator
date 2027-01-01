@@ -165,7 +165,7 @@ async function createThenOpen(
 
 // Broadcast to a running view, and set a pending request for one still loading;
 // otherwise a command run before the view mounts is dropped.
-function showOrder(api: ExtensionAPI, orderId: string): void {
+export function showOrder(api: ExtensionAPI, orderId: string): void {
   api.window.showSelf('main')
   api.window.broadcast('foundry:ui.open-order', { orderId })
   setPending({ kind: 'order', orderId })

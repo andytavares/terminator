@@ -5,7 +5,8 @@ export const McpCallerSchema = z.object({
   sessionId: z.string().nullable(),
   claudePid: z.number().int().positive(),
   projectDir: z.string(),
-  /** The Terminator terminal the session runs in; null outside one, or from an older relay. */
+  /** The Terminator session the caller runs in, a terminal or an agent tab; null outside one, or
+   * from an older relay. */
   terminalId: z.string().nullable().default(null),
 })
 
@@ -28,6 +29,8 @@ export interface McpToolDef {
 
 export interface ToolProvider {
   tools(): McpToolDef[]
+  /** For a provider whose tools come and go: calls `listener` on each change, until stopped. */
+  onChange?(listener: () => void): () => void
 }
 
 /** A destructive tool makes Claude Code ask on every call, over allow rules and in every mode

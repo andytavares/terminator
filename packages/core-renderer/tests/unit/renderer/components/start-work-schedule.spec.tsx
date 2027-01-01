@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
 import { useScheduledRuns } from '../../../../src/components/home/start-work-schedule'
+import { useHomeView } from '../../../../src/components/home/home-view'
+import { useExtensionRegistry } from '../../../../src/extensions/registry'
 import { useSessionStore } from '../../../../src/stores/session.store'
 import { useWorkspaceStore } from '../../../../src/stores/workspace.store'
 import { useToastStore } from '../../../../src/stores/toast.store'
@@ -170,5 +172,8 @@ describe('useScheduledRuns, a global scheduled run that fails', () => {
         'A scheduled run did not start. The agent could not be started.',
       ])
     )
+    useToastStore.getState().toasts[0].onClick?.()
+    expect(useExtensionRegistry.getState().activeGlobalTabId).toBe('core.home')
+    expect(useHomeView.getState().view).toBe('scheduled')
   })
 })

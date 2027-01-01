@@ -1,11 +1,14 @@
 import { useShallow } from 'zustand/react/shallow'
 import React, { useEffect } from 'react'
 import { Bell, Info, CheckCircle, AlertTriangle, CircleAlert, X, XCircle } from 'lucide-react'
-import { Button, RelativeTime } from '@terminator/extension-ui'
+import { Button } from '@terminator/extension-ui'
 import { useCloseOnEscape } from '../hooks/useCloseOnEscape'
 import { useNotificationStore, type Notification } from '../stores/notification.store'
 import { recordUse } from '../usage/record'
+import { useExtensionRegistry } from '../extensions/registry'
+import { openNotification } from '../lib/notifications'
 import { AskAlert, useOpenAsks } from './AlertAsks'
+import { AlertArrow, AlertText } from './AlertText'
 import { useNow } from './session/useNow'
 import type { DeskAsk } from '../home/core-asks'
 import './NotificationPanel.css'
@@ -47,15 +50,6 @@ function TypeIcon({ type }: { type: string }): React.JSX.Element {
   }
 }
 
-/**
- * The reserved action behind "take me to the thing this is about".
- *
- * A notification's author is the only thing that knows where that is, and a
- * function cannot cross IPC — so the destination lives in the main process as
- * a reserved callback and the row asks for it by name.
- */
-const OPEN_ACTION_ID = '__open__'
-
 /** What a row does: open what it is about, run one of its actions, or go away. */
 function useNotificationActions(notification: Notification, onNavigate: () => void) {
   const { dismiss, markRead, remove } = useNotificationStore(
@@ -65,22 +59,19 @@ function useNotificationActions(notification: Notification, onNavigate: () => vo
   // renderer) or a reserved callback in main (everything an extension raises).
   const canOpen = notification.onClick !== undefined || notification.clickable === true
 
-  function handleClick(): void {
-    if (!canOpen) return
+  function handleOpen(): void {
     recordUse('core.notifications.click')
     markRead(notification.id)
     onNavigate()
     if (notification.onClick) return notification.onClick()
-    void window.electronAPI.notifications.triggerAction(notification.id, OPEN_ACTION_ID)
+    openNotification(notification.id)
   }
 
-  function handleDismiss(e: React.MouseEvent): void {
-    e.stopPropagation()
+  function handleDismiss(): void {
     dismiss(notification.id)
   }
 
-  async function handleAction(e: React.MouseEvent, actionId: string): Promise<void> {
-    e.stopPropagation()
+  async function handleAction(actionId: string): Promise<void> {
     recordUse('core.notifications.action')
     // Acting on it settles it: approve a phase and the request to approve that
     // phase should not still be sitting in the list. Dropped whatever main
@@ -90,7 +81,7 @@ function useNotificationActions(notification: Notification, onNavigate: () => vo
     remove(notification.id)
     onNavigate()
   }
-  return { canOpen, handleClick, handleDismiss, handleAction }
+  return { handleOpen: canOpen ? handleOpen : undefined, handleDismiss, handleAction }
 }
 
 function NotificationItem({
@@ -102,23 +93,21 @@ function NotificationItem({
   needsYou: boolean
   onNavigate: () => void
 }): React.JSX.Element {
-  const { canOpen, handleClick, handleDismiss, handleAction } = useNotificationActions(
+  const { handleOpen, handleDismiss, handleAction } = useNotificationActions(
     notification,
     onNavigate
   )
   return (
-    <li
-      className={`notif-item${notification.read ? '' : ' notif-item--unread'}${canOpen ? ' notif-item--clickable' : ''}`}
-      onClick={handleClick}
-    >
+    <li className={`notif-item${notification.read ? '' : ' notif-item--unread'}`}>
       {needsYou ? <NeedsYouIcon /> : <TypeIcon type={notification.type} />}
-      <NotificationBody notification={notification} onAction={handleAction} />
+      <NotificationBody notification={notification} onOpen={handleOpen} onAction={handleAction} />
       <DismissButton onDismiss={handleDismiss} />
+      {handleOpen && <AlertArrow />}
     </li>
   )
 }
 
-function DismissButton({ onDismiss }: { onDismiss: (e: React.MouseEvent) => void }) {
+function DismissButton({ onDismiss }: { onDismiss: () => void }) {
   return (
     <button
       className="notif-item__dismiss"
@@ -131,25 +120,31 @@ function DismissButton({ onDismiss }: { onDismiss: (e: React.MouseEvent) => void
   )
 }
 
+/** The display name of the extension that raised it; core's own alerts name no source. */
+function useSourceName(source: string | undefined): string | undefined {
+  const name = useExtensionRegistry((s) => s.extensionNames.get(source ?? ''))
+  return source === 'core' ? undefined : (name ?? source)
+}
+
 function NotificationBody({
   notification,
+  onOpen,
   onAction,
 }: {
   notification: Notification
-  onAction: (e: React.MouseEvent, actionId: string) => Promise<void>
+  onOpen: (() => void) | undefined
+  onAction: (actionId: string) => Promise<void>
 }): React.JSX.Element {
+  const source = useSourceName(notification.source)
   return (
     <div className="notif-item__body">
-      <div className="notif-item__title">{notification.title}</div>
-      {notification.message && <div className="notif-item__message">{notification.message}</div>}
-      <div className="notif-item__meta">
-        <span className="notif-item__time">
-          <RelativeTime value={notification.timestamp} />
-        </span>
-        {notification.source && notification.source !== 'core' && (
-          <span className="notif-item__source">{notification.source}</span>
-        )}
-      </div>
+      <AlertText
+        title={notification.title}
+        message={notification.message}
+        at={notification.timestamp}
+        source={source}
+        onOpen={onOpen}
+      />
       {notification.actions && notification.actions.length > 0 && (
         <NotificationActions actions={notification.actions} onAction={onAction} />
       )}
@@ -162,7 +157,7 @@ function NotificationActions({
   onAction,
 }: {
   actions: NonNullable<Notification['actions']>
-  onAction: (e: React.MouseEvent, actionId: string) => Promise<void>
+  onAction: (actionId: string) => Promise<void>
 }): React.JSX.Element {
   return (
     <div className="notif-item__actions">
@@ -171,7 +166,7 @@ function NotificationActions({
           key={action.id}
           size="sm"
           variant="secondary"
-          onClick={(e) => void onAction(e, action.id)}
+          onClick={() => void onAction(action.id)}
         >
           {action.label}
         </Button>

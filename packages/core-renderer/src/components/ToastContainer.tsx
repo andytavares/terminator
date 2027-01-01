@@ -19,11 +19,12 @@ export function ToastContainer(): JSX.Element | null {
   return (
     <ToastRegion
       // The store expires each toast itself, so the region keeps no timer of its own.
-      toasts={toasts.map(({ id, message, type, action }) => ({
+      toasts={toasts.map(({ id, message, type, action, onClick }) => ({
         id,
         message,
         tone: type,
         duration: 0,
+        onOpen: onClick,
         action: action ?? reportAction(type, message),
       }))}
       onDismiss={removeToast}

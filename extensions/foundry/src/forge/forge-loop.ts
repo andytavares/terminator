@@ -40,6 +40,7 @@ import { orderDir } from '../data-root.js'
 import type { ForgeChannels } from '../ipc/forge-channels.js'
 import type { RunChannels } from '../ipc/run-channels.js'
 import type { ActivationContext } from '../ipc/register.js'
+import { showOrder } from '../ipc/ui-registration.js'
 import { resolveSources } from '../workspace-root.js'
 import { orderStoreAt } from '../state/live-index.js'
 import { intakeAt, setIntake } from './intake-state.js'
@@ -258,7 +259,8 @@ function sayNotStarted(api: ExtensionAPI, order: WorkOrder, reason: string): voi
   api.notifications.showToast(
     'warning',
     `${order.title}: Claude could not start the architect: ${reason}`,
-    `foundry.converge.not-started.${order.id}`
+    `foundry.converge.not-started.${order.id}`,
+    () => showOrder(api, order.id)
   )
 }
 
@@ -268,7 +270,8 @@ function sayPlanRefused(api: ExtensionAPI, order: WorkOrder): void {
   api.notifications.showToast(
     'warning',
     `${order.title}: the architect's plan was refused and nothing changed.`,
-    `foundry.converge.refused.${order.id}`
+    `foundry.converge.refused.${order.id}`,
+    () => showOrder(api, order.id)
   )
 }
 
@@ -497,7 +500,8 @@ async function reviewExhausted(forge: Forge, { root, order: updated }: ReviewAt)
   forge.api.notifications.showToast(
     'warning',
     `${updated.title}: the red team still has ${findings} after ${MAX_REVIEW_ROUNDS} rounds — it needs you.`,
-    `foundry.review.exhausted.${updated.id}`
+    `foundry.review.exhausted.${updated.id}`,
+    () => showOrder(forge.api, updated.id)
   )
 }
 
@@ -540,13 +544,15 @@ function releaseDepsFor(forge: Forge, root: string): ReleaseDeps {
       api.notifications.showToast(
         'info',
         `${o.title} is ready to hand off.`,
-        `foundry.review.ready.${o.id}`
+        `foundry.review.ready.${o.id}`,
+        () => showOrder(api, o.id)
       ),
     sayRestarted: (o) =>
       api.notifications.showToast(
         'info',
         `${o.title} was amended and is running again.`,
-        `foundry.release.restarted.${o.id}`
+        `foundry.release.restarted.${o.id}`,
+        () => showOrder(api, o.id)
       ),
   }
 }
@@ -590,7 +596,8 @@ async function refuseRestart(
   api.notifications.showToast(
     'warning',
     `${o.title} did not restart: ${reason}`,
-    `foundry.release.refused.${o.id}`
+    `foundry.release.refused.${o.id}`,
+    () => showOrder(api, o.id)
   )
 }
 

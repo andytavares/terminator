@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { useExtensionRegistry } from '../extensions/registry'
+import { useExtensionRegistry, type ExtensionRegistry } from '../extensions/registry'
 import { readStoredJson, writeStoredJson } from '../home/local-storage'
 import type { SurfaceRegistration } from '../quick-actions/surface-actions'
 
@@ -64,8 +64,33 @@ export function usePanelsAroundProjectTabs(
   }, [activeProjectTabId])
 }
 
+type SurfaceMaps = Pick<
+  ExtensionRegistry,
+  'globalTabs' | 'workspaceTabs' | 'projectTabs' | 'sidebarPanels'
+>
+
 /** Every non-core surface an extension registered, generic over the four registration kinds —
  * core never names an extension (Constitution II). */
+export function surfacesIn(registered: SurfaceMaps): SurfaceRegistration[] {
+  const toSurface =
+    (kind: SurfaceRegistration['kind'], fallbackView: string) =>
+    (r: { id: string; view?: string; label: string }): SurfaceRegistration => ({
+      extensionId: r.id,
+      view: r.view ?? fallbackView,
+      label: r.label,
+      kind,
+    })
+  return [
+    ...[...registered.globalTabs.values()]
+      .filter((t) => !t.id.startsWith('core.'))
+      .map(toSurface('global', 'main')),
+    ...[...registered.workspaceTabs.values()].map(toSurface('workspace', 'workspace')),
+    ...[...registered.projectTabs.values()].map(toSurface('project', 'project')),
+    ...[...registered.sidebarPanels.values()].map(toSurface('sidebar', 'sidebar')),
+  ]
+}
+
+/** `surfacesIn` the registry, kept up to date. */
 export function useSurfaces(): SurfaceRegistration[] {
   const { globalTabs, workspaceTabs, projectTabs, sidebarPanels } = useExtensionRegistry(
     useShallow((s) => ({
@@ -75,33 +100,17 @@ export function useSurfaces(): SurfaceRegistration[] {
       sidebarPanels: s.sidebarPanels,
     }))
   )
-  return useMemo(() => {
-    const toSurface =
-      (kind: SurfaceRegistration['kind'], fallbackView: string) =>
-      (r: { id: string; view?: string; label: string }): SurfaceRegistration => ({
-        extensionId: r.id,
-        view: r.view ?? fallbackView,
-        label: r.label,
-        kind,
-      })
-    return [
-      ...[...globalTabs.values()]
-        .filter((t) => !t.id.startsWith('core.'))
-        .map(toSurface('global', 'main')),
-      ...[...workspaceTabs.values()].map(toSurface('workspace', 'workspace')),
-      ...[...projectTabs.values()].map(toSurface('project', 'project')),
-      ...[...sidebarPanels.values()].map(toSurface('sidebar', 'sidebar')),
-    ]
-  }, [globalTabs, workspaceTabs, projectTabs, sidebarPanels])
+  return useMemo(
+    () => surfacesIn({ globalTabs, workspaceTabs, projectTabs, sidebarPanels }),
+    [globalTabs, workspaceTabs, projectTabs, sidebarPanels]
+  )
 }
 
 /** Brings a surface up: a tab becomes the active one, a panel opens. */
-export function useShowSurface(): (toSurface: SurfaceRegistration) => void {
-  return useCallback((toSurface: SurfaceRegistration) => {
-    const registry = useExtensionRegistry.getState()
-    if (toSurface.kind === 'global') registry.setActiveGlobalTab(toSurface.extensionId)
-    else if (toSurface.kind === 'workspace') registry.setActiveWorkspaceTab(toSurface.extensionId)
-    else if (toSurface.kind === 'project') registry.setActiveProjectTab(toSurface.extensionId)
-    else ensureOpen(toSurface.extensionId)
-  }, [])
+export function showSurface(toSurface: SurfaceRegistration): void {
+  const registry = useExtensionRegistry.getState()
+  if (toSurface.kind === 'global') registry.setActiveGlobalTab(toSurface.extensionId)
+  else if (toSurface.kind === 'workspace') registry.setActiveWorkspaceTab(toSurface.extensionId)
+  else if (toSurface.kind === 'project') registry.setActiveProjectTab(toSurface.extensionId)
+  else ensureOpen(toSurface.extensionId)
 }

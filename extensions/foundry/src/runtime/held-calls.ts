@@ -34,7 +34,12 @@ export function notifyPerson(api: ExtensionAPI, notice: Notice): Disposable | nu
         onClick,
       })
     case 'indicator':
-      api.notifications.showToast('warning', message, `foundry.${event.kind}.${event.sessionId}`)
+      api.notifications.showToast(
+        'warning',
+        message,
+        `foundry.${event.kind}.${event.sessionId}`,
+        onClick
+      )
       return null
   }
 }

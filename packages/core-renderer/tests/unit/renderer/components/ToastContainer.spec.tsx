@@ -60,6 +60,18 @@ describe('ToastContainer — action', () => {
   })
 })
 
+describe('ToastContainer — a toast that leads somewhere', () => {
+  it('opens what the toast is about and takes the toast away', async () => {
+    const user = userEvent.setup()
+    const onClick = vi.fn()
+    withToasts([{ id: '8', type: 'info', message: 'Terminal 1 needs attention', onClick }])
+    render(<ToastContainer />)
+    await user.click(screen.getByRole('button', { name: 'Terminal 1 needs attention' }))
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(useToastStore.getState().toasts).toEqual([])
+  })
+})
+
 describe('ToastContainer — leaves expiry to the store', () => {
   // The store already expires a toast; a second timer in the region would
   // remove it early and twice.

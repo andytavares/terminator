@@ -1,12 +1,23 @@
 import { create } from 'zustand'
 
-export type VaultView = 'daily' | 'inbox' | 'projects' | 'areas' | 'archive'
+import type { ArchiveTab, IndexedTask, VaultPlace, VaultView } from '../vault/types'
+
+export type { VaultView }
+
+/** The task in the detail panel, and the view it was opened in. */
+interface SelectedTask {
+  task: IndexedTask
+  view: VaultView
+}
 
 interface VaultNavStore {
   activeView: VaultView
   selectedAreaName: string | null
   selectedProjectName: string | null
-  pendingTaskId: string | null
+  archiveTab: ArchiveTab
+  selected: SelectedTask | null
+  /** Counts the navigations, so a view already open starts over at the new place. */
+  arrivals: number
   viewingDate: string | null
   showCaptureModal: boolean
   skipNextVisibilityReset: boolean
@@ -15,16 +26,30 @@ interface VaultNavStore {
   setViewingDate: (date: string | null) => void
   navToArea: (name: string) => void
   navToProject: (name: string) => void
-  navigateToTask: (taskId: string, date?: string) => void
-  clearPendingTask: () => void
+  navigateTo: (place: VaultPlace) => void
+  selectTask: (task: IndexedTask | null) => void
   setSkipNextVisibilityReset: (v: boolean) => void
+}
+
+/** What the vault shows at a place; what the place leaves out is cleared. */
+function shownAt({ view, date, area, project, archiveTab, task }: VaultPlace) {
+  return {
+    activeView: view,
+    viewingDate: date ?? null,
+    selectedAreaName: area ?? null,
+    selectedProjectName: project ?? null,
+    archiveTab: archiveTab ?? ('tasks' as const),
+    selected: task ? { task, view } : null,
+  }
 }
 
 export const useVaultNavStore = create<VaultNavStore>((set) => ({
   activeView: 'daily',
   selectedAreaName: null,
   selectedProjectName: null,
-  pendingTaskId: null,
+  archiveTab: 'tasks',
+  selected: null,
+  arrivals: 0,
   viewingDate: null,
   showCaptureModal: false,
   skipNextVisibilityReset: false,
@@ -41,10 +66,10 @@ export const useVaultNavStore = create<VaultNavStore>((set) => ({
   navToProject: (name: string) =>
     set({ activeView: 'projects', selectedProjectName: name, selectedAreaName: null }),
 
-  navigateToTask: (taskId: string, date?: string) =>
-    set({ activeView: 'daily', pendingTaskId: taskId, viewingDate: date ?? null }),
+  navigateTo: (place: VaultPlace) => set((s) => ({ ...shownAt(place), arrivals: s.arrivals + 1 })),
 
-  clearPendingTask: () => set({ pendingTaskId: null }),
+  selectTask: (task: IndexedTask | null) =>
+    set((s) => ({ selected: task && { task, view: s.activeView } })),
 
   setSkipNextVisibilityReset: (v: boolean) => set({ skipNextVisibilityReset: v }),
 }))

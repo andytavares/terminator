@@ -1,4 +1,5 @@
 import { useSessionStore, type NewSessionRequest } from '../stores/session.store'
+import { useSettingsStore } from '../stores/settings.store'
 import { useWorkspaceStore } from '../stores/workspace.store'
 import { TerminalInstance } from '../components/terminal/TerminalSession'
 import { dispatchNotification } from '../lib/notifications'
@@ -13,6 +14,19 @@ import type { ChoicePrompt, PaneSplitDirection } from '../../../core-shared/src/
 // view object that emits activity events; only this module translates them
 // into store state and notifications.
 
+const lastBellAlertAt = new Map<string, number>()
+
+/** Returns whether the session's bell may alert now; a terminal that keeps ringing alerts once per
+ * interval of the settings. */
+function claimBellAlert(sessionId: string): boolean {
+  const { bellIntervalSeconds } = useSettingsStore.getState().resolveSettings().notifications
+  const at = Date.now()
+  const last = lastBellAlertAt.get(sessionId)
+  if (last !== undefined && at - last < bellIntervalSeconds * 1000) return false
+  lastBellAlertAt.set(sessionId, at)
+  return true
+}
+
 function handleBell(sessionId: string): void {
   const sessionStore = useSessionStore.getState()
   const session = sessionStore.sessions.get(sessionId)
@@ -21,12 +35,13 @@ function handleBell(sessionId: string): void {
   const isActiveProject = useWorkspaceStore.getState().activeProjectId === session.projectId
   if (isActiveSession && isActiveProject) return
   sessionStore.incrementBellCount(sessionId)
+  if (!claimBellAlert(sessionId)) return
   dispatchNotification({
     type: 'info',
     title: 'Terminator',
     message: `${session.tabTitle} needs attention`,
     key: 'terminalBell',
-    sessionId,
+    destination: { kind: 'session', sessionId },
   })
 }
 
@@ -58,6 +73,7 @@ function forgetTerminal(sessionId: string): void {
   clearPendingIdle(sessionId)
   promptMissedSince.delete(sessionId)
   lastStampedAt.delete(sessionId)
+  lastBellAlertAt.delete(sessionId)
   forgetActivity(sessionId)
 }
 
@@ -180,6 +196,7 @@ function reportStartFailure(error: unknown): void {
     title: 'Could not open a terminal',
     message: error instanceof Error ? error.message : String(error),
     key: 'terminalStartFailed',
+    destination: { kind: 'home' },
   })
 }
 

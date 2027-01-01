@@ -106,8 +106,45 @@
   background: var(--tm-bg-card-hover);
 }
 
-.notif-item--clickable {
+/* The words of a row that leads somewhere. Their button covers the whole row. */
+.notif-item__open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
+}
+
+.notif-item__open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.notif-item__open:focus-visible {
+  outline: none;
+}
+
+.notif-item__open:focus-visible::after {
+  outline: 2px solid var(--tm-text-primary);
+  outline-offset: -2px;
+  border-radius: var(--tm-radius-sm);
+}
+
+.notif-item__arrow {
+  flex-shrink: 0;
+  align-self: center;
+  width: 14px;
+  height: 14px;
+  margin-right: var(--tm-space-2);
+  color: var(--tm-text-muted);
+}
+
+.notif-item:hover .notif-item__arrow {
+  color: var(--tm-text-primary);
 }
 
 .notif-item__type-icon {
@@ -122,6 +159,7 @@
 }
 
 .notif-item__title {
+  display: block;
   font-size: var(--tm-font-size-sm);
   color: var(--tm-text-primary);
   font-weight: var(--tm-font-weight-medium);
@@ -130,6 +168,7 @@
 }
 
 .notif-item__message {
+  display: block;
   font-size: var(--tm-font-size-xs);
   color: var(--tm-text-secondary);
   margin-top: 2px;
@@ -158,6 +197,10 @@
 }
 
 .notif-item__actions {
+  /* Above the button that covers the row. */
+  position: relative;
+  z-index: 1;
+  width: fit-content;
   display: flex;
   gap: 6px;
   margin-top: 6px;
@@ -165,9 +208,9 @@
 }
 
 .notif-item__dismiss {
-  position: absolute;
-  top: 8px;
-  right: 8px;
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
   opacity: 0;
   transition:
     opacity 0.1s,
@@ -175,7 +218,8 @@
     color 0.1s;
 }
 
-.notif-item:hover .notif-item__dismiss {
+.notif-item:hover .notif-item__dismiss,
+.notif-item__dismiss:focus-visible {
   opacity: 0.6;
 }
 

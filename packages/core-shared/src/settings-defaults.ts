@@ -18,7 +18,11 @@ export function defaultGlobalSettings(defaultShell: string): GlobalSettings {
     },
     sidebar: { staleAfterMs: 2 * 60 * 60 * 1000 },
     sessions: { deleteClosedAfterHours: 24 },
-    notifications: { defaultTargets: ['system', 'center', 'toast'], overrides: {} },
+    notifications: {
+      defaultTargets: ['system', 'center', 'toast'],
+      overrides: {},
+      bellIntervalSeconds: 30,
+    },
     quickActions: { pins: [], usage: [], directUse: [], custom: [] },
     agents: { default: 'claude', custom: [] },
     environments: EnvironmentsSettingsSchema.parse({}),

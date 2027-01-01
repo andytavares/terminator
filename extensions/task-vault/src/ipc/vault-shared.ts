@@ -132,21 +132,37 @@ async function findOrCreateProject(db: ExtensionDB, project: NewProjectRef): Pro
   return id
 }
 
-/** The @project and #area a task names, as extracted from its text. */
+/** The name as it is stored when one matches exactly, or the display name a new one gets. */
+async function storedName(
+  db: ExtensionDB,
+  table: 'areas' | 'projects',
+  name: string
+): Promise<string> {
+  const stored = await db.get<{ id: string }>(`SELECT id FROM ${table} WHERE name=?`, [name])
+  return stored ? name : toDisplayName(name)
+}
+
+/** The project and area a task names, as its tags or an agent give them. */
 export interface TagRefs {
   project?: string
   area?: string
 }
 
-/** Resolves a task's @project and #area to ids, creating any that do not exist yet. */
+/** Resolves a task's project and area to ids, creating any that do not exist yet. */
 export async function resolveProjectAndAreaIds(
   db: ExtensionDB,
   refs: TagRefs,
   now: string
 ): Promise<{ projectId: string | null; areaId: string | null }> {
-  const areaId = refs.area ? await findOrCreateArea(db, toDisplayName(refs.area), now) : null
+  const areaId = refs.area
+    ? await findOrCreateArea(db, await storedName(db, 'areas', refs.area), now)
+    : null
   const projectId = refs.project
-    ? await findOrCreateProject(db, { name: toDisplayName(refs.project), areaId, now })
+    ? await findOrCreateProject(db, {
+        name: await storedName(db, 'projects', refs.project),
+        areaId,
+        now,
+      })
     : null
   return { projectId, areaId }
 }

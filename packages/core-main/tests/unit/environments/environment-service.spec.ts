@@ -311,7 +311,12 @@ describe('up failures', () => {
     expect(environment.reason).toContain('npm ERR! 404')
     expect(rig.calls).toContain(`runtime.down ${environmentName(WORKTREE)}`)
     expect(rig.calls).toContain(`gateway.detach ${environmentName(WORKTREE)}`)
-    expect(rig.notices).toEqual([expect.objectContaining({ type: 'error' })])
+    expect(rig.notices).toEqual([
+      expect.objectContaining({
+        type: 'error',
+        destination: { kind: 'environment', worktree: WORKTREE },
+      }),
+    ])
   })
 
   it('cleans up and records the failure when closing egress throws', async () => {
@@ -472,6 +477,7 @@ describe('blocked requests', () => {
       `environments.blocked.${name}.evil.example.com`,
       `environments.blocked.${name}.other.example.com`,
     ])
+    expect(rig.notices[0].destination).toEqual({ kind: 'environment', worktree: WORKTREE })
   })
 
   it('ignores events of an environment it does not know', async () => {

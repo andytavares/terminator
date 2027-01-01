@@ -32,13 +32,14 @@ function mapFunctions(value: unknown, replace: (fn: Callback) => unknown): unkno
 /** The extension host's side: the callbacks it holds, by id. */
 export class CallbackRegistry {
   private readonly callbacks = new Map<number, Callback>()
-  private nextId = 1
+  /** Shared, so a callback main kept from before a reload never names one made after it. */
+  private static nextId = 1
 
   /** The params with each function swapped for a marker, and the ids that were minted. */
   marshal(params: unknown[]): { params: unknown[]; ids: number[] } {
     const ids: number[] = []
     const marshalled = mapFunctions(params, (callback) => {
-      const id = this.nextId++
+      const id = CallbackRegistry.nextId++
       this.callbacks.set(id, callback)
       ids.push(id)
       return { $callback: id } satisfies CallbackMarker

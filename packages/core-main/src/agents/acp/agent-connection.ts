@@ -74,6 +74,9 @@ export function connectClient(client: AgentClient, stream: Stream): AgentCalls {
     initialize: (params) => agent.request(methods.agent.initialize, params),
     newSession: (params) => agent.request(methods.agent.session.new, params),
     loadSession: (params) => agent.request(methods.agent.session.load, params),
+    forkSession: (params) => agent.request(methods.agent.session.fork, params),
+    resumeSession: (params) => agent.request(methods.agent.session.resume, params),
+    deleteSession: (params) => agent.request(methods.agent.session.delete, params),
     setSessionMode: (params) => agent.request(methods.agent.session.setMode, params),
     setSessionConfigOption: (params) =>
       agent.request(methods.agent.session.setConfigOption, params),

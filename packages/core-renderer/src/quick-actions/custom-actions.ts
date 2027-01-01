@@ -1,6 +1,6 @@
 import type { AgentState, CustomAction } from '../../../core-shared/src/types'
 import { expandVariables, type VarName } from './variables'
-import { pastedLine } from '../terminal/typed-input'
+import { pastedLine } from '../../../core-shared/src/pasted-line'
 
 export interface CustomRunEnv {
   focused: {

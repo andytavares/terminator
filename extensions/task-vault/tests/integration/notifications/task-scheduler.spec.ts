@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type { ExtensionAPI, ExtensionDB } from '@terminator/extension-sdk'
 import { isPending, unfinishedWork } from '../../../../../packages/test-support/src/pending'
 import { partialFake } from '../../../../../packages/test-support/src/fakes'
+import { eventually } from '../../../../../packages/test-support/src/eventually'
 import { createVaultDb, seedTask, selectTaskRow } from '../../support/vault-db'
 import {
   setSchedulerTick,
@@ -20,8 +21,12 @@ function makeApi(alertTime?: string) {
     notifications: partialFake<ExtensionAPI['notifications']>({
       createNotification: vi.fn(() => ({ dispose: vi.fn() })),
     }),
-    // Clicking a notification navigates, and navigating is these two.
-    window: partialFake<ExtensionAPI['window']>({ focusSelf: vi.fn(), broadcast: vi.fn() }),
+    db,
+    window: partialFake<ExtensionAPI['window']>({
+      raise: vi.fn(),
+      focusSelf: vi.fn(),
+      broadcast: vi.fn(),
+    }),
   })
 }
 
@@ -411,14 +416,11 @@ async function takesYouToTheDueTaskThrough() {
 
   expect(notification.actions).toBeUndefined()
   notification.onClick?.()
-  expect(api.window.focusSelf).toHaveBeenCalled()
-  expect(api.window.broadcast).toHaveBeenCalledWith(
-    'extension:activate-global-tab',
-    'terminator.task-vault'
-  )
-  expect(api.window.broadcast).toHaveBeenCalledWith(
-    'task-vault:navigate',
-    expect.objectContaining({ taskId: 't-action' })
+  await eventually(() =>
+    expect(api.window.broadcast).toHaveBeenCalledWith(
+      'task-vault:navigate',
+      expect.objectContaining({ view: 'inbox', task: expect.objectContaining({ id: 't-action' }) })
+    )
   )
 }
 
@@ -428,6 +430,7 @@ async function takesYouToTheBlockedTaskOn() {
   await seedTask(db, {
     id: 'b-inapp',
     status: 'blocked',
+    source: 'daily',
     sourceRef: '2026-05-21',
     updatedAt: new Date('2026-05-26T08:00:00').toISOString(),
     metadata: JSON.stringify({ blocked_check_interval: '1-hour' }),
@@ -436,9 +439,14 @@ async function takesYouToTheBlockedTaskOn() {
   await runScheduler(api)
   firstNotification(api).onClick?.()
 
-  expect(api.window.broadcast).toHaveBeenCalledWith(
-    'task-vault:navigate',
-    expect.objectContaining({ taskId: 'b-inapp', date: '2026-05-21' })
+  await eventually(() =>
+    expect(api.window.broadcast).toHaveBeenCalledWith(
+      'task-vault:navigate',
+      expect.objectContaining({
+        date: '2026-05-21',
+        task: expect.objectContaining({ id: 'b-inapp' }),
+      })
+    )
   )
 }
 

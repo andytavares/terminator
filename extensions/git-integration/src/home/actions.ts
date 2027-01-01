@@ -1,6 +1,6 @@
 import type { ExtensionAPI } from '@terminator/extension-sdk'
 import type { DashboardPR } from '../schemas/pr-review.schema.js'
-import { openPrReviewWindow } from '../review-command.js'
+import { openPullRequestReview } from '../review-command.js'
 import { projectForCheckout } from '../review/terminal-project.js'
 import { runGit } from '../shell/run-git.js'
 import { pullRequestId, reviewTarget, type FixAgents } from './feed.js'
@@ -29,8 +29,7 @@ export function worktreeOfBranch(porcelain: string, branch: string): string | un
 }
 
 function openReviewWindowFor(api: ExtensionAPI, pr: DashboardPR): void {
-  const { repoRoot, number } = reviewTarget(pr)
-  openPrReviewWindow(api, { repoRoot, prNumber: String(number) })
+  openPullRequestReview(api, reviewTarget(pr))
 }
 
 const RUN_ID = /\/actions\/runs\/(\d+)/
@@ -50,24 +49,30 @@ async function openLog({ api, storage }: ActionDeps, pr: DashboardPR): Promise<v
 /** The agent tabs this extension started, by pull request URL; an ended tab is dropped. */
 type AgentTabs = Map<string, string>
 
-/** The folder to open an agent tab in, and its title. */
+/** The folder to open an agent tab in, and the pull request it fixes. */
 interface AgentLaunch {
   folder: string
-  tabTitle: string
+  pr: DashboardPR
 }
 
 /** Logs why nothing was sent, and tells the user: a click must never end in silence. */
-function sendFailed(api: ExtensionAPI, reason: string): undefined {
+function sendFailed(api: ExtensionAPI, pr: DashboardPR, reason: string): undefined {
   api.log.warn(`home: ${reason}; nothing sent to an agent`)
-  api.notifications.showToast('error', `Not sent to an agent: ${reason}.`, 'sendToAgentFailed')
+  api.notifications.showToast(
+    'error',
+    `Not sent to an agent: ${reason}.`,
+    'sendToAgentFailed',
+    () => openReviewWindowFor(api, pr)
+  )
   return undefined
 }
 
-async function startAgentIn(api: ExtensionAPI, { folder, tabTitle }: AgentLaunch) {
+async function startAgentIn(api: ExtensionAPI, { folder, pr }: AgentLaunch) {
   const projectId = projectForCheckout(api.workspace, folder)
-  if (!projectId) return sendFailed(api, `no workspace project holds ${folder}`)
-  const started = await api.agents.start({ cwd: folder, tab: { projectId, title: tabTitle } })
-  if (!started) return sendFailed(api, `the agent did not start in ${folder}`)
+  if (!projectId) return sendFailed(api, pr, `no workspace project holds ${folder}`)
+  const title = `Fix checks #${pr.number}`
+  const started = await api.agents.start({ cwd: folder, tab: { projectId, title } })
+  if (!started) return sendFailed(api, pr, `the agent did not start in ${folder}`)
   return started.sessionId
 }
 
@@ -102,12 +107,10 @@ async function fixBriefOf(pr: DashboardPR): Promise<FixBrief | undefined> {
 async function sendToAgent(deps: RunDeps, pr: DashboardPR): Promise<void> {
   const { api, agentTabs } = deps
   const brief = await fixBriefOf(pr)
-  if (!brief) return sendFailed(api, `${pr.repo} has no local checkout`)
+  if (!brief) return sendFailed(api, pr, `${pr.repo} has no local checkout`)
   const { folder, message } = brief
   const key = pr.url
-  const sessionId =
-    agentTabs.get(key) ??
-    (await startAgentIn(api, { folder, tabTitle: `Fix checks #${pr.number}` }))
+  const sessionId = agentTabs.get(key) ?? (await startAgentIn(api, { folder, pr }))
   if (!sessionId) return
   if (!agentTabs.has(key)) {
     agentTabs.set(key, sessionId)

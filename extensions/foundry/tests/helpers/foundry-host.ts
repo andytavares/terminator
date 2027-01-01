@@ -295,6 +295,19 @@ export async function untilToastShown(host: FoundryHost, message: string): Promi
   await eventually(() => expect(toastsShown(host)).toContain(message))
 }
 
+/** Clicks the toast whose message matches, as the app does when the operator does. */
+export function clickToast(host: FoundryHost, message: string | RegExp): void {
+  const shown = host.showToast.mock.calls.find((call) => (call[1] as string).match(message))
+  const onClick = shown?.[3] as (() => void) | undefined
+  expect(onClick, `a click target on the toast "${message}"`).toBeTypeOf('function')
+  onClick?.()
+}
+
+/** That the host was last asked to open `orderId` in the Forge. */
+export function expectOrderOpened(host: FoundryHost, orderId: string): void {
+  expect(host.broadcast).toHaveBeenLastCalledWith('foundry:ui.open-order', { orderId })
+}
+
 /** A fresh temporary directory under the OS temp directory. */
 export function temporaryDirectory(prefix: string): string {
   return makeTempDir(`${prefix}-`)

@@ -22,6 +22,7 @@ import {
 } from '../../../../src/home/core-asks'
 import { useHomeFeedStore } from '../../../../src/stores/home-feed.store'
 import { useToastStore } from '../../../../src/stores/toast.store'
+import { useSettingsPanel } from '../../../../src/stores/settings-panel.store'
 import { useSessionStore } from '../../../../src/stores/session.store'
 
 const HOUR = 3_600_000
@@ -177,6 +178,8 @@ describe('openAsk — nothing to run it', () => {
     expect(useToastStore.getState().toasts.map((t) => t.message)).toContain(
       'Could not open this: the extension that sent it is not running.'
     )
+    useToastStore.getState().toasts.at(-1)?.onClick?.()
+    expect(useSettingsPanel.getState().section).toBe('extensions')
   })
 })
 

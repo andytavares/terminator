@@ -9,6 +9,8 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 
 import {
+  clickToast,
+  expectOrderOpened,
   fakeHost,
   seededRepository,
   temporaryDirectory,
@@ -102,6 +104,8 @@ describe('an architect whose session never started', () => {
     await untilLedgerHas(dataDir, 'agent.not-started', DONT_ASK)
     await untilToastShown(host, `Make it red: Claude could not start the architect: ${DONT_ASK}`)
     await settleFoundryWork()
+    clickToast(host, 'could not start the architect')
+    expectOrderOpened(host, 'WO-1')
     const entries = await orderLedger(dataDir)
     expect(entries.filter((entry) => entry.action === 'agent.not-started')).toHaveLength(1)
     expect(entries.map((entry) => entry.action)).not.toContain('converge.refused')

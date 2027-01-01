@@ -294,7 +294,11 @@ function recurrenceEditTestsPart2() {
     await user.click(buttonNamed('Remove'))
     await eventually(() => expect(props.onRefresh).toHaveBeenCalled())
     expect(bridge.calls('task-vault:vault:clear-recurrence')).toEqual([{ taskId: 't1' }])
-    expect(lastNotice()).toEqual(['info', 'Recurrence removed: Write', 'recurrenceRemoved'])
+    expect(lastNotice()).toEqual([
+      'info',
+      'Recurrence removed: Write',
+      { key: 'recurrenceRemoved', taskId: 't1' },
+    ])
     expect(modal()).toBeNull()
   })
 }

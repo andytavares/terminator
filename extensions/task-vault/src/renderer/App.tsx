@@ -41,9 +41,7 @@ function usePushToasts(): void {
  * The vault's toasts, drawn by the shared component.
  *
  * The store keeps its own dismissal timer, so `duration: 0` tells the toast
- * not to run a second one — one owner for when a message disappears. The old
- * container this replaces printed ℹ ✓ ⚠ ✕ as text (Principle XII) and made
- * the whole toast a click target with nothing to say so.
+ * not to run a second one — one owner for when a message disappears.
  */
 function VaultToasts(): React.JSX.Element {
   const { toasts, removeToast } = useExtensionToastStore()
@@ -54,7 +52,7 @@ function VaultToasts(): React.JSX.Element {
         message: t.message,
         tone: t.type,
         duration: 0,
-        action: t.onClick ? { label: 'View', onSelect: t.onClick } : undefined,
+        onOpen: t.onClick,
       }))}
       onDismiss={removeToast}
     />

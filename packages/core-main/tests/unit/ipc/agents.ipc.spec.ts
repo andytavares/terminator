@@ -8,6 +8,7 @@ const service = vi.hoisted(() => ({
   start: vi.fn(),
   prompt: vi.fn(),
   steer: vi.fn(),
+  isLive: vi.fn(() => true),
   queueSet: vi.fn(),
   queueOf: vi.fn(() => ['waiting']),
   cancel: vi.fn(),
@@ -196,6 +197,18 @@ describe('agents steer, queue and images', () => {
     const images = [{ mimeType: 'image/png', data: 'aGk=' }]
     await invoke(channel, { sessionId: 's1', text: 'look', images })
     expect(service[method]).toHaveBeenCalledWith('s1', 'look', images)
+  })
+})
+
+describe('agents prompt and steer on a session that does not run', () => {
+  it.each(['agents:prompt', 'agents:steer'])('fails on %s and sends nothing', async (channel) => {
+    service.isLive.mockReturnValueOnce(false)
+    expect(await invoke(channel, { sessionId: 'terminal-1', text: 'hello' })).toEqual({
+      error: 'NOT_RUNNING',
+      message: 'No agent session with the id terminal-1 is running.',
+    })
+    expect(service.prompt).not.toHaveBeenCalled()
+    expect(service.steer).not.toHaveBeenCalled()
   })
 })
 

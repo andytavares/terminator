@@ -21,9 +21,10 @@ export interface HeldRegistration<Params extends unknown[]> {
 /** `ipc.registerHandler`: the channel, and whether a remote client may call it. */
 export type ChannelRegistration = HeldRegistration<[channel: string, remote: boolean]>
 
-/** `commands.register`: the command without its schema, and whether it takes args. */
+/** `commands.register`: the command without its schema, whether it takes args, and the JSON Schema
+ * of those args when the command is an agent tool. */
 export type CommandRegistration = HeldRegistration<
-  [command: CommandContribution, takesArgs: boolean]
+  [command: CommandContribution, takesArgs: boolean, agentToolInput?: Record<string, unknown>]
 >
 
 /** Main running one of an extension's commands in the extension host. */

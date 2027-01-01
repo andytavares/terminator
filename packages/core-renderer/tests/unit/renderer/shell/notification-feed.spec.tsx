@@ -1,10 +1,16 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook } from '@testing-library/react'
-import { useNotificationFeed } from '../../../../src/shell/main-events'
+import { useBridgeEvents, useNotificationFeed } from '../../../../src/shell/main-events'
 import { useToastStore } from '../../../../src/stores/toast.store'
 import { useNotificationStore } from '../../../../src/stores/notification.store'
 import { useShownExtensionViews } from '../../../../src/stores/shown-extension-views.store'
-import { installElectronApi, pushedEvent } from '../../../../../test-support/src/electron-api'
+import { useSettingsPanel } from '../../../../src/stores/settings-panel.store'
+import type { AlertDestination } from '../../../../../core-shared/src/schemas/alert-destination.schema'
+import {
+  bridgeEvents,
+  installElectronApi,
+  pushedEvent,
+} from '../../../../../test-support/src/electron-api'
 
 type Pushed = Parameters<Parameters<Window['electronAPI']['notifications']['onPush']>[0]>[0]
 
@@ -22,6 +28,10 @@ function pushedToast(source?: string): Pushed {
 
 let push: ReturnType<typeof pushedEvent<[Pushed]>>
 let removed: ReturnType<typeof pushedEvent<[string]>>
+let opened: ReturnType<typeof pushedEvent<[AlertDestination]>>
+let bridge: ReturnType<typeof bridgeEvents>
+const triggerAction = vi.fn<Window['electronAPI']['notifications']['triggerAction']>()
+const create = vi.fn<Window['electronAPI']['notifications']['create']>()
 
 beforeEach(() => {
   useToastStore.setState({ toasts: [] })
@@ -29,11 +39,18 @@ beforeEach(() => {
   useNotificationStore.setState({ notifications: [], unreadCount: 0 })
   push = pushedEvent<[Pushed]>()
   removed = pushedEvent<[string]>()
+  opened = pushedEvent<[AlertDestination]>()
+  bridge = bridgeEvents()
+  useSettingsPanel.setState({ section: null })
   installElectronApi({
+    extensionBridge: { on: bridge.on },
     notifications: {
       list: async () => [],
       onPush: push.addListener,
       onRemoved: removed.addListener,
+      onOpenDestination: opened.addListener,
+      triggerAction,
+      create,
     },
   })
   renderHook(() => useNotificationFeed())
@@ -68,5 +85,34 @@ describe('useNotificationFeed — a notification main takes back', () => {
     push.deliver({ ...pushedToast(undefined), targets: ['center'] })
     removed.deliver('n-1')
     expect(useNotificationStore.getState().notifications).toEqual([])
+  })
+})
+
+describe('useNotificationFeed — opening what a notification is about', () => {
+  it('asks main to open it when its toast is clicked', () => {
+    // Dismissed since: main answers with an error, and there is nothing left to do.
+    triggerAction.mockResolvedValue({ error: 'UNKNOWN_NOTIFICATION' })
+    push.deliver({ ...pushedToast(undefined), clickable: true })
+    useToastStore.getState().toasts[0].onClick?.()
+    expect(triggerAction).toHaveBeenCalledWith('n-1', '__open__')
+    expect(toastTexts()).toEqual(['Moved to backlog: test'])
+  })
+
+  it('opens the destination main names', () => {
+    opened.deliver({ kind: 'settings', section: 'extensions' })
+    expect(useSettingsPanel.getState().section).toBe('extensions')
+  })
+})
+
+describe('useBridgeEvents — the remote tunnel drops', () => {
+  it('raises an alert that leads to the extension settings', () => {
+    renderHook(() => useBridgeEvents([], () => {}))
+    bridge.emit('remote:tunnel-disconnected')
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        key: 'remoteTunnelDisconnected',
+        destination: { kind: 'settings', section: 'extensions' },
+      })
+    )
   })
 })

@@ -111,8 +111,14 @@ export const GlobalSettingsSchema = z.object({
     .object({
       defaultTargets: z.array(NotificationTargetSchema).default(['system', 'center', 'toast']),
       overrides: z.record(z.string(), z.array(NotificationTargetSchema)).default({}),
+      /** How long a terminal stays quiet after a bell alert; 0 alerts on every bell. */
+      bellIntervalSeconds: z.number().int().min(0).max(600).default(30),
     })
-    .default({ defaultTargets: ['system', 'center', 'toast'], overrides: {} }),
+    .default({
+      defaultTargets: ['system', 'center', 'toast'],
+      overrides: {},
+      bellIntervalSeconds: 30,
+    }),
   quickActions: QuickActionsSettingsSchema,
   agents: AgentsSettingsSchema,
   environments: EnvironmentsSettingsSchema,

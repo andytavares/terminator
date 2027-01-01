@@ -15,7 +15,7 @@ import {
   MAX_DISPLAYED_FILES,
 } from './git-settings.js'
 import { gatedByWorkspace } from './ipc/workspace-switch.js'
-import { bindWorkspaceRoots } from './ipc/repo-root.js'
+import { bindWorkspaceRoots, RepoRoot } from './ipc/repo-root.js'
 import { projectForCheckout } from './review/terminal-project.js'
 import { VALIDATION_ERROR, type RegisterFn } from './ipc/register.js'
 import { registerGithubHandlers, type GithubHandlerOptions } from './ipc/github.ipc.js'
@@ -28,6 +28,7 @@ import { bindShell } from './shell/run-git.js'
 import { openStorageDirectory } from './storage-directory.js'
 import {
   openPrReviewWindow,
+  openPullRequestReview,
   registerReviewPullRequestCommand,
   registerReviewSubmittedRelay,
   registerReviewSettings,
@@ -40,6 +41,8 @@ const NotifyPayload = z.object({
   title: z.string().min(1),
   key: z.string().min(1),
   message: z.string().optional(),
+  /** The pull request it is about: clicking the notice opens its review. */
+  pullRequest: z.object({ repoRoot: RepoRoot, number: z.number().int().positive() }).optional(),
 })
 
 // Every notification kind this extension ever raises, so the user can
@@ -314,8 +317,9 @@ function notifyChannel(api: ExtensionAPI): ChannelSpec {
     channel: 'git:notify',
     schema: NotifyPayload,
     invalid: VALIDATION_ERROR,
-    run: (notification) => {
-      api.notifications.createNotification(notification)
+    run: ({ pullRequest, ...notification }) => {
+      const onClick = pullRequest && (() => openPullRequestReview(api, pullRequest))
+      api.notifications.createNotification({ ...notification, onClick })
       return { ok: true }
     },
   })

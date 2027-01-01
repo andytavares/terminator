@@ -9,7 +9,8 @@ import {
   ArchiveRestore,
   type LucideIcon,
 } from 'lucide-react'
-import type { IndexedTask, IndexedProject } from '../vault/types'
+import type { ArchiveTab, IndexedTask, IndexedProject } from '../vault/types'
+import { useVaultNavStore } from '../stores/vault-nav.store'
 import { useIndexReload, useRecordUsageOnMount } from './vault-hooks'
 import {
   Button,
@@ -86,8 +87,6 @@ const ARCHIVE_WINDOWS = [
 ]
 
 const EMPTY_ARCHIVE: ArchiveData = { tasks: [], projects: [], areas: [] }
-
-type ArchiveTab = 'tasks' | 'projects' | 'areas'
 
 /** What the archive's buttons do; each reloads the archive afterwards. */
 interface ArchiveActions {
@@ -312,7 +311,7 @@ function ArchiveHeader(props: { days: number; onChange: (days: number) => void }
 export function ArchiveView(): React.JSX.Element {
   useRecordUsageOnMount('view-archive')
   const { data, isLoading, error, days, changeWindow, actions } = useArchive()
-  const [tab, setTab] = useState<ArchiveTab>('tasks')
+  const [tab, setTab] = useState<ArchiveTab>(useVaultNavStore.getState().archiveTab)
   if (isLoading) return <div className="archive-view__loading">Loading archive…</div>
   if (error) return <div className="archive-view__error">{error}</div>
   return (

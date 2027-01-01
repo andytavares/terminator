@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, cleanup, within } from '@testing-library/react'
+import { act, render, screen, cleanup, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { installVaultBridge, eventually, task } from './helpers/bridge'
 
@@ -37,6 +37,7 @@ describe('TaskDetailPanel load errors', detailLoadErrorTests)
 describe('TaskDetailPanel editing', editingTests)
 describe('TaskDetailPanel keys', detailKeysTests)
 describe('TaskDetailPanel cancelling', detailCancelTests)
+describe('TaskDetailPanel when the vault changes', detailPushTests)
 
 function detailLoadingTests() {
   it('shows each section, rendering markdown or the first line of the hint', async () => {
@@ -81,7 +82,7 @@ function editingTests() {
 }
 
 function editingSavingTests() {
-  it('edits a section and saves every field together', async () => {
+  it('edits a section and saves only that one', async () => {
     const user = userEvent.setup()
     renderDetailPanel()
     await screen.findByText('it')
@@ -93,9 +94,7 @@ function editingSavingTests() {
       expect(bridge.calls('task-vault:vault:save-task-detail')).toEqual([
         {
           taskId: 't1',
-          description: 'Ship **it**',
           acceptanceCriteria: '- [x] done',
-          devHints: 'see [docs](https://example.com)',
         },
       ])
     )
@@ -156,6 +155,29 @@ function detailKeysTests() {
     await eventually(() =>
       expect(bridge.calls('task-vault:vault:save-task-detail')).toHaveLength(1)
     )
+  })
+}
+
+function detailPushTests() {
+  const agentWrites = (description: string) => {
+    bridge.responses['task-vault:vault:get-task-detail'] = { description }
+    return act(async () => bridge.push('task-vault:push:index-updated', {}))
+  }
+
+  it('shows what an agent wrote while the panel is open', async () => {
+    renderDetailPanel()
+    await screen.findByText('it')
+    await agentWrites('Done by Friday')
+    expect(await screen.findByText('Done by Friday')).toBeTruthy()
+  })
+
+  it('keeps what the person is typing when an agent writes', async () => {
+    const user = userEvent.setup()
+    renderDetailPanel()
+    await user.click(await screen.findByText('it'))
+    await user.type(textarea(), ' now')
+    await agentWrites('Done by Friday')
+    expect(textarea().value).toBe('Ship **it** now')
   })
 }
 

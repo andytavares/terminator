@@ -73,8 +73,8 @@ function useSectionDraft(value: string, onSave: (val: string) => Promise<void>) 
   const [draftSource, setDraftSource] = useState(value)
   if (draftSource !== value) {
     setDraftSource(value)
-    setDraft(value)
-    setEditing(false)
+    // An agent can change the text while a person types: what they typed stays.
+    if (!editing) setDraft(value)
   }
 
   async function save() {
@@ -208,7 +208,7 @@ async function fetchTaskDetail(taskId: string): Promise<TaskDetailOutcome> {
 
 const EMPTY_DETAIL: TaskDetail = { description: '', acceptanceCriteria: '', devHints: '' }
 
-/** The task's detail, loaded per task id, and the save that writes all fields back. */
+/** The task's detail, loaded per task id and after each change to the vault, and a field's save. */
 function useTaskDetail(taskId: string) {
   const [detail, setDetail] = useState<TaskDetail>(EMPTY_DETAIL)
   const [loaded, setLoaded] = useState<{ taskId: string; error: string | null } | null>(null)
@@ -217,22 +217,26 @@ function useTaskDetail(taskId: string) {
 
   useEffect(() => {
     let current = true
-    void fetchTaskDetail(taskId).then((outcome) => {
+    async function load() {
+      const outcome = await fetchTaskDetail(taskId)
       if (!current) return
       if ('detail' in outcome) setDetail(outcome.detail)
       setLoaded({ taskId, error: 'error' in outcome ? outcome.error : null })
-    })
+    }
+    void load()
+    const { on } = window.electronAPI.extensionBridge
+    const stop = on('task-vault:push:index-updated', () => void load())
     return () => {
       current = false
+      stop()
     }
   }, [taskId])
 
   async function saveField(field: keyof TaskDetail, value: string) {
-    const updated = { ...detail, [field]: value }
-    setDetail(updated)
+    setDetail((shown) => ({ ...shown, [field]: value }))
     await window.electronAPI.extensionBridge.invoke('task-vault:vault:save-task-detail', {
       taskId,
-      ...updated,
+      [field]: value,
     })
   }
 

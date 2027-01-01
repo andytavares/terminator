@@ -3,13 +3,14 @@ import * as os from 'node:os'
 import { makeTempDir } from '../../../../test-support/src/temp-dir'
 
 const { mockHandle, mockOn } = vi.hoisted(() => ({ mockHandle: vi.fn(), mockOn: vi.fn() }))
+const appWindows = vi.hoisted(() => [] as unknown[])
 const paths = vi.hoisted(() => ({ userData: '' }))
 
 vi.mock('electron', () => ({
   app: { getPath: () => paths.userData, dock: null },
   ipcMain: { handle: mockHandle, on: mockOn, removeHandler: vi.fn() },
   Notification: { isSupported: () => false },
-  BrowserWindow: { getAllWindows: () => [] },
+  BrowserWindow: { getAllWindows: () => appWindows },
 }))
 vi.mock('electron-store', async () =>
   (await import('../../../../test-support/src/stores')).inMemoryElectronStore()
@@ -39,6 +40,7 @@ import { notificationManager } from '../../../src/notifications/notification-man
 /** Each test starts from an empty user-data directory and an empty notification centre. */
 beforeEach(async () => {
   paths.userData = makeTempDir('terminal-ipc-')
+  appWindows.length = 0
   await records.loadRecords()
   await links.loadLinks()
   for (const notification of notificationManager.list())
@@ -607,6 +609,28 @@ describe('terminal:create — linked issue notices', () => {
     const [notice] = notificationManager.list()
     expect(notice.message).toContain('9,900')
     expect(notice.message).toContain('shortened')
+  })
+})
+
+describe('terminal:create — clicking the linked issue notice', () => {
+  it('opens the session that was started', async () => {
+    const send = vi.fn()
+    const webContents = { isDestroyed: () => false, send }
+    const shown = { isMinimized: () => false, show: vi.fn(), focus: vi.fn() }
+    appWindows.push({ isDestroyed: () => false, webContents, ...shown })
+    await links.setLink({ projectId: P, tracker: 'linear', key: 'TAV-42' })
+    await writeContextFile(injectedContext(2143, false))
+    const ptyManager = makeFakePtyManager()
+    await createTerminal(ptyManager)
+    await issueContextAnnounced()
+
+    notificationManager.triggerAction(notificationManager.list()[0].id, '__open__')
+
+    const [sessionId] = ptyManager.getSessionIds()
+    expect(send).toHaveBeenCalledWith('notifications:open-destination', {
+      kind: 'session',
+      sessionId,
+    })
   })
 })
 

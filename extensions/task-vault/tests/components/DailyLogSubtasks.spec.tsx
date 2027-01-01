@@ -12,7 +12,6 @@ vi.mock('../../src/components/SmartTaskInput', () => import('./helpers/input-stu
 
 import { DailyLog } from '../../src/components/DailyLog'
 import { notify } from '../../src/utils/notify'
-import { useVaultNavStore } from '../../src/stores/vault-nav.store'
 
 let bridge: ReturnType<typeof installVaultBridge>
 
@@ -71,10 +70,11 @@ function subtaskTests() {
     await user.click(within(subtask('Step one')).getByTitle('Mark subtask done'))
     await eventually(() => expect(props.onRefresh).toHaveBeenCalled())
     expect(bridge.calls('task-vault:vault:complete-task')).toEqual([{ taskId: 's1' }])
-    const [type, message, options] = vi.mocked(notify).mock.calls.at(-1)!
-    expect([type, message]).toEqual(['success', 'Completed: Step one'])
-    ;(options as { onClick: () => void }).onClick()
-    expect(useVaultNavStore.getState().pendingTaskId).toBe('s1')
+    expect(vi.mocked(notify).mock.calls.at(-1)).toEqual([
+      'success',
+      'Completed: Step one',
+      { key: 'taskCompleted', taskId: 's1' },
+    ])
   })
 
   it('shows a finished subtask struck through, with Delete but no Edit', () => {
@@ -248,7 +248,7 @@ function linkTestsPart2() {
       expect(vi.mocked(notify)).toHaveBeenCalledWith(
         'error',
         'Could not save terminal link: nope',
-        'terminalLinkSaveFailed'
+        { key: 'terminalLinkSaveFailed', taskId: 't1' }
       )
     )
     expect(bridge.recordUsage).toHaveBeenCalledWith('session-link', { failed: true })

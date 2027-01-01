@@ -85,7 +85,9 @@ interface CommandRegistration {
   action(): void
 }
 
-interface ExtensionRegistry {
+export interface ExtensionRegistry {
+  /** Each installed extension's display name, by id. */
+  extensionNames: ReadonlyMap<string, string>
   sidebarPanels: Map<string, SidebarPanelRegistration>
   projectTabs: Map<string, ProjectTabRegistration>
   insightsSections: Map<string, InsightsSectionRegistration>
@@ -360,6 +362,7 @@ function pendingNavigationSlice(
 
 // One store built from slices: https://zustand.docs.pmnd.rs/guides/slices-pattern
 export const useExtensionRegistry = create<ExtensionRegistry>((set, get) => ({
+  extensionNames: new Map(),
   sidebarPanels: new Map(),
   projectTabs: new Map(),
   insightsSections: new Map(),

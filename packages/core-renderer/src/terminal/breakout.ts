@@ -74,7 +74,7 @@ function reportBlockedWindow(sessionId: string): void {
     title: 'Terminator',
     message: 'This terminal could not open its own window, so it stays where it is.',
     key: 'breakoutBlocked',
-    sessionId,
+    destination: { kind: 'session', sessionId },
   })
 }
 

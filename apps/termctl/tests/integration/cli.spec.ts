@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import * as path from 'node:path'
 import { main, type CliIo } from '../../src/cli'
 import { connectToTerminator } from '../../src/connect'
@@ -118,5 +118,49 @@ describe('termctl on a socket: failures', () => {
     const missing = path.join(makeTempDir('termctl-'), 'mcp.sock')
     expect(await main(['task', 'list', '--socket', missing], io)).toBe(3)
     expect(output.stderr).toBe('Terminator is not running.\n')
+  })
+})
+
+/** A tool that answers only when `answer` is called; `received` settles with its arguments. */
+function heldTool() {
+  let receive: (args: unknown) => void = () => undefined
+  const received = new Promise<unknown>((resolve) => (receive = resolve))
+  let answer: (result: unknown) => void = () => undefined
+  const answered = new Promise<unknown>((resolve) => (answer = resolve))
+  const tool: Tool = {
+    name: 'message_session',
+    description: 'Sends a message to a session',
+    inputSchema: {
+      type: 'object',
+      properties: { sessionId: { type: 'string' }, wait: { type: 'boolean' } },
+    },
+    ...toolMarks({ destructive: false, readOnly: false }),
+    call: async (args) => {
+      receive(args)
+      return answered
+    },
+  }
+  return { tool, received, answer }
+}
+
+describe('termctl on a socket: a tool that waits', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('keeps waiting for a session that answers after 25 minutes', async () => {
+    const { tool, received, answer } = heldTool()
+    await server.close()
+    const providers = [{ tools: () => [tool] }]
+    server = await startMcpServer({ socketPath, providers, version: '1.2.3' })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const { io, output } = realIo()
+    const argv = ['session', 'message', '--wait', '--session-id', 's1', '--json']
+    const exit = main(argv, io)
+    expect(await received).toEqual({ wait: true, sessionId: 's1' })
+    vi.advanceTimersByTime(25 * 60_000)
+    answer({ delivered: true })
+    expect(await exit).toBe(0)
+    expect(output.stdout).toBe('{"delivered":true}\n')
   })
 })

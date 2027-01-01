@@ -6,6 +6,7 @@ import { getGitCommonDir, repoRootOfCommonDir } from '../git/git-service.js'
 import { getAppDb } from '../db/index.js'
 import { registerEnvironmentHandlers } from '../ipc/environments.ipc.js'
 import { notificationManager } from '../notifications/notification-manager.js'
+import { openDestination } from '../notifications/open-destination.js'
 import { createWorkspacePolicy } from './workspace-policy.js'
 import {
   getGlobalSettings,
@@ -72,7 +73,8 @@ function buildService(stateDir: string, egressGateway: EgressGateway): Environme
       read: (id) => getWorkspaceSettings(id).environments,
       save: (id, environments) => void updateWorkspaceSettings(id, { environments }),
     }),
-    notify: (notice) => void notificationManager.create(notice),
+    notify: ({ destination, ...notice }) =>
+      void notificationManager.create({ ...notice, onClick: openDestination(destination) }),
     now: () => new Date(),
   })
 }

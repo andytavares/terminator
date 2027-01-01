@@ -1,3 +1,4 @@
+import type { AlertDestination } from '../../../core-shared/src/schemas/alert-destination.schema'
 import { useWorkspaceStore } from '../stores/workspace.store'
 import { useSessionStore, type NewSessionRequest } from '../stores/session.store'
 import type { TerminalPlace } from '../terminal/session-controller'
@@ -177,6 +178,13 @@ export interface SplitDeps {
   ): Promise<unknown>
 }
 
+/** The project's terminal a split started from, or Home when it has none. */
+function sessionShownIn(projectId: string): AlertDestination {
+  const { getFocusedSession, getActiveSessionForProject } = useSessionStore.getState()
+  const sessionId = getFocusedSession(projectId) ?? getActiveSessionForProject(projectId)
+  return sessionId ? { kind: 'session', sessionId } : { kind: 'home' }
+}
+
 export function splitPane(
   effectiveProjectId: string | null,
   direction: 'vertical' | 'horizontal',
@@ -196,6 +204,7 @@ export function splitPane(
         title: 'Split pane failed',
         message: error instanceof Error ? error.message : 'Could not create split pane',
         key: 'splitPaneFailed',
+        destination: sessionShownIn(effectiveProjectId),
       })
     )
 }
@@ -227,6 +236,7 @@ export function closeFocusedPane(effectiveProjectId: string | null, deps: CloseP
         title: 'Close terminal failed',
         message: 'Could not close terminal',
         key: 'closeTerminalFailed',
+        destination: { kind: 'session', sessionId: focusedId },
       })
     )
   } else {

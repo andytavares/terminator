@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { ExtensionAPI } from '@terminator/extension-sdk'
+import { dispatchChannel, type ChannelSpec, type ExtensionAPI } from '@terminator/extension-sdk'
 import { partialFake } from '../../../packages/test-support/src/fakes'
 import { disposableSpy } from './support/disposable'
 
@@ -248,5 +248,49 @@ describe('task-vault activate() — the View menu', () => {
       'extension:toggle-panel',
       'terminator.task-vault'
     )
+  })
+})
+
+/** What a view's invoke reaches: the channel as activation registered it. */
+function invokeChannel(api: ExtensionAPI, channel: string, payload: unknown): Promise<unknown> {
+  const specs = vi.mocked(api.ipc.registerHandler).mock.calls.map(([spec]) => spec as ChannelSpec)
+  return dispatchChannel(
+    specs.find((spec) => spec.channel === channel)!,
+    payload
+  )
+}
+
+describe('task-vault alerts', () => {
+  it("raises a view's alert under its own settings key, leading to its task", async () => {
+    const { api } = makeApi()
+    const { activate } = await import('../src/index.ts')
+    const { openInVault } = await import('../src/navigation.js')
+    await activate(api)
+
+    const alert = { type: 'success', message: 'Completed: Write', key: 'taskCompleted' }
+    await invokeChannel(api, 'task-vault:notify', { ...alert, taskId: 't1' })
+
+    const [raised] = vi.mocked(api.notifications.createNotification).mock.calls.at(-1)!
+    expect(raised).toMatchObject({
+      type: 'success',
+      title: 'Completed: Write',
+      key: 'taskCompleted',
+    })
+    raised.onClick!()
+    expect(openInVault).toHaveBeenCalledWith(api, { taskId: 't1' })
+  })
+
+  it('opens Vault from the alert that its shortcut is taken', async () => {
+    const { api, globalShortcutRegister } = makeApi()
+    globalShortcutRegister.mockRejectedValue(new Error('taken'))
+    const { activate } = await import('../src/index.ts')
+    const { openInVault } = await import('../src/navigation.js')
+    await activate(api)
+
+    const toast = vi
+      .mocked(api.notifications.showToast)
+      .mock.calls.find(([, , key]) => key === 'globalShortcutTaken')!
+    toast[3]!()
+    expect(openInVault).toHaveBeenCalledWith(api)
   })
 })

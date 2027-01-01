@@ -125,6 +125,14 @@ const VaultTarget = z
   .object({ date: z.string().optional(), taskId: z.string().optional() })
   .default({})
 
+/** An alert one of the vault's views raises; `key` is the setting that says where it shows. */
+const ViewAlert = z.object({
+  type: z.enum(['info', 'success', 'warning', 'error']),
+  message: z.string().min(1),
+  key: z.string().min(1),
+  taskId: z.string().min(1).optional(),
+})
+
 type OwnIpc = ReturnType<typeof createIpcRegistrar>
 
 const disposables: Disposable[] = []
@@ -193,9 +201,19 @@ async function initializeSchema(api: ExtensionAPI, db: ExtensionDB): Promise<voi
     api.notifications.showToast(
       'error',
       'Vault: database schema failed to initialize. Restart the app — if the problem persists, check the logs.',
-      'schemaInitFailed'
+      'schemaInitFailed',
+      () => void openInVault(api)
     )
   }
+}
+
+/** Raises a view's alerts here, where their click handler can live. */
+function registerViewAlerts(ownIpc: OwnIpc, api: ExtensionAPI): void {
+  ownIpc.handleRemote('task-vault:notify', ViewAlert, ({ type, message, key, taskId }) => {
+    const onClick = () => void openInVault(api, { taskId })
+    api.notifications.createNotification({ type, title: message, key, onClick })
+    return { ok: true }
+  })
 }
 
 function registerNavigation(ownIpc: OwnIpc, api: ExtensionAPI): void {
@@ -203,8 +221,8 @@ function registerNavigation(ownIpc: OwnIpc, api: ExtensionAPI): void {
     api.window.broadcast('terminal:navigate-to-session', { sessionId, projectId })
     return { ok: true }
   })
-  ownIpc.handle('task-vault:open-panel', VaultTarget, ({ date, taskId }) => {
-    openInVault(api, { date, taskId })
+  ownIpc.handle('task-vault:open-panel', VaultTarget, async ({ date, taskId }) => {
+    await openInVault(api, { date, taskId })
     return { ok: true }
   })
   // Consumed by TaskVaultView on cold-start mount, when the broadcast above
@@ -257,7 +275,8 @@ async function registerCaptureShortcut(api: ExtensionAPI): Promise<void> {
     api.notifications.showToast(
       'warning',
       `Vault: global shortcut "${DEFAULT_CAPTURE_HOTKEY}" is in use by another app.`,
-      'globalShortcutTaken'
+      'globalShortcutTaken',
+      () => void openInVault(api)
     )
   }
 }
@@ -323,6 +342,7 @@ export async function activate(api: ExtensionAPI): Promise<void> {
   registerFeatureIpc(api, db)
   await initializeSchema(api, db)
   home.schedule()
+  registerViewAlerts(ownIpc, api)
   registerNavigation(ownIpc, api)
   addCalendarMenuItem(api)
   registerPendingCapture(ownIpc)

@@ -51,17 +51,25 @@ function viewCommand(api: ExtensionAPI, kind: ViewRequest['kind']) {
   }
 }
 
+/** Opens the Git tab on the project a command ran in. Only showing its terminal selects a project,
+ *  and that leaves every tab, so the Git tab comes second. */
+function openGitTab(api: ExtensionAPI, sessionId: string | null): void {
+  if (sessionId) api.window.broadcast('terminal:navigate-to-session', { sessionId })
+  api.window.showSelf('project')
+}
+
 function pushCommand(api: ExtensionAPI) {
   return async (ctx: CommandContext) => {
     if (!ctx.repoRoot) return
     const result = await pushBranch(ctx.repoRoot)
+    const openRepo = () => openGitTab(api, ctx.sessionId)
     if ('error' in result) {
       const message = PUSH_ERROR_MESSAGES[result.error] ?? `Push failed: ${result.error}`
-      api.notifications.showToast('error', message, 'pushFailed')
+      api.notifications.showToast('error', message, 'pushFailed', openRepo)
       return
     }
     const message = `Pushed ${result.branch} to ${result.remote}`
-    api.notifications.showToast('success', message, 'pushSucceeded')
+    api.notifications.showToast('success', message, 'pushSucceeded', openRepo)
   }
 }
 
@@ -69,11 +77,12 @@ function pullCommand(api: ExtensionAPI) {
   return async (ctx: CommandContext) => {
     if (!ctx.repoRoot) return
     const result = await pullFastForward(ctx.repoRoot)
+    const openRepo = () => openGitTab(api, ctx.sessionId)
     if ('error' in result) {
-      api.notifications.showToast('error', `Pull failed: ${result.error}`, 'pullFailed')
+      api.notifications.showToast('error', `Pull failed: ${result.error}`, 'pullFailed', openRepo)
       return
     }
-    api.notifications.showToast('success', `Pulled ${result.branch}`, 'pullSucceeded')
+    api.notifications.showToast('success', `Pulled ${result.branch}`, 'pullSucceeded', openRepo)
   }
 }
 
