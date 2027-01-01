@@ -38,7 +38,7 @@ Archiving an area archives its projects and cancels its unfinished tasks, subtas
 
 ## Stale tasks
 
-An open task left on Today rolls over each day. `today_since` records when it first landed there. After it has rolled over for `terminator.task-vault.staleThresholdDays` days (Settings → Task Vault → **Stale Task Threshold (days)**, 7 by default, 1–365), Today marks it stale (`src/stale-threshold.ts`). `task-vault:settings:set-stale-threshold` writes the same setting for a remote client. Earlier versions kept the threshold in the `settings` table as `stale_days_threshold`. Activation moves that value into the setting once and deletes the row. Project staleness is separate: a project is stale when it has no open next action.
+An unfinished task left on Today rolls over each day. It keeps its id, status, details and subtasks, and the earlier day keeps a migrated copy. `today_since` records when it first landed there. After it has rolled over for `terminator.task-vault.staleThresholdDays` days (Settings → Task Vault → **Stale Task Threshold (days)**, 7 by default, 1–365), Today marks it stale (`src/stale-threshold.ts`). `task-vault:settings:set-stale-threshold` writes the same setting for a remote client. Earlier versions kept the threshold in the `settings` table as `stale_days_threshold`. Activation moves that value into the setting once and deletes the row. Project staleness is separate: a project is stale when it has no open next action.
 
 ## Export and import
 

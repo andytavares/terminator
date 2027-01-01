@@ -83,6 +83,12 @@ function twinStatus(status: string): string {
   return 'open'
 }
 
+/** What a person or an agent wrote about the task, as its twin's metadata. */
+function detailsOf(metadata: string): string {
+  const { description, acceptance_criteria, dev_hints } = JSON.parse(metadata || '{}') as Meta
+  return JSON.stringify({ description, acceptance_criteria, dev_hints })
+}
+
 interface MigrationTarget {
   targetDate: string
   now: string
@@ -113,6 +119,7 @@ async function migrateSubtasks(db: ExtensionDB, ids: TwinIds, at: MigrationTarge
       status: twinStatus(sub.status),
       parentId: ids.newId,
       sortOrder: sub.sort_order ?? 0,
+      metadata: detailsOf(sub.metadata),
       source: 'daily',
       sourceRef: at.targetDate,
       createdAt: at.now,
@@ -141,6 +148,8 @@ async function migrateTask({ db }: IpcContext, args: z.infer<typeof MigrateTaskR
     dueDate: (task.due_date as string) ?? null,
     source: 'daily',
     sourceRef: targetDate,
+    metadata: detailsOf(task.metadata as string),
+    terminatorLinks: task.terminator_links as string,
     createdAt: at.now,
     updatedAt: at.now,
   })

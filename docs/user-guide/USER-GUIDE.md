@@ -1274,7 +1274,7 @@ The calendar on the right marks each day by what is on it. Hover a day to see it
 
 ### Stale tasks
 
-An open task left on Today rolls over to the next day. Once it has rolled over for **Stale Task Threshold (days)** (Settings → Extensions → Vault, 7 by default), Today marks it **stale**. A project is stale for a different reason: it has no open next action.
+An unfinished task left on Today rolls over to the next day with its details and subtasks. The earlier day still shows it as migrated. Once it has rolled over for **Stale Task Threshold (days)** (Settings → Extensions → Vault, 7 by default), Today marks it **stale**. A project is stale for a different reason: it has no open next action.
 
 ### Quick capture
 
