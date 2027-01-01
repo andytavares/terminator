@@ -1,5 +1,9 @@
+/* As wide as its settings when they fit; else it shrinks to the widest one and they wrap. */
 .agent-config {
   display: flex;
+  flex: 1 1 min-content;
+  flex-wrap: wrap;
+  max-width: max-content;
   align-items: center;
   gap: var(--tm-space-2);
   min-width: 0;
@@ -22,6 +26,7 @@
   background: transparent;
   color: inherit;
   font: inherit;
+  white-space: nowrap;
   cursor: pointer;
 }
 

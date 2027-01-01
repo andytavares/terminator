@@ -54,7 +54,8 @@ test.afterEach(async () => {
 
 /** A fresh agent tab, in its own session, after the agent sent what `scenario` names. */
 async function openView(
-  scenario: 'questions' | 'commands' | 'skills' | 'reply' | 'long' | 'queued' | 'running'
+  scenario:
+    'questions' | 'commands' | 'skills' | 'reply' | 'settings' | 'long' | 'queued' | 'running'
 ): Promise<void> {
   await page.evaluate((name) => window.__MOUNT__(name), scenario)
 }
@@ -279,4 +280,31 @@ test('a new chat with long skills keeps the message box on screen and scrolls it
   await page.mouse.wheel(0, 2000)
   await expect.poll(() => greeting.evaluate((g) => g.scrollTop)).toBeGreaterThan(0)
   await expect(box).toBeInViewport({ ratio: 1 })
+})
+
+test('in the narrowest window each agent setting keeps one line and clears the send button', async () => {
+  await page.setViewportSize({ width: 360, height: 700 })
+  await openView('settings')
+  const effort = page.getByRole('button', { name: 'Effort: Medium' })
+  const model = page.getByRole('button', { name: 'Model: Default (recommended)' })
+  await expect(effort).toBeVisible()
+  const [effortBox, modelBox, sendBox] = await Promise.all([
+    effort.boundingBox(),
+    model.boundingBox(),
+    page.getByRole('button', { name: 'Send' }).boundingBox(),
+  ])
+  expect(modelBox!.height).toBe(effortBox!.height)
+  expect(
+    Math.max(effortBox!.x + effortBox!.width, modelBox!.x + modelBox!.width)
+  ).toBeLessThanOrEqual(sendBox!.x)
+})
+
+test('a menu with room on neither side of its button stays inside the window', async () => {
+  await page.setViewportSize({ width: 900, height: 250 })
+  await openView('settings')
+  await page.getByRole('button', { name: 'Effort: Medium' }).click()
+  const options = page.getByRole('menu', { name: 'Effort' }).getByRole('menuitem')
+  await expect(options).toHaveText(['Medium', 'Default', 'Low', 'High', 'Xhigh', 'Max'])
+  await expect(options.first()).toBeInViewport({ ratio: 1 })
+  await expect(options.last()).toBeInViewport({ ratio: 1 })
 })

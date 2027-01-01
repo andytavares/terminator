@@ -736,6 +736,7 @@
 
 .agent-composer__row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--tm-space-2);
   padding: 0 var(--tm-space-2) var(--tm-space-2);

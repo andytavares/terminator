@@ -3,11 +3,11 @@
  * plain Chromium can lay it out and take keys without Electron. `window.__MOUNT__` shows a fresh
  * view, in its own session, of what the agent has sent: ten open questions, its skills and commands,
  * a new chat offered three long skills,
- * one reply, a long transcript, a long message queued after the turn, or a long turn that still runs. `window.__PUSH__` delivers one more update, as main pushes it.
+ * one reply, the same reply with the agent's settings, a long transcript, a long message queued after the turn, or a long turn that still runs. `window.__PUSH__` delivers one more update, as main pushes it.
  */
 import React from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import type { AgentUpdate } from '@terminator/extension-sdk'
+import type { AgentConfigOption, AgentUpdate } from '@terminator/extension-sdk'
 import type { AgentQuestionsAsk } from '../../packages/core-shared/src/types/index'
 import { AgentView } from '../../packages/core-renderer/src/components/agent/AgentView'
 import { useSessionStore } from '../../packages/core-renderer/src/stores/session.store'
@@ -23,7 +23,8 @@ declare global {
   }
 }
 
-type Scenario = 'questions' | 'commands' | 'skills' | 'reply' | 'long' | 'queued' | 'running'
+type Scenario =
+  'questions' | 'commands' | 'skills' | 'reply' | 'settings' | 'long' | 'queued' | 'running'
 
 /** Ten single-choice questions with a free-text field each, as Claude's adapter sends them. */
 const questions: AgentQuestionsAsk = {
@@ -86,6 +87,20 @@ const reply: AgentUpdate[] = [
   { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Looking.' } },
 ]
 
+const setting = (id: string, name: string, choices: string[]): AgentConfigOption => ({
+  id,
+  name,
+  currentValue: choices[0],
+  options: choices.map((choice) => ({ value: choice, name: choice })),
+})
+
+/** The settings in the Claude adapter's shape, each on its first choice. */
+const settings: AgentConfigOption[] = [
+  setting('agent', 'Agent', ['Default', 'at:worker']),
+  setting('model', 'Model', ['Default (recommended)', 'Opus 5.6']),
+  setting('effort', 'Effort', ['Medium', 'Default', 'Low', 'High', 'Xhigh', 'Max']),
+]
+
 const say = (sessionUpdate: string, text: string): AgentUpdate => ({
   sessionUpdate,
   content: { type: 'text', text },
@@ -137,6 +152,7 @@ const historyOf = (): AgentUpdate[] =>
     commands: [commands],
     skills: [longSkills],
     reply,
+    settings: reply,
     long: longTranscript,
     queued: reply,
     running: longRunningTurn,
@@ -160,7 +176,7 @@ window.electronAPI = electronApiOf({
     prompt: (input) => sent(input, { stopReason: 'end_turn' }),
     queueGet: () => ok(queueOf()),
     babysitGet: () => ok({ on: false, status: null }),
-    configGet: () => ok([]),
+    configGet: () => ok(scenario === 'settings' ? settings : []),
     foldersGet: () => ok(null),
     onUpdate: (listener) => {
       pushUpdate = listener
