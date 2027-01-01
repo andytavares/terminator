@@ -476,12 +476,6 @@ dialog.tmui-modal:not(.tmui-drawer) {
 
 /* Placed against the element it is rendered inside, flipped at a window edge. `:where` keeps it
    at no specificity, so a caller's own class decides any of it. */
-/* The last resort, for a surface that fits on neither side of its anchor. */
-@position-try --tmui-in-view {
-  top: auto;
-  bottom: 8px;
-}
-
 :where(.tmui-anchored) {
   position: fixed;
   /* The element showPopover({ source }) named: Chromium 152 resolves anchor() only with auto. */
@@ -495,9 +489,7 @@ dialog.tmui-modal:not(.tmui-drawer) {
   position-try-fallbacks:
     flip-block,
     flip-inline,
-    flip-block flip-inline,
-    --tmui-in-view,
-    --tmui-in-view flip-inline;
+    flip-block flip-inline;
 }
 
 :where(.tmui-anchored--end) {

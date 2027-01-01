@@ -30,6 +30,21 @@
   cursor: pointer;
 }
 
+/* The last resort, in a window too short for the menu on either side of its button. */
+@position-try --agent-config-in-view {
+  top: auto;
+  bottom: 8px;
+}
+
+.agent-config__menu {
+  position-try-fallbacks:
+    flip-block,
+    flip-inline,
+    flip-block flip-inline,
+    --agent-config-in-view,
+    --agent-config-in-view flip-inline;
+}
+
 .agent-config__button:hover {
   background: var(--tm-bg-elevated);
 }

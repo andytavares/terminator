@@ -299,7 +299,7 @@ test('in the narrowest window each agent setting keeps one line and clears the s
   ).toBeLessThanOrEqual(sendBox!.x)
 })
 
-test('a menu with room on neither side of its button stays inside the window', async () => {
+test('a settings menu with room on neither side of its button stays inside the window', async () => {
   await page.setViewportSize({ width: 900, height: 250 })
   await openView('settings')
   await page.getByRole('button', { name: 'Effort: Medium' }).click()

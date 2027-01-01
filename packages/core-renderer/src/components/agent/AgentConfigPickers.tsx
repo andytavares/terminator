@@ -128,7 +128,7 @@ function ConfigMenu({ option, onClose, onChoose }: ConfigMenuProps): React.JSX.E
   const [filter, setFilter] = useState('')
   const shown = option.options.filter((o) => o.name.toLowerCase().includes(filter.toLowerCase()))
   return (
-    <Menu label={option.name} onDismiss={onClose}>
+    <Menu label={option.name} className="agent-config__menu" onDismiss={onClose}>
       {option.options.length > FILTER_FROM && (
         <FilterField label={option.name} value={filter} onChange={setFilter} />
       )}
