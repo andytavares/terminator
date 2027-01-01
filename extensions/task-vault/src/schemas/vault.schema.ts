@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 // ── Shared fragments ─────────────────────────────────────────────────────────
 
-const TaskStatusSchema = z.enum([
+export const TaskStatusSchema = z.enum([
   'open',
   'done',
   'migrated',

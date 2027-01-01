@@ -10,6 +10,28 @@ GTD+BuJo+PARA daily productivity system backed by the shared SQLite database.
 - **Inbox Processing** — the GTD clarify flow for inbox items
 - **Recurring Tasks** — set daily/weekly/biweekly/monthly recurrence on any task. The engine keeps exactly one future open instance at all times.
 
+## Alerts
+
+Clicking a Vault alert opens what it is about, from a toast, the Alerts panel or macOS. `openInVault` (`src/navigation.ts`) finds where the task is now (`src/vault/locate.ts`) and sends the view that place: Inbox, a day, a project, an area or the Archive. Its detail opens there. A subtask opens its parent, and a deleted task opens today. A view raises its alerts with `notify` (`src/utils/notify.ts`), which goes through `task-vault:notify`, because a click handler cannot leave the view.
+
+## Tools for agents
+
+`src/agent-commands.ts` registers nine commands. Each is also a tool on the Terminator MCP server.
+
+| Tool                  | Command                    |
+| --------------------- | -------------------------- |
+| `list_vault_tasks`    | `task-vault:list-tasks`    |
+| `get_vault_task`      | `task-vault:get-task`      |
+| `create_vault_task`   | `task-vault:add-task`      |
+| `edit_vault_task`     | `task-vault:edit-task`     |
+| `move_vault_task`     | `task-vault:move-task`     |
+| `complete_vault_task` | `task-vault:complete-task` |
+| `reopen_vault_task`   | `task-vault:reopen-task`   |
+| `cancel_vault_task`   | `task-vault:cancel-task`   |
+| `delete_vault_task`   | `task-vault:delete-task`   |
+
+Task text is stored as given, so `@names` and `#123` in it are not tags. An edit changes only the fields passed, and null clears one. Listing today counts late tasks as today's and moves none of them. An unknown id answers `{ error: 'STALE_ID', message }`.
+
 ## Areas: archive and restore
 
 Archiving an area archives its projects and cancels its unfinished tasks, subtasks included. Each change is recorded with the status it replaced (table `area_archive_changes`). Restoring the area puts back exactly those statuses and nothing else. Tasks you cancelled and projects you parked or archived before stay as they were. Areas archived before this record existed are restored the old way. Their projects reactivate, and tasks cancelled at the archive time (directly in the area or its projects, not subtasks) reopen.

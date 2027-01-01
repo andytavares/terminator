@@ -5,7 +5,7 @@ import type { IndexedTask } from '../vault/types'
 import { SmartTaskInput } from './SmartTaskInput'
 import { StatusIcon } from './DailyLogStatusIcon'
 import { notify } from '../utils/notify'
-import { invokeVault, makeTaskNavHandler, modifier } from './daily-log-format'
+import { invokeVault, modifier } from './daily-log-format'
 
 interface SubtaskRowProps {
   subtask: IndexedTask
@@ -44,7 +44,7 @@ function useSubtaskActions(subtask: IndexedTask, onRefresh: () => Promise<void>)
     await invokeVault('task-vault:vault:complete-task', { taskId: subtask.id })
     notify('success', `Completed: ${subtask.text}`, {
       key: 'taskCompleted',
-      onClick: makeTaskNavHandler(subtask.id),
+      taskId: subtask.id,
     })
     await onRefresh()
   }

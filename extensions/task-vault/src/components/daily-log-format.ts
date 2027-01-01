@@ -1,6 +1,5 @@
 import type React from 'react'
 import type { IndexedTask } from '../vault/types'
-import { useVaultNavStore } from '../stores/vault-nav.store'
 import { localDate, weekdayName } from '../utils/local-date'
 
 export type EndType = 'none' | 'on_date' | 'after_count'
@@ -212,12 +211,6 @@ export function isStaleSince(todaySince: string | undefined, thresholdDays?: num
   const cutoff = new Date()
   cutoff.setDate(cutoff.getDate() - thresholdDays)
   return todaySince <= localDate(cutoff)
-}
-
-/** Leads back to the task, already inside the vault view. (A tab activation once here reached a
- *  copy of the core registry bundled into this view and moved nothing.) */
-export function makeTaskNavHandler(taskId: string): () => void {
-  return () => useVaultNavStore.getState().navigateToTask(taskId)
 }
 
 /** Calls one of the vault's channels. */

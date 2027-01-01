@@ -63,7 +63,6 @@ type DueRow = {
   id: string
   text: string
   due_date: string
-  source_ref: string | null
   project_id: string | null
   context: string | null
   area_id: string | null
@@ -76,7 +75,6 @@ type BlockedRow = {
   text: string
   updated_at: string
   metadata: string
-  source_ref: string | null
 }
 
 /** Minutes after midnight of an "HH:MM" time; missing parts default to 9:00. */
@@ -137,7 +135,6 @@ function announceDue(tick: Tick, task: DueRow): void {
   const { api, state } = tick
   const isOverdue = task.due_date < tick.today
   const taskId = task.id
-  const date = task.source_ref ?? undefined
   state.notifiedDueIds.add(taskId)
   const notif = api.notifications.createNotification({
     type: isOverdue ? 'error' : 'warning',
@@ -146,14 +143,14 @@ function announceDue(tick: Tick, task: DueRow): void {
     // Was an "Open Vault" button, which is the wrong shape: opening the
     // task is what clicking the notification should do, not a choice
     // beside it. The row is the link now.
-    onClick: () => openInVault(api, { taskId, date }),
+    onClick: () => void openInVault(api, { taskId }),
   })
   state.dueTaskNotifs.set(taskId, notif)
 }
 
 async function notifyDueTasks(tick: Tick): Promise<void> {
   const dueTasks = await tick.db.query<DueRow>(
-    `SELECT id, text, due_date, source_ref, project_id, context, area_id,
+    `SELECT id, text, due_date, project_id, context, area_id,
                 recurrence_notify_at, metadata FROM tasks
          WHERE status='open' AND due_date IS NOT NULL AND due_date <= ? AND parent_id IS NULL`,
     [tick.today]
@@ -189,7 +186,6 @@ function checkInDue(tick: Tick, task: BlockedRow, interval: string): boolean {
 function announceCheckIn(tick: Tick, task: BlockedRow, reason: string | undefined): void {
   const { api, state } = tick
   const taskId = task.id
-  const date = task.source_ref ?? undefined
   state.lastNotifiedBlocked.set(taskId, tick.now.epochMilliseconds)
   state.blockedTaskNotifs.get(taskId)?.dispose()
   const notif = api.notifications.createNotification({
@@ -197,14 +193,14 @@ function announceCheckIn(tick: Tick, task: BlockedRow, reason: string | undefine
     title: `Check in: ${task.text}`,
     message: reason,
     key: 'blockedTaskCheckin',
-    onClick: () => openInVault(api, { taskId, date }),
+    onClick: () => void openInVault(api, { taskId }),
   })
   state.blockedTaskNotifs.set(taskId, notif)
 }
 
 async function notifyBlockedTasks(tick: Tick): Promise<void> {
   const blockedTasks = await tick.db.query<BlockedRow>(
-    `SELECT id, text, updated_at, metadata, source_ref FROM tasks
+    `SELECT id, text, updated_at, metadata FROM tasks
          WHERE status='blocked' AND metadata IS NOT NULL AND parent_id IS NULL`
   )
   for (const task of blockedTasks) {

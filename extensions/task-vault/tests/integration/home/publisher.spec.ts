@@ -13,7 +13,8 @@ function fakeVaultApi() {
   let actionHandler: (itemId: string, actionId: string) => Promise<void> = async () => {}
   const broadcast = vi.fn()
   const api = partialFake<ExtensionAPI>({
-    window: partialFake<ExtensionAPI['window']>({ focusSelf: vi.fn(), broadcast }),
+    db,
+    window: partialFake<ExtensionAPI['window']>({ raise: vi.fn(), focusSelf: vi.fn(), broadcast }),
     home: {
       publish: (feed) => void published.push(feed),
       onAction: (handler) => {
@@ -80,11 +81,15 @@ describe('the Home publisher actions', () => {
   })
 
   it('opens the vault on the task for "open"', async () => {
+    await seedTask(db, { id: 'a' })
     const { api, broadcast, pressHomeAction } = fakeVaultApi()
     startHomePublisher(api, db)
 
     await pressHomeAction('task:a', 'open')
-    expect(broadcast).toHaveBeenCalledWith('task-vault:navigate', { taskId: 'a' })
+    expect(broadcast).toHaveBeenCalledWith(
+      'task-vault:navigate',
+      expect.objectContaining({ view: 'inbox', task: expect.objectContaining({ id: 'a' }) })
+    )
   })
 })
 

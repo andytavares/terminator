@@ -1,6 +1,24 @@
 export type TaskStatus =
   'open' | 'done' | 'migrated' | 'cancelled' | 'in-progress' | 'in-review' | 'blocked'
 
+/** The statuses of a task that needs nothing more. */
+export const FINISHED_STATUSES: TaskStatus[] = ['done', 'cancelled', 'migrated']
+
+export type VaultView = 'daily' | 'inbox' | 'projects' | 'areas' | 'archive'
+
+export type ArchiveTab = 'tasks' | 'projects' | 'areas'
+
+/** Where the vault's view is told to go: a view, what it opens there, and the task to select. */
+export interface VaultPlace {
+  view: VaultView
+  /** The day the daily view opens, `YYYY-MM-DD`; today when left out. */
+  date?: string
+  area?: string
+  project?: string
+  archiveTab?: ArchiveTab
+  task?: IndexedTask
+}
+
 export type ProjectStatus = 'active' | 'someday' | 'done' | 'archived'
 
 export interface Task {

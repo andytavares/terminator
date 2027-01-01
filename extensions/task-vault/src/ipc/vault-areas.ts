@@ -14,6 +14,7 @@ import {
   UpdateProjectStatusRequestSchema,
 } from '../schemas/vault.schema'
 import { indexUpdated, nowIso } from './vault-shared'
+import { openInVault } from '../navigation'
 
 /** Posts an info notification for something just archived. */
 function notifyArchived(api: ExtensionAPI, what: 'Area' | 'Project', name: string): void {
@@ -22,6 +23,7 @@ function notifyArchived(api: ExtensionAPI, what: 'Area' | 'Project', name: strin
     title: `${what} archived`,
     message: name,
     key: what === 'Area' ? 'areaArchived' : 'projectArchived',
+    onClick: () => void openInVault(api, what === 'Area' ? { area: name } : { project: name }),
   })
 }
 

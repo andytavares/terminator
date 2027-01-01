@@ -1,88 +1,63 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { notify, toastPushed, type PushedNotification } from '../../src/utils/notify'
+import { useExtensionToastStore } from '../../src/stores/extension-toast.store'
 
-// Mock the toast store before importing notify
-vi.mock('../../src/stores/extension-toast.store', () => ({
-  addExtensionToast: vi.fn(),
-}))
-
-const mockCreate = vi.fn()
-
-import { notify, toastPushed } from '../../src/utils/notify'
-import { addExtensionToast } from '../../src/stores/extension-toast.store'
-
-const mockAddToast = vi.mocked(addExtensionToast)
+const invoke = vi.fn()
+const triggerAction = vi.fn()
+const toasts = () => useExtensionToastStore.getState().toasts
 
 beforeEach(() => {
-  mockCreate.mockResolvedValue({ id: 'notif-1' })
-  vi.stubGlobal('window', { electronAPI: { notifications: { create: mockCreate } } })
+  vi.useFakeTimers()
+  useExtensionToastStore.setState({ toasts: [] })
+  vi.stubGlobal('window', {
+    electronAPI: { extensionBridge: { invoke }, notifications: { triggerAction } },
+  })
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
-describe('notify', notifyTests)
-
-function notifyTests() {
-  describe('local toasts', notifyLocalToastsTests)
-  describe('pushes the vault leaves alone', ignoredPushTests)
-  describe('dispatcher', notifyDispatcherTests)
-}
-
 /** The push the dispatcher sends back for a task-vault notification that reaches a toast. */
-function pushed(title: string, targets: string[] = ['toast']) {
-  return { title, type: 'info' as const, source: 'terminator.task-vault', targets }
+function pushed(overrides: Partial<PushedNotification> = {}): PushedNotification {
+  return {
+    id: 'n1',
+    title: 'Task done',
+    type: 'info',
+    source: 'terminator.task-vault',
+    targets: ['toast'],
+    ...overrides,
+  }
 }
 
-function notifyLocalToastsTests() {
-  it('draws no toast of its own: the push it causes draws the one toast', () => {
-    notify('success', 'Task done', 'taskCompleted')
-    expect(mockAddToast).not.toHaveBeenCalled()
-    toastPushed(pushed('Task done'))
-    expect(mockAddToast).toHaveBeenCalledTimes(1)
-    expect(mockAddToast).toHaveBeenCalledWith('info', 'Task done', { onClick: undefined })
+describe('notify', () => {
+  it('raises the alert through the backend, with its settings key and its task', () => {
+    notify('success', 'Completed: Write', { key: 'taskCompleted', taskId: 't1' })
+    expect(invoke).toHaveBeenCalledWith('task-vault:notify', {
+      type: 'success',
+      message: 'Completed: Write',
+      key: 'taskCompleted',
+      taskId: 't1',
+    })
+    expect(toasts()).toEqual([])
+  })
+})
+
+describe('toastPushed', () => {
+  it("opens the notification's own target when the toast is clicked", () => {
+    toastPushed(pushed({ title: 'Check in: Write', message: 'waiting' }))
+    expect(toasts()).toMatchObject([{ type: 'info', message: 'Check in: Write: waiting' }])
+    toasts()[0].onClick!()
+    expect(triggerAction).toHaveBeenCalledWith('n1', '__open__')
   })
 
-  it('gives the pushed toast the click handler notify was given', () => {
-    const onClick = vi.fn()
-    notify('info', 'Moved to backlog: test', { key: 'taskMovedToBacklog', onClick })
-    toastPushed(pushed('Moved to backlog: test'))
-    expect(mockAddToast).toHaveBeenCalledWith('info', 'Moved to backlog: test', { onClick })
-  })
-
-  it('forgets the click handler once the dispatcher has answered', async () => {
-    const onClick = vi.fn()
-    notify('info', 'Archived: test', { key: 'taskArchived', onClick })
-    // notify's own finally() was chained first, so it has run once this await returns.
-    await mockCreate.mock.results[0].value
-    toastPushed(pushed('Archived: test'))
-    expect(mockAddToast).toHaveBeenCalledWith('info', 'Archived: test', { onClick: undefined })
-  })
-}
-
-function ignoredPushTests() {
   it("draws nothing for a push the user's settings keep out of toasts", () => {
-    toastPushed(pushed('Task done', ['center']))
-    expect(mockAddToast).not.toHaveBeenCalled()
+    toastPushed(pushed({ targets: ['center'] }))
+    expect(toasts()).toEqual([])
   })
 
   it("draws nothing for another extension's push", () => {
-    toastPushed({ ...pushed('Build finished'), source: 'terminator.git-integration' })
-    expect(mockAddToast).not.toHaveBeenCalled()
+    toastPushed(pushed({ source: 'terminator.git-integration' }))
+    expect(toasts()).toEqual([])
   })
-}
-
-function notifyDispatcherTests() {
-  it('routes through the shared dispatcher tagged with this extension source and key', () => {
-    notify('warning', 'Task overdue', 'dueTaskReminder')
-    expect(mockCreate).toHaveBeenCalledWith({
-      type: 'warning',
-      title: 'Task overdue',
-      source: 'terminator.task-vault',
-      key: 'dueTaskReminder',
-    })
-  })
-
-  it('does not throw when electronAPI.notifications is unavailable', () => {
-    const orig = window.electronAPI
-    Object.assign(window, { electronAPI: undefined })
-    expect(() => notify('info', 'Oops', 'testKey')).not.toThrow()
-    Object.assign(window, { electronAPI: orig })
-  })
-}
+})

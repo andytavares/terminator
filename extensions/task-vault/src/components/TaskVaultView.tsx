@@ -38,19 +38,10 @@ import { CalendarDrawer } from './CalendarDrawer'
 import { SmartTaskInput } from './SmartTaskInput'
 import { TaskDetailPanel } from './TaskDetailPanel'
 import { DatabaseAdmin } from './DatabaseAdmin'
-import { formatDayHeading, invokeVault, makeTaskNavHandler } from './daily-log-format'
+import { formatDayHeading, invokeVault } from './daily-log-format'
 import { extractTags } from '../vault/tags'
 import { localDate } from '../utils/local-date'
-
-interface NavigationTarget {
-  date?: string
-  taskId?: string
-}
-
-interface Selected {
-  id: string | null
-  text: string
-}
+import type { VaultPlace } from '../vault/types'
 
 interface ToolbarProps {
   availableContexts: string[]
@@ -384,29 +375,27 @@ function reloadViewedDay(): void {
   else void useVaultDataStore.getState().loadToday()
 }
 
-/** Opens the day (or today), then the task. */
-function followNavigation(target: NavigationTarget): void {
+/** Opens the place, its task selected, and loads the day when it is in the daily log. */
+function followNavigation(place: VaultPlace): void {
   const nav = useVaultNavStore.getState()
-  const data = useVaultDataStore.getState()
   nav.setSkipNextVisibilityReset(true)
-  if (target.date) void data.loadDate(target.date)
-  else void data.loadToday()
-  if (target.taskId) nav.navigateToTask(target.taskId, target.date)
+  nav.navigateTo(place)
+  if (place.view === 'daily') reloadViewedDay()
 }
 
-/** Calendar navigation arrives on `task-vault:navigate`; one sent before this view existed is
+/** A navigation arrives on `task-vault:navigate`; one sent before this view existed is
  *  popped from main on mount. (The core registry's map is not read: this view bundles a copy.) */
 function useNavigationRequests(): void {
   useEffect(() => {
     return window.electronAPI.extensionBridge.on('task-vault:navigate', (data) => {
-      followNavigation((data ?? {}) as NavigationTarget)
+      followNavigation(data as VaultPlace)
     })
   }, [])
   useEffect(() => {
     window.electronAPI.extensionBridge
       .invoke('task-vault:pop-pending-navigation', null)
       .then((nav) => {
-        if (nav && typeof nav === 'object') followNavigation(nav as NavigationTarget)
+        if (nav && typeof nav === 'object') followNavigation(nav as VaultPlace)
       })
       .catch(() => {})
   }, [])
@@ -457,27 +446,18 @@ function useVaultData(setContexts: (contexts: string[]) => void): void {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-/** The task in the detail panel: picked by click (again to close) or by a pending navigation. */
+/** The task in the detail panel, in the view it was opened in. A click picks it, a second click
+ *  closes it, and a navigation can bring one along. */
 function useTaskSelection() {
-  const { todayLog, somedayTasks, pendingTaskId, isLoading, clearPendingTask } = useVaultStore()
-  const [selected, setSelected] = useState<Selected>({ id: null, text: '' })
-  const pendingTask =
-    pendingTaskId && todayLog ? todayLog.tasks.find((t) => t.id === pendingTaskId) : undefined
-  if (pendingTask && (selected.id !== pendingTask.id || selected.text !== pendingTask.text)) {
-    setSelected({ id: pendingTask.id, text: pendingTask.text })
-  }
-  useEffect(() => {
-    if (!pendingTaskId || !todayLog) return
-    // Still loading: wait for the right day. Loaded but missing: stale, so clear it.
-    if (todayLog.tasks.some((t) => t.id === pendingTaskId) || !isLoading) clearPendingTask()
-  }, [pendingTaskId, todayLog, isLoading, clearPendingTask])
+  const { todayLog, somedayTasks, selected: held, activeView, selectTask: hold } = useVaultStore()
+  const selected = held?.view === activeView ? held.task : null
 
   function selectTask(taskId: string | null) {
-    if (taskId === null || taskId === selected.id) return setSelected({ id: null, text: '' })
+    if (taskId === selected?.id) return hold(null)
     const task = [...(todayLog?.tasks ?? []), ...somedayTasks].find((t) => t.id === taskId)
-    setSelected({ id: taskId, text: task?.text ?? '' })
+    hold(task ?? null)
   }
-  useEscapeDeselect(selected.id, () => selectTask(null))
+  useEscapeDeselect(selected?.id ?? null, () => selectTask(null))
   return { selected, select: selectTask }
 }
 
@@ -499,13 +479,13 @@ function shiftDay(date: string, days: number): string {
   return localDate(d)
 }
 
-/** Completes the task, says so with a link back to it, and reloads the day. */
+/** Completes the task, says so in an alert that leads to it, and reloads the day. */
 async function completeAndNotify(day: DayContext, taskId: string): Promise<void> {
   const text = day.textOf(taskId)
   await invokeVault('task-vault:vault:complete-task', { taskId })
   notify('success', text ? `Completed: ${text}` : 'Task completed', {
     key: 'taskCompleted',
-    onClick: makeTaskNavHandler(taskId),
+    taskId,
   })
   await day.reloadDay()
 }
@@ -522,7 +502,7 @@ async function migrateAndNotify(
   if (result?.noop) return
   notify('info', text ? `Migrated: ${text}` : 'Task migrated', {
     key: 'taskMigrated',
-    onClick: makeTaskNavHandler(taskId),
+    taskId,
   })
   await day.reloadDay()
 }
@@ -689,7 +669,7 @@ function DailyArea({
       log={todayLog}
       rolledOverTaskIds={store.rolledOverTaskIds}
       selectedContexts={store.selectedContexts}
-      selectedTaskId={selection.selected.id}
+      selectedTaskId={selection.selected?.id ?? null}
       onSelectTask={selection.select}
       onTaskComplete={actions.complete}
       onTaskMigrate={actions.migrate}
@@ -715,9 +695,10 @@ const OTHER_VIEWS: Partial<Record<VaultView, () => React.JSX.Element>> = {
 
 function DetailPane({ selection }: DailyProps): React.JSX.Element | null {
   const { todayLog, somedayTasks } = useVaultStore()
-  const { id, text } = selection.selected
-  if (!id) return null
-  const task = [...(todayLog?.tasks ?? []), ...somedayTasks].find((t) => t.id === id)
+  const { selected } = selection
+  if (!selected) return null
+  const loaded = [...(todayLog?.tasks ?? []), ...somedayTasks].find((t) => t.id === selected.id)
+  const task = loaded ?? selected
   return (
     <>
       <div
@@ -726,8 +707,8 @@ function DetailPane({ selection }: DailyProps): React.JSX.Element | null {
         onClick={() => selection.select(null)}
       />
       <TaskDetailPanel
-        taskId={id}
-        taskText={text}
+        taskId={task.id}
+        taskText={task.text}
         task={task}
         onClose={() => selection.select(null)}
       />
@@ -741,15 +722,15 @@ interface MainPanelProps extends DailyProps {
 }
 
 function MainPanel({ selection, showCalendar, tools }: MainPanelProps) {
-  const { activeView } = useVaultStore()
+  const { activeView, arrivals } = useVaultStore()
   const Other = OTHER_VIEWS[activeView]
   return (
     <div className="task-vault-view__main">
       <div className="task-vault-view__list">
         {activeView === 'daily' && <DailyArea selection={selection} tools={tools} />}
-        {Other && <Other />}
+        {Other && <Other key={arrivals} />}
       </div>
-      {activeView === 'daily' && <DetailPane selection={selection} />}
+      <DetailPane selection={selection} />
       {activeView === 'daily' && showCalendar && <CalendarDrawer />}
     </div>
   )

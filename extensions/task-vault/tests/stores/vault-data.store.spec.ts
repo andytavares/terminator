@@ -27,7 +27,6 @@ function resetStores() {
     activeView: 'daily',
     selectedAreaName: null,
     selectedProjectName: null,
-    pendingTaskId: null,
     viewingDate: null,
     showCaptureModal: false,
   })

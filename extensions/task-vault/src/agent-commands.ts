@@ -1,65 +1,141 @@
-import { z } from 'zod'
-import type { Disposable, ExtensionAPI, ExtensionDB } from '@terminator/extension-sdk'
-import { completeTask } from './ipc/vault-task-state.js'
-import { indexUpdated, nowIso } from './ipc/vault-shared.js'
-import { CompleteTaskRequestSchema } from './schemas/vault.schema.js'
-import { startOfLocalDay, storedInstant, today } from './vault/clock.js'
-import { randomUUID } from './vault/db.js'
-import { insertTask } from './vault/task-repository.js'
+import type { z } from 'zod'
+import type { CommandContribution, Disposable, ExtensionAPI } from '@terminator/extension-sdk'
+import {
+  AddArgs,
+  addTask,
+  EditArgs,
+  editTask,
+  getTask,
+  ListArgs,
+  listTasks,
+  MoveArgs,
+  moveTask,
+  TaskArgs,
+} from './agent-tasks.js'
+import { taskExists } from './ipc/vault-shared.js'
+import { cancelTask, completeTask, deleteTaskRow, reopenTask } from './ipc/vault-task-state.js'
 
 // Commands an agent runs through the Terminator MCP server or termctl (ADR 187).
 
-const AddArgs = z.object({ text: z.string().trim().min(1) })
-const ListArgs = z.object({ closedSince: z.iso.date().optional() })
+type TaskCommand<S> = CommandContribution & { args: S }
 
-/** Adds a task to today's log. The text stays as given: reading tags from it would drop the
- * `@` names and `#` references an agent writes. */
-async function addTask(db: ExtensionDB, { text }: z.infer<typeof AddArgs>) {
-  const id = randomUUID()
-  const now = nowIso()
-  const date = today()
-  await insertTask(db, {
-    id,
-    text,
-    status: 'open',
-    source: 'daily',
-    sourceRef: date,
-    todaySince: date,
-    createdAt: now,
-    updatedAt: now,
+/** Registers a command on one task, which refuses an unknown id in plain words. */
+function registerOnTask<S extends typeof TaskArgs>(
+  { commands, db }: ExtensionAPI,
+  command: TaskCommand<S>,
+  run: (args: z.infer<S>) => Promise<unknown>
+): Disposable {
+  return commands.register(command, async (_context, args) => {
+    const { taskId } = args!
+    if (!(await taskExists(db, taskId))) throw new Error(`No Vault task has the id "${taskId}".`)
+    return run(args!)
   })
-  indexUpdated()
-  return { taskId: id }
 }
 
-/** Every unfinished top-level task, and those finished or cancelled since `closedSince`. */
-async function listTasks(db: ExtensionDB, { closedSince }: z.infer<typeof ListArgs>) {
-  const tasks = await db.query<{ id: string; text: string; status: string }>(
-    `SELECT id, text, status FROM tasks
-       WHERE parent_id IS NULL
-         AND (status IN ('open','in-progress','in-review','blocked')
-              OR (status IN ('done','cancelled') AND updated_at >= ?))
-       ORDER BY created_at`,
-    // Later than any stored instant, so no closed task matches when no date is given.
-    [closedSince ? storedInstant(startOfLocalDay(closedSince)) : '9999']
-  )
-  return { tasks }
+const LIST = {
+  id: 'task-vault:list-tasks',
+  label: 'List tasks',
+  args: ListArgs,
+  agentTool: {
+    name: 'list_vault_tasks',
+    description:
+      "Lists the tasks in Vault, the person's own to-do list: unfinished ones, unless you ask for others.",
+    readOnly: true,
+  },
+}
+
+const ADD = {
+  id: 'task-vault:add-task',
+  label: 'Add a task',
+  args: AddArgs,
+  agentTool: {
+    name: 'create_vault_task',
+    description: "Adds a task to Vault, the person's own to-do list: today or the inbox.",
+  },
+}
+
+const GET = {
+  id: 'task-vault:get-task',
+  label: 'Get a task',
+  args: TaskArgs,
+  agentTool: {
+    name: 'get_vault_task',
+    description: 'Gets one Vault task with its description, notes and subtasks.',
+    readOnly: true,
+  },
+}
+
+const EDIT = {
+  id: 'task-vault:edit-task',
+  label: 'Edit a task',
+  args: EditArgs,
+  agentTool: {
+    name: 'edit_vault_task',
+    description: 'Changes only the fields you pass on a Vault task; null clears one.',
+  },
+}
+
+const MOVE = {
+  id: 'task-vault:move-task',
+  label: 'Move a task',
+  args: MoveArgs,
+  agentTool: {
+    name: 'move_vault_task',
+    description:
+      'Moves a Vault task and its subtasks to the inbox, today or someday. It keeps its id and status.',
+  },
+}
+
+const COMPLETE = {
+  id: 'task-vault:complete-task',
+  label: 'Complete a task',
+  args: TaskArgs,
+  agentTool: { name: 'complete_vault_task', description: 'Marks a Vault task done.' },
+}
+
+const REOPEN = {
+  id: 'task-vault:reopen-task',
+  label: 'Reopen a task',
+  args: TaskArgs,
+  agentTool: {
+    name: 'reopen_vault_task',
+    description: 'Opens a done or cancelled Vault task again, where it was.',
+  },
+}
+
+const CANCEL = {
+  id: 'task-vault:cancel-task',
+  label: 'Cancel a task',
+  args: TaskArgs,
+  agentTool: {
+    name: 'cancel_vault_task',
+    description: 'Cancels a Vault task and keeps it in the archive.',
+  },
+}
+
+const DELETE = {
+  id: 'task-vault:delete-task',
+  label: 'Delete a task',
+  args: TaskArgs,
+  destructive: true,
+  agentTool: {
+    name: 'delete_vault_task',
+    description: 'Deletes a Vault task and its subtasks for good.',
+  },
 }
 
 export function registerAgentCommands(api: ExtensionAPI): Disposable[] {
   const { commands, db } = api
+  const context = { api, db }
   return [
-    commands.register(
-      { id: 'task-vault:add-task', label: "Add a task to today's log", args: AddArgs },
-      (_context, args) => addTask(db, args!)
-    ),
-    commands.register(
-      { id: 'task-vault:list-tasks', label: 'List tasks', args: ListArgs },
-      (_context, args) => listTasks(db, args!)
-    ),
-    commands.register(
-      { id: 'task-vault:complete-task', label: 'Complete a task', args: CompleteTaskRequestSchema },
-      (_context, args) => completeTask({ api, db }, args!)
-    ),
+    commands.register(LIST, (_context, args) => listTasks(db, args!)),
+    commands.register(ADD, (_context, args) => addTask(db, args!)),
+    registerOnTask(api, GET, (args) => getTask(db, args)),
+    registerOnTask(api, EDIT, (args) => editTask(db, args)),
+    registerOnTask(api, MOVE, (args) => moveTask(db, args)),
+    registerOnTask(api, COMPLETE, (args) => completeTask(context, args)),
+    registerOnTask(api, REOPEN, (args) => reopenTask(context, args)),
+    registerOnTask(api, CANCEL, (args) => cancelTask(context, args)),
+    registerOnTask(api, DELETE, (args) => deleteTaskRow(context, args)),
   ]
 }

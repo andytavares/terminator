@@ -19,6 +19,7 @@ import {
   PROJECT_COLS,
   PROJECT_JOINS,
 } from '../vault/mappers'
+import { UNFINISHED_STATUSES } from '../vault/area-archive'
 import { dailyTasks, indexUpdated, nowIso, orErrorString, tasksWithSubtasks } from './vault-shared'
 import { today } from '../vault/clock'
 
@@ -121,7 +122,7 @@ function getInbox({ db }: IpcContext) {
   return orErrorString(async () => {
     const rows = await db.query<Row>(
       `SELECT ${TASK_COLS} FROM tasks t ${TASK_JOINS}
-         WHERE t.source='inbox' AND t.status='open' AND t.parent_id IS NULL ORDER BY t.created_at`
+         WHERE t.source='inbox' AND t.status IN (${UNFINISHED_STATUSES}) AND t.parent_id IS NULL ORDER BY t.created_at`
     )
     return { tasks: await tasksWithSubtasks(db, rows) }
   })
@@ -131,7 +132,7 @@ function listSomeday({ db }: IpcContext) {
   return orErrorString(async () => {
     const taskRows = await db.query<Row>(
       `SELECT ${TASK_COLS} FROM tasks t ${TASK_JOINS}
-         WHERE t.source='someday' AND t.status='open' AND t.parent_id IS NULL
+         WHERE t.source='someday' AND t.status IN (${UNFINISHED_STATUSES}) AND t.parent_id IS NULL
          ORDER BY t.created_at ASC`
     )
     const projectRows = await db.query<Row>(

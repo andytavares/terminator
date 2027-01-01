@@ -148,14 +148,20 @@ async function migrateTask({ db }: IpcContext, args: z.infer<typeof MigrateTaskR
   return { newTaskId: newId }
 }
 
-async function deleteTaskRow({ db }: IpcContext, args: z.infer<typeof DeleteTaskRequestSchema>) {
+export async function deleteTaskRow(
+  { db }: IpcContext,
+  args: z.infer<typeof DeleteTaskRequestSchema>
+) {
   if (!(await taskExists(db, args.taskId))) return { error: 'STALE_ID' }
   await deleteTaskTree(db, args.taskId)
   indexUpdated()
   return { success: true }
 }
 
-async function cancelTask({ db }: IpcContext, args: z.infer<typeof CancelTaskRequestSchema>) {
+export async function cancelTask(
+  { db }: IpcContext,
+  args: z.infer<typeof CancelTaskRequestSchema>
+) {
   const { taskId } = args
   const now = nowIso()
   if (!(await taskExists(db, taskId))) return { error: 'STALE_ID' }
@@ -198,7 +204,10 @@ async function reopenArchivedTask(
   return { success: true }
 }
 
-async function reopenTask({ db }: IpcContext, args: z.infer<typeof RestoreTaskRequestSchema>) {
+export async function reopenTask(
+  { db }: IpcContext,
+  args: z.infer<typeof RestoreTaskRequestSchema>
+) {
   const { taskId } = args
   const now = nowIso()
   const meta = await dropMigrationTwin(db, taskId, now)

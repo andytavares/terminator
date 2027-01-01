@@ -225,6 +225,7 @@ function taskVaultVaultArchiveAreaArchivingTests() {
       title: 'Area archived',
       message: 'Work',
       key: 'areaArchived',
+      onClick: expect.any(Function),
     })
   })
 }
@@ -422,6 +423,7 @@ function taskVaultVaultUpdateProjectArchivingTests() {
       title: 'Project archived',
       message: 'MyProject',
       key: 'projectArchived',
+      onClick: expect.any(Function),
     })
   })
 

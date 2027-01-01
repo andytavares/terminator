@@ -50,7 +50,7 @@ async function runVaultHomeAction(
 ): Promise<void> {
   const taskId = taskIdOf(itemId)
   if (actionId === 'done' && taskId) await completeTask({ api, db }, { taskId })
-  else if (actionId === 'open' && taskId) openInVault(api, { taskId })
+  else if (actionId === 'open' && taskId) await openInVault(api, { taskId })
 }
 
 /** Keeps Vault's Home feed current: on change (debounced) and when the date rolls over. */

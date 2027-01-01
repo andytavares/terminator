@@ -37,7 +37,6 @@ import {
   formatDueWords,
   formatRecurrenceRule,
   invokeVault,
-  makeTaskNavHandler,
   modifier,
   pointerWhen,
   rawTaskText,
@@ -102,7 +101,7 @@ function taskRunner(task: IndexedTask, onRefresh: () => Promise<void>) {
 /** A notice naming the task that leads back to it when clicked. */
 function navNotice(task: IndexedTask) {
   return (type: ToastType, verb: string, key: string) => () =>
-    notify(type, `${verb}: ${task.text}`, { key, onClick: makeTaskNavHandler(task.id) })
+    notify(type, `${verb}: ${task.text}`, { key, taskId: task.id })
 }
 
 /** Archiving, restoring, blocking and removing the task. */
@@ -137,18 +136,24 @@ function scheduleCommands(task: IndexedTask, onRefresh: () => Promise<void>) {
   return {
     sendToBacklog: () =>
       runScheduleChannel('task-vault:vault:process-inbox-item', { action: 'someday' }, () =>
-        notify('info', `Moved to backlog: ${task.text}`, 'taskMovedToBacklog')
+        notify('info', `Moved to backlog: ${task.text}`, {
+          key: 'taskMovedToBacklog',
+          taskId: task.id,
+        })
       ),
     setRecurrence: (draft: RecurrenceDraft) =>
       runScheduleChannel('task-vault:vault:set-recurrence', recurrencePayload(task.id, draft), () =>
         notify('success', `Recurrence set: ${formatRecurrenceRule(draftRule(draft))}`, {
           key: 'recurrenceSet',
-          onClick: makeTaskNavHandler(task.id),
+          taskId: task.id,
         })
       ),
     clearRecurrence: () =>
       runScheduleChannel('task-vault:vault:clear-recurrence', {}, () =>
-        notify('info', `Recurrence removed: ${task.text}`, 'recurrenceRemoved')
+        notify('info', `Recurrence removed: ${task.text}`, {
+          key: 'recurrenceRemoved',
+          taskId: task.id,
+        })
       ),
   }
 }
@@ -240,7 +245,10 @@ function useTerminalLink(task: IndexedTask, onRefresh: () => Promise<void>) {
     if (result && typeof result === 'object' && 'error' in result) {
       const { error } = result as { error: string }
       recordUsage('session-link', { failed: true })
-      return notify('error', `Could not save terminal link: ${error}`, 'terminalLinkSaveFailed')
+      return notify('error', `Could not save terminal link: ${error}`, {
+        key: 'terminalLinkSaveFailed',
+        taskId: task.id,
+      })
     }
     recordUsage('session-link')
     session.markLinked(choice.sessionId)

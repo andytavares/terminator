@@ -1,5 +1,5 @@
 import type { HomeAsk, HomeFeed, HomeFocusCandidate } from '@terminator/extension-sdk'
-import type { IndexedTask } from '../vault/types'
+import { FINISHED_STATUSES, type IndexedTask } from '../vault/types'
 
 export const OPEN_COMMAND = 'task-vault:open'
 const TASK_ITEM_PREFIX = 'task:'
@@ -9,8 +9,6 @@ export interface HomeFeedInput {
   /** Today's local date, YYYY-MM-DD. */
   today: string
 }
-
-const FINISHED: IndexedTask['status'][] = ['done', 'cancelled', 'migrated']
 
 /** The task a Home item id names, or null when it names something else. */
 export function taskIdOf(itemId: string): string | null {
@@ -51,7 +49,7 @@ function focusCandidate(task: IndexedTask): HomeFocusCandidate {
 /** What Vault shows on Home: due and overdue tasks, and today's tasks. */
 export function buildHomeFeed(input: HomeFeedInput): HomeFeed {
   const asks = input.tasks
-    .filter((t) => t.dueDate && t.dueDate <= input.today && !FINISHED.includes(t.status))
+    .filter((t) => t.dueDate && t.dueDate <= input.today && !FINISHED_STATUSES.includes(t.status))
     .map((t) => dueAsk(t, input.today))
   const focus = input.tasks
     .filter((t) => t.todaySince && !['cancelled', 'migrated'].includes(t.status))
