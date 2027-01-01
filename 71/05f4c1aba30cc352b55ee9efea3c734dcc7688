@@ -1,0 +1,32 @@
+packages/core-main/src/mcp/mcp-server.ts
+  s_def0f6d2a1e576::t_f217daba5788d4 89-94
+packages/core-main/src/mcp/session-tools.ts
+  s_def0f6d2a1e576::t_d1110812013fce 22,33,66-71,117,212-221,223-224,226,235,237,240-242,282-299,326,333,350
+packages/core-main/tests/unit/mcp/session-tools.spec.ts
+  s_def0f6d2a1e576::t_d1110812013fce 27,92-95,141,355,490,492,507-508,510-530
+  s_def0f6d2a1e576::t_ea3681d1662577 506,509
+  s_def0f6d2a1e576::t_f482ff39b5880f 531
+packages/core-main/src/agents/session-message.ts
+  s_def0f6d2a1e576::t_d1110812013fce 13-15,33,41,85-99
+  s_def0f6d2a1e576::t_4e070c9dcb31eb 100-101
+docs/adr/189-sessions-ask-and-steer-each-other.md
+  s_def0f6d2a1e576::t_ea3681d1662577 18
+packages/core-main/tests/integration/mcp/server.spec.ts
+  s_def0f6d2a1e576::t_1f3b81a5aa213a 206-226
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7105f4c1aba30cc352b55ee9efea3c734dcc7688",
+  "prompts": {},
+  "sessions": {
+    "s_def0f6d2a1e576": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "da4cbcb2-871c-47d3-97d5-d46f5048632b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
