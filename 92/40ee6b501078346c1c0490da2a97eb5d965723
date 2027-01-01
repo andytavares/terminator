@@ -1,0 +1,109 @@
+extensions/task-vault/tests/integration/ipc/inbox.ipc.spec.ts
+  s_def0f6d2a1e576::t_b8e34f668f1cde 34-46
+extensions/task-vault/src/agent-tasks.ts
+  s_def0f6d2a1e576::t_01524455a9d527 10-219,237,241
+  s_def0f6d2a1e576::t_b8e34f668f1cde 222,226,233-236,238-240,251,255
+  s_def0f6d2a1e576::t_85d47654b2dbcc 1-9,220-221,223-225,227-232,242-250,252-254,256-259
+extensions/task-vault/tests/components/DailyLogSubtasks.spec.tsx
+  s_def0f6d2a1e576::t_d0fa08a07e20df 73-77,251
+extensions/task-vault/tests/components/VaultArrival.spec.tsx
+  s_def0f6d2a1e576::t_8ce735b06a2d2e 1-48
+extensions/task-vault/src/vault/locate.ts
+  s_def0f6d2a1e576::t_fc6eb67f93d2e5 1-66
+extensions/task-vault/tests/components/TaskVaultView.spec.tsx
+  s_def0f6d2a1e576::t_5a6129f4219512 93,285,287
+  s_def0f6d2a1e576::t_d0fa08a07e20df 66,189-193,265-276,278-283,288,290,292,294,297,300-301,303-305,319,321
+  s_def0f6d2a1e576::t_8ce735b06a2d2e 62
+extensions/task-vault/src/ipc/vault-daily.ts
+  s_def0f6d2a1e576::t_b8e34f668f1cde 22
+  s_def0f6d2a1e576::t_01524455a9d527 125,135
+extensions/task-vault/tests/renderer/App.spec.tsx
+  s_def0f6d2a1e576::t_5a6129f4219512 111-127,131,135-141,145-146
+  s_def0f6d2a1e576::t_d0fa08a07e20df 4,41,110,128-130,132-134,142-144
+extensions/task-vault/src/agent-commands.ts
+  s_def0f6d2a1e576::t_01524455a9d527 22-31
+  s_def0f6d2a1e576::t_5a6129f4219512 2,35-124,129,131-139
+  s_def0f6d2a1e576::t_13fd8448a2a18c 1,3-16,20
+extensions/task-vault/src/vault/area-archive.ts
+  s_def0f6d2a1e576::t_01524455a9d527 3
+extensions/task-vault/src/navigation.ts
+  s_def0f6d2a1e576::t_0f88548a2a47ae 1-3,5-7,10-12,26-34,39-41,43-44,47-50,54,59-60,62
+extensions/task-vault/src/utils/notify.ts
+  s_def0f6d2a1e576::t_0f88548a2a47ae 5,8,13,23-24,27-29,31-32,39-41
+extensions/task-vault/tests/components/DailyLogDialogs.spec.tsx
+  s_def0f6d2a1e576::t_d0fa08a07e20df 297-301
+extensions/task-vault/tests/integration/navigation.spec.ts
+  s_def0f6d2a1e576::t_d0fa08a07e20df 1-75,77,79-91,93,95-162
+  s_def0f6d2a1e576::t_5a6129f4219512 76,78,92,94
+extensions/task-vault/tests/integration/ipc/vault-areas.ipc.spec.ts
+  s_def0f6d2a1e576::t_d0fa08a07e20df 228,426
+extensions/task-vault/tests/integration/agent-commands.spec.ts
+  s_def0f6d2a1e576::t_b8e34f668f1cde 239,273-281,317-319
+  s_def0f6d2a1e576::t_9b32507661bdd3 4,8-15,44-46,68-89,134,136-194,211-212,214-238,240-270,282,285-286,293-296,299-316,320,322,324-343,347-355
+  s_def0f6d2a1e576::t_5a6129f4219512 67,90,123-133,135,195-210,213,271,283,321,323,344-346
+  s_def0f6d2a1e576::t_f8dd77141ae96d 91,272,284
+extensions/task-vault/tests/integration/notifications/task-scheduler.spec.ts
+  s_def0f6d2a1e576::t_d0fa08a07e20df 5,24-29,419-423,433,442-449
+extensions/task-vault/tests/utils/notify.spec.ts
+  s_def0f6d2a1e576::t_5a6129f4219512 5,12-18,36-41
+  s_def0f6d2a1e576::t_d0fa08a07e20df 1-3,6-7,10-11,22-30,33-35,42,44,46-51,55-56,60-61,63
+extensions/task-vault/src/stores/vault-nav.store.ts
+  s_def0f6d2a1e576::t_5a6129f4219512 3-11,17-20,29-30,34-45,50-52,69,71-72
+extensions/task-vault/tests/components/DailyLogTaskRow.spec.tsx
+  s_def0f6d2a1e576::t_d0fa08a07e20df 155-159
+  s_def0f6d2a1e576::t_e0552b17ea72ef 168
+extensions/task-vault/tests/integration/home/publisher.spec.ts
+  s_def0f6d2a1e576::t_d0fa08a07e20df 16-17,84,89-92
+extensions/task-vault/tests/stores/vault-nav.store.spec.ts
+  s_def0f6d2a1e576::t_d0fa08a07e20df 3,10,72-79,82-86
+extensions/task-vault/tests/index.spec.ts
+  s_def0f6d2a1e576::t_9b32507661bdd3 4
+  s_def0f6d2a1e576::t_d0fa08a07e20df 253-295
+  s_def0f6d2a1e576::t_b1e420e18380a9 296
+extensions/task-vault/README.md
+  s_def0f6d2a1e576::t_f8879ee59dcad3 13-34
+extensions/task-vault/src/components/ArchiveView.tsx
+  s_def0f6d2a1e576::t_ddbb84f4aec7c6 12-13,314
+extensions/task-vault/src/components/DailyLogSubtasks.tsx
+  s_def0f6d2a1e576::t_da8e8d59308d4a 8,47
+extensions/task-vault/src/components/DailyLogTaskRow.tsx
+  s_def0f6d2a1e576::t_84970add9cc4fa 104,139-142,148,153-156,248-251
+extensions/task-vault/src/components/TaskVaultView.tsx
+  s_def0f6d2a1e576::t_c5254db57335dc 41,44,378-379,382-383,386,391,398,449-450,452-453,456,458,460,482,488,505,672,698-701,710-711,725,731,733
+extensions/task-vault/src/home/feed.ts
+  s_def0f6d2a1e576::t_1e5b89a7e93830 2,52
+extensions/task-vault/src/home/publisher.ts
+  s_def0f6d2a1e576::t_9f99881976a99f 53
+extensions/task-vault/src/index.ts
+  s_def0f6d2a1e576::t_1c09720bcf9b48 128-135,204-205,210-218,224-225,278-279,345
+extensions/task-vault/src/ipc/vault-areas.ts
+  s_def0f6d2a1e576::t_80832111573057 17,26
+extensions/task-vault/src/ipc/vault-shared.ts
+  s_def0f6d2a1e576::t_36737e33d83af6 135-145,151,157-159,161-165
+extensions/task-vault/src/ipc/vault-task-state.ts
+  s_def0f6d2a1e576::t_98f65ea5e7753e 151-154,161-164,207-210
+extensions/task-vault/src/notifications/task-scheduler.ts
+  s_def0f6d2a1e576::t_12827533f83422 146,153,196,203
+extensions/task-vault/src/renderer/App.tsx
+  s_def0f6d2a1e576::t_ea5e054a8ba8e8 44,55
+extensions/task-vault/src/schemas/vault.schema.ts
+  s_def0f6d2a1e576::t_5f1e957d8a000f 5
+extensions/task-vault/src/vault/types.ts
+  s_def0f6d2a1e576::t_7043410184217a 4-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9240ee6b501078346c1c0490da2a97eb5d965723",
+  "prompts": {},
+  "sessions": {
+    "s_def0f6d2a1e576": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "da4cbcb2-871c-47d3-97d5-d46f5048632b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
