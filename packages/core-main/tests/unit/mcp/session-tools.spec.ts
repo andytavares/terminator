@@ -193,6 +193,9 @@ const noneLeft = (): void => {
   expect(exits.size + ends.size).toBe(0)
 }
 
+/** The turn ended and a read found no reply: the one timer left is the next read. */
+const readsAgainLater = () => until(() => vi.getTimerCount() === 1)
+
 const LATER = Date.parse('2027-01-01T10:10:00.000Z')
 const history = (text: string) => [
   { at: LATER, update: { sessionUpdate: 'user_message_chunk', content: {} } },
@@ -487,7 +490,8 @@ describe('message_session with wait, when there is no new reply', () => {
     const answer = send('invoice', { wait: true })
     await until(() => typed.length === 1)
     setTurn('invoice', false)
-    await vi.advanceTimersByTimeAsync(MINUTE)
+    await readsAgainLater()
+    vi.advanceTimersByTime(MINUTE)
     expect(await answer).toEqual({ delivered: true, reply: null, outputs: [] })
     noneLeft()
   })
@@ -510,9 +514,9 @@ describe('message_session with wait, when the reply is late', () => {
     const answer = send('invoice', { wait: true })
     await until(() => typed.length === 1)
     setTurn('invoice', false)
-    await vi.advanceTimersByTimeAsync(300)
+    await readsAgainLater()
     works(file)
-    await vi.advanceTimersByTimeAsync(300)
+    vi.advanceTimersByTime(100)
     expect(await answer).toEqual({ delivered: true, reply: 'The artifact is up.', outputs: [PLAN] })
   })
 })
