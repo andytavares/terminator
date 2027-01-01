@@ -66,7 +66,7 @@ const refused = (message: string) => ({ error: 'refused', message })
 const NOT_TAKEN = {
   error: 'not-taken',
   message:
-    'The message was typed into that terminal, but its agent did not start on it. It can still be in the input box, so do not send it again. Ask the person to look at that tab.',
+    'The message was typed into that terminal, but its agent did not start on it. It can be in the input box, or the agent can be stuck on it, so do not send it again. Ask the person to look at that tab.',
 }
 
 /** The Terminator session of a caller. An agent tab is known by the id its relay was given, and a
