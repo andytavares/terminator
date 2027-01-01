@@ -1,0 +1,27 @@
+packages/core-renderer/src/stores/session-records.store.ts
+  s_def0f6d2a1e576::t_56d2a185f7f1da 13-14,65-66,95
+packages/core-renderer/src/components/home/desk-selection.ts
+  s_def0f6d2a1e576::t_56d2a185f7f1da 6,90,93,97
+packages/core-renderer/tests/unit/renderer/home/resume-request.spec.tsx
+  s_def0f6d2a1e576::t_56d2a185f7f1da 2,22,42,92-99
+  s_def0f6d2a1e576::t_40c766d4d6cc74 90-91
+  s_def0f6d2a1e576::t_ec684740033fb6 100-101
+packages/extension-ui/.storybook/storybook.lock
+  s_def0f6d2a1e576::t_872d91462d71ea 1-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "74ee3a33bc35a063d8de39ff04ef5ca66610d5c8",
+  "prompts": {},
+  "sessions": {
+    "s_def0f6d2a1e576": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "da4cbcb2-871c-47d3-97d5-d46f5048632b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
