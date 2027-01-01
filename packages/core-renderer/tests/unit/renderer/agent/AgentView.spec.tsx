@@ -30,6 +30,7 @@ import {
 } from '../../../../../test-support/src/renderer-stores'
 import { FACTS, seedDesk } from '../home/desk-world'
 import { fact } from '../sidebar/fixtures/facts'
+import { sessionMessage } from '../../../../../core-shared/src/agents/session-message'
 
 const ask: AgentPermissionAsk = {
   sessionId: 'agent-1',
@@ -1562,6 +1563,23 @@ describe('AgentView find over rendered replies', () => {
     expect(screen.getByText('1 of 1')).toBeTruthy()
     expect(within(log).getByRole('heading', { level: 2, name: 'Plan' })).toBeTruthy()
     expect(within(log).getAllByRole('cell')).toHaveLength(2)
+  })
+})
+
+describe('AgentView message from another session', () => {
+  it('draws what the session wrote as Markdown and names the session, without the tag around it', async () => {
+    const sent = sessionMessage('Do **both**:\n\n- write it', {
+      title: 'Scratch 2',
+      sessionId: 's-2',
+    })
+    agents.history.mockResolvedValue(replyOf([text('user_message_chunk', sent)]))
+    await mountView()
+    const log = screen.getByRole('log')
+    expect(within(log).getByText('both').tagName).toBe('STRONG')
+    expect(within(log).getByText('write it').tagName).toBe('LI')
+    const chips = within(log).getByRole('list', { name: 'Sent with this message' })
+    expect(within(chips).getByText('Scratch 2')).toBeTruthy()
+    expect(log.textContent).not.toMatch(/session_message|Work from another/)
   })
 })
 

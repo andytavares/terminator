@@ -16,6 +16,7 @@ import {
   FolderInput,
   Globe,
   LoaderCircle,
+  MessagesSquare,
   Pencil,
   Search,
   Shield,
@@ -87,6 +88,7 @@ import { useNow } from '../session/useNow'
 import { ResumeButton } from '../session/ResumeButton'
 import { useSessionFacts } from '../session/useSessionFacts'
 import { resumeSession } from '../../terminal/start-session'
+import { readSessionMessage } from '../../../../core-shared/src/agents/session-message'
 import './AgentView.css'
 import { useWorkThreads } from '../home/useWorkThreads'
 import { pullRequestsOf } from '../home/thread-format'
@@ -659,12 +661,26 @@ interface TranscriptMarks {
   onShowSource: (quote: string) => void
 }
 
+/** The other session that sent a message. */
+function SenderChip({ title }: { title: string }) {
+  return (
+    <li className="agent-context-chip">
+      <Chip icon={<MessagesSquare aria-hidden />}>
+        {title}
+        <span className="agent-context-chip__meta">sent this message</span>
+      </Chip>
+    </li>
+  )
+}
+
 /** What a sent message carried besides its text, as read-only chips. */
 function SentContext({ message, marks }: { message: MessageEntry; marks: TranscriptMarks }) {
   const { attached } = splitAttachedContext(message.text)
-  if (!hasAttachedContext(attached)) return null
+  const sender = readSessionMessage(message.text)?.from
+  if (sender === undefined && !hasAttachedContext(attached)) return null
   return (
     <ul className="agent-message-context" aria-label="Sent with this message">
+      {sender !== undefined && <SenderChip title={sender} />}
       {attached.sessions.map((context) => (
         <SessionChip key={context.sessionId} context={context} />
       ))}
