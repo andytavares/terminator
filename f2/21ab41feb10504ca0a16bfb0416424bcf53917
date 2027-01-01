@@ -1,0 +1,299 @@
+packages/core-renderer/tests/unit/renderer/components/NotificationPanelAsks.spec.tsx
+  s_def0f6d2a1e576::t_4584d955893e13 16,26,65-74
+packages/core-shared/tests/unit/shared/schemas/settings.schema.spec.ts
+  s_def0f6d2a1e576::t_4584d955893e13 91,95,100-109
+  s_def0f6d2a1e576::t_272aca6b75837c 110-111
+packages/extension-ui/src/PushedToasts.tsx
+  s_def0f6d2a1e576::t_9c34f88dc076ca 5-6,10,16-17,25-26,40,42-48,52-58
+  s_def0f6d2a1e576::t_f1d9df89777c81 3-4,29-30,37-38
+packages/extension-ui/tests/unit/pushed-toasts.spec.tsx
+  s_def0f6d2a1e576::t_4584d955893e13 2,4,21-22,75-87,89
+  s_def0f6d2a1e576::t_67fa25f017d818 34-40,47-53,64-68,88
+  s_def0f6d2a1e576::t_fcdcbe6c3935f9 58,60,91
+  s_def0f6d2a1e576::t_e4f24c19466764 90
+packages/extension-sdk/CHANGELOG.md
+  s_def0f6d2a1e576::t_cc63a8d47d53af 9-10
+packages/core-main/src/extensions/host/api-server.ts
+  s_def0f6d2a1e576::t_fff0ffacd85236 179-184
+  s_def0f6d2a1e576::t_aa8ce4030fd51b 92-97,116-119,144-146,153-160
+  s_def0f6d2a1e576::t_9b56297dc7cf35 161-162
+packages/core-main/src/extensions/host/host-runtime.ts
+  s_def0f6d2a1e576::t_aa8ce4030fd51b 59-61
+packages/extension-ui/src/index.ts
+  s_def0f6d2a1e576::t_9c34f88dc076ca 96
+packages/core-renderer/src/components/home/desk-actions.ts
+  s_def0f6d2a1e576::t_9c34f88dc076ca 6,118
+  s_def0f6d2a1e576::t_4bf06790b76bd0 1
+docs/EXTENSION-DEVELOPMENT.md
+  s_def0f6d2a1e576::t_6c00fa77df2b70 698,709,716,718,722-723,757-771
+  s_def0f6d2a1e576::t_17fed3c2ed7189 772
+packages/core-main/tests/unit/main/extensions/host/callbacks.spec.ts
+  s_def0f6d2a1e576::t_43c6fc06b60d79 59,61-68
+  s_def0f6d2a1e576::t_a5b1d45a546367 60
+  s_def0f6d2a1e576::t_171f8817c89000 69
+packages/core-main/tests/unit/notifications/notification-manager.spec.ts
+  s_def0f6d2a1e576::t_0d22c8adb15c88 457
+  s_def0f6d2a1e576::t_df81a6aebd27e6 50-61,82,92,99,112,126,142,158,165,171,179,191,199,209,221,224-225,229,232,234,240,250,257,270,278,298,305,312,318,325,338,350,363,366,380,392,399,412,428,443,467
+docs/ARCHITECTURE.md
+  s_def0f6d2a1e576::t_6c00fa77df2b70 327,329-331,557-558
+packages/core-renderer/tests/unit/renderer/shell/notification-feed.spec.tsx
+  s_def0f6d2a1e576::t_67fa25f017d818 9-13
+  s_def0f6d2a1e576::t_4584d955893e13 1,3,7-8,31-34,42-44,46,51-53,90-118
+packages/core-main/src/ipc/terminal.ipc.ts
+  s_def0f6d2a1e576::t_aa8ce4030fd51b 7,114
+packages/core-renderer/src/components/settings/extension-setting-rows.tsx
+  s_def0f6d2a1e576::t_9c34f88dc076ca 103-109
+packages/core-main/src/environments/environments-instance.ts
+  s_def0f6d2a1e576::t_aa8ce4030fd51b 9,76-77
+packages/core-main/src/environments/environment-service.ts
+  s_def0f6d2a1e576::t_dd3f6189a5b08c 15
+  s_def0f6d2a1e576::t_aa8ce4030fd51b 49-50,440,475,485,495
+packages/core-main/tests/unit/home/scheduled-alerts.spec.ts
+  s_def0f6d2a1e576::t_59562c02c0cb25 203
+packages/core-renderer/src/components/NotificationPanel.css
+  s_def0f6d2a1e576::t_67fa25f017d818 109-117,121-149,162,171,200-203,211-213,221-222
+packages/core-renderer/tests/unit/renderer/components/ToastContainer.spec.tsx
+  s_def0f6d2a1e576::t_4584d955893e13 63-74
+packages/core-renderer/src/stores/settings.store.ts
+  s_def0f6d2a1e576::t_67fa25f017d818 51,214,227-228
+packages/core-shared/src/schemas/alert-destination.schema.ts
+  s_def0f6d2a1e576::t_cc63a8d47d53af 1-7,9-16
+  s_def0f6d2a1e576::t_d270eccbc50433 8
+extensions/git-integration/tests/unit/GitFullView.spec.tsx
+  s_def0f6d2a1e576::t_2a7b0f4783a1d5 326-331
+packages/core-main/tests/unit/notifications/held-notifications.spec.ts
+  s_def0f6d2a1e576::t_0d22c8adb15c88 9-59
+  s_def0f6d2a1e576::t_d472b134057de8 1-8,60-62
+packages/core-renderer/src/components/settings/GlobalSettings.tsx
+  s_def0f6d2a1e576::t_67fa25f017d818 468,483
+  s_def0f6d2a1e576::t_9c34f88dc076ca 458,460-467,469-482,484-487,490-491
+  s_def0f6d2a1e576::t_c8e737da88a655 98,456-457,459,488-489,492
+packages/core-main/src/extensions/api.ts
+  s_def0f6d2a1e576::t_dd3f6189a5b08c 77
+  s_def0f6d2a1e576::t_11b9eb7d1dc332 90
+  s_def0f6d2a1e576::t_fff0ffacd85236 3,38-50,141,261-275,775-780,782,788,792
+  s_def0f6d2a1e576::t_aa8ce4030fd51b 699-706,709-710,720
+  s_def0f6d2a1e576::t_0d22c8adb15c88 695,708
+  s_def0f6d2a1e576::t_626286d02b7163 276
+packages/core-main/tests/unit/mcp/alert-tool.spec.ts
+  s_def0f6d2a1e576::t_59562c02c0cb25 232
+  s_def0f6d2a1e576::t_31ff7a89ab3ca6 2,7,13-15,32,50,186,194,196,202-212
+extensions/notepad/src/renderer/main.tsx
+  s_def0f6d2a1e576::t_67fa25f017d818 16
+packages/core-renderer/src/components/home/desk-selection.ts
+  s_def0f6d2a1e576::t_9c34f88dc076ca 24-25,32,42,48,85-95
+  s_def0f6d2a1e576::t_81d5701984ac11 96-97
+packages/core-renderer/tests/unit/renderer/extensions/loader.spec.ts
+  s_def0f6d2a1e576::t_4584d955893e13 56-68
+packages/core-shared/src/schemas/settings.schema.ts
+  s_def0f6d2a1e576::t_9c34f88dc076ca 114-115,117-121
+packages/core-main/src/extensions/host/messages.ts
+  s_def0f6d2a1e576::t_fff0ffacd85236 24-25,27
+packages/core-shared/src/settings-defaults.ts
+  s_def0f6d2a1e576::t_9c34f88dc076ca 21-25
+packages/core-renderer/src/components/AlertText.tsx
+  s_def0f6d2a1e576::t_67fa25f017d818 1-47
+packages/core-renderer/src/components/ToastContainer.tsx
+  s_def0f6d2a1e576::t_9c34f88dc076ca 22,27
+packages/core-renderer/src/shell/open-destination.ts
+  s_def0f6d2a1e576::t_82c402e3cb7a98 8,39
+  s_def0f6d2a1e576::t_9c34f88dc076ca 1-7,9-38,40-53
+extensions/git-integration/tests/unit/support/activate.ts
+  s_def0f6d2a1e576::t_2a7b0f4783a1d5 39-40,47-48,87-89,104,108,140,152-153
+packages/core-renderer/src/components/home/HomeScreen.tsx
+  s_def0f6d2a1e576::t_67fa25f017d818 11
+  s_def0f6d2a1e576::t_9c34f88dc076ca 46
+packages/core-renderer/src/components/home/start-work-schedule.ts
+  s_def0f6d2a1e576::t_67fa25f017d818 5,47-51
+packages/core-renderer/tests/unit/renderer/components/start-work-schedule.spec.tsx
+  s_def0f6d2a1e576::t_43c6fc06b60d79 4-5
+  s_def0f6d2a1e576::t_4584d955893e13 175-177
+packages/core-renderer/src/components/NotificationPanel.tsx
+  s_def0f6d2a1e576::t_67fa25f017d818 4,8-9,11,62,67,70,74,84,96,101,103,105,110,123-128,131,135-136,138,141-147,160,169
+packages/core-renderer/src/shell/panels.ts
+  s_def0f6d2a1e576::t_9c34f88dc076ca 1,3,67-71,74-93,103-106,110-115
+packages/core-main/src/home/scheduled-alerts.ts
+  s_def0f6d2a1e576::t_44bac3a5c82aa9 63
+packages/core-renderer/src/lib/notifications.ts
+  s_def0f6d2a1e576::t_9c34f88dc076ca 1-9,24-25
+extensions/git-integration/tests/unit/home-actions.spec.ts
+  s_def0f6d2a1e576::t_2a7b0f4783a1d5 200-201,204,206,214-215,259-269
+  s_def0f6d2a1e576::t_050e0acf02aa91 270-271
+docs/user-guide/USER-GUIDE.md
+  s_def0f6d2a1e576::t_6c00fa77df2b70 700-701,707-722,831-832,845
+packages/core-renderer/tests/unit/renderer/home/resume-request.spec.tsx
+  s_def0f6d2a1e576::t_4584d955893e13 20,64-86
+  s_def0f6d2a1e576::t_7e4624271a2049 87
+packages/extension-ui/src/Toast.tsx
+  s_def0f6d2a1e576::t_cc63a8d47d53af 2,18-21,41,48-52,67-88,151
+packages/core-shared/src/pasted-line.ts
+  s_def0f6d2a1e576::t_4bf06790b76bd0 1-5
+packages/core-renderer/tests/unit/renderer/stores/settings.store.spec.ts
+  s_def0f6d2a1e576::t_4584d955893e13 63-67
+packages/core-main/src/extensions/host/callbacks.ts
+  s_def0f6d2a1e576::t_aa8ce4030fd51b 35-36,42
+packages/core-main/tests/unit/main/extensions/host/host-process.spec.ts
+  s_def0f6d2a1e576::t_0108ecb599e893 367,379
+  s_def0f6d2a1e576::t_fc59eef7d5c9d3 37,40,45,72,85-94,336-366,368-378
+  s_def0f6d2a1e576::t_4d01573a454a94 380
+packages/core-main/src/ipc/notification.ipc.ts
+  s_def0f6d2a1e576::t_aa8ce4030fd51b 5-6,8-29,40,42-44
+packages/core-renderer/tests/unit/renderer/lib/notifications.spec.ts
+  s_def0f6d2a1e576::t_4584d955893e13 18-25,31
+packages/core-renderer/src/terminal/breakout.ts
+  s_def0f6d2a1e576::t_9c34f88dc076ca 77
+extensions/git-integration/src/renderer/main.tsx
+  s_def0f6d2a1e576::t_67fa25f017d818 18
+packages/core-main/tests/unit/storage/settings-store.spec.ts
+  s_def0f6d2a1e576::t_82c402e3cb7a98 46
+packages/core-main/src/environments/offer-environment.ts
+  s_def0f6d2a1e576::t_aa8ce4030fd51b 11,19,25,43
+packages/core-renderer/src/components/AlertAsks.tsx
+  s_def0f6d2a1e576::t_67fa25f017d818 3,8,25,27-30,40-41,43,70-72,75
+packages/core-renderer/tests/unit/renderer/components/NotificationPanel.spec.tsx
+  s_def0f6d2a1e576::t_4584d955893e13 24,42,218-235,314-320,322,324-325
+  s_def0f6d2a1e576::t_a9301ec53fb186 321,323,326-329
+extensions/remote-control/src/renderer/main.tsx
+  s_def0f6d2a1e576::t_67fa25f017d818 16
+packages/core-main/src/mcp/alert-tool.ts
+  s_def0f6d2a1e576::t_aa8ce4030fd51b 12,23,38
+  s_def0f6d2a1e576::t_e0f952a76bd664 74
+  s_def0f6d2a1e576::t_11b9eb7d1dc332 41
+packages/core-renderer/src/quick-actions/shortcut-behaviors.ts
+  s_def0f6d2a1e576::t_9c34f88dc076ca 181-187,207,239
+  s_def0f6d2a1e576::t_67fa25f017d818 1
+packages/core-renderer/tests/unit/renderer/components/SettingsPanel.spec.tsx
+  s_def0f6d2a1e576::t_9185a49eb782f7 684
+  s_def0f6d2a1e576::t_fcdcbe6c3935f9 681-683
+  s_def0f6d2a1e576::t_88b3d2a47d64fe 658,677,696,722,742
+packages/core-renderer/src/shell/main-events.ts
+  s_def0f6d2a1e576::t_9c34f88dc076ca 13,23,153-154,160,163,241
+packages/core-renderer/src/extensions/registry.ts
+  s_def0f6d2a1e576::t_9c34f88dc076ca 88-90,365
+packages/extension-ui/src/extension-ui.css
+  s_def0f6d2a1e576::t_cc63a8d47d53af 659-681
+packages/core-main/src/notifications/notification-manager.ts
+  s_def0f6d2a1e576::t_aa8ce4030fd51b 50,64,80,97-100,106,109-114,195
+packages/core-renderer/tests/unit/renderer/terminal/session-controller.spec.ts
+  s_def0f6d2a1e576::t_43c6fc06b60d79 91
+  s_def0f6d2a1e576::t_4584d955893e13 49,52,159,214,235-282
+  s_def0f6d2a1e576::t_74be93ab1c2f6e 283-284
+extensions/git-integration/tests/unit/notify-channel.spec.ts
+  s_def0f6d2a1e576::t_2a7b0f4783a1d5 2
+  s_def0f6d2a1e576::t_37876cd25f8e34 1,3-33
+packages/core-renderer/src/extensions/loader.ts
+  s_def0f6d2a1e576::t_9c34f88dc076ca 171-173
+packages/core-renderer/tests/unit/renderer/quick-actions/shortcut-behaviors.spec.ts
+  s_def0f6d2a1e576::t_4584d955893e13 201-204,207-216,219,260-263
+  s_def0f6d2a1e576::t_343f7318f1daaa 185-189,191,193,205-206
+packages/core-main/src/mcp/move-session.ts
+  s_def0f6d2a1e576::t_aa8ce4030fd51b 8,37-38,132-134,145-151,213
+extensions/foundry/src/renderer/main.tsx
+  s_def0f6d2a1e576::t_67fa25f017d818 17
+packages/core-main/src/extensions/host/host-api.ts
+  s_def0f6d2a1e576::t_aa8ce4030fd51b 64-69,347
+  s_def0f6d2a1e576::t_fff0ffacd85236 1,221-231,236,239-244
+packages/extension-sdk/types/api.d.ts
+  s_def0f6d2a1e576::t_cc63a8d47d53af 104-112,126-129,640-641,648
+packages/core-renderer/tests/unit/renderer/shell/open-destination.spec.ts
+  s_def0f6d2a1e576::t_4584d955893e13 1-89
+extensions/git-integration/tests/unit/commands.spec.ts
+  s_def0f6d2a1e576::t_2a7b0f4783a1d5 105-110,112,114,123-128,158-159,178-179,194-239
+  s_def0f6d2a1e576::t_a1903cbb7bcf42 240-244
+packages/extension-ui/stories/ToastRegion.stories.tsx
+  s_def0f6d2a1e576::t_9b49877a1f2073 61
+  s_def0f6d2a1e576::t_cc63a8d47d53af 42-60,62-65,76-79
+packages/core-renderer/src/components/home/home-navigation.ts
+  s_def0f6d2a1e576::t_9c34f88dc076ca 14-22
+docs/adr/190-every-alert-opens-what-it-is-about.md
+  s_def0f6d2a1e576::t_fc59eef7d5c9d3 1-29
+packages/core-renderer/tests/unit/renderer/components/GlobalSettings.spec.tsx
+  s_def0f6d2a1e576::t_4584d955893e13 267,306-335
+  s_def0f6d2a1e576::t_2a703720464d5e 336-337
+packages/core-renderer/src/App.tsx
+  s_def0f6d2a1e576::t_9c34f88dc076ca 82,212
+  s_def0f6d2a1e576::t_67fa25f017d818 28
+packages/core-shared/src/electron-api/manifest.ts
+  s_def0f6d2a1e576::t_cc63a8d47d53af 1515-1519,1521
+  s_def0f6d2a1e576::t_419809e9f909e7 1843-1848,1891-1895,1910-1911
+  s_def0f6d2a1e576::t_e0f952a76bd664 1520
+  s_def0f6d2a1e576::t_9b49877a1f2073 145,1458-1468
+  s_def0f6d2a1e576::t_67a4f20c7a0096 1522
+packages/core-renderer/tests/unit/renderer/terminal/breakout.spec.ts
+  s_def0f6d2a1e576::t_4584d955893e13 134
+packages/core-main/src/notifications/open-destination.ts
+  s_def0f6d2a1e576::t_aa8ce4030fd51b 1-24
+packages/core-renderer/tests/unit/renderer/home/desk-actions.spec.ts
+  s_def0f6d2a1e576::t_43c6fc06b60d79 25
+  s_def0f6d2a1e576::t_4584d955893e13 181-182
+packages/core-renderer/src/terminal/session-controller.ts
+  s_def0f6d2a1e576::t_9c34f88dc076ca 2,17-29,38,44,76,199
+packages/core-renderer/src/components/settings/ExtensionsSection.tsx
+  s_def0f6d2a1e576::t_9c34f88dc076ca 4,53-56
+packages/core-renderer/src/quick-actions/custom-actions.ts
+  s_def0f6d2a1e576::t_4bf06790b76bd0 3
+extensions/foundry/SUPERVISION.md
+  s_def0f6d2a1e576::t_c06b1d920b93ec 158,549-551
+extensions/foundry/src/forge/forge-loop.ts
+  s_def0f6d2a1e576::t_41260afc40b8e7 43,262-263,273-274,503-504,547-548,554-555,599-600
+extensions/foundry/src/ipc/ui-registration.ts
+  s_def0f6d2a1e576::t_f3886fa2e0520e 168
+extensions/foundry/src/runtime/held-calls.ts
+  s_def0f6d2a1e576::t_071942a49fb3d0 37-42
+extensions/foundry/tests/forge/forge-loop-order.spec.ts
+  s_def0f6d2a1e576::t_81830b44af0a4d 98-99
+extensions/foundry/tests/helpers/foundry-host.ts
+  s_def0f6d2a1e576::t_e5eef108ed7851 298-310
+extensions/foundry/tests/integration/forge/forge-loop-release.spec.ts
+  s_def0f6d2a1e576::t_d538352be03ee5 12-13,252-253,255,257,267-268
+extensions/foundry/tests/integration/forge/forge-loop.spec.ts
+  s_def0f6d2a1e576::t_1c2b169b2423b8 16-17,88-89,146,148,159-160,184-185
+extensions/foundry/tests/integration/forge/intake-turn-ends.spec.ts
+  s_def0f6d2a1e576::t_35dd3254c34314 12-13,107-108
+extensions/foundry/tests/runtime/supervision-console.spec.ts
+  s_def0f6d2a1e576::t_19f3685f42ea98 9-14,286,315-316,318-323,328,330
+extensions/git-integration/CLAUDE.md
+  s_def0f6d2a1e576::t_d58bce1a72953c 62
+extensions/git-integration/src/api/notifications.ts
+  s_def0f6d2a1e576::t_b5d67707bd2631 12-13
+extensions/git-integration/src/commands.ts
+  s_def0f6d2a1e576::t_556f661519de18 54-60,65,68,72,80,82,85
+extensions/git-integration/src/components/GitFullView.tsx
+  s_def0f6d2a1e576::t_7082aff1b9e3ba 482,508
+extensions/git-integration/src/components/PrCreatedNotice.tsx
+  s_def0f6d2a1e576::t_6fd8dd88e0ab82 6,13-19,23,29-30
+extensions/git-integration/src/home/actions.ts
+  s_def0f6d2a1e576::t_78aa4d9f9a8d9c 3,32,52,55,59,61-66,70,72-75,110,113
+extensions/git-integration/src/index.ts
+  s_def0f6d2a1e576::t_395765aef4b904 18,31,44-45,320-322
+extensions/git-integration/src/review-command.ts
+  s_def0f6d2a1e576::t_bb9ae7ee1cee24 36-43,50
+packages/core-main/tests/unit/environments/environment-service.spec.ts
+  s_def0f6d2a1e576::t_a2db5dffd7bbc1 314-319,480
+packages/core-main/tests/unit/environments/offer-environment.spec.ts
+  s_def0f6d2a1e576::t_f26e121c65081c 9,12-19,78-94
+packages/core-main/tests/unit/ipc/notification.ipc.spec.ts
+  s_def0f6d2a1e576::t_e212e95c930993 62,69-77,79,83,92-93,101-105,107-112
+packages/core-main/tests/unit/ipc/terminal.ipc.spec.ts
+  s_def0f6d2a1e576::t_ea9e95adc2aa60 6,13,43,615-636
+packages/core-main/tests/unit/main/extensions/host/host-notifications.spec.ts
+  s_def0f6d2a1e576::t_190a0d91647d02 1-86
+packages/core-main/tests/unit/mcp/move-session.spec.ts
+  s_def0f6d2a1e576::t_e8a66eaeaaa463 5,9,14-16,60,127-140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f221ab41feb10504ca0a16bfb0416424bcf53917",
+  "prompts": {},
+  "sessions": {
+    "s_def0f6d2a1e576": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "da4cbcb2-871c-47d3-97d5-d46f5048632b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
