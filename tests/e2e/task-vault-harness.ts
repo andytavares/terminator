@@ -19,7 +19,7 @@ export interface StoredTask {
   subtasks?: StoredTask[]
 }
 
-const VAULT_URL = 'terminator.task-vault/dist/index.html?view=main'
+export const VAULT_URL = 'terminator.task-vault/dist/index.html?view=main'
 
 /** The file the vault keeps today's log in, named by the vault's own clock, not the test's. */
 export async function todayLogPath(vault: ExtensionView): Promise<string> {

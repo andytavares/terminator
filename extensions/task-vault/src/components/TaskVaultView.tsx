@@ -393,9 +393,9 @@ function useNavigationRequests(): void {
   }, [])
   useEffect(() => {
     window.electronAPI.extensionBridge
-      .invoke('task-vault:pop-pending-navigation', null)
+      .invoke('task-vault:pop-pending-navigation')
       .then((nav) => {
-        if (nav && typeof nav === 'object') followNavigation(nav as VaultPlace)
+        if (nav && typeof nav === 'object' && 'view' in nav) followNavigation(nav as VaultPlace)
       })
       .catch(() => {})
   }, [])

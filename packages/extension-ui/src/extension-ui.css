@@ -659,6 +659,7 @@ dialog.tmui-modal:not(.tmui-drawer) {
 .tmui-toast__open {
   display: flex;
   align-items: center;
+  align-self: center;
   gap: var(--tm-space-2, 8px);
   padding: 0;
   border: 0;

@@ -1,3 +1,4 @@
+import { noPayload } from '@terminator/extension-sdk'
 import React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup, act, within } from '@testing-library/react'
@@ -315,16 +316,21 @@ function showAgain() {
 
 function pendingNavigationTests() {
   it('follows a navigation that arrived before the view existed', async () => {
-    bridge.responses['task-vault:pop-pending-navigation'] = {
-      view: 'daily',
-      date: '2026-03-03',
-      task: task('t1', 'Write'),
-    }
+    const place = { view: 'daily', date: '2026-03-03', task: task('t1', 'Write') }
+    // As main answers it: a payload the channel's schema refuses gets an error.
+    bridge.responses['task-vault:pop-pending-navigation'] = (payload: unknown) =>
+      noPayload.safeParse(payload).success ? place : { error: 'VALIDATION_ERROR' }
     await renderVaultView()
     await eventually(() =>
       expect(bridge.calls('task-vault:vault:get-daily')).toContainEqual({ date: '2026-03-03' })
     )
     expect(useVaultNavStore.getState().skipNextVisibilityReset).toBe(true)
+  })
+
+  it('stays where it is when the place cannot be read', async () => {
+    bridge.responses['task-vault:pop-pending-navigation'] = { error: 'failed' }
+    await renderVaultView()
+    expect(useVaultNavStore.getState().activeView).toBe('daily')
   })
 
   it('returns to today when shown again, unless a navigation asked otherwise', async () => {
