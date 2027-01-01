@@ -86,7 +86,12 @@ async function serve(
 ): Promise<void> {
   const server = new Server(
     { name: 'terminator', version: options.version },
-    { capabilities: { tools: { listChanged: true } }, instructions: options.instructions }
+    {
+      capabilities: { tools: { listChanged: true } },
+      instructions: options.instructions,
+      // An extension declares its tools one by one: one notice covers them all.
+      debouncedNotificationMethods: ['notifications/tools/list_changed'],
+    }
   )
   server.setRequestHandler('tools/list', () => ({
     tools: allTools(options.providers).map(listedTool),

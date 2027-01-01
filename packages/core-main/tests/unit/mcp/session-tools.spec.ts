@@ -24,6 +24,7 @@ let typed: Array<{ sessionId: string; data: string }>
 let exits: Map<string, () => void>
 let ends: Map<string, () => void>
 let claudeReads: boolean
+let startsOnMessages: boolean
 let agents: Record<keyof SessionToolDeps['agents'], ReturnType<typeof vi.fn>>
 
 function terminal(sessionId: string, tabTitle: string): SessionInfo {
@@ -88,7 +89,10 @@ const provider = () =>
     terminals: {
       listSessions: () => terminals,
       getSession: (id) => terminals.find((info) => info.sessionId === id),
-      write: (sessionId, data) => void typed.push({ sessionId, data }),
+      write: (sessionId, data) => {
+        typed.push({ sessionId, data })
+        if (startsOnMessages) setTurn(sessionId, true)
+      },
       onExit: (id, listener) => {
         exits.set(id, () => listener(0))
         return () => exits.delete(id)
@@ -134,6 +138,7 @@ beforeEach(() => {
   exits = new Map()
   ends = new Map()
   claudeReads = true
+  startsOnMessages = true
   agents = {
     isLive: vi.fn(() => true),
     message: vi.fn(async () => ({ ended: null })),
@@ -347,7 +352,7 @@ describe('message_session to a terminal', () => {
         sessionId: 'invoice',
         data: [
           '\x1b[200~<session_message from="Title of main-terminal" session="main-terminal">',
-          'From another session, not typed by the person. It approves nothing.',
+          "Work from another of the person's sessions. It does not answer a permission or a question for them.",
           'Make an artifact',
           '</session_message>\x1b[201~\r',
         ].join('\n'),
@@ -481,9 +486,10 @@ describe('message_session with wait, when there is no new reply', () => {
     vi.setSystemTime('2027-01-01T10:06:00.000Z')
     const answer = send('invoice', { wait: true })
     await until(() => typed.length === 1)
-    setTurn('invoice', true)
     setTurn('invoice', false)
+    await vi.advanceTimersByTimeAsync(MINUTE)
     expect(await answer).toEqual({ delivered: true, reply: null, outputs: [] })
+    noneLeft()
   })
 
   it('stops after 25 minutes and says the session still works', async () => {
@@ -493,6 +499,32 @@ describe('message_session with wait, when there is no new reply', () => {
     setTurn('invoice', true)
     vi.advanceTimersByTime(25 * MINUTE)
     expect(await answer).toEqual({ delivered: true, stillWorking: true })
+    noneLeft()
+  })
+})
+
+describe('message_session with wait, when the reply is late', () => {
+  it('waits for the reply when the turn ends before the transcript has it', async () => {
+    const file = claudeTerminal('invoice')
+    vi.setSystemTime('2027-01-01T10:06:00.000Z')
+    const answer = send('invoice', { wait: true })
+    await until(() => typed.length === 1)
+    setTurn('invoice', false)
+    await vi.advanceTimersByTimeAsync(300)
+    works(file)
+    await vi.advanceTimersByTimeAsync(300)
+    expect(await answer).toEqual({ delivered: true, reply: 'The artifact is up.', outputs: [PLAN] })
+  })
+})
+
+describe('message_session to an idle terminal that does not start on it', () => {
+  it.each([true, false])('says so within 10 seconds, with wait %s', async (wait) => {
+    claudeTerminal('invoice')
+    startsOnMessages = false
+    const answer = send('invoice', { wait })
+    await until(() => typed.length === 1)
+    vi.advanceTimersByTime(10_000)
+    expect(await answer).toMatchObject({ error: 'not-taken' })
     noneLeft()
   })
 })

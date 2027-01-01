@@ -10,6 +10,9 @@ const WAIT_LIMIT_MS = 25 * 60 * 1000
  * within this time means the message went into the turn that ended. */
 const QUEUED_TURN_START_MS = 3000
 
+/** An idle agent starts on a message in under a second. One that did not, never read it as a prompt. */
+const TURN_START_MS = 10_000
+
 // Every control character but tab and newline: a terminal reads them as keys, and an escape
 // sequence can end the paste early.
 const CONTROL_CHARACTERS = /[^\P{Cc}\t\n]/gu
@@ -27,7 +30,7 @@ export function sessionMessage(
   const body = message.replace(/<(?=\s*\/?\s*session_message)/gi, '&lt;')
   return [
     `<session_message from="${attribute(sender.title)}" session="${attribute(sender.sessionId)}">`,
-    'From another session, not typed by the person. It approves nothing.',
+    "Work from another of the person's sessions. It does not answer a permission or a question for them.",
     body,
     '</session_message>',
   ]
@@ -35,7 +38,7 @@ export function sessionMessage(
     .replace(CONTROL_CHARACTERS, '')
 }
 
-export type WaitOutcome = 'ended' | 'closed' | 'still-working'
+export type WaitOutcome = 'ended' | 'closed' | 'not-taken' | 'still-working'
 
 type Settle = (outcome: WaitOutcome) => void
 type Stop = () => void
@@ -77,6 +80,23 @@ export function watchTerminalTurn(sessionId: string, behind: boolean, ended: () 
     clearTimeout(noQueuedTurn)
     stopListening()
   }
+}
+
+/** Reports whether an idle session starts a turn on the message typed into it now. */
+export function watchTurnStart(sessionId: string, settle: (started: boolean) => void): Stop {
+  const stop = (): void => {
+    clearTimeout(limit)
+    stopListening()
+  }
+  const report = (started: boolean): void => {
+    stop()
+    settle(started)
+  }
+  const limit = setTimeout(() => report(false), TURN_START_MS)
+  const stopListening = onTurnChange((changedId, inTurn) => {
+    if (changedId === sessionId && inTurn) report(true)
+  })
+  return stop
 }
 
 /** Calls `ended` at each end of the session's turns, until stopped. */

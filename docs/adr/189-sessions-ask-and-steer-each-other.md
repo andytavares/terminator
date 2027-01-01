@@ -15,7 +15,7 @@ One person runs many sessions and carries answers between them by hand. The MCP 
 - Three core tools: `list_sessions`, `ask_session` and `message_session`. They cover Claude terminals and agent tabs.
 - `ask_session` forks the target's conversation over ACP and asks the copy. The target is not interrupted, and its transcript does not change. The copy has no tools, and Terminator deletes it after the answer.
 - The question carries live facts: whether the target is in a turn, and its open ask. Without them, a copy made during a tool call reports that the call was interrupted.
-- `message_session` goes to the live session: a steer or prompt for an agent tab, a paste and Enter for a terminal. The text says which session sent it and that it approves nothing.
+- `message_session` goes to the live session: a steer or prompt for an agent tab, a paste and Enter for a terminal. The text says which session sent it, that it is work, and that it answers no permission or question.
 - It refuses when the target has an open ask, has no agent running, is the caller, or already waits on the caller. Pasted text would otherwise answer a permission prompt or run in a shell.
 - It does not ask the person before each send. Steering an agent does not ask today, and hands-free steering is the point.
 - Terminator passes its MCP server to agents other than Claude when it starts them. Claude reads it from its own user settings.

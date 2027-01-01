@@ -203,6 +203,27 @@ describe('startMcpServer — agent tools of extensions', () => {
   })
 })
 
+describe('startMcpServer — several agent tools at once', () => {
+  it('tells a client once about tools declared together', async () => {
+    const declare = await serveCommands()
+    const connected = await connectClient()
+    let notices = 0
+    connected.setNotificationHandler('notifications/tools/list_changed', () => void notices++)
+    await toolNames(connected)
+
+    declare(crates)
+    declare({
+      ...crates,
+      key: 'dock.open-crate',
+      agentTool: { ...crates.agentTool, name: 'open_crate' },
+    })
+    expect(await toolNames(connected)).toEqual(
+      expect.arrayContaining(['list_crates', 'open_crate'])
+    )
+    expect(notices).toBe(1)
+  })
+})
+
 describe('startMcpServer — the socket', () => {
   it('is readable and writable by its owner only', () => {
     expect(fs.statSync(socketPath).mode & 0o777).toBe(0o600)
