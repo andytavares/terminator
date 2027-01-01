@@ -84,3 +84,51 @@ describe('formatResult: other results', () => {
     expect(formatResult('Window shown', { json: false })).toBe('Window shown\n')
   })
 })
+
+describe('formatResult: one result of a tool with columns', () => {
+  const task = {
+    id: '627f30a9',
+    text: 'Review PR 549',
+    status: 'open',
+    place: 'today',
+    dueDate: '2027-01-04',
+    devHints: 'Start with the store.',
+  }
+
+  it('prints an edited task as a row', () => {
+    expect(formatResult(JSON.stringify({ task }), { json: false, tool: 'edit_vault_task' })).toBe(
+      [
+        'id        place  status  dueDate     text',
+        '627f30a9  today  open    2027-01-04  Review PR 549',
+        '',
+      ].join('\n')
+    )
+  })
+
+  it('prints where a task moved', () => {
+    const moved = JSON.stringify({ taskId: '627f30a9', place: 'today' })
+    expect(formatResult(moved, { json: false, tool: 'move_vault_task' })).toBe(
+      'taskId    place\n627f30a9  today\n'
+    )
+  })
+})
+
+describe('formatResult: an answer from a session', () => {
+  it('prints the answer as text, under the state', () => {
+    const asked = JSON.stringify({
+      answer: 'Two steps left.\nAn hour.',
+      state: 'working',
+      ask: null,
+    })
+    expect(formatResult(asked, { json: false, tool: 'ask_session' })).toBe(
+      'State: working\nTwo steps left.\nAn hour.\n'
+    )
+  })
+
+  it('prints the facts when the session could not be asked', () => {
+    const facts = { answer: null, state: 'idle' }
+    expect(formatResult(JSON.stringify(facts), { json: false, tool: 'ask_session' })).toBe(
+      `${JSON.stringify(facts, null, 2)}\n`
+    )
+  })
+})

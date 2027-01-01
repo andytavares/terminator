@@ -1,6 +1,8 @@
 import { test, expect, type Page } from '@playwright/test'
+import { execFile } from 'node:child_process'
 import { existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { promisify } from 'node:util'
 import { Client } from '@modelcontextprotocol/client'
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 import { closeApp, e2eTempDir, launchApp, openSettingsSection, type AppHandle } from './helpers'
@@ -71,6 +73,22 @@ async function toolsAreListed(): Promise<void> {
   expect(installUpdate?._meta?.['anthropic/requiresUserInteraction']).toBe(true)
 }
 
+/** Runs the launcher the app writes, as a shell would, and reads its --json answer. */
+async function termctl(...args: string[]): Promise<Record<string, unknown>> {
+  const launcher = join(handle.userDataDir, 'termctl', 'termctl')
+  const { stdout } = await promisify(execFile)(launcher, [...args, '--json'])
+  return JSON.parse(stdout) as Record<string, unknown>
+}
+
+async function termctlListsSessionsAndTasks(): Promise<void> {
+  const text = 'Renew the signing certificate'
+  const { sessions } = await termctl('session', 'list')
+  expect(sessions).toEqual([expect.objectContaining({ kind: 'terminal', isCaller: false })])
+  await termctl('vault-task', 'create', '--text', text, '--place', 'inbox')
+  const { tasks } = await termctl('vault-task', 'list', '--place', 'inbox')
+  expect(tasks).toEqual([expect.objectContaining({ text, place: 'inbox', status: 'open' })])
+}
+
 async function alertShowsInNeedsYou(page: Page): Promise<void> {
   await callTool('alert', ALERT)
   await openHome(page)
@@ -106,6 +124,8 @@ test('a Claude session drives Terminator through its MCP server', async () => {
   await test.step('alert shows a row in Needs you on Home', () => alertShowsInNeedsYou(page))
   await test.step('start_work opens a Claude terminal in Scratch', () =>
     startWorkOpensAScratchTerminal(page))
+  await test.step('termctl lists the open session and a new Vault task', () =>
+    termctlListsSessionsAndTasks())
   await test.step('run_quick_action opens Settings, whose Integrations shows Claude Code', () =>
     quickActionOpensSettings(page))
 })

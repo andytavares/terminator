@@ -1,8 +1,13 @@
 export type Row = Record<string, unknown>
 
-/** The columns of a list whose rows hold too much for a terminal; --json prints them whole. */
+const TASK_COLUMNS = ['id', 'place', 'status', 'dueDate', 'text']
+
+/** The columns of a result that holds too much for a terminal; --json prints it whole. */
 const TABLE_COLUMNS: Record<string, string[]> = {
   list_sessions: ['sessionId', 'kind', 'title', 'branch', 'state', 'isCaller', 'lastReply'],
+  list_vault_tasks: TASK_COLUMNS,
+  edit_vault_task: TASK_COLUMNS,
+  move_vault_task: ['taskId', 'place'],
 }
 const CUT_CELL_CHARS = 60
 
@@ -14,8 +19,15 @@ export function formatResult(text: string, options: { json: boolean; tool?: stri
   if (value === undefined) return `${text}\n`
   const rows = unwrapped(value)
   const columns = TABLE_COLUMNS[options.tool ?? '']
+  if (columns && isRow(rows)) return rowsTable(cutRows([rows], columns))
   if (isRowList(rows)) return rowsTable(columns ? cutRows(rows, columns) : rows)
-  return `${JSON.stringify(value, null, 2)}\n`
+  const answer = options.tool === 'ask_session' ? sessionAnswer(value) : undefined
+  return answer ?? `${JSON.stringify(value, null, 2)}\n`
+}
+
+function sessionAnswer(value: unknown): string | undefined {
+  if (!isRow(value) || typeof value.answer !== 'string') return undefined
+  return `State: ${String(value.state)}\n${value.answer}\n`
 }
 
 /** The records of a list tool's result; none when the result is not a list of records. */
