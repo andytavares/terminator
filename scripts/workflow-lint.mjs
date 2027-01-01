@@ -92,8 +92,8 @@ async function installed(name) {
 
 const stepsOf = (workflow, job) => workflow.jobs[job]?.steps ?? []
 const stepNamed = (workflow, job, name) => stepsOf(workflow, job).find((step) => step.name === name)
-/** The jobs that run the app or draw as a Mac does, in ci.yml's order. */
-const MAC_JOBS = ['mac-start', 'package']
+/** The one job on macOS: each more is another wait for a runner (ADR 192). */
+const MAC_JOB = 'package'
 const MAC = 'macos-26'
 /** GitHub runs five macOS jobs at a time on every plan below Enterprise: more queue. */
 const MAC_RUNNER_LIMIT = 5
@@ -121,7 +121,7 @@ function storybookBuiltBeforeCompare({ ci }) {
 }
 
 // A pull request runs on Ubuntu only; macOS runs on a push to main (ADR 154).
-function macJobsOnly({ ci }) {
+function onlyPackageOnMac({ ci }) {
   const jobs = Object.entries(ci.jobs)
   const macJobs = jobs.filter(([, job]) => job['runs-on'] === MAC).map(([id]) => id)
   const runners = new Set(jobs.map(([, job]) => job['runs-on']))
@@ -129,7 +129,7 @@ function macJobsOnly({ ci }) {
     String(ci.jobs[id].if).includes("github.event_name == 'push'")
   )
   return (
-    isDeepStrictEqual(macJobs, MAC_JOBS) &&
+    isDeepStrictEqual(macJobs, [MAC_JOB]) &&
     isDeepStrictEqual(runners, new Set([MAC, 'ubuntu-24.04-arm'])) &&
     onPushOnly
   )
@@ -211,8 +211,8 @@ const POLICIES = [
     storybookBuiltBeforeCompare,
   ],
   [
-    `Only ${MAC_JOBS.join(', ')} run on ${MAC}, on a push to main only; every other job on ubuntu-24.04-arm (ADR 154)`,
-    macJobsOnly,
+    `Only ${MAC_JOB} runs on ${MAC}, on a push to main only; every other job on ubuntu-24.04-arm (ADR 154, ADR 192)`,
+    onlyPackageOnMac,
   ],
   [
     'publish needs every check job, so nothing ships until every check passes (ADR 165)',

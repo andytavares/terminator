@@ -24,9 +24,9 @@ concurrency:
 
 # A pull request runs, on Ubuntu, the tasks of the packages its change reaches and replays a passed
 # task whose inputs are unchanged. A push to main runs everything with --force. Beside the Ubuntu
-# jobs it runs two macOS jobs: mac-start (Start and the @mac specs) and package (the signed app,
-# kept as the run's release-files artifact). Then publish makes the release from it, once every job
-# has passed (Constitution XIV, ADR 154, ADR 165, ADR 172). Nothing retries a check. A job GitHub never gives a runner is rerun by
+# jobs it runs one macOS job, package: Start, the @mac specs, then the signed app, kept as the run's
+# release-files artifact. Then publish makes the release from it, once every job has passed
+# (Constitution XIV, ADR 154, ADR 172, ADR 192). Nothing retries a check. A job GitHub never gives a runner is rerun by
 # rerun-unstarted.yml (ADR 171). The pre-commit hook runs the same Turborepo tasks
 # (package.json, scripts check:repo and check:packages).
 jobs:
@@ -212,7 +212,7 @@ jobs:
 
   # The Playwright suite in three shards under a virtual display: on a pull request the specs the
   # change reaches (scripts/e2e-select.mjs), on main all of them. The specs tagged @mac run in
-  # mac-start on main. No retries (playwright.config.ts): a test that fails once fails the build.
+  # package on main. No retries (playwright.config.ts): a test that fails once fails the build.
   e2e:
     name: E2E (${{ matrix.shard }}/3)
     runs-on: ubuntu-24.04-arm
@@ -248,7 +248,7 @@ jobs:
         if: steps.select.outputs.specs != ''
         run: npm ci
 
-      # A build warning fails the pull request, as it fails macOS Start on main.
+      # A build warning fails the pull request, as it fails Package on main.
       - name: Build
         if: steps.select.outputs.specs != ''
         run: node scripts/build-without-warnings.mjs && npm run pretest:e2e
@@ -297,59 +297,10 @@ jobs:
           path: test-results/
           retention-days: 14
 
-  # On a push to main, beside the Ubuntu jobs: the app started the way a developer starts it
-  # (`npm run dev`, `npm run preview` after `npm run build`) and the specs tagged @mac.
-  # scripts/smoke-start.mjs checks for App ready, every extension activated, and no error.
-  mac-start:
-    name: macOS Start
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: macos-26
-
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: npm run dev
-        run: node scripts/smoke-start.mjs dev
-
-      # A warning is a failure. The ones this catches were real: a renderer
-      # bundle with node:fs stubbed out, and chunks past their size budget.
-      - name: npm run build
-        run: node scripts/build-without-warnings.mjs
-
-      - name: npm run preview
-        run: node scripts/smoke-start.mjs preview
-
-      # The Electron binary on macOS arm64 can have an invalid code signature (dyld errno=85).
-      # Force-extract the binary (install.js is idempotent) and ad-hoc re-sign it first.
-      - name: Re-sign Electron (macOS arm64 code-signature workaround)
-        run: |
-          node node_modules/electron/install.js
-          codesign --force --deep --sign - node_modules/electron/dist/Electron.app
-
-      - name: Install Chromium
-        run: npx playwright install chromium
-
-      - name: Run the @mac specs
-        run: npx playwright test --grep @mac --workers=2 --reporter=dot --pass-with-no-tests
-
-      - name: Upload failure traces
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: test-results-mac
-          path: test-results/
-          retention-days: 14
-
-  # On a push to main, beside the checks: bump the version, then package and sign the app. It's kept
-  # as the run's release-files artifact, and publish makes the release from it once every check
-  # passes (ADR 134, ADR 165, ADR 172). A failed run leaves an unused version and an artifact that
+  # On a push to main, beside the Ubuntu jobs: check the app on macOS, bump the version, then package
+  # and sign the app. One job, because each macOS job can wait for a runner GitHub doesn't have
+  # (ADR 192). The app is kept as the run's release-files artifact, and publish makes the release
+  # from it once every check passes (ADR 134, ADR 165, ADR 172). A failed run leaves an unused version and an artifact that
   # expires on its own. The bump commit's
   # [skip ci] keeps it from releasing itself. One package at a time. A pushed merge that waits
   # behind another is released with the next one.
@@ -387,6 +338,45 @@ jobs:
         run: npm ci
         env:
           PYTHON: ${{ steps.python.outputs.python-path }}
+
+      # The app started the way a developer starts it (`npm run dev`, `npm run preview` after
+      # `npm run build`) and the specs tagged @mac, before the bump, so a failure uses no version.
+      # scripts/smoke-start.mjs checks for App ready, every extension activated, and no error.
+      - name: npm run dev
+        run: node scripts/smoke-start.mjs dev
+
+      # A warning is a failure. The ones this catches were real: a renderer
+      # bundle with node:fs stubbed out, and chunks past their size budget.
+      - name: npm run build
+        run: node scripts/build-without-warnings.mjs
+
+      - name: npm run preview
+        run: node scripts/smoke-start.mjs preview
+
+      # The Electron binary on macOS arm64 can have an invalid code signature (dyld errno=85).
+      # Force-extract the binary (install.js is idempotent) and ad-hoc re-sign it first.
+      - name: Re-sign Electron (macOS arm64 code-signature workaround)
+        run: |
+          node node_modules/electron/install.js
+          codesign --force --deep --sign - node_modules/electron/dist/Electron.app
+
+      - name: Install Chromium
+        run: npx playwright install chromium
+
+      - name: Run the @mac specs
+        run: npx playwright test --grep @mac --workers=2 --reporter=dot --pass-with-no-tests
+
+      - name: Upload failure traces
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results-mac
+          path: test-results/
+          retention-days: 14
+
+      # electron-builder packs all of out/ and extensions/, so nothing the checks left may stay.
+      - name: Remove what the checks built
+        run: git clean -ffdxq -e node_modules
 
       # The app always; each extension changed since the last release tag too.
       - name: Bump patch version
@@ -481,7 +471,7 @@ jobs:
   # The release ships here, once every check on Ubuntu and macOS has passed (ADR 165).
   publish:
     name: Publish
-    needs: [check, stories, story-screenshots, e2e, mac-start, package]
+    needs: [check, stories, story-screenshots, e2e, package]
     runs-on: ubuntu-24.04-arm
     permissions:
       contents: write
@@ -498,7 +488,7 @@ jobs:
           TAG: v${{ needs.package.outputs.version }}
           SHA: ${{ needs.package.outputs.sha }}
           REPO: ${{ github.repository }}
-        # Runs can publish out of order, because one run's mac-start can wait longer for a runner.
+        # Runs can publish out of order, because one run's checks can end after the next run's.
         # GitHub marks a newly published release Latest, so an older version must say it is not.
         run: |
           latest="$(gh release view --repo "$REPO" --json tagName --jq .tagName 2> /dev/null || true)"

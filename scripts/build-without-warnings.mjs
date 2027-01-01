@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // node scripts/build-without-warnings.mjs: runs `npm run build` and fails when it prints a warning,
 // such as a chunk past its chunkSizeWarningLimit budget (ADR 071). Pull requests run it in the
-// E2E build and main runs it in macOS Start, so a budget overrun fails before it reaches main.
+// E2E build and main runs it in Package, so a budget overrun fails before it reaches main.
 import { spawn } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 
