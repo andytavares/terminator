@@ -480,6 +480,7 @@ function taskVaultVaultGetTodayTests() {
   describe('empty and listing', taskVaultVaultGetTodayEmptyListingTests)
   describe('threshold', taskVaultVaultGetTodayThresholdTests)
   describe('rolling over', taskVaultVaultGetTodayRollingOverTests)
+  describe('the copy left behind', taskVaultVaultGetTodayCopyLeftTests)
   describe('not rolling over', taskVaultVaultGetTodayNotRollingOverTests)
 }
 
@@ -519,6 +520,8 @@ function taskVaultVaultGetTodayThresholdTests() {
 }
 
 /** A task with one subtask on an earlier day's log, there since 2026-04-28. */
+const PAST_DETAILS = JSON.stringify({ description: 'Why', dev_hints: 'Look here' })
+
 async function seedPastTaskWithSubtask(status: string): Promise<void> {
   await seedTask(db, {
     id: 'old',
@@ -526,34 +529,45 @@ async function seedPastTaskWithSubtask(status: string): Promise<void> {
     source: 'daily',
     sourceRef: '2026-05-01',
     todaySince: '2026-04-28',
+    metadata: PAST_DETAILS,
   })
   await seedTask(db, { id: 'old-sub', parentId: 'old', source: 'daily', sourceRef: '2026-05-01' })
 }
 
 function taskVaultVaultGetTodayRollingOverTests() {
   it.each(['open', 'blocked', 'in-progress'])(
-    'rolls a %s task from a past day over to today and marks the original migrated',
+    'moves a %s task from a past day to today, with its id, status, details and subtasks',
     async (status) => {
       setLocalClock('UTC', '2026-06-15T12:00:00.000Z')
       await seedPastTaskWithSubtask(status)
+      const before = await selectTaskRow(db, 'old')
       const result = await getTodayVia()
 
-      expect(result.rolledOver).toBe(1)
-      expect(await selectTaskRow(db, 'old')).toMatchObject({
-        status: 'migrated',
-        migrated_to: '2026-06-15',
-      })
-      expect(await selectTaskRow(db, 'old-sub')).toMatchObject({ source_ref: '2026-06-15' })
-      const [newId] = result.rolledOverIds
-      expect(await selectTaskRow(db, newId)).toMatchObject({
-        status: 'open',
-        source: 'daily',
+      expect(result).toMatchObject({ rolledOver: 1, rolledOverIds: ['old'] })
+      const after = await selectTaskRow(db, 'old')
+      expect(after).toEqual({
+        ...before,
         source_ref: '2026-06-15',
-        today_since: '2026-04-28',
+        updated_at: after!.updated_at,
       })
-      expect(result.tasks.map((task) => task.id)).toContain(newId)
+      expect(result.tasks).toMatchObject([{ id: 'old', subtasks: [{ id: 'old-sub' }] }])
     }
   )
+}
+
+function taskVaultVaultGetTodayCopyLeftTests() {
+  it('leaves a migrated copy on the past day, once', async () => {
+    setLocalClock('UTC', '2026-06-15T12:00:00.000Z')
+    await seedPastTaskWithSubtask('open')
+    await getTodayVia()
+    await getTodayVia()
+    const left = await db.query<Record<string, unknown>>(
+      `SELECT status, migrated_to, metadata FROM tasks WHERE source_ref='2026-05-01'`
+    )
+    expect(left.map((row) => ({ ...row }))).toEqual([
+      { status: 'migrated', migrated_to: '2026-06-15', metadata: PAST_DETAILS },
+    ])
+  })
 }
 
 function taskVaultVaultGetTodayNotRollingOverTests() {
@@ -586,6 +600,7 @@ function taskVaultVaultGetTodayNotRollingOverTests() {
 
 function taskVaultVaultMigrateTaskTests() {
   describe('migrating', taskVaultVaultMigrateTaskMigratingTests)
+  describe('details', taskVaultVaultMigrateTaskDetailsTests)
   describe('subtasks', taskVaultVaultMigrateTaskSubtasksTests)
   describe('no-ops and errors', taskVaultVaultMigrateTaskNoOpsErrorsTests)
 }
@@ -621,6 +636,27 @@ function taskVaultVaultMigrateTaskMigratingTests() {
       source: 'daily',
       source_ref: '2026-05-21',
     })
+  })
+}
+
+function taskVaultVaultMigrateTaskDetailsTests() {
+  it('takes the details and links along', async () => {
+    const metadata = JSON.stringify({ description: 'Why', acceptance_criteria: '- [ ] Done' })
+    const terminatorLinks = JSON.stringify([{ kind: 'session', id: 's1' }])
+    await seedTask(db, { ...CARRY_ON, projectId: null, metadata, terminatorLinks })
+    await seedTask(db, { id: 'sub-1', parentId: 'task-1', metadata })
+
+    const { newTaskId } = (await migrateVia({ taskId: 'task-1', targetDate: '2026-05-21' })) as {
+      newTaskId: string
+    }
+
+    expect(await selectTaskRow(db, newTaskId)).toMatchObject({
+      metadata,
+      terminator_links: terminatorLinks,
+    })
+    expect(await db.get(`SELECT metadata FROM tasks WHERE parent_id=?`, [newTaskId])).toMatchObject(
+      { metadata }
+    )
   })
 }
 

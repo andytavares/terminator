@@ -31,53 +31,45 @@ interface RollOver {
   now: string
 }
 
-/** Copies one unfinished task from an earlier day into today, marking the original migrated. */
-async function rollOverRow(tx: Tx, row: Row, at: RollOver): Promise<string> {
-  const { date, now } = at
-  const newId = randomUUID()
-  const inheritedTodaySince = (row.today_since as string) || (row.source_ref as string) || date
-  await insertTask(
-    tx,
-    {
-      id: newId,
-      text: row.text as string,
-      status: 'open',
-      projectId: (row.project_id as string) ?? null,
-      context: (row.context as string) ?? null,
-      areaId: (row.area_id as string) ?? null,
-      dueDate: (row.due_date as string) ?? null,
-      source: 'daily',
-      sourceRef: date,
-      todaySince: inheritedTodaySince,
-      createdAt: now,
-      updatedAt: now,
-    },
-    { orIgnore: true }
-  )
-  await markRolledOver(tx, row.id as string, at)
-  return newId
+/** Leaves a migrated copy on the task's earlier day. */
+function leaveCopy(tx: Tx, row: Row, { date, now }: RollOver): Promise<void> {
+  return insertTask(tx, {
+    id: randomUUID(),
+    text: row.text as string,
+    status: 'migrated',
+    migratedTo: date,
+    projectId: row.project_id as string | null,
+    context: row.context as string | null,
+    areaId: row.area_id as string | null,
+    dueDate: row.due_date as string | null,
+    source: 'daily',
+    sourceRef: row.source_ref as string,
+    metadata: row.metadata as string,
+    createdAt: row.created_at as string,
+    updatedAt: now,
+  })
 }
 
-/** Marks the original migrated and moves its subtasks onto today's log. */
-async function markRolledOver(tx: Tx, rowId: string, at: RollOver): Promise<void> {
-  const { date, now } = at
-  await tx.run(`UPDATE tasks SET status='migrated', migrated_to=?, updated_at=? WHERE id=?`, [
-    date,
-    now,
-    rowId,
-  ])
+/** Moves one unfinished task of an earlier day to today, with its id and everything on it. */
+async function rollOverRow(tx: Tx, row: Row, at: RollOver): Promise<string> {
+  const id = row.id as string
+  await leaveCopy(tx, row, at)
+  await tx.run(
+    `UPDATE tasks SET source_ref=?, today_since=COALESCE(today_since, source_ref), updated_at=? WHERE id=?`,
+    [at.date, at.now, id]
+  )
   await tx.run(`UPDATE tasks SET source='daily', source_ref=?, updated_at=? WHERE parent_id=?`, [
-    date,
-    now,
-    rowId,
+    at.date,
+    at.now,
+    id,
   ])
+  return id
 }
 
 /** Rolls every unfinished, non-recurring task of earlier days into today. */
 async function rollOverStaleTasks(db: ExtensionDB, date: string) {
   const staleRows = await db.query<Row>(
-    `SELECT t.id, t.text, p.name AS project, t.context, a.name AS area, t.due_date, t.project_id, t.area_id, t.source_ref, t.today_since
-         FROM tasks t ${TASK_JOINS}
+    `SELECT ${TASK_COLS} FROM tasks t ${TASK_JOINS}
          WHERE t.source='daily' AND t.source_ref < ? AND t.source_ref IS NOT NULL
            AND t.status IN ('open','in-progress','blocked') AND t.parent_id IS NULL
            AND t.recurrence_rule IS NULL`,
