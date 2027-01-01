@@ -1,0 +1,54 @@
+extensions/task-vault/src/components/TaskVaultView.tsx
+  s_def0f6d2a1e576::t_40c766d4d6cc74 44
+  s_def0f6d2a1e576::t_56d2a185f7f1da 421-431,445
+extensions/task-vault/README.md
+  s_def0f6d2a1e576::t_56d2a185f7f1da 33
+extensions/task-vault/tests/components/TaskDetailPanel.spec.tsx
+  s_def0f6d2a1e576::t_56d2a185f7f1da 3,40,85,161-181
+  s_def0f6d2a1e576::t_bcee685f27a8f7 182-183
+extensions/task-vault/tests/integration/ipc/vault-areas.ipc.spec.ts
+  s_def0f6d2a1e576::t_56d2a185f7f1da 472-477
+extensions/task-vault/tests/integration/agent-commands.spec.ts
+  s_def0f6d2a1e576::t_40c766d4d6cc74 123-132,253-261
+  s_def0f6d2a1e576::t_05d8454d3492e5 262-264
+tests/e2e/alerts-open.spec.ts
+  s_def0f6d2a1e576::t_56d2a185f7f1da 37,44
+extensions/task-vault/src/ipc/vault-daily.ts
+  s_def0f6d2a1e576::t_56d2a185f7f1da 151-153
+extensions/task-vault/src/schemas/vault.schema.ts
+  s_def0f6d2a1e576::t_56d2a185f7f1da 200-202
+extensions/task-vault/tests/components/TaskVaultView.spec.tsx
+  s_def0f6d2a1e576::t_40c766d4d6cc74 93,311
+  s_def0f6d2a1e576::t_56d2a185f7f1da 312-322
+  s_def0f6d2a1e576::t_0a27f7bf75ea0f 323-326
+extensions/task-vault/src/ipc/vault-task-state.ts
+  s_def0f6d2a1e576::t_56d2a185f7f1da 28,271-275,293-296,317
+extensions/task-vault/src/vault/locate.ts
+  s_def0f6d2a1e576::t_56d2a185f7f1da 4,31-33
+  s_def0f6d2a1e576::t_40980f774066ee 34-35
+extensions/task-vault/src/components/TaskDetailPanel.tsx
+  s_def0f6d2a1e576::t_56d2a185f7f1da 76-77,211,220-221,225-226,231,236,239
+  s_def0f6d2a1e576::t_40c766d4d6cc74 227-228
+extensions/task-vault/tests/integration/ipc/vault-handlers.ipc.spec.ts
+  s_def0f6d2a1e576::t_56d2a185f7f1da 853-864
+  s_def0f6d2a1e576::t_40c766d4d6cc74 887-893
+extensions/task-vault/src/agent-tasks.ts
+  s_def0f6d2a1e576::t_56d2a185f7f1da 75-77,119-121,123,126,232-236
+  s_def0f6d2a1e576::t_d6ef821aae6ec9 237
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f42af9676ea4aad0067d88754b16f721ca759a16",
+  "prompts": {},
+  "sessions": {
+    "s_def0f6d2a1e576": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "da4cbcb2-871c-47d3-97d5-d46f5048632b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
