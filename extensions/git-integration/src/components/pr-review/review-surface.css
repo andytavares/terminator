@@ -22,12 +22,6 @@
   cursor: pointer;
 }
 
-.rs-btn--pri {
-  background: var(--tm-accent);
-  border-color: var(--tm-accent);
-  color: var(--tm-on-accent);
-}
-
 .rs-thread--resolved {
   border-style: dashed;
 }

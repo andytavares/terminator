@@ -2,9 +2,7 @@
    first, so each view's own stylesheet still overrides it. */
 
 /* A column divider the pointer drags */
-.git-resize-handle,
-.pr-resize-handle,
-.diff-split-resize-handle {
+.git-resize-handle {
   width: 5px;
   flex-shrink: 0;
   cursor: col-resize;
@@ -15,8 +13,7 @@
 }
 
 /* A key the shortcut names */
-.rc-kbd,
-.vm-kbd {
+.rc-kbd {
   font: var(--tm-font-weight-medium) var(--tm-font-size-xs) / 1 var(--tm-font-mono);
   border: 1px solid var(--tm-border-strong);
   border-bottom-width: 2px;
@@ -27,8 +24,7 @@
 }
 
 /* A count badge */
-.rc-pip,
-.rs-pip {
+.rc-pip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -52,16 +48,4 @@
   border: 1px solid var(--tm-border-strong);
   color: var(--tm-text-secondary);
   white-space: nowrap;
-}
-
-/* A highlighted strip across a list */
-.rs-band {
-  margin: 10px 14px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--tm-accent-dim);
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  flex-wrap: wrap;
 }
