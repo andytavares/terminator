@@ -1,30 +1,4 @@
 /* Git View */
-.git-view {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  overflow: hidden;
-}
-
-.git-view__left {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  flex: 1;
-}
-
-.git-view__right {
-  border-top: 1px solid var(--tm-border);
-  min-height: 120px;
-  max-height: 40%;
-  overflow: hidden;
-}
-
-.git-view__commit-section {
-  padding: 8px;
-  border-top: 1px solid var(--tm-border);
-  flex-shrink: 0;
-}
 
 .git-view__commit-message {
   width: 100%;
@@ -173,11 +147,6 @@
   font-size: var(--tm-font-size-xs);
   font-weight: var(--tm-font-weight-medium);
   color: var(--tm-text-secondary);
-}
-
-.staging-area__section-actions {
-  display: flex;
-  gap: 4px;
 }
 
 .staging-area__file-row {
@@ -361,15 +330,6 @@
 }
 
 /* PR Dialog */
-.pr-dialog {
-  position: fixed;
-  inset: 0;
-  background: var(--tm-scrim);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: var(--tm-layer-modal);
-}
 
 .pr-dialog__field {
   display: flex;
