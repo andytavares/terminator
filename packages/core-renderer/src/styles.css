@@ -16,11 +16,11 @@
   --state-op-exited: 0.24;
 
   /* Colour on fills and edges only — never on the glyph or as text (XII). Two
-     hues, spent on the two states that ask something of the operator: amber
+     hues, spent on the two states that ask something of the operator: cyan
      for needs-you, green for working. Idle and exited stay neutral. */
-  --state-needs: var(--tm-warning);
+  --state-needs: var(--tm-ask);
   --state-working: var(--tm-success);
-  --state-needs-fill: color-mix(in srgb, var(--tm-warning) 14%, transparent);
+  --state-needs-fill: color-mix(in srgb, var(--tm-ask) 14%, transparent);
   --state-working-fill: color-mix(in srgb, var(--tm-success) 14%, transparent);
 
   /* core layout measures — not design tokens */

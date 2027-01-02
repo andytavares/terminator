@@ -40,7 +40,7 @@ function NothingNeedsYou({ running }: { running: number }): React.JSX.Element | 
   )
 }
 
-/** Everything waiting on the operator, one amber sheet per ask: by kind, reported before guessed,
+/** Everything waiting on the operator, one sheet per ask: by kind, reported before guessed,
  * then oldest first. */
 export function NeedsYou({ desk, cursor, handlers }: NeedsYouProps): React.JSX.Element {
   useListedOnHome(desk.asks)

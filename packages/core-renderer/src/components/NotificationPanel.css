@@ -248,7 +248,7 @@
   color: var(--tm-text-secondary);
 }
 
-/* Amber marks an ask or a handoff and nothing else. */
+/* The ask color marks an ask or a handoff and nothing else. */
 .notif-group__label--ask,
 .notif-item__type-icon--ask {
   color: var(--tm-ask-text);

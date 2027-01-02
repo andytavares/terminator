@@ -111,7 +111,7 @@
 }
 
 .terminal-row__state .state-chip--awaiting-input {
-  color: var(--tm-warning);
+  color: var(--tm-ask-text);
 }
 
 .terminal-row__state .state-chip__icon svg {

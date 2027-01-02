@@ -218,7 +218,7 @@ describe('WallTile — ends the session from its tile without opening it', () =>
     expect(screen.queryByRole('button', { name: /^Resume/ })).toBeNull()
   })
 
-  it('marks a needs-you tile so its edge reads amber', () => {
+  it('marks a needs-you tile so its edge takes the ask color', () => {
     render(<WallTile {...props} facts={{ ...facts, state: 'awaiting-input' }} />)
     expect(screen.getByRole('article').className).toContain('wall-tile--needs')
   })

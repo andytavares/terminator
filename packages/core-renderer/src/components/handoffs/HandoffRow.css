@@ -38,7 +38,7 @@
   margin-top: 1px;
   border: 1px solid var(--tm-ask);
   border-radius: 50%;
-  /* Amber marks a Handoff: the open one's glyph is filled with it. */
+  /* The ask color marks a Handoff: the open one's glyph is filled with it. */
   background: var(--tm-ask);
   color: var(--tm-on-ask);
   font-size: var(--tm-font-size-xs);

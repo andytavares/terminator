@@ -44,7 +44,7 @@
   outline-offset: 1px;
 }
 
-/* Amber marks a terminal that asks, and nothing else. */
+/* The ask color marks a terminal that asks, and nothing else. */
 .wall-tile--needs,
 .wall-tile--needs:hover {
   border-color: var(--tm-ask);

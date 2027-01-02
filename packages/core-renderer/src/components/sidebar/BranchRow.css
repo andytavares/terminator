@@ -291,7 +291,7 @@ button.branch-row__issue {
 }
 
 .branch-row__state .state-chip--awaiting-input {
-  color: var(--tm-warning);
+  color: var(--tm-ask-text);
 }
 
 .branch-row__state .state-chip__icon svg {

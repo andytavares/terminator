@@ -10,7 +10,7 @@
   height: 16px;
 }
 
-/* The question reads first on the amber sheet. */
+/* The question reads first on the sheet. */
 .questions-band__header strong {
   font-size: var(--tm-font-size-xl);
   font-weight: var(--tm-font-weight-medium);
@@ -48,16 +48,14 @@
   display: grid;
   gap: 2px;
   padding: var(--tm-space-2) 10px;
-  border: 1px solid color-mix(in srgb, var(--tm-on-ask) 30%, transparent);
+  border: 1px solid var(--tm-border-control);
   border-radius: var(--tm-radius-md);
   cursor: pointer;
 }
 
-/* A picked answer is ink on the amber sheet. */
 .questions-band__choice--picked {
-  border-color: var(--tm-on-ask);
-  background: var(--tm-on-ask);
-  color: var(--tm-ask);
+  border-color: var(--tm-accent);
+  background: var(--tm-accent-dim);
 }
 
 .questions-band__choice-title {
@@ -74,56 +72,26 @@
   font-size: var(--tm-font-size-sm);
 }
 
-/* The free-text reply: a quiet well on the amber sheet, with its R key cap at the end. */
+/* The free-text reply: a quiet well on the sheet, with its R key cap at the end. */
 .questions-band__reply {
   display: flex;
   align-items: center;
   gap: var(--tm-space-2);
   padding-right: var(--tm-space-2);
   border-radius: var(--tm-radius-md);
-  background: color-mix(in srgb, var(--tm-on-ask) 10%, transparent);
+  background: var(--tm-bg-input);
 }
 
 .questions-band__reply .tmui-input {
   flex: 1;
   border: none;
   background: transparent;
-  color: var(--tm-on-ask);
-}
-
-.questions-band__reply .tmui-input::placeholder {
-  color: var(--tm-on-ask);
-  opacity: 0.6;
-}
-
-.questions-band__reply .tmui-kbd {
-  background: var(--tm-ask);
-  color: var(--tm-on-ask);
-  border-color: transparent;
 }
 
 .questions-band__actions {
   display: flex;
   align-items: center;
   gap: var(--tm-space-2);
-}
-
-.questions-band__actions .tmui-button {
-  background: var(--tm-on-ask);
-  color: var(--tm-ask);
-  border-color: transparent;
-}
-
-.questions-band__actions .tmui-button.questions-band__skip {
-  background: transparent;
-  color: var(--tm-on-ask);
-}
-
-.questions-band__actions .tmui-kbd {
-  color: inherit;
-  opacity: 0.75;
-  border-color: currentColor;
-  background: transparent;
 }
 
 .questions-band__skip {

@@ -233,7 +233,7 @@
 }
 
 /* An ask card: the open button holds the question and its one line; the choices wrap under it.
-   Amber marks the ask. */
+   The ask color marks the ask. */
 .inbox-ask {
   flex-wrap: wrap;
   background: var(--tm-ask-dim);

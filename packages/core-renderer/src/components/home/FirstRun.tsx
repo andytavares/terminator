@@ -83,7 +83,7 @@ function Steps({ onAddWorkspace }: { onAddWorkspace: () => void }): React.JSX.El
       <Step
         number={3}
         title="Answer here"
-        detail="When an agent asks, the question turns amber. Press 1 to 9 to answer."
+        detail="When an agent asks, the question turns cyan. Press 1 to 9 to answer."
       >
         <span className="first-run__later">After step 2</span>
       </Step>

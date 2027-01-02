@@ -1,4 +1,4 @@
-/* Amber marks an ask and nothing else: here as a dot, the waiting age and a thin frame. */
+/* The ask color marks an ask and nothing else: here as a dot, the waiting age and a thin frame. */
 .tmui-ask-sheet {
   display: flex;
   flex-direction: column;

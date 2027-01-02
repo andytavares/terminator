@@ -118,7 +118,7 @@
   color: var(--tm-text-muted);
 }
 
-/* Amber marks an ask: Home's count is the work waiting on the operator. */
+/* The ask color marks an ask: Home's count is the work waiting on the operator. */
 .app-band__count--ask {
   background: var(--tm-ask);
   color: var(--tm-on-ask);

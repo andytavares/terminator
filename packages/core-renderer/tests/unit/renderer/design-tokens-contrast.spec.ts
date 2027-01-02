@@ -172,7 +172,7 @@ function oklch(hex: string): { lightness: number; chroma: number } {
 }
 
 // Night is read for eight hours and more, so no colour in it may glare (ADR 179).
-// Amber marks an Ask, and it alone may sit a little above the cap.
+// The ask color marks an Ask, and it alone may sit a little above the cap.
 // The terminal's colours are the programs' own, so ADR 180 holds them to their own range.
 const nightHexTokens = [...rootBlock.matchAll(/(--tm-[a-z0-9-]+):\s*(#[0-9a-fA-F]{6});/g)]
   .filter((match) => !match[1].startsWith('--tm-term-'))
@@ -180,14 +180,14 @@ const nightHexTokens = [...rootBlock.matchAll(/(--tm-[a-z0-9-]+):\s*(#[0-9a-fA-F
 const ASK_TOKENS = ['--tm-ask', '--tm-ask-text']
 
 describe('Night saturation (ADR 179)', () => {
-  it('holds every colour token but the Ask amber to OKLCH chroma 0.10 or less', () => {
+  it('holds every colour token but the ask color to OKLCH chroma 0.10 or less', () => {
     const tooSaturated = nightHexTokens
       .filter(({ name, chroma }) => !ASK_TOKENS.includes(name) && chroma > 0.1)
       .map(({ name, chroma }) => `${name} ${chroma.toFixed(3)}`)
     expect(tooSaturated).toEqual([])
   })
 
-  it('holds the Ask amber to OKLCH chroma 0.11 or less', () => {
+  it('holds the ask color to OKLCH chroma 0.11 or less', () => {
     const tooSaturated = nightHexTokens
       .filter(({ name, chroma }) => ASK_TOKENS.includes(name) && chroma > 0.11)
       .map(({ name, chroma }) => `${name} ${chroma.toFixed(3)}`)

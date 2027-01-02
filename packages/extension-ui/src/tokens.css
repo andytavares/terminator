@@ -52,12 +52,12 @@
   --tm-warning: #dd9878;
   --tm-warning-dim: rgba(221, 152, 120, 0.1);
   --tm-danger-dim: rgba(214, 134, 127, 0.13);
-  /* Amber marks an Ask or a Handoff and nothing else (ADR 174). Day keeps ADR 174's fill (ADR 179). */
-  --tm-ask: #e1b66c;
-  --tm-on-ask: #1b1400;
-  /* Amber as text or an icon. */
-  --tm-ask-text: #e1b66c;
-  --tm-ask-dim: rgba(225, 182, 108, 0.12);
+  /* Cyan marks an Ask or a Handoff and nothing else (ADR 193). */
+  --tm-ask: #73d8f0;
+  --tm-on-ask: #04202a;
+  /* The ask color as text or an icon. */
+  --tm-ask-text: #73d8f0;
+  --tm-ask-dim: rgba(115, 216, 240, 0.12);
   /* The primary button's fill is ink, the text colour. Its label is the page colour. */
   --tm-ink: var(--tm-text-primary);
   --tm-on-ink: var(--tm-bg-base);
@@ -211,10 +211,10 @@
   --tm-warning: #b0430a;
   --tm-warning-dim: rgba(176, 67, 10, 0.1);
   --tm-danger-dim: rgba(199, 48, 34, 0.09);
-  --tm-ask: #ffbf2f;
-  /* Amber is too light to read on a light page, so its text deepens. */
-  --tm-ask-text: #855600;
-  --tm-ask-dim: rgba(242, 169, 0, 0.16);
+  --tm-ask: #026789;
+  --tm-on-ask: #ffffff;
+  --tm-ask-text: #026789;
+  --tm-ask-dim: rgba(2, 103, 137, 0.08);
   /* Restated: an alias resolves where it is declared, so a light subtree needs its own. */
   --tm-ink: var(--tm-text-primary);
   --tm-on-ink: var(--tm-bg-base);
