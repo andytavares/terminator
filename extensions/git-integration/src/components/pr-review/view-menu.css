@@ -5,13 +5,6 @@
   gap: 6px;
 }
 
-.vm-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--tm-accent);
-}
-
 .vm-note {
   color: var(--tm-text-secondary);
   font-size: var(--tm-font-size-sm);
@@ -28,62 +21,6 @@
   min-width: 220px;
 }
 
-.vm-group-label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--tm-text-secondary);
-  font-size: var(--tm-font-size-sm);
-  margin-bottom: 4px;
-}
-
-.vm-switch-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: none;
-  border: none;
-  padding: 0;
-  color: var(--tm-text-primary);
-  font: inherit;
-  cursor: pointer;
-}
-
-.vm-switch {
-  width: 28px;
-  height: 16px;
-  border-radius: 8px;
-  background: var(--tm-border-strong);
-  position: relative;
-}
-
-.vm-switch-row[aria-checked='true'] .vm-switch {
-  background: var(--tm-accent);
-}
-
-.vm-switch::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--tm-bg-elevated);
-  transition: transform 0.1s ease;
-}
-
-.vm-switch-row[aria-checked='true'] .vm-switch::after {
-  transform: translateX(12px);
-}
-
-.vm-since {
-  border-top: 1px solid var(--tm-border-strong);
-  padding-top: 8px;
-  color: var(--tm-text-secondary);
-  font-size: var(--tm-font-size-sm);
-}
-
 .vm-uses-list {
   list-style: none;
   margin: 0;
@@ -97,12 +34,4 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-}
-
-.vm-switch-row:disabled {
-  cursor: default;
-  color: var(--tm-text-faint);
-}
-.vm-switch-row .vm-kbd {
-  margin-left: auto;
 }

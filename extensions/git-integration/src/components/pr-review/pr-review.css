@@ -279,11 +279,6 @@
   overflow: hidden;
 }
 
-.pr-resize-handle:hover {
-  background: var(--tm-accent);
-  opacity: 0.7;
-}
-
 .pr-review-panel-header {
   display: flex;
   justify-content: space-between;
@@ -300,10 +295,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.pr-review-chapter-count {
-  flex-shrink: 0;
 }
 
 .pr-review-empty-state {
@@ -541,32 +532,6 @@
   flex-shrink: 0;
 }
 
-/* ─── RiskBreakdownPanel ──────────────────────────────────────────────────── */
-
-.risk-importer-btn {
-  display: block;
-  width: 100%;
-  background: none;
-  border: none;
-  padding: 2px 4px;
-  border-radius: 3px;
-  text-align: left;
-  font-size: var(--tm-font-size-xs);
-  font-family: monospace;
-  color: var(--tm-accent-text);
-  cursor: pointer;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  transition:
-    background 0.1s,
-    color 0.1s;
-}
-.risk-importer-btn:hover {
-  background: color-mix(in srgb, var(--tm-accent) 10%, transparent);
-  color: var(--tm-text-primary);
-}
-
 /* ─── RichContent ─────────────────────────────────────────────────────────── */
 
 /* The design system's Markdown sets the rest (type, links, code, lists, images);
@@ -589,11 +554,5 @@
 .pr-checks-link svg {
   width: 12px;
   height: 12px;
-  flex: 0 0 auto;
-}
-
-.pr-large-pr-banner__icon {
-  width: 14px;
-  height: 14px;
   flex: 0 0 auto;
 }
