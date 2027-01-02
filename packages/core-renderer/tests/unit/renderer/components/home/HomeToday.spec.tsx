@@ -164,7 +164,7 @@ describe('Home Today — no repeated counts', () => {
   })
 })
 
-describe('Home Today — one amber sheet per ask', () => {
+describe('Home Today — one sheet per ask', () => {
   it('draws one region per open ask, the oldest first', () => {
     state.facts = [
       asking('new', 1, 'Run the migration?'),

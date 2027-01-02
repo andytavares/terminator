@@ -31,7 +31,7 @@ function useWorkingSessions() {
   return facts.filter((f) => f.state === 'working' && !f.isClosed)
 }
 
-/** The left column: the headline, the asks as amber sheets, then the tasks. */
+/** The left column: the headline, the asks as sheets, then the tasks. */
 function TodayMain({ desk, controller }: TasksBodyProps): React.JSX.Element {
   const pressed = useDeskFilter((s) => s.taskState)
   const showQueue = pressed === null || pressed === 'needs-you'

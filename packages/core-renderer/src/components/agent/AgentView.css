@@ -212,8 +212,9 @@
   display: grid;
   gap: var(--tm-space-2);
   padding: var(--tm-space-3) var(--tm-space-4);
-  background: var(--tm-ask);
-  color: var(--tm-on-ask);
+  border: 1px solid color-mix(in srgb, var(--tm-ask) 55%, transparent);
+  background: linear-gradient(var(--tm-ask-dim), var(--tm-ask-dim)), var(--tm-bg-card);
+  color: var(--tm-text-primary);
   border-radius: var(--tm-radius-lg);
   box-shadow: var(--tm-shadow-overlay);
 }
@@ -236,7 +237,7 @@
   height: 16px;
 }
 
-/* A dark well on the amber sheet, like the terminal it asks to run in. */
+/* A recessed well on the sheet, like the terminal it asks to run in. */
 .agent-ask__detail {
   margin: 0;
   padding: var(--tm-space-2) var(--tm-space-3);
@@ -258,25 +259,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--tm-space-2);
-}
-
-/* Answers are ink on the amber sheet; the reject answer stays quiet. */
-.agent-ask__options .tmui-button {
-  background: var(--tm-on-ask);
-  color: var(--tm-ask);
-  border-color: transparent;
-}
-
-.agent-ask__options .tmui-button.agent-ask__end {
-  background: transparent;
-  color: var(--tm-on-ask);
-}
-
-.agent-ask__options .tmui-kbd {
-  margin-right: var(--tm-space-1);
-  background: var(--tm-ask);
-  color: var(--tm-on-ask);
-  border-color: transparent;
 }
 
 .agent-ask__end {

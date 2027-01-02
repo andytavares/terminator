@@ -19,7 +19,7 @@ const TYPE_LABEL: Record<string, string> = {
   error: 'Error',
 }
 
-/** A row that waits on an answer: the ask or handoff glyph, the one amber mark in the list. */
+/** A row that waits on an answer: the ask or handoff glyph, the one ask-colored mark in the list. */
 function NeedsYouIcon(): React.JSX.Element {
   return (
     <CircleAlert

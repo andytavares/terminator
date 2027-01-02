@@ -5,7 +5,7 @@
   height: 16px;
 }
 .state-glyph--needs-you {
-  color: var(--tm-warning);
+  color: var(--tm-ask-text);
 }
 .state-glyph--running {
   color: var(--tm-accent-text);

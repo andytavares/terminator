@@ -6,7 +6,7 @@
 
 **Amends**: [ADR 174](174-night-and-day-colours-and-type.md)
 
-**Amended by**: [ADR 180](180-an-ask-is-marked-not-filled.md) (an ask is marked with amber, not filled)
+**Amended by**: [ADR 180](180-an-ask-is-marked-not-filled.md) (an ask is marked with amber, not filled), [ADR 193](193-an-ask-is-cyan.md) (an ask is cyan, not amber)
 
 ## Context
 

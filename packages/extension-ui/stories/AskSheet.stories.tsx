@@ -4,7 +4,7 @@ import { expect, fn, userEvent, within } from 'storybook/test'
 import { AskSheet } from '../src/AskSheet'
 import { inLight } from './in-light'
 
-const NIGHT_AMBER = 'rgb(225, 182, 108)'
+const NIGHT_ASK = 'rgb(115, 216, 240)'
 
 const meta = {
   title: 'Components/AskSheet',
@@ -66,8 +66,8 @@ export const Default: Story = {
     await expect(args.onReply).toHaveBeenCalledWith('Use a grid')
     await userEvent.click(within(sheet).getByRole('button', { name: 'E Settle' }))
     await expect(args.onSettle).toHaveBeenCalled()
-    // Amber frames the sheet; it is not the fill.
-    await expect(getComputedStyle(sheet).backgroundColor).not.toBe(NIGHT_AMBER)
+    // The ask color frames the sheet; it is not the fill.
+    await expect(getComputedStyle(sheet).backgroundColor).not.toBe(NIGHT_ASK)
   },
 }
 export const DefaultLight = inLight(Default)

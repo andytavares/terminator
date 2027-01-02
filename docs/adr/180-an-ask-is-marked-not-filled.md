@@ -6,6 +6,8 @@
 
 **Amends**: [ADR 174](174-night-and-day-colours-and-type.md), [ADR 179](179-a-quiet-night.md)
 
+**Amended by**: [ADR 193](193-an-ask-is-cyan.md) (an ask is cyan, and the agent prompt is marked too)
+
 ## Context
 
 ADR 174 filled each ask card with amber. With eight asks open, Needs you became a wall of amber slabs, and operators said it glared and was hard to look at for a working day. The ⌘⇧A dock and the phone's ask sheet were filled the same way. The maintainer asked for a calmer card on 2026-12-17.

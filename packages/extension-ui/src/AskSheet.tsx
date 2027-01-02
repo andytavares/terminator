@@ -130,7 +130,7 @@ function SheetAnswers(props: AskSheetProps): React.JSX.Element {
   )
 }
 
-/** An open ask as a card framed in amber: where it comes from, the question, the screen, and the answers. */
+/** An open ask as a card framed in the ask color: where it comes from, the question, the screen, and the answers. */
 export function AskSheet(props: AskSheetProps): React.JSX.Element {
   if (props.compact) {
     return (
