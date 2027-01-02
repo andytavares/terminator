@@ -1,0 +1,83 @@
+docs/adr/179-a-quiet-night.md
+  s_c0339b93bed944::t_1e20511e0b29e1 9
+tests/integration/lint/ask-color-rule.spec.ts
+  s_c0339b93bed944::t_7c1dc6ed4eddee 1-184
+packages/core-renderer/tests/unit/renderer/design-tokens-contrast.spec.ts
+  s_c0339b93bed944::t_1e20511e0b29e1 175,183,190
+packages/core-renderer/src/components/home/TasksBody.tsx
+  s_c0339b93bed944::t_1e20511e0b29e1 34
+packages/core-renderer/src/components/home/FirstRun.tsx
+  s_c0339b93bed944::t_1e20511e0b29e1 86
+docs/adr/180-an-ask-is-marked-not-filled.md
+  s_c0339b93bed944::t_1e20511e0b29e1 9-10
+packages/core-renderer/tests/unit/renderer/components/WallTile.spec.tsx
+  s_c0339b93bed944::t_1e20511e0b29e1 221
+packages/core-renderer/src/components/agent/QuestionsBand.css
+  s_c0339b93bed944::t_1e20511e0b29e1 13,51,57-58,75,82
+packages/core-renderer/src/components/NotificationPanel.css
+  s_c0339b93bed944::t_1e20511e0b29e1 251
+docs/ARCHITECTURE.md
+  s_c0339b93bed944::t_1e20511e0b29e1 472
+packages/core-renderer/src/components/home/NeedsYou.tsx
+  s_c0339b93bed944::t_1e20511e0b29e1 43
+docs/adr/193-an-ask-is-cyan.md
+  s_c0339b93bed944::t_1e20511e0b29e1 1-26
+docs/adr/174-night-and-day-colours-and-type.md
+  s_c0339b93bed944::t_1e20511e0b29e1 9
+packages/core-renderer/src/styles.css
+  s_c0339b93bed944::t_1e20511e0b29e1 19,21,23
+packages/core-renderer/tests/unit/renderer/components/home/HomeToday.spec.tsx
+  s_c0339b93bed944::t_1e20511e0b29e1 167
+packages/extension-ui/src/ask-sheet.css
+  s_c0339b93bed944::t_1e20511e0b29e1 1
+packages/core-renderer/src/components/overview/WallTile.css
+  s_c0339b93bed944::t_1e20511e0b29e1 47
+packages/extension-ui/stories/AskSheet.stories.tsx
+  s_c0339b93bed944::t_1e20511e0b29e1 7,69-70
+packages/core-renderer/src/components/handoffs/HandoffRow.css
+  s_c0339b93bed944::t_1e20511e0b29e1 41
+packages/core-renderer/src/components/sidebar/AppBand.css
+  s_c0339b93bed944::t_1e20511e0b29e1 121
+docs/user-guide/USER-GUIDE.md
+  s_c0339b93bed944::t_1e20511e0b29e1 543
+packages/core-renderer/src/components/sidebar/TerminalRow.css
+  s_c0339b93bed944::t_1e20511e0b29e1 114
+packages/core-renderer/src/components/home/Tasks.css
+  s_c0339b93bed944::t_1e20511e0b29e1 8
+packages/core-renderer/src/components/session/StateChip.css
+  s_c0339b93bed944::t_1e20511e0b29e1 1
+packages/core-renderer/src/components/home/Insights.css
+  s_c0339b93bed944::t_1e20511e0b29e1 173
+packages/core-renderer/src/components/sidebar/BranchRow.css
+  s_c0339b93bed944::t_1e20511e0b29e1 294
+packages/extension-ui/src/tokens.css
+  s_c0339b93bed944::t_1e20511e0b29e1 55-60,214-217
+packages/core-renderer/src/components/NotificationPanel.tsx
+  s_c0339b93bed944::t_1e20511e0b29e1 22
+packages/core-renderer/src/components/sidebar/InboxSidebar.css
+  s_c0339b93bed944::t_1e20511e0b29e1 236
+README.md
+  s_c0339b93bed944::t_1e20511e0b29e1 16
+packages/core-renderer/src/components/agent/AgentView.css
+  s_c0339b93bed944::t_1e20511e0b29e1 215-217,240
+packages/extension-ui/src/AskSheet.tsx
+  s_c0339b93bed944::t_1e20511e0b29e1 133
+packages/extension-ui/.storybook/storybook.lock
+  s_c0339b93bed944::t_282842c2d08e13 1-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0fa49321be690bc54a901e19950272fdbb3368de",
+  "prompts": {},
+  "sessions": {
+    "s_c0339b93bed944": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc32ac1e-48fd-4cc9-a186-8c1b4a514107",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
